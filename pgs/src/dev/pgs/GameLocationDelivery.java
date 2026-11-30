@@ -322,11 +322,26 @@ public final class GameLocationDelivery {
         synchronized (lock) {
             if (!valid(current, epoch, record) || !Control.active()) return false;
             if (nativePointerIsZero(getFieldValue(nativePointerField, current))) return false;
+            // Validate live values at the final delivery boundary. Do not suppress
+            // the original provider callback when the proposed location is invalid.
+            double latitude = Control.latitude();
+            double longitude = Control.longitude();
+            float speed = Control.speed();
+            float bearing = Control.bearing();
+            if (!Double.isFinite(latitude) || latitude < -90 || latitude > 90
+                    || !Double.isFinite(longitude) || longitude < -180 || longitude > 180
+                    || !Float.isFinite(speed) || speed < 0
+                    || !Float.isFinite(bearing) || bearing < 0 || bearing > 360) {
+                logFaultBounded("invalid-fix", new IllegalArgumentException("Malformed location"));
+                return false;
+            }
+            // A valid double bearing close to 360 can round to 360f.
+            if (bearing == 360f) bearing = 0f;
             Location fix = new Location(providerName);
-            fix.setLatitude(Control.latitude());
-            fix.setLongitude(Control.longitude());
-            fix.setSpeed(Control.speed());
-            fix.setBearing(Control.bearing());
+            fix.setLatitude(latitude);
+            fix.setLongitude(longitude);
+            fix.setSpeed(speed);
+            fix.setBearing(bearing);
             fix.setAltitude(10);
             fix.setAccuracy(5);
             fix.setTime(System.currentTimeMillis());

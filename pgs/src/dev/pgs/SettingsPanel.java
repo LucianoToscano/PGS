@@ -283,8 +283,11 @@ final class SettingsPanel {
         header.addView(title, new LinearLayout.LayoutParams(0, dp(48), 1f));
         themeIcon = new ThemeIcon(activity); header.addView(themeIcon,new LinearLayout.LayoutParams(dp(44),dp(48)));
         themeIcon.setOnClickListener(v -> {Control.setDarkTheme(!Control.darkTheme());host.applyTheme();});
-        versionLabel = text(BuildVersion.NAME, 11, SettingsUi.faint());
+        versionLabel = text(BuildVersion.NAME, 11, accent());
         versionLabel.setTypeface(SettingsUi.mono());
+        versionLabel.setPaintFlags(versionLabel.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        versionLabel.setFocusable(true);
+        versionLabel.setOnClickListener(v -> Updater.openInstalledRelease(activity));
         versionLabel.setSingleLine(true); versionLabel.setGravity(Gravity.CENTER_VERTICAL);
         versionLabel.setPadding(dp(4), 0, dp(6), 0);
         versionLabel.setContentDescription(I18n.format("PGS version %1$s",BuildVersion.NAME));
@@ -1154,7 +1157,7 @@ final class SettingsPanel {
         if(statsCard!=null)statsCard.applyTheme();
         if(homeStatus!=null)homeStatus.setTextColor(muted());
         if(title!=null)title.setTextColor(ink());
-        if(versionLabel!=null)versionLabel.setTextColor(SettingsUi.faint());
+        if(versionLabel!=null)versionLabel.setTextColor(accent());
         if(discord!=null)discord.setTextColor(accent());
         for(LinearLayout row:homeRows)row.setBackground(SettingsUi.ripple(SettingsUi.cardBackground(activity)));
         if(updateRow!=null){updateRow.setBackground(SettingsUi.ripple(SettingsUi.rounded(activity,SettingsUi.accentSoft(),12)));refreshUpdate();}

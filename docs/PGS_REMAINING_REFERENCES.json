@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2167,
+  "tracked_files": 2168,
   "text_files": 1084,
   "remaining_files": 1015,
-  "remaining_occurrences": 32081,
+  "remaining_occurrences": 32091,
   "remaining_by_category": {
-    "documentation": 1483,
+    "documentation": 1487,
     "java": 134,
     "javascript": 9,
     "legal": 6,
     "native": 26003,
-    "other": 2642,
+    "other": 2647,
     "release_history": 61,
-    "tests": 1142,
+    "tests": 1143,
     "workflows": 601
   },
   "tracked_name_matches": [],
@@ -260,7 +260,7 @@
     {
       "path": "docs/PGS_OFFICIAL_LOGOS.md",
       "category": "documentation",
-      "occurrences": 6
+      "occurrences": 10
     },
     {
       "path": "docs/PGS_REPOSITORY_SETTINGS.md",
@@ -3750,7 +3750,7 @@
     {
       "path": "pgs/src/dev/pgs/UpdateRules.java",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/Updater.java",
@@ -4170,7 +4170,7 @@
     {
       "path": "pgs/test/UpdateRulesTest.java",
       "category": "tests",
-      "occurrences": 22
+      "occurrences": 23
     },
     {
       "path": "pgs/test/VgpControllerTest.java",
@@ -4865,7 +4865,7 @@
     {
       "path": "tools/pgs_branding_audit.py",
       "category": "other",
-      "occurrences": 47
+      "occurrences": 51
     },
     {
       "path": "tools/pgs_build_request.py",

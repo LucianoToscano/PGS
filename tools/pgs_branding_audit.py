@@ -43,6 +43,10 @@ def check():
             path = ROOT / folder / name
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
                 problems.append(str(path.relative_to(ROOT)) + ": official PNG mismatch")
+    # The current Android floating shield is the exact transparent WebP supplied by the owner.
+    launcher = ROOT / "pgs/branding/pgs-shield.webp"
+    if not launcher.is_file() or hashlib.sha256(launcher.read_bytes()).hexdigest() != "bbe9c2fbf0e864ab48f6a122358d206443a0ff7113dc7544b20c5187f0ae9e76":
+        problems.append("pgs/branding/pgs-shield.webp: official WebP mismatch")
     if (ROOT / "website/public/images/main-menu.png").exists():
         problems.append("Obsolete menu screenshot must not be published")
     # Confirm the active project identity is PGS in key active files.

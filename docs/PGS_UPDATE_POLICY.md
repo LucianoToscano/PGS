@@ -12,6 +12,10 @@ Este certificado deve permanecer constante. Os segredos de assinatura estão no 
 
 [PGS v0.0.8](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.8) — jogo 0.439.0, Android sem Root 2026111614. Candidata entregue pelo atualizador para homologação direta; E5 pendente. Próximo código mínimo: 2026111615.
 
+## Release, Central e homologação
+
+Cada versão publicada deve ter release GitHub próprio com notas e assets verificados. A Central usa o release oficial retornado pela API; tocar no número abre aquele release. No aplicativo, o número deve abrir as notas da versão instalada, não a versão mais recente. Entrega para teste direto é Homologação (100% técnico, azul); Concluído (verde) somente após confirmação física E5 registrada. Não substituir APKs já publicados para aplicar alterações de identidade: entregar pela próxima candidata versionada, mantendo pacote e certificado.
+
 ## Versões Android
 
 | PGS | Jogo base | Android `versionCode` |

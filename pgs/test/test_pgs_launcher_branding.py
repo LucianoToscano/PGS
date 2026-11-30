@@ -12,17 +12,19 @@ import build
 
 
 class PgsLauncherBrandingTests(unittest.TestCase):
-    def test_official_png_identity(self):
+    def test_official_webp_identity(self):
         path = build.launcher_branding_asset()
-        self.assertEqual(path, PROJECT / "branding/pgs-shield.png")
+        self.assertEqual(path, PROJECT / "branding/pgs-shield.webp")
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), build.LAUNCHER_BRANDING_SHA256)
-        self.assertTrue(path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+        data = path.read_bytes()
+        self.assertEqual(data[:4], b"RIFF")
+        self.assertEqual(data[8:12], b"WEBP")
 
     def test_modified_art_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "branding").mkdir()
-            (root / "branding/pgs-shield.png").write_bytes(b"modified")
+            (root / "branding/pgs-shield.webp").write_bytes(b"modified")
             with patch.object(build, "ROOT", root):
                 with self.assertRaisesRegex(RuntimeError, "verified original"):
                     build.launcher_branding_asset()

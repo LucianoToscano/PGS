@@ -41,8 +41,11 @@ public final class PreviewActivity extends Activity {
         TextView mark = SettingsUi.text(this, I18n.t("P"), 16, SettingsUi.accent()); mark.setGravity(Gravity.CENTER);
         mark.setTypeface(SettingsUi.medium()); mark.setBackground(SettingsUi.accentPill(this));
         brand.addView(mark, new LinearLayout.LayoutParams(SettingsUi.dp(this, 36), SettingsUi.dp(this, 36)));
-        TextView name = SettingsUi.text(this, BuildVersion.NAME, 11, SettingsUi.faint());
+        TextView name = SettingsUi.text(this, BuildVersion.NAME, 11, SettingsUi.accent());
         name.setTypeface(SettingsUi.mono()); name.setPadding(SettingsUi.dp(this, 10), 0, 0, 0);
+        name.setPaintFlags(name.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        name.setFocusable(true);
+        name.setOnClickListener(v -> Updater.openInstalledRelease(this));
         brand.addView(name);
         screen.addView(brand);
 

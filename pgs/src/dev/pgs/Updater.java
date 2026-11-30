@@ -192,8 +192,17 @@ final class Updater {
         }, "pgs-update").start();
     }
 
+    /** Open the notes for this installed build, not the update offered to it. */
+    static void openInstalledRelease(Activity activity) {
+        openExternalPage(activity, UpdateRules.installedReleaseUrl(BuildVersion.NAME));
+    }
+
     private static void openPage(Activity activity) {
-        try { activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(pageUrl.isEmpty() ? RELEASES : pageUrl))); }
+        openExternalPage(activity, pageUrl.isEmpty() ? RELEASES : pageUrl);
+    }
+
+    private static void openExternalPage(Activity activity, String url) {
+        try { activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
         catch (Exception unavailable) { Toast.makeText(activity, I18n.t("No app available to open the download page"), Toast.LENGTH_SHORT).show(); }
     }
 

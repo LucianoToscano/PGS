@@ -19,6 +19,7 @@ public final class GameLocationDeliveryTest {
     public static void main(String[] args) {
         installFreshness();
         nativePointerZero();
+        invalidLiveFixForwardsOriginal();
         disabledAndSatelliteForwarding();
         realLocationObservation();
         eligibleSuppressesOriginal();
@@ -80,6 +81,54 @@ public final class GameLocationDeliveryTest {
         proxy.onProviderLocation(new Location("gps"));
         check(manager.delivered.isEmpty(), "zero native pointer suppresses callback delivery");
         check(rec.location == 1, "original forwarded when native pointer zero");
+        delivery.shutdown();
+    }
+
+    // Regression for malformed live inputs: no native call, preserve the original
+    // provider callback, and recover on a later valid value without restarting.
+    static void invalidLiveFixForwardsOriginal() {
+        GameLocationDelivery delivery = begin();
+        Recorder original = new Recorder();
+        NianticLocationProvider provider = new NianticLocationProvider("gps", original);
+        NianticLocationManager manager = managerWith(provider);
+        delivery.start(manager);
+        tick();
+        manager.delivered.clear();
+        manager.deliveredProvider.clear();
+        NianticLocationProvider.ProviderListener proxy = provider.getListener();
+        int eventsBefore = Control.events.size();
+
+        double[][] badCoordinates = {{Double.NaN, 1}, {91, 1}, {-91, 1},
+            {1, Double.POSITIVE_INFINITY}, {1, 181}, {1, -181}};
+        int forwarded = 0;
+        for (double[] coords : badCoordinates) {
+            Control.lat = coords[0]; Control.lon = coords[1];
+            proxy.onProviderLocation(new Location("gps"));
+            check(manager.delivered.isEmpty() && original.location == ++forwarded,
+                "invalid coordinates forward original");
+        }
+        Control.lat = 12; Control.lon = -34;
+        for (float speed : new float[]{Float.NaN, Float.POSITIVE_INFINITY, -1f}) {
+            Control.spd = speed;
+            proxy.onProviderLocation(new Location("gps"));
+            check(manager.delivered.isEmpty() && original.location == ++forwarded,
+                "invalid speed forwards original");
+        }
+        Control.spd = 0f;
+        for (float bearing : new float[]{Float.NaN, Float.POSITIVE_INFINITY, -1f, 361f}) {
+            Control.brg = bearing;
+            proxy.onProviderLocation(new Location("gps"));
+            check(manager.delivered.isEmpty() && original.location == ++forwarded,
+                "invalid bearing forwards original");
+        }
+        check(Control.events.size() == eventsBefore + 1, "invalid fix fault is logged once");
+        Control.brg = 360f;
+        proxy.onProviderLocation(new Location("gps"));
+        check(manager.delivered.size() == 1 && original.location == forwarded,
+            "valid fix recovers without restart");
+        Location recovered = manager.delivered.get(0);
+        check(recovered.bearing == 0f && recovered.latitude == 12 && recovered.longitude == -34,
+            "rounded north bearing and valid coordinates preserved");
         delivery.shutdown();
     }
 

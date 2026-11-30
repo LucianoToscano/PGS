@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2168,
-  "text_files": 1084,
-  "remaining_files": 1015,
-  "remaining_occurrences": 32091,
+  "tracked_files": 2173,
+  "text_files": 1089,
+  "remaining_files": 1019,
+  "remaining_occurrences": 32100,
   "remaining_by_category": {
     "documentation": 1487,
     "java": 134,
     "javascript": 9,
     "legal": 6,
     "native": 26003,
-    "other": 2647,
+    "other": 2649,
     "release_history": 61,
-    "tests": 1143,
+    "tests": 1150,
     "workflows": 601
   },
   "tracked_name_matches": [],
@@ -2998,6 +2998,11 @@
       "occurrences": 2
     },
     {
+      "path": "pgs/src/dev/pgs/BackupInput.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/BatchEvolutionSettings.java",
       "category": "other",
       "occurrences": 1
@@ -3296,6 +3301,11 @@
       "path": "pgs/src/dev/pgs/I18nCatalog_zh_Hant.java",
       "category": "other",
       "occurrences": 44
+    },
+    {
+      "path": "pgs/src/dev/pgs/ItemRulePreview.java",
+      "category": "other",
+      "occurrences": 1
     },
     {
       "path": "pgs/src/dev/pgs/JoystickLock.java",
@@ -3821,6 +3831,11 @@
       "path": "pgs/test/AutoWalkTest.java",
       "category": "tests",
       "occurrences": 2
+    },
+    {
+      "path": "pgs/test/BackupInventorySafetyTest.java",
+      "category": "tests",
+      "occurrences": 1
     },
     {
       "path": "pgs/test/BuddyEmotionPreferencesTest.java",
@@ -4361,6 +4376,11 @@
       "path": "pgs/test/test_axml.py",
       "category": "tests",
       "occurrences": 5
+    },
+    {
+      "path": "pgs/test/test_backup_inventory_safety_java.py",
+      "category": "tests",
+      "occurrences": 6
     },
     {
       "path": "pgs/test/test_battle_counter_native.py",
@@ -5115,6 +5135,7 @@
       "docs/PGS_REPOSITORY_SETTINGS.md",
       "docs/PGS_UPDATE_POLICY.md",
       "docs/PGS_UPSTREAM_V039.md",
+      "docs/PGS_V009_P0_BACKUP_INVENTORY.md",
       "docs/PGS_V039_LOCALIZATION.md",
       "docs/PGS_VERSION_MONITOR.md",
       "docs/en/PGS_LANGUAGES.md",

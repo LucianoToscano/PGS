@@ -20,6 +20,15 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertIn("Não se afirma verificação independente", notes)
         self.assertEqual(notes.count("- [x]"), 18)
 
+    def test_v007_candidate_notes_distinguish_source_and_binary(self):
+        notes = render("v0.0.7")
+        self.assertEqual(notes.count("# PGS v0.0.7"), 2)
+        self.assertEqual(notes.count("bc31205f45c98261bed514030332d1b2e7584b31e050515138437e0634a71b33"), 2)
+        self.assertEqual(notes.count("81729bbcf976ec61800ad7d7d8f2801a4c63c346"), 2)
+        self.assertIn("physical-device acceptance remains pending", notes)
+        self.assertIn("homologação física continua pendente", notes)
+        self.assertIn("PR #97", notes)
+
     def test_invalid_version_and_missing_translation(self):
         with self.assertRaises(ValueError):
             render("../bad")

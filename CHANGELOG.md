@@ -1,5 +1,11 @@
 # Changelog
 
+## PGS v0.0.7 — signed candidate (not published), 2026-11-30
+
+- Upstream v0.3.9 integrated: Auto Max, PokéStop Tour, VGP+ count triggers, joystick lock, friendship Lucky Egg, IV background, encounter counter, recovery and grouped automation updates.
+- Source checks and complete signed Root/non-root build passed; immutable draft retained with Android code 2026111610. Public release and device validation pending.
+- [Candidate notes](docs/releases/v0.0.7.md). Later localization PR #97 is integrated in source but is not included in the retained candidate.
+
 ## Unreleased — second audit
 
 - Auto-Raid rewards no longer advance behind a covering GUI. When the player closes the prompt, the normal flow may resume; a bounded timeout explains the blockage. The Lucky Egg dialog's exact game class and an automatic decline remain unverified.

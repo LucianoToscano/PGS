@@ -31,3 +31,7 @@ The native host harness includes two new policy fixtures and syntax-checks the n
 ## Português (Brasil)
 
 A candidata incorpora o delta da versão oficial de origem sem substituir a estrutura migrada do PGS. A referência anterior é conservada no monitor até a integração ser validada. As melhorias independentes, assinatura, pacote Android, versão pública, feed, backups e dados permanecem preservados. Validar também localização das novas telas, os contratos de transporte e a compilação NDK completa. Não publicar sem autorização separada e verificação da candidata assinada.
+
+## Source integration and signed candidate — 2026-11-30
+
+PR #95 merged into main at `82d94836837b80a3f1ad6e52eb881d0df3963248`; all Windows/Linux checks passed. The permanent build workflow completed at `81729bbcf976ec61800ad7d7d8f2801a4c63c346` with verified non-root and Root candidates retained in draft 463524566. The reviewed upstream baseline in NOTICE now records v0.3.9 for source monitoring. This does not certify runtime/device acceptance. The subsequent localization PR #97 merged at `cdfae21233875c4f68315c3ddf22935ce574f65b`, separately from the signed binary. See [candidate release notes](releases/v0.0.7.md) and [localization status](PGS_V039_LOCALIZATION.md). Public version remains v0.0.6 pending the separate publication gate.

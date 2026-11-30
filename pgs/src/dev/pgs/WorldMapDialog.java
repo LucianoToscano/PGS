@@ -100,8 +100,17 @@ public final class WorldMapDialog {
             if(hotspotsDialog[0]!=null && hotspotsDialog[0].isShowing())return;
             hotspotsDialog[0]=HotspotsDialog.show(activity,spot->{map.select(spot.latitude,spot.longitude);});
         });
+        // One toolbar, with a collapsible layer panel: keep the map and its status visible.
+        LinearLayout searchRow = new LinearLayout(ui);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
         Button search = button(ui, I18n.t("Search places, addresses or coordinates"));
-        layout.addView(search, new LinearLayout.LayoutParams(-1, dp(activity, 48)));
+        search.setMinHeight(dp(activity, 48));
+        searchRow.addView(search, new LinearLayout.LayoutParams(0, -2, 3));
+        Button filters = button(ui, I18n.t("Filters"));
+        filters.setMinHeight(dp(activity, 48));
+        filters.setContentDescription(I18n.t("Filters"));
+        searchRow.addView(filters, new LinearLayout.LayoutParams(0, -2, 1));
+        layout.addView(searchRow);
         final AlertDialog[] searchDialog = {null};
         search.setOnClickListener(v -> {
             if(searchDialog[0]!=null && searchDialog[0].isShowing()) return;
@@ -117,7 +126,16 @@ public final class WorldMapDialog {
             final String key=names[i];toggle.setOnCheckedChangeListener((b,on)->{map.setPoiLayer(bit,on);preferences.edit().putBoolean(key,on).apply();map.refreshPois();});
             layers.addView(toggle,new LinearLayout.LayoutParams(0,-2,1));
         }
+        // Collapsing changes only presentation, not the enabled layers or their saved settings.
+        layers.setVisibility(View.GONE);
         layout.addView(layers);
+        filters.setOnClickListener(v -> {
+            boolean open = layers.getVisibility() != View.VISIBLE;
+            layers.setVisibility(open ? View.VISIBLE : View.GONE);
+            filters.setText(I18n.t(open ? "Close" : "Filters"));
+            filters.setContentDescription(I18n.t("Filters") + (open ? " — " + I18n.t("Close") : ""));
+            filters.setSelected(open);
+        });
         TextView coverage=label(ui,I18n.t("Nearby locations loaded by the game"),12);layout.addView(coverage);map.setPoiStatus(coverage);
         map.refreshPois();
         PlaceUi places = new PlaceUi(activity, ui, map, saved);

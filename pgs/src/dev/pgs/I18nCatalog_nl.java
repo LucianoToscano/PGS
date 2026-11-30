@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_nl {
     private I18nCatalog_nl() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(2866);
+        Map<String, String> values = new HashMap<>(2884);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -297,9 +297,12 @@ final class I18nCatalog_nl {
         values.put("Center selected destination", "Geselecteerde bestemming centreren");
         values.put("Center the map on the red pin and copy its coordinates", "Kaart op de rode pin centreren en de coördinaten kopiëren");
         values.put("Center the map on your current in-game location and copy its coordinates", "Kaart op je huidige locatie in het spel centreren en de coördinaten kopiëren");
+        values.put("Check available in %1$d s", "Opnieuw controleren over %1$d s");
+        values.put("Check for updates", "Controleren op updates");
         values.put("Check items to trim and set the maximum to keep. Saving applies to your current bag and future items. A limit of 0 removes all of that item. Unchecked items are kept.", "Vink voorwerpen aan die je wilt verminderen en stel de maximale bewaaraantallen in. Opslaan geldt voor je huidige tas en toekomstige voorwerpen. Een limiet van 0 verwijdert alle exemplaren van dat voorwerp. Niet-aangevinkte voorwerpen blijven behouden.");
         values.put("Check nearby wild Pokémon for shinies without catching.", "Wilde Pokémon in de buurt op shiny’s controleren zonder ze te vangen.");
         values.put("Checking %s · %s · %d s", "%s controleren · %s · %d s");
+        values.put("Checking for updates…", "Zoeken naar updates…");
         values.put("Checks wild Pokémon within 80 m for shinies. Each check uses one encounter.", "Controleert wilde Pokémon binnen 80 m op shiny’s. Elke controle gebruikt één ontmoeting.");
         values.put("Choose a group, then select Pokemon individually or use Select shown. Groups can include unreleased forms.", "Kies een groep en selecteer daarna afzonderlijke Pokémon of gebruik ‘Getoonde items selecteren’. Groepen kunnen nog niet uitgebrachte vormen bevatten.");
         values.put("Choose a hotspot. Each shows its local date and time.", "Kies een hotspot. Bij elke locatie staan de lokale datum en tijd.");
@@ -350,6 +353,7 @@ final class I18nCatalog_nl {
         values.put("Copy pin location", "Locatie van pin kopiëren");
         values.put("Copy your current coordinates", "Je huidige coördinaten kopiëren");
         values.put("Could not add account", "Account kon niet worden toegevoegd");
+        values.put("Could not check for updates. Check your connection and try again.", "Kon niet controleren op updates. Controleer je verbinding en probeer opnieuw.");
         values.put("Could not delete place. Please retry.", "Locatie kon niet worden verwijderd. Probeer opnieuw.");
         values.put("Could not delete that route.", "Die route kon niet worden verwijderd.");
         values.put("Could not export that route.", "Die route kon niet worden geëxporteerd.");
@@ -407,12 +411,12 @@ final class I18nCatalog_nl {
         values.put("Deletes unfinished field research whose task is ticked below. Gym bonus tasks are never deleted.", "Verwijdert onvoltooid veldonderzoek waarvan de taak hieronder is aangevinkt. Bonustaken van Gyms worden nooit verwijderd.");
         values.put("Deploy declined", "Plaatsing geweigerd");
         values.put("Deploying defender", "Verdediger plaatsen");
+    }
+    private static void fill3(Map<String, String> values) {
         values.put("Device location", "Apparaatlocatie");
         values.put("Diagnostics", "Diagnostiek");
         values.put("Dismiss", "Sluiten");
         values.put("Dismiss: lets it go.", "Sluiten: laat de Pokémon gaan.");
-    }
-    private static void fill3(Map<String, String> values) {
         values.put("Display & Performance", "Weergave en prestaties");
         values.put("Do nothing", "Niets doen");
         values.put("Dodge automatically in battles.", "Automatisch ontwijken tijdens gevechten.");
@@ -516,6 +520,7 @@ final class I18nCatalog_nl {
         values.put("Find a place", "Een locatie zoeken");
         values.put("Find and complete nearby raids.", "Raids in de buurt vinden en voltooien.");
         values.put("Finds the nearest matching raid the game has loaded, travels there, waits for enough players, then battles using your raid auto-attack settings and catches the boss. Stops at the raid limit, after a shiny is caught if selected, or after two consecutive losses. Stop ends the session after its current raid.", "Zoekt de dichtstbijzijnde passende raid die het spel heeft geladen, gaat ernaartoe, wacht op voldoende spelers, vecht met je automatische raidaanvalsinstellingen en vangt de baas. Stopt bij de raidlimiet, na het vangen van een shiny als dat is geselecteerd, of na twee opeenvolgende nederlagen. ‘Stoppen’ beëindigt de sessie na de huidige raid.");
+        values.put("Finish the current update before checking again.", "Voltooi de huidige update voordat je opnieuw controleert.");
         values.put("Finishing sign-in…", "Aanmelden afronden…");
         values.put("Fog", "Mist");
         values.put("Follow the selected GPX route in its saved order.", "Volg de geselecteerde GPX-route in de opgeslagen volgorde.");
@@ -536,13 +541,13 @@ final class I18nCatalog_nl {
         values.put("Global settings", "Globale instellingen");
         values.put("Go Plus overlay", "Zwevend Go Plus-venster");
         values.put("Go Plus, Stops & Items", "Go Plus, Stops en voorwerpen");
+    }
+    private static void fill4(Map<String, String> values) {
         values.put("Go Wild November 2026", "Go Wild november 2026");
         values.put("Go to coordinates", "Naar coördinaten gaan");
         values.put("Goes to the nearest Team GO Rocket stop the game has loaded, battles, catches the shadow Pokémon with its Premier Balls, then moves on to the next. Battles use the Rocket auto attack and shield, Smart battling and Smart healing if they are on. Stops at the battle limit or after two losses in a row; Stop ends the session after the current battle.", "Gaat naar de dichtstbijzijnde Team GO Rocket-stop die het spel heeft geladen, vecht, vangt de Shadow-Pokémon met de Premier Balls en gaat door naar de volgende. Gebruikt automatische Rocket-aanvallen en schilden, slim vechten en slim genezen als die aanstaan. Stopt bij de gevechtslimiet of na twee opeenvolgende nederlagen; ‘Stoppen’ beëindigt de sessie na het huidige gevecht.");
         values.put("Golden Razz", "Golden Razz");
         values.put("Golden Razz Berry", "Golden Razz-bes");
-    }
-    private static void fill4(Map<String, String> values) {
         values.put("Golden Razz Berry (premium)", "Golden Razz-bes (premium)");
         values.put("Golden Razz takes priority and falls back to Razz when unavailable. Leave both unchecked to use no berries. Auto-Raid uses Excellent curveballs with Always Hit (never miss). Pokémon can still break out.", "Golden Razz krijgt voorrang; als die niet beschikbaar is, wordt Razz gebruikt. Laat beide uitgevinkt om geen bessen te gebruiken. Automatische raids gebruiken uitstekende curveballs met ‘Altijd raken’ (nooit missen). Pokémon kunnen nog steeds uitbreken.");
         values.put("Grade", "Werpkwaliteit");
@@ -657,6 +662,7 @@ final class I18nCatalog_nl {
         values.put("Language", "Taal");
         values.put("Language saved. Restart the game to apply.", "Taal opgeslagen. Start het spel opnieuw om deze toe te passen.");
         values.put("Last 24 hours", "Afgelopen 24 uur");
+        values.put("Last check: %1$s", "Laatst gecontroleerd: %1$s");
         values.put("Last hour", "Afgelopen uur");
         values.put("Latitude (-90 to 90)", "Breedtegraad (-90 tot 90)");
         values.put("Latitude, longitude", "Breedtegraad, lengtegraad");
@@ -665,14 +671,14 @@ final class I18nCatalog_nl {
         values.put("Legendary", "Legendarisch");
         values.put("Legendary Mega", "Legendarische Mega");
         values.put("Let Virtual Go Plus catch nearby Pokémon.", "Virtual Go Plus Pokémon in de buurt laten vangen.");
+    }
+    private static void fill5(Map<String, String> values) {
         values.put("Let Virtual Go Plus spin nearby PokéStops.", "Virtual Go Plus PokéStops in de buurt laten draaien.");
         values.put("Level (none = any)", "Level (geen selectie = elk)");
         values.put("Light", "Licht");
         values.put("Limit to 20 FPS", "Beperken tot 20 FPS");
         values.put("Lists only Pokémon ranked within the max rank in a ticked league.", "Toont alleen Pokémon die binnen de maximale rang van een aangevinkte competitie vallen.");
         values.put("Little Cup", "Little Cup");
-    }
-    private static void fill5(Map<String, String> values) {
         values.put("LivePokeMap (sign-in)", "LivePokeMap (aanmelden)");
         values.put("LivePokeMap refresh", "LivePokeMap vernieuwen");
         values.put("LivePokeMap refresh: %1$s", "LivePokeMap vernieuwen: %1$s");
@@ -795,14 +801,14 @@ final class I18nCatalog_nl {
         values.put("No log file is available. Android logcat may contain startup errors.", "Er is geen logbestand beschikbaar. Android logcat kan opstartfouten bevatten.");
         values.put("No log file to save", "Geen logbestand om op te slaan");
         values.put("No matches", "Geen resultaten");
+    }
+    private static void fill6(Map<String, String> values) {
         values.put("No matching places found. Try a broader name or add a city.", "Geen passende locaties gevonden. Probeer een algemenere naam of voeg een stad toe.");
         values.put("No nearby locations are loaded yet. Move around in-game, then try again.", "Nog geen nabije locaties geladen. Beweeg in het spel en probeer opnieuw.");
         values.put("No nearby locations loaded yet. Move around in-game to load some.", "Nog geen nabije locaties geladen. Beweeg in het spel om er een aantal te laden.");
         values.put("No options listed right now.", "Momenteel geen opties vermeld.");
         values.put("No recorded actions yet", "Nog geen acties vastgelegd");
         values.put("No routes were found in that GPX file.", "In dat GPX-bestand zijn geen routes gevonden.");
-    }
-    private static void fill6(Map<String, String> values) {
         values.put("No saved presets yet.", "Nog geen opgeslagen voorinstellingen.");
         values.put("No saved routes yet. Import a GPX file, or save a route you build on the map.", "Nog geen opgeslagen routes. Importeer een GPX-bestand of sla een route op die je op de kaart maakt.");
         values.put("No settings found", "Geen instellingen gevonden");
@@ -814,6 +820,7 @@ final class I18nCatalog_nl {
         values.put("Normal (about 1.5 s)", "Normaal (ongeveer 1.5 s)");
         values.put("Normal only", "Alleen normale");
         values.put("Normal transfer rules apply", "Normale overdrachtsregels gelden");
+        values.put("Not checked yet", "Nog niet gecontroleerd");
         values.put("Not running", "Niet actief");
         values.put("Not saved.", "Niet opgeslagen.");
         values.put("Not signed in — continuing as guest (fewer results).", "Niet aangemeld — doorgaan als gast (minder resultaten).");
@@ -924,6 +931,8 @@ final class I18nCatalog_nl {
         values.put("Primal", "Primal");
         values.put("Primal-capable", "Kan Primal worden");
         values.put("Priority: %1$s distance", "Prioriteit: %1$s afstand");
+    }
+    private static void fill7(Map<String, String> values) {
         values.put("Priority: shortest distance", "Prioriteit: kortste afstand");
         values.put("Push notifications", "Pushmeldingen");
         values.put("PvP", "PvP");
@@ -931,8 +940,6 @@ final class I18nCatalog_nl {
         values.put("PvP only (ignore IV, level and size)", "Alleen PvP (IV, level en grootte negeren)");
         values.put("Quest", "Opdracht");
         values.put("Quest filters", "Opdrachtfilters");
-    }
-    private static void fill7(Map<String, String> values) {
         values.put("Quests", "Opdrachten");
         values.put("Quick catch", "Snel vangen");
         values.put("Quick menu entries", "Snelmenu-items");
@@ -963,6 +970,7 @@ final class I18nCatalog_nl {
         values.put("Record action here", "Actie hier vastleggen");
         values.put("Refresh", "Vernieuwen");
         values.put("Refresh log", "Logboek vernieuwen");
+        values.put("Release files are not ready yet.", "De releasebestanden zijn nog niet beschikbaar.");
         values.put("Reloading sign-in page…", "Aanmeldpagina opnieuw laden…");
         values.put("Remote Gym Feeding", "Gyms op afstand voeren");
         values.put("Remove this saved sign-in, settings, location, favorites and routes from this device? Your Pokémon GO account will not be deleted.%1$s", "Deze opgeslagen aanmelding, instellingen, locatie, favorieten en routes van dit apparaat verwijderen? Je Pokémon GO-account wordt niet verwijderd.%1$s");
@@ -1053,6 +1061,8 @@ final class I18nCatalog_nl {
         values.put("Search items", "Voorwerpen zoeken");
         values.put("Search name or #dex", "Zoeken op naam of #dex");
         values.put("Search near the map area, or enter coordinates (latitude, longitude). Add a city for places farther away.", "Zoek in het kaartgebied of voer coördinaten in (breedtegraad, lengtegraad). Voeg een stad toe voor verder gelegen locaties.");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Search places, addresses or coordinates", "Locaties, adressen of coördinaten zoeken");
         values.put("Search radius", "Zoekstraal");
         values.put("Search settings", "Instellingen zoeken");
@@ -1061,8 +1071,6 @@ final class I18nCatalog_nl {
         values.put("Search tasks or rewards", "Taken of beloningen zoeken");
         values.put("Search: Photon / OpenStreetMap contributors", "Zoeken: Photon / OpenStreetMap-bijdragers");
         values.put("Searching…", "Zoeken…");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Select a destination on the map and tap Add stop. Add at least two stops before starting.", "Kies een bestemming op de kaart en tik op ‘Stop toevoegen’. Voeg minstens twee stops toe voordat je start.");
         values.put("Select shown", "Getoonde items selecteren");
         values.put("Select the raid tiers to join. Select none to join any tier.", "Kies de raidniveaus waaraan je wilt deelnemen. Selecteer niets om elk niveau toe te staan.");
@@ -1183,6 +1191,8 @@ final class I18nCatalog_nl {
         values.put("Stages count from the first species, including babies. Stage 2: evolved once; Stage 3: evolved twice.", "Fasen tellen vanaf de eerste soort, inclusief baby’s. Fase 2: één keer geëvolueerd; fase 3: twee keer geëvolueerd.");
         values.put("Stamp PokéStops", "Stempel PokéStops");
         values.put("Stamping", "Stempelen");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Stamping and spinning stop %1$s", "Stop %1$s stempelen en draaien");
         values.put("Stamping stop %1$s", "Stop %1$s stempelen");
         values.put("Standard ball", "Standaardbal");
@@ -1191,8 +1201,6 @@ final class I18nCatalog_nl {
         values.put("Stardust", "Sterrenstof");
         values.put("Stardust amount", "Hoeveelheid sterrenstof");
         values.put("Start", "Starten");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Start batch", "Groep starten");
         values.put("Start batch evolution?", "Groepsgewijs evolueren starten?");
         values.put("Start feed", "Voeren starten");
@@ -1313,6 +1321,8 @@ final class I18nCatalog_nl {
         values.put("Try again in ", "Probeer opnieuw over ");
         values.put("Try one or all available evolution stages.", "Eén of alle beschikbare evolutiefasen proberen.");
         values.put("Turn back on below", "Weer inschakelen onder");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Turn back on below (0 to the off value)", "Weer inschakelen onder (0 tot uitschakelwaarde)");
         values.put("Turn off at", "Uitschakelen bij");
         values.put("Turn off at (1–%1$s)", "Uitschakelen bij (1–%1$s)");
@@ -1321,8 +1331,6 @@ final class I18nCatalog_nl {
         values.put("Turns off shadows, fog, water reflections, grass in encounters, HDR and anti-aliasing, and shows less far detail.", "Schakelt schaduwen, mist, waterreflecties, gras bij ontmoetingen, HDR en anti-aliasing uit en toont minder details op afstand.");
         values.put("Type", "Type");
         values.put("Type a place or coordinates and tap Search.", "Voer een locatie of coördinaten in en tik op ‘Zoeken’.");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Type a radius in km, e.g. 2.5", "Voer een straal in km in, bijvoorbeeld 2.5");
         values.put("UI %1$s%% · %2$s theme%3$s", "Interface %1$s%% · thema %2$s%3$s");
         values.put("UI scale", "Interfaceschaal");
@@ -1436,12 +1444,15 @@ final class I18nCatalog_nl {
         values.put("XXS filter", "XXS-filter");
         values.put("You are at\n%1$s", "Je bent op\n%1$s");
         values.put("You can save up to 25 presets.", "Je kunt maximaal 25 voorinstellingen opslaan.");
+        values.put("You have the latest version.", "Je hebt de nieuwste versie.");
         values.put("Your LivePokeMap session ended. Please sign in again.", "Je LivePokeMap-sessie is beëindigd. Meld je opnieuw aan.");
         values.put("Your location copied", "Je locatie gekopieerd");
         values.put("ZIP includes the log and a single-line settings.json snapshot of feature preferences. Login tokens, account data and saved locations are excluded.", "Het ZIP-bestand bevat het logboek en een settings.json-momentopname op één regel van de functievoorkeuren. Aanmeldtokens, accountgegevens en opgeslagen locaties worden niet meegenomen.");
         values.put("Zero (0% IV)", "Nul (0% IV)");
         values.put("all available stages", "alle beschikbare fasen");
         values.put("bosses", "bazen");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("catching…", "vangen…");
         values.put("caught", "gevangen");
         values.put("current transfer rules", "huidige overdrachtsregels");
@@ -1451,8 +1462,6 @@ final class I18nCatalog_nl {
         values.put("items", "voorwerpen");
         values.put("keep manual catches", "handmatige vangsten bewaren");
         values.put("left the map", "van de kaart verdwenen");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("longest", "langste");
         values.put("off; tap to start", "uit; tik om te starten");
         values.put("off; tap to turn on", "uit; tik om aan te zetten");

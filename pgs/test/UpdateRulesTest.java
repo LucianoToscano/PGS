@@ -43,6 +43,28 @@ public final class UpdateRulesTest {
         check((release + "/tag/v0.0.9").equals(UpdateRules.installedReleaseUrl("0.0.9")), "future version uses its own tag");
         check((release + "/tag/v0.0.9-beta.1").equals(UpdateRules.installedReleaseUrl("v0.0.9-beta.1")), "candidate link retains suffix");
         check(release.equals(UpdateRules.installedReleaseUrl("https://example.org")) && release.equals(UpdateRules.installedReleaseUrl(null)), "invalid version cannot inject an external URL");
+        check(UpdateRules.CHECK_MS == 300_000L && UpdateRules.RETRY_MS == 60_000L, "check cadence");
+        UpdateRules.CheckSchedule schedule = new UpdateRules.CheckSchedule();
+        check(schedule.begin(0, false), "first automatic check");
+        check(!schedule.begin(0, true), "no concurrent manual check");
+        schedule.finish(1000, true, 0);
+        check(!schedule.begin(60_999, true) && !schedule.begin(61_000, false), "manual cooldown and automatic interval");
+        check(schedule.begin(61_000, true), "manual check after cooldown");
+        schedule.finish(62_000, false, 0);
+        check(!schedule.begin(121_999, true) && schedule.begin(122_000, false), "offline retry after one minute");
+        schedule.finish(123_000, false, 0);
+        check(!schedule.begin(242_999, true) && schedule.begin(243_000, true), "repeated failure backs off");
+        schedule.finish(244_000, false, 900_000);
+        check(!schedule.begin(1_143_999, true) && schedule.begin(1_144_000, false), "server delay cannot be bypassed");
+        schedule.finish(1_145_000, true, 0);
+        check(!schedule.begin(1_444_999, false) && schedule.begin(1_445_000, false), "successful check restores five-minute cadence");
+        schedule.finish(1_446_000, false, 0);
+        check(schedule.manualWait(1_446_000) == 60_000, "success resets backoff");
+        check(UpdateRules.serverDelayMillis("120", null, null, 0) == 120_000, "numeric Retry-After");
+        check(UpdateRules.serverDelayMillis("Thu, 01 Jan 1970 00:02:00 GMT", null, null, 60_000) == 60_000, "date Retry-After");
+        check(UpdateRules.serverDelayMillis("60", "0", "300", 100_000) == 200_000, "exhausted rate limit reset");
+        check(UpdateRules.serverDelayMillis("invalid", "1", "300", 100_000) == 0, "ignore unrelated reset");
+        check(UpdateRules.serverDelayMillis("0", "0", "1", 2000) == 0, "expired reset");
         System.out.println("UpdateRulesTest passed");
     }
 }

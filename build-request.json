@@ -8,5 +8,11 @@
   "game_version_code": 2026111602,
   "input_sha256": "c6d3c04c38ca2f2446957633b4fee8c93dcc9cebdbbaddc9cb9651722ef8f54f",
   "authorized_input": true,
-  "retain_authorized_candidate": true
+  "retain_authorized_candidate": true,
+  "supersede_draft": {
+    "release_id": 463639773,
+    "source": "6ce64918ce88cc995d8fcdd8278c66d7d53a28e6",
+    "sha256": "772cad311a9fe682ebb20f45971090b294c4b3929570ee4577ecd18782120c7c",
+    "version_code": 2026111612
+  }
 }

@@ -16,8 +16,10 @@ public final class I18nTest {
             realCatalogs(args[1]);
         } else if (args.length == 2 && "restart".equals(args[0])) {
             equal("en", I18n.language());
+            equal("0", String.valueOf(I18n.nativeDisplayLocale()));
             I18n.init(args[1], Locale.US);
             equal(args[1], I18n.language());
+            equal("1", String.valueOf(I18n.nativeDisplayLocale()));
             equal("Schließen", I18n.t("Close"));
             System.out.println("PASS I18n new process applies the saved language");
         } else if (args.length == 1 && "fixture".equals(args[0])) {
@@ -79,6 +81,7 @@ public final class I18nTest {
 
             I18n.init("fr", Locale.US);
             equal("fr", I18n.language());
+            equal("3", String.valueOf(I18n.nativeDisplayLocale()));
             equal("Fermer", I18n.t("Close"));
             if (I18n.t(I18n.LEGACY_DISPLAY_NAME + " version %1$s").contains(I18n.LEGACY_DISPLAY_NAME))
                 throw new AssertionError("PGS display brand did not replace legacy name");

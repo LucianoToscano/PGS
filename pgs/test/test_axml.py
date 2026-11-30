@@ -69,6 +69,37 @@ def fixture_with_log_activity(exported=False, intent_filter=False):
 
 
 class AxmlTests(unittest.TestCase):
+    def test_unity_automatic_permission_opt_out(self):
+        for utf8 in (True, False):
+            for styled in (True, False):
+                with self.subTest(utf8=utf8, styled=styled):
+                    before = axml.add_install_permissions(axml.patch_manifest(fixture(utf8, styled)))
+                    after = axml.disable_unity_automatic_permissions(before)
+                    self.assertTrue(axml.unity_automatic_permissions_disabled(after))
+                    self.assertEqual(axml.inspect_manifest(before), axml.inspect_manifest(after))
+                    self.assertEqual(axml.manifest_permissions(before), axml.manifest_permissions(after))
+                    self.assertEqual(after, axml.disable_unity_automatic_permissions(after))
+
+    def test_unity_explicit_false_is_replaced(self):
+        original = axml.disable_unity_automatic_permissions(fixture())
+        header, chunks, pool, _, _ = axml._parse(original)
+        match, _, _ = axml._unity_permission_metadata(chunks, pool)[0]
+        raw = bytearray(chunks[match][1])
+        h = axml._u16(raw, 2)
+        start, size, count = struct.unpack_from('<HHH', raw, h + 8)
+        for pos in range(h + start, h + start + count * size, size):
+            ns, key = struct.unpack_from('<II', raw, pos)
+            if (pool.string(ns), pool.string(key)) == (axml.ANDROID_NS, 'value'):
+                struct.pack_into('<I', raw, pos + 16, 0)
+        body = b''.join(bytes(raw) if i == match else r for i, (_, r) in enumerate(chunks))
+        disabled = original[:header] + body
+        self.assertFalse(axml.unity_automatic_permissions_disabled(disabled))
+        self.assertEqual(original, axml.disable_unity_automatic_permissions(disabled))
+
+    def test_unity_permission_opt_out_rejects_split(self):
+        with self.assertRaises(ValueError):
+            axml.disable_unity_automatic_permissions(fixture(split=True))
+
     def test_google_callback_opt_in_preserves_components(self):
         original = axml.patch_manifest(fixture())
         before = axml.inspect_manifest(original)

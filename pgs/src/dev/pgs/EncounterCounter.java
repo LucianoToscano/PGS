@@ -26,7 +26,7 @@ public final class EncounterCounter {
     }
     /** "1,240 encounters / 24 h", or empty while the counter is off. */
     static String label() {
-        return Control.encounterCounter() ? count() + " encounters / 24 h" : "";
+        return Control.encounterCounter() ? I18n.format("%1$s encounters / 24 h", count()) : "";
     }
     /** The settings title: "PGS · 1,240 / 24 h". */
     static String title() {

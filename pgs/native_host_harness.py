@@ -19,6 +19,7 @@ HOST_TESTS = (
     'pvp_rank', 'remote_gym_policy', 'research_policy', 'route_gift_policy',
     'runtime_diag', 'shiny_scan_policy', 'smart_encounter_validation',
     'auto_throw_controller', 'map_auto_throw_controller',
+    'auto_max_policy', 'stamp_rally_policy',
 )
 
 
@@ -39,6 +40,15 @@ def main(argv=None):
     if compiler is None:
         parser.error('C++17 host compiler unavailable')
     failed = []
+    # Check the production leaf sources against the actual renamed native headers.
+    # This is syntax/type checking, not a linked Android runtime or device test.
+    for source in ('auto_max.cpp', 'stamp_rally.cpp'):
+        try:
+            subprocess.run([compiler, '-std=c++17', '-fsyntax-only', str(NATIVE / source)],
+                           check=True, timeout=90)
+        except (OSError, subprocess.SubprocessError) as exc:
+            failed.append(source)
+            print('FAIL ' + source + ': ' + str(exc), file=sys.stderr, flush=True)
     with tempfile.TemporaryDirectory(prefix='pgs-native-host-') as work:
         for name in names:
             source = NATIVE / (name + '_test.cpp')
@@ -53,7 +63,8 @@ def main(argv=None):
             except (OSError, subprocess.SubprocessError) as exc:
                 failed.append(name)
                 print('FAIL ' + name + ': ' + str(exc), file=sys.stderr, flush=True)
-    print(f'Host fixtures: {len(names) - len(failed)}/{len(names)} passed')
+    fixture_failures = sum(name in names for name in failed)
+    print(f'Host fixtures: {len(names) - fixture_failures}/{len(names)} passed')
     if failed:
         print('Failed: ' + ', '.join(failed), file=sys.stderr)
     return int(bool(failed))

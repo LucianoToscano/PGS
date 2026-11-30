@@ -42,12 +42,12 @@ public final class AutoMaxDialog {
         final TextView travel = button(body, "");
         final TextView distance = button(body, "");
         final CheckBox station = new CheckBox(ui);
-        station.setText("Add a Pokémon to the Power Spot"); body.addView(station);
+        station.setText(I18n.t("Add a Pokémon to the Power Spot")); body.addView(station);
         final CheckBox collect = new CheckBox(ui);
-        collect.setText("Collect Max Particles"); body.addView(collect);
+        collect.setText(I18n.t("Collect Max Particles")); body.addView(collect);
 
-        final Button start = new Button(ui); start.setAllCaps(false); start.setText("Start"); body.addView(start);
-        final Button stop = new Button(ui); stop.setAllCaps(false); stop.setText("Stop"); body.addView(stop);
+        final Button start = new Button(ui); start.setAllCaps(false); start.setText(I18n.t("Start")); body.addView(start);
+        final Button stop = new Button(ui); stop.setAllCaps(false); stop.setText(I18n.t("Stop")); body.addView(stop);
 
         final boolean[] refreshing = {false};
         final View[] config = {tiers, bosses, maxBattles, minPlayers, travel, distance, station, collect};
@@ -105,8 +105,8 @@ public final class AutoMaxDialog {
 
         update.run();
         ScrollView scroll = new ScrollView(ui); scroll.addView(body);
-        AlertDialog dialog = new AlertDialog.Builder(ui).setTitle("Auto Max").setView(scroll)
-            .setPositiveButton("Done", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(ui).setTitle(I18n.t("Auto Max")).setView(scroll)
+            .setPositiveButton(I18n.t("Done"), null).create();
         Handler handler = new Handler(Looper.getMainLooper());
         Runnable refresh = new Runnable() {
             public void run() { if (dialog.isShowing()) { update.run(); handler.postDelayed(this, 1000); } }
@@ -158,14 +158,14 @@ public final class AutoMaxDialog {
         final int[] mask = {draft.tierMask};
         for (int i = 0; i < AutoMaxPreferences.TIER_LABELS.length; i++) {
             final int bit = 1 << i;
-            CheckBox row = new CheckBox(ui); row.setText(AutoMaxPreferences.TIER_LABELS[i]);
+            CheckBox row = new CheckBox(ui); row.setText(I18n.t(AutoMaxPreferences.TIER_LABELS[i]));
             row.setChecked((mask[0] & bit) != 0);
             row.setOnCheckedChangeListener((v, on) -> { if (on) mask[0] |= bit; else mask[0] &= ~bit; });
             body.addView(row);
         }
         ScrollView scroll = new ScrollView(ui); scroll.addView(body);
-        AlertDialog d = new AlertDialog.Builder(ui).setTitle("Max Battles").setView(scroll)
-            .setPositiveButton("Save", null).setNegativeButton("Cancel", null).create();
+        AlertDialog d = new AlertDialog.Builder(ui).setTitle(I18n.t("Max Battles")).setView(scroll)
+            .setPositiveButton(I18n.t("Save"), null).setNegativeButton(I18n.t("Cancel"), null).create();
         DialogLifecycle.bind(a, d, null);
         d.setOnShowListener(x -> { MapTheme.style(body); MapTheme.styleButtons(d);
             d.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface()));
@@ -181,7 +181,7 @@ public final class AutoMaxDialog {
 
     private static void choose(Activity a, String title, String[] labels, Chosen chosen) {
         Context ui = MapTheme.wrap(a);
-        AlertDialog d = new AlertDialog.Builder(ui).setTitle(title).setNegativeButton("Cancel", null).create();
+        AlertDialog d = new AlertDialog.Builder(ui).setTitle(title).setNegativeButton(I18n.t("Cancel"), null).create();
         ChoiceList.attach(d, labels, chosen::pick);
         DialogLifecycle.bind(a, d, null);
         d.setOnShowListener(x -> { MapTheme.styleButtons(d);
@@ -198,7 +198,7 @@ public final class AutoMaxDialog {
         EditText edit = new EditText(ui); edit.setSingleLine(true); edit.setText(String.valueOf(current));
         edit.setInputType(InputType.TYPE_CLASS_NUMBER);
         AlertDialog d = new AlertDialog.Builder(ui).setTitle(title).setView(edit)
-            .setPositiveButton("Save", null).setNegativeButton("Cancel", null).create();
+            .setPositiveButton(I18n.t("Save"), null).setNegativeButton(I18n.t("Cancel"), null).create();
         DialogLifecycle.bind(a, d, null);
         d.setOnShowListener(x -> { MapTheme.style(edit); MapTheme.styleButtons(d);
             d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w -> {
@@ -213,7 +213,7 @@ public final class AutoMaxDialog {
     }
 
     private static TextView button(LinearLayout body, String text) {
-        Button b = new Button(body.getContext()); b.setText(text); b.setAllCaps(false); body.addView(b); return b;
+        Button b = new Button(body.getContext()); b.setText(I18n.t(text)); b.setAllCaps(false); body.addView(b); return b;
     }
 
     private static void toast(Activity activity, String message) {

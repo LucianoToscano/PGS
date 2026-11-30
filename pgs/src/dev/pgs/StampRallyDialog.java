@@ -41,15 +41,15 @@ public final class StampRallyDialog {
 
         TextView status = new TextView(ui); body.addView(status);
         Button travel = button(body, "");
-        CheckBox stampStops = new CheckBox(ui); stampStops.setText("Stamp PokéStops"); body.addView(stampStops);
-        CheckBox catchRewards = new CheckBox(ui); catchRewards.setText("Catch reward Pokémon"); body.addView(catchRewards);
-        CheckBox spinStops = new CheckBox(ui); spinStops.setText("Spin PokéStops (waits for cooldown)"); body.addView(spinStops);
+        CheckBox stampStops = new CheckBox(ui); stampStops.setText(I18n.t("Stamp PokéStops")); body.addView(stampStops);
+        CheckBox catchRewards = new CheckBox(ui); catchRewards.setText(I18n.t("Catch reward Pokémon")); body.addView(catchRewards);
+        CheckBox spinStops = new CheckBox(ui); spinStops.setText(I18n.t("Spin PokéStops (waits for cooldown)")); body.addView(spinStops);
         final boolean[] refreshing = {false};
         // The rallies sit under a header that folds them away; open or closed is remembered.
         TextView header = new TextView(ui); header.setTextSize(16); header.setPadding(0, pad / 2, 0, pad / 2);
         header.setClickable(true); body.addView(header);
         LinearLayout list = new LinearLayout(ui); list.setOrientation(LinearLayout.VERTICAL); body.addView(list);
-        TextView empty = new TextView(ui); empty.setText("No tours yet."); empty.setGravity(Gravity.CENTER);
+        TextView empty = new TextView(ui); empty.setText(I18n.t("No tours yet.")); empty.setGravity(Gravity.CENTER);
         Button importButton = button(body, "Import GPX");
         Button stop = button(body, "Stop");
 
@@ -121,8 +121,8 @@ public final class StampRallyDialog {
 
         update[0].run();
         ScrollView scroll = new ScrollView(ui); scroll.addView(body);
-        AlertDialog dialog = new AlertDialog.Builder(ui).setTitle("PokéStop Tour").setView(scroll)
-            .setPositiveButton("Done", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(ui).setTitle(I18n.t("PokéStop Tour")).setView(scroll)
+            .setPositiveButton(I18n.t("Done"), null).create();
         self[0] = dialog;
         Runnable refresh = new Runnable() {
             public void run() { if (dialog.isShowing()) { update[0].run(); MAIN.postDelayed(this, 1000); } }
@@ -168,8 +168,8 @@ public final class StampRallyDialog {
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         edit.setFilters(new InputFilter[]{new InputFilter.LengthFilter(StampRallyData.NAME_LIMIT)});
         edit.setSelection(edit.getText().length());
-        AlertDialog d = new AlertDialog.Builder(ui).setTitle("Rename").setView(edit)
-            .setPositiveButton("Save", null).setNegativeButton("Cancel", null).create();
+        AlertDialog d = new AlertDialog.Builder(ui).setTitle(I18n.t("Rename")).setView(edit)
+            .setPositiveButton(I18n.t("Save"), null).setNegativeButton(I18n.t("Cancel"), null).create();
         DialogLifecycle.bind(activity, d, null);
         d.setOnShowListener(x -> { MapTheme.style(edit); MapTheme.styleButtons(d);
             d.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface()));
@@ -231,7 +231,7 @@ public final class StampRallyDialog {
 
     private static void choose(Activity a, String title, String[] labels, Chosen chosen) {
         Context ui = MapTheme.wrap(a);
-        AlertDialog d = new AlertDialog.Builder(ui).setTitle(title).setNegativeButton("Cancel", null).create();
+        AlertDialog d = new AlertDialog.Builder(ui).setTitle(title).setNegativeButton(I18n.t("Cancel"), null).create();
         ChoiceList.attach(d, labels, chosen::pick);
         DialogLifecycle.bind(a, d, null);
         d.setOnShowListener(x -> { MapTheme.styleButtons(d);
@@ -243,7 +243,7 @@ public final class StampRallyDialog {
     private static void confirm(Activity a, String title, String detail, String action, Runnable yes) {
         Context ui = MapTheme.wrap(a);
         AlertDialog d = new AlertDialog.Builder(ui).setTitle(title).setMessage(detail)
-            .setPositiveButton(action, (x, w) -> yes.run()).setNegativeButton("Cancel", null).create();
+            .setPositiveButton(action, (x, w) -> yes.run()).setNegativeButton(I18n.t("Cancel"), null).create();
         DialogLifecycle.bind(a, d, null);
         d.setOnShowListener(x -> { MapTheme.styleButtons(d);
             d.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface()));
@@ -252,7 +252,7 @@ public final class StampRallyDialog {
     }
 
     private static Button button(LinearLayout parent, String text) {
-        Button b = new Button(parent.getContext()); b.setText(text); b.setAllCaps(false); parent.addView(b); return b;
+        Button b = new Button(parent.getContext()); b.setText(I18n.t(text)); b.setAllCaps(false); parent.addView(b); return b;
     }
 
     private static boolean alive(Activity a) { return a != null && !a.isFinishing() && !a.isDestroyed(); }

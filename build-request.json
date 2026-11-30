@@ -10,9 +10,9 @@
   "authorized_input": true,
   "retain_authorized_candidate": true,
   "supersede_draft": {
-    "release_id": 463639773,
-    "source": "6ce64918ce88cc995d8fcdd8278c66d7d53a28e6",
-    "sha256": "772cad311a9fe682ebb20f45971090b294c4b3929570ee4577ecd18782120c7c",
-    "version_code": 2026111612
+    "release_id": 463671641,
+    "source": "4e4afe64d118e8e94cf864ef684ea19d330a7126",
+    "sha256": "eceb935b4da3ac2638399703dc67a896032b1d5682fc5f2e798fd600ca2c8c89",
+    "version_code": 2026111613
   }
 }

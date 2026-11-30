@@ -1,4 +1,4 @@
-"""Prepare the private V31 bundle and the exact D1 import."""
+"""Prepare the private V33 bundle and the D1 update."""
 import argparse
 import base64
 import hashlib
@@ -39,8 +39,8 @@ def icons(logo):
 
 
 def prepare(source, output):
-    if source.name != 'PGS_Central_V31.html':
-        raise ValueError('Use a edição oficial PGS_Central_V31.html.')
+    if source.name != 'PGS_Central_V33.html':
+        raise ValueError('Use a edição oficial PGS_Central_V33.html.')
     raw = source.read_bytes()
     html = raw.decode('utf-8-sig')
     data = re.search(r'<script id="catalog-data" type="application/json">(.*?)</script>', html, re.S)
@@ -50,12 +50,23 @@ def prepare(source, output):
     if not (data and stylesheet and script and logo):
         raise ValueError('A edição está sem os dados, estilos, código ou logotipo esperados.')
     tasks = json.loads(data[1])
-    if len(tasks) != 380 or len({row['id'] for row in tasks}) != 380:
-        raise ValueError('A origem precisa conter 380 registros distintos.')
+    if len(tasks) != 471 or {row['id'] for row in tasks} != set(range(1, 472)):
+        raise ValueError('A V33 precisa conter os 471 registros distintos.')
+    # No D1, o ID 381 pertence ao histórico do teste de produção da V31.
+    id_map = {381: 472}
+    for row in tasks:
+        row['id'] = id_map.get(row['id'], row['id'])
+        if 'related' in row:
+            row['related'] = [id_map.get(id_, id_) for id_ in row['related']]
+    tasks.sort(key=lambda row: row['id'])
+    visual = re.search(r'<script id="visual-data" type="application/json">(.*?)</script>', html, re.S)
+    data_visual = json.loads(visual[1])
+    data_visual['items'] = {str(id_map.get(int(key), int(key))): value for key, value in data_visual['items'].items()}
+    html = html[:visual.start(1)] + json_text(data_visual).replace('<', r'\u003c') + html[visual.end(1):]
     html = replace_once(html, r'<script id="catalog-data" type="application/json">.*?</script>', '')
     html = replace_once(html, r'<style>.*?</style>', '<link rel="stylesheet" href="/central/catalog.css"><link rel="manifest" href="/manifest.webmanifest">')
     html = replace_once(html, r'<script>.*?</script>', '<script src="/central/catalog.js" type="module"></script>')
-    html = replace_once(html, r'<title>.*?</title>', '<title>Central PGS</title>')
+    html = replace_once(html, r'<title>.*?</title>', '<title>Central PGS · V33</title>')
     html = replace_once(html, r'<button id="logout" hidden>', '<button id="inviteDevice" type="button">Conectar outro dispositivo</button><button id="logout" hidden>')
     html = replace_once(html, r'aria-live="polite"></div></header>', 'aria-live="polite">Conectando…</div></header>')
 
@@ -81,28 +92,50 @@ async function loadCatalog(path) {
     }
   }
 }
-const [original, initialState] = await Promise.all([loadCatalog('/api/history/1'), loadCatalog('/api/state')]);
+const [original, initialState] = await Promise.all([loadCatalog('/api/baseline'), loadCatalog('/api/state')]);
 """
     js = replace_once(js, r"'use strict';\s*", boot)
     js = replace_once(js, r"JSON\.parse\(\$\('catalog-data'\)\.textContent\)", 'original.tasks')
-    js = replace_once(js, r"KEY2='pgs-central-v31-state'", "KEY2='pgs-central-v31-online-draft'")
+    js = replace_once(js, r"KEY2='pgs-central-v31-state'", "KEY2='pgs-central-v33-online-draft'")
+    js = re.sub(r'(?m)^const (?:LEGACY|LAST_REVIEW|GROUPS)=.*$', lambda line: re.sub(r'\b381\b', '472', line[0]), js)
+    js = js.replace('id>V31_MAX&&initialById.has(id)', 'id>V31_MAX&&(initialById.has(id)||id===381)')
+    js = replace_once(js, r"if\(!validUrl\(r.evidence\|\|''\)\)missing.push", "if(!validPgsEvidence(r.evidence))missing.push")
+    js = replace_once(js, r'function auditMissing\(r\)', r'''function validPgsEvidence(value){
+  try {
+    const url=new URL(validUrl(value||''));
+    return url.origin==='https://github.com'&&/^\/LucianoToscano\/PGS\/(?:commit\/[\da-f]+|pull\/\d+|releases\/tag\/[^/]+)\/?$/i.test(url.pathname);
+  } catch { return false; }
+}
+function auditMissing(r)''')
     js = replace_once(js, r'let tasks=clone\(initial\).*?remotePending=false;',
         "let tasks=clone(initialState.tasks),filterStatus='all',timer,highId=initialState.highId,storageBlocked=false,damagedRaw='',localHistory=[],lastSnapshot=clone(tasks),baseRemote=clone(tasks),remoteRevision=initialState.revision;")
     js = replace_once(js, r"const MENU_ASSETS=\{[^\n]+\};", 'const MENU_ASSETS=' + json_text({k: True for k in assets}) + ';')
     js = replace_once(js, r'const glyphStyle=document\.createElement\(.*?document\.head\.append\(glyphStyle\);', '')
     js = replace_once(js, r'function localState\(\)\{[^\n]+\}',
-        "function localState(){const d=differences(initial,tasks);return {schema:2,changes:d.filter(x=>x.after).map(x=>x.after),deleted:d.filter(x=>!x.after).map(x=>x.id),highId,history:localHistory,remoteRevision,baseRemote}}")
+        "function localState(){const d=differences(initial,tasks);return {schema:2,catalogRevision:CATALOG_REVISION,changes:d.filter(x=>x.after).map(x=>x.after),deleted:d.filter(x=>!x.after).map(x=>x.id),highId,history:localHistory,remoteRevision,baseRemote}}")
     js = replace_once(js, r"try\{const modern=localStorage\.getItem\(KEY2\).*?(?=const oldSources)", """try {
-  const draft = localStorage.getItem(KEY2);
+  const legacyDraftKey = 'pgs-central-v31-online-draft';
+  const currentDraft = localStorage.getItem(KEY2);
+  const draft = currentDraft ?? localStorage.getItem(legacyDraftKey);
   if (draft) {
     damagedRaw = draft;
     const data = JSON.parse(draft);
     if (!Number.isSafeInteger(data.remoteRevision) || data.remoteRevision < 1 || !Array.isArray(data.baseRemote)) throw Error('Rascunho inválido.');
-    const rows = readDelta(data);
-    const base = strictRows(data.baseRemote);
-    tasks = rows;
-    baseRemote = base;
-    remoteRevision = data.remoteRevision;
+    if (currentDraft) {
+      tasks = readDelta(data);
+      baseRemote = strictRows(data.baseRemote);
+      remoteRevision = data.remoteRevision;
+    } else {
+      const originalV31 = await loadCatalog('/api/history/1');
+      const draftRows = new Map(originalV31.tasks.map(row => [row.id, row]));
+      for (const row of strictRows(data.changes)) draftRows.set(row.id, row);
+      for (const id of data.deleted) draftRows.delete(id);
+      const local = strictRows([...draftRows.values()]);
+      damagedRaw = JSON.stringify({schema:1,catalogRevision:31,tasks:local,highId:data.highId});
+      tasks = rebaseDraft(local, data.baseRemote, initialState.tasks);
+      localStorage.setItem(KEY2, JSON.stringify(localState()));
+      localStorage.removeItem(legacyDraftKey);
+    }
     highId = Math.max(highId, Number.isSafeInteger(data.highId) ? data.highId : 0, ...tasks.map(row => row.id));
     localHistory = Array.isArray(data.history) ? data.history.slice(-100) : [];
   }
@@ -117,7 +150,9 @@ const [original, initialState] = await Promise.all([loadCatalog('/api/history/1'
     js = replace_once(js, r'const oldSources=\{[^\n]+\}\s*;[^\n]*\n', '')
     js = replace_once(js, r'localStorage\.setItem\(KEY2,JSON\.stringify\(localState\(\)\)\);', 'if(differences(baseRemote,tasks).length)localStorage.setItem(KEY2,JSON.stringify(localState()));else localStorage.removeItem(KEY2);')
     js = replace_once(js, r'const onlineMode=location\.protocol=[^\n]+;', 'const onlineMode=true;')
-    js = replace_once(js, r'async function showTaskHistory\(id\).*?(?=window\.addEventListener\(\'keydown\')', (bundle/'v31-online.js').read_text() + '\n')
+    js = replace_once(js, r'exportedAt:new Date\(\).toISOString\(\),highId,tasks', 'exportedAt:new Date().toISOString(),canonicalIds:true,highId,tasks')
+    js = replace_once(js, r'validated\(o.tasks,o.catalogRevision,o.highId\)', 'validated(remapOfflineBackup(o.tasks,o.catalogRevision,o.canonicalIds,o.highId),o.catalogRevision,o.highId)')
+    js = replace_once(js, r'async function showTaskHistory\(id\).*?(?=window\.addEventListener\(\'keydown\')', (bundle/'catalog-online.js').read_text() + '\n')
     js = replace_once(js, r'let returnFocus=null;function openEditor', 'let editorBase=null,returnFocus=null;function openEditor')
     js = replace_once(js, r'if\(!r\)return;const v=visual\(r\);returnFocus', 'if(!r)return;editorBase=isNew?null:clone(r);const v=visual(r);returnFocus')
     js = replace_once(js, r'if\(!r\)return;const title=String', "if(!r)return;if(!isNew&&!same(r,editorBase)){show('A tarefa mudou enquanto o editor estava aberto. Confira a versão sincronizada antes de salvar.');return}const title=String")
@@ -134,7 +169,7 @@ const [original, initialState] = await Promise.all([loadCatalog('/api/history/1'
     for module in ('worker.js', 'portal.js'):
         (output/module).write_bytes((bundle/module).read_bytes())
     seed = {'source': source.name, 'sourceSha256': hashlib.sha256(raw).hexdigest(), 'tasks': tasks}
-    result = {'html': html, 'css': css, 'js': js, 'icons': icons(logo[1])}
+    result = {'edition': 33, 'html': html, 'css': css, 'js': js, 'icons': icons(logo[1])}
     (output/'catalog.js').write_text('export const catalog = ' + json_text(result) + ';\n', encoding='utf-8')
     (output/'seed.json').write_text(json_text(seed), encoding='utf-8')
     print(json_text({'records': len(tasks), 'sourceSha256': seed['sourceSha256']}))

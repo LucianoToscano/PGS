@@ -3,6 +3,49 @@ let syncing = false;
 let conflicted = false;
 const inEditor = () => $('editor').open || $('statusDialog').open || Boolean(gesture);
 
+function rebaseDraft(local, previous, latest) {
+  const edits = differences(strictRows(previous), local);
+  const rows = new Map(latest.map(row => [row.id, row]));
+  const added = edits.filter(edit => !edit.before && edit.after).map(edit => edit.after);
+  const remap = v31Remap(added, [], highId);
+  for (const { id, before, after } of edits) {
+    const current = rows.get(id);
+    if (!before && after) {
+      const next = renameV31Row(after, remap, false);
+      if (rows.has(next.id)) throw Error('ID em conflito com a Central.');
+      rows.set(next.id, next);
+    } else if (!after) {
+      if (!current) continue;
+      if (!same(current, before)) throw Error('Exclusão em conflito com a Central.');
+      rows.delete(id);
+    } else {
+      if (!current) throw Error('A tarefa do rascunho saiu do catálogo.');
+      const updated = { ...current };
+      const proposed = renameV31Row(after, remap, false);
+      for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+        if (same(before[key], after[key])) continue;
+        if (key === 'status' && current.previousStatus === 'done' && after.status === 'done') continue;
+        if (!same(current[key], before[key]) && !same(current[key], proposed[key])) throw Error('A edição do rascunho está em conflito.');
+        if (Object.hasOwn(proposed, key)) updated[key] = proposed[key];
+        else delete updated[key];
+      }
+      rows.set(id, enforceCompletion(updated));
+    }
+  }
+  return strictRows([...rows.values()]);
+}
+
+function remapOfflineBackup(input, revision, canonicalIds, high) {
+  if (canonicalIds || (revision !== 32 && revision !== 33) || !Array.isArray(input) || !input.some(row => row?.id === 381)) return input;
+  const remap = new Map([[381, 472]]);
+  if (input.some(row => row?.id === 472)) {
+    const next = Math.max(highId, Number.isSafeInteger(high) ? high : 0, ...input.map(row => Number.isSafeInteger(row?.id) ? row.id : 0)) + 1;
+    if (next > 999999) throw Error('Limite de IDs atingido na importação.');
+    remap.set(472, next);
+  }
+  return input.map(row => renameV31Row(row, remap, false));
+}
+
 async function remoteJson(path, opts = {}) {
   const response = await fetch(path, { ...opts, cache: 'no-store', headers: {
     'Content-Type': 'application/json', ...opts.headers,
@@ -104,7 +147,7 @@ async function showTaskHistory(id) {
         b.onclick = () => {
           if (!allowEdit() || !confirm('Recuperar esta versão da tarefa?')) return;
           autoBackup();
-          const previous = { ...clone(entry.task), updated: new Date().toISOString() };
+          const previous = enforceCompletion({ ...clone(entry.task), updated: new Date().toISOString() });
           tasks = tasks.map(task => task.id === id ? previous : task);
           persist();
           render();

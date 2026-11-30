@@ -139,7 +139,9 @@ test('380 registros, versões, conflito, progresso, histórico, exportação e r
   const done = { task: { id: 2, status: 'done' } };
   const edit = { method: 'PUT', revision: 2, token: agent };
   await expect(await call('/api/tasks/2', { ...edit, body: done }), 422);
-  done.task.evidence = { implementation: 'https://github.com/LucianoToscano/PGS/pull/42', validation: 'Fixture de teste' };
+  done.task.evidence = 'https://github.com/LucianoToscano/PGS/pull/42';
+  await expect(await call('/api/tasks/2', { method: 'PUT', revision: 2, cookie, body: done }), 422);
+  Object.assign(done.task, { auditSources: 'https://github.com/jpitty03/PGRazor/pull/1', auditDecision: 'Fixture de decisão', auditTests: 'Fixture de testes', auditConfirmed: 'yes' });
   await expect(await call('/api/tasks/2', { ...edit, body: done }), 200);
   await expect(await call('/api/tasks/2', { method: 'DELETE', cookie, revision: 3 }), 422);
   const history = await expect(await call('/api/tasks/2/history', { token: agent }), 200);

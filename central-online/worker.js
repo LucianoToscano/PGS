@@ -144,7 +144,7 @@ function validateTask(task) {
   if (!statuses.has(task.status) || !priorities.has(task.priority)) fail(422, `Situação ou prioridade inválida no item ${task.id}.`);
   if (!categories.has(task.category) || !origins.has(task.origin) || !kinds.has(task.kind)) fail(422, `Categoria, origem ou tipo inválido no item ${task.id}.`);
   if (task.progress != null && (!Number.isInteger(task.progress) || task.progress < 0 || task.progress > 99)) fail(422, `Progresso inválido no item ${task.id}.`);
-  for (const [key, limit] of Object.entries({ maturity: 2000, source: 4096, evidence: 4096, validation: 12000, notes: 50000, owner: 250, updated: 80, reviewed: 80, verifiedAt: 80, verifiedBy: 250, auditKey: 300 })) {
+  for (const [key, limit] of Object.entries({ maturity: 2000, source: 4096, evidence: 4096, validation: 12000, notes: 50000, owner: 250, updated: 80, reviewed: 80, verifiedAt: 80, verifiedBy: 250, auditKey: 300, auditSources: 12000, auditDecision: 12000, auditTests: 12000, auditConfirmed: 3, previousStatus: 30, previousMaturity: 2000 })) {
     if (task[key] !== undefined && (typeof task[key] !== 'string' || task[key].length > limit)) fail(422, `Campo ${key} inválido no item ${task.id}.`);
   }
   for (const key of ['source', 'evidence']) {
@@ -184,18 +184,19 @@ function serialize(tasks) {
   return json;
 }
 
-function requireEvidence(actor, next, before) {
-  if (actor.role !== 'agent' || next.status !== 'done' || before?.status === 'done') return;
-  const evidence = next.evidence;
+function requireEvidence(next, before) {
+  if (next.status !== 'done' || JSON.stringify(next) === JSON.stringify(before)) return;
   let url;
   try {
-    url = new URL(typeof evidence === 'string' ? evidence : evidence?.implementation);
+    url = new URL(next.evidence);
   } catch {
-    fail(422, 'Informe a implementação no PGS e a validação.');
+    fail(422, 'Informe a comprovação da integração no PGS.');
   }
-  if (url.origin !== 'https://github.com' || !/^\/LucianoToscano\/PGS\/(commit|pull)\/[\w-]+$/i.test(url.pathname) ||
-      typeof (next.validation ?? evidence?.validation) !== 'string' || !(next.validation ?? evidence.validation).trim()) {
-    fail(422, 'Informe a implementação no PGS e a validação.');
+  if (url.origin !== 'https://github.com' || !/^\/LucianoToscano\/PGS\/(?:commit\/[\da-f]+|pull\/\d+|releases\/tag\/[^/]+)\/?$/i.test(url.pathname)) {
+    fail(422, 'Informe o link HTTPS de um PR, commit ou release do PGS.');
+  }
+  if (!/https:\/\/[^\s]+/i.test(next.auditSources ?? '') || !next.auditDecision?.trim() || !next.auditTests?.trim() || next.auditConfirmed !== 'yes') {
+    fail(422, 'Para concluir, registre as fontes comparadas, a decisão técnica, os testes e a confirmação da auditoria.');
   }
 }
 
@@ -233,8 +234,9 @@ async function seed(request, db, actor) {
   if (actor.role !== 'agent') fail(403, 'A carga inicial exige autorização de administração.');
   if (request.headers.get('If-None-Match') !== '*') fail(428, 'Informe If-None-Match: * para a primeira carga.');
   const data = await readJson(request);
-  if (data.source !== 'PGS_Central_V31.html' || !Array.isArray(data.tasks) || data.tasks.length !== 380 ||
-    typeof data.sourceSha256 !== 'string' || !tokenPattern.test(data.sourceSha256)) fail(422, 'A carga inicial exige os 380 registros e a identificação da V31.');
+  const counts = { 'PGS_Central_V31.html': 380, 'PGS_Central_V33.html': 471 };
+  if (!Object.hasOwn(counts, data.source) || !Array.isArray(data.tasks) || data.tasks.length !== counts[data.source] ||
+    typeof data.sourceSha256 !== 'string' || !tokenPattern.test(data.sourceSha256)) fail(422, 'A carga inicial exige todos os registros e a identificação da edição oficial.');
   const json = serialize(data.tasks);
   const [insert] = await db.batch([
     db.prepare('INSERT OR IGNORE INTO central_state (id, revision, tasks, updated_at) VALUES (1, 1, ?, ?) RETURNING id').bind(json, isoNow()),
@@ -246,12 +248,14 @@ async function seed(request, db, actor) {
 
 async function protectDeletion(db, ids) {
   if (!ids.length) return;
-  const original = await db.prepare('SELECT tasks FROM central_history WHERE revision = 1').first();
+  const original = await getBaseline(db);
   const reserved = new Set(ids);
   if (JSON.parse(original.tasks).some(task => reserved.has(task.id))) fail(422, 'Use Concluídas para arquivar um registro original.');
 }
 
-async function patchState(request, db, actor, row) {
+const getBaseline = db => db.prepare("SELECT revision, tasks, updated_at FROM central_history WHERE revision = COALESCE((SELECT CAST(value AS INTEGER) FROM central_config WHERE key = 'catalog_baseline_revision'), 1)").first();
+
+async function patchState(request, db, row) {
   const { revision, changes } = await readJson(request);
   if (!Number.isSafeInteger(revision) || revision < 1 || revision > row.revision || !Array.isArray(changes) || changes.length > maxTasks) fail(422, 'Alterações inválidas.');
   const ids = new Set();
@@ -274,7 +278,7 @@ async function patchState(request, db, actor, row) {
     if (after === null) tasks.delete(id);
     else {
       validateTask(after);
-      requireEvidence(actor, after, existing);
+      requireEvidence(after, existing);
       tasks.set(id, after);
     }
   }
@@ -286,6 +290,11 @@ async function catalogue(request, db, actor, path) {
   const method = request.method;
   if (path === '/api/sources' && method === 'GET') return api(200, { repositories: repositorySources });
   if (path === '/api/seed' && method === 'POST') return seed(request, db, actor);
+  if (path === '/api/baseline' && method === 'GET') {
+    const baseline = await getBaseline(db);
+    if (!baseline) fail(503, 'Aguardando a carga inicial do catálogo.');
+    return api(200, { schema: 1, catalogRevision: catalog?.edition ?? 31, ...stateResponse(baseline) });
+  }
   if (path === '/api/history' && method === 'GET') {
     const before = Number(new URL(request.url).searchParams.get('before') ?? Number.MAX_SAFE_INTEGER);
     if (!Number.isSafeInteger(before) || before < 1) fail(400, 'Revisão inválida.');
@@ -311,7 +320,9 @@ async function catalogue(request, db, actor, path) {
   if (historyMatch && method === 'GET') {
     const historical = await db.prepare('SELECT revision, tasks, updated_at FROM central_history WHERE revision = ?').bind(Number(historyMatch[1])).first();
     if (!historical) fail(404, 'Revisão não encontrada.');
-    return api(200, { schema: 1, ...stateResponse(historical) });
+    const baseline = await getBaseline(db);
+    const catalogRevision = historical.revision < baseline.revision ? 31 : catalog?.edition ?? 31;
+    return api(200, { schema: 1, catalogRevision, canonicalIds: true, ...stateResponse(historical) });
   }
   const overview = method === 'GET' && path === '/api/state';
   if (overview && request.headers.has('If-None-Match')) {
@@ -319,16 +330,16 @@ async function catalogue(request, db, actor, path) {
     if (head && request.headers.get('If-None-Match') === etag(head.revision)) return api(304, null, { ETag: etag(head.revision) });
   }
   const row = await db.prepare(sqlState).first();
-  if (!row) fail(503, 'Aguardando a importação da Central PGS V31.');
+  if (!row) fail(503, 'Aguardando a importação da Central PGS.');
   if (method === 'PATCH' && path === '/api/state') {
-    const updated = await patchState(request, db, actor, row);
+    const updated = await patchState(request, db, row);
     return api(200, stateResponse(updated), { ETag: etag(updated.revision) });
   }
   if (method === 'GET' && (overview || path === '/api/export')) {
     const headers = overview ? { ETag: etag(row.revision) } : {
       'Content-Disposition': `attachment; filename="PGS-Central-r${row.revision}.json"`,
     };
-    return api(200, { schema: 1, ...stateResponse(row) }, headers);
+    return api(200, { schema: 1, catalogRevision: catalog?.edition ?? 31, canonicalIds: true, ...stateResponse(row) }, headers);
   }
   if (taskMatch && ['GET', 'PUT', 'DELETE'].includes(method)) {
     const id = Number(taskMatch[1]);
@@ -348,7 +359,7 @@ async function catalogue(request, db, actor, path) {
       if (task?.id !== id) fail(422, 'ID incompatível com o endereço.');
       const before = tasks[index];
       const next = validateTask(normalizeEvidence({ ...before, ...task }));
-      requireEvidence(actor, next, before);
+      requireEvidence(next, before);
       if (index < 0) tasks.push(next);
       else tasks[index] = next;
     }
@@ -372,7 +383,7 @@ async function catalogue(request, db, actor, path) {
     for (const task of incoming) {
       const before = tasks.get(task.id);
       const next = path === '/api/restore' ? task : { ...before, ...task };
-      requireEvidence(actor, next, before);
+      requireEvidence(next, before);
       tasks.set(task.id, next);
     }
     const updated = await save(db, row, [...tasks.values()]);

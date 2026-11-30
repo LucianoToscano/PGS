@@ -14,7 +14,7 @@ Este certificado deve permanecer constante. Os segredos de assinatura estão no 
 
 ## Release, Central e homologação
 
-Cada versão publicada deve ter release GitHub próprio com notas e assets verificados. A Central usa o release oficial retornado pela API; tocar no número abre aquele release. No aplicativo, o número deve abrir as notas da versão instalada, não a versão mais recente. Entrega para teste direto é Homologação (100% técnico, azul); Concluído (verde) somente após confirmação física E5 registrada. Não substituir APKs já publicados para aplicar alterações de identidade: entregar pela próxima candidata versionada, mantendo pacote e certificado.
+Cada versão publicada deve ter release GitHub próprio com notas e assets verificados. A Central usa o release oficial retornado pela API; tocar no número abre aquele release. No aplicativo, o número deve abrir as notas da versão instalada, não a versão mais recente. Prontas exibem 100% verde, aguardando inclusão; progresso de 0% a 99% usa escala gradual. Entrega para teste direto é Homologação (visto verde, sem percentual), em aba própria. Concluídas exibem o escudo oficial verde, sem percentual nem visto, somente após confirmação física E5 registrada. Não substituir APKs já publicados para aplicar alterações de identidade: entregar pela próxima candidata versionada, mantendo pacote e certificado.
 
 ## Versões Android
 

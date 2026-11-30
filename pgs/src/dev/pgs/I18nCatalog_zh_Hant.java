@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_zh_Hant {
     private I18nCatalog_zh_Hant() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(2856);
+        Map<String, String> values = new HashMap<>(2866);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -104,6 +104,7 @@ final class I18nCatalog_zh_Hant {
         values.put("A preset with that name already exists.", "已有同名預設。");
         values.put("A route is running: %d of %d stops done.", "路線進行中：已完成 %d／%d 個停靠點。");
         values.put("A route or Autowalk is running. Do you want to stop it?", "目前有路線或自動行走正在進行。要停止嗎？");
+        values.put("A zero limit can remove all items of that type. Confirm only if intended.", "上限為零可能會移除該類型的所有道具。請僅在確定需要時確認。");
         values.put("AR+ throw bonus", "AR+ 投球加成");
         values.put("About 1 a second", "約每秒 1 隻");
         values.put("Accessory action", "配件操作");
@@ -150,9 +151,9 @@ final class I18nCatalog_zh_Hant {
         values.put("Any boss (no selection)", "任意頭目（未選擇）");
         values.put("Any tier", "不限等級");
         values.put("App", "應用程式");
-        values.put("App left foreground; tap VGP to start", "應用程式已離開前景；點選 VGP 以開始");
     }
     private static void fill1(Map<String, String> values) {
+        values.put("App left foreground; tap VGP to start", "應用程式已離開前景；點選 VGP 以開始");
         values.put("Applies to My Shinies only. Your other Nearby settings are kept.", "僅套用至「我的異色」。其他附近篩選設定保持不變。");
         values.put("Applies to: %1$s", "套用至：%1$s");
         values.put("Applies to: current transfer rules", "套用至：目前傳送規則");
@@ -215,6 +216,8 @@ final class I18nCatalog_zh_Hant {
         values.put("Background", "背景");
         values.put("Background only", "僅限背景款");
         values.put("Backup failed: %1$s", "備份失敗：%1$s");
+        values.put("Backup restore failed. Some settings may have changed. Check them before retrying.", "備份還原失敗。部分設定可能已變更，請先檢查再重試。");
+        values.put("Backups may contain private settings, favorite names and coordinates. Store them securely.", "備份可能包含私人設定、收藏地點名稱及座標。請妥善保存。");
         values.put("Bag full", "背包已滿");
         values.put("Ball", "精靈球");
         values.put("Ball used by VGP+ when auto ball is off.", "自動選球關閉時 VGP+ 使用的球種。");
@@ -278,11 +281,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Catch only the selected species.", "僅捕捉所選種類。");
         values.put("Catch only these species", "僅捕捉這些種類");
         values.put("Catch only: %1$s", "僅捕捉：%1$s");
+    }
+    private static void fill2(Map<String, String> values) {
         values.put("Catch preview", "捕捉預覽");
         values.put("Catch reward Pokémon", "捕捉獎勵寶可夢");
         values.put("Catch speed", "捕捉速度");
-    }
-    private static void fill2(Map<String, String> values) {
         values.put("Catches", "捕捉次數");
         values.put("Catches at or above the IV cutoff are kept; the rest are transferred. Drag the slider or type a value from 0 to 100. Transfers are permanent. Favorites and unknown data are always kept.", "保留 IV 達到或超過門檻的寶可夢，其餘傳送給博士。拖曳滑桿或輸入 0 到 100。傳送無法復原。我的最愛與資料不明的寶可夢一律保留。");
         values.put("Catches waiting field research encounters without the encounter screen, using your VGP+ ball and throw settings. Each throw uses a ball. Caught Pokémon follow your transfer rules, including Keep All. Works alongside VGP.", "使用 VGP+ 的球種與投球設定，直接捕捉等待中的田野調查獎勵，不開啟遭遇畫面。每次投球都會消耗球。捕獲的寶可夢會遵守你的傳送規則，包括「全部保留」。可與 VGP 同時運作。");
@@ -408,11 +411,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Diagnostics", "診斷");
         values.put("Dismiss", "關閉");
         values.put("Dismiss: lets it go.", "忽略：將其放走。");
+    }
+    private static void fill3(Map<String, String> values) {
         values.put("Display & Performance", "顯示與效能");
         values.put("Do nothing", "不執行任何動作");
         values.put("Dodge automatically in battles.", "對戰中自動閃避。");
-    }
-    private static void fill3(Map<String, String> values) {
         values.put("Don't show this again", "不再顯示");
         values.put("Done", "完成");
         values.put("Downloading %1$s", "正在下載 %1$s");
@@ -450,6 +453,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Enter valid coordinates and speed (0.5–30).", "請輸入有效座標與速度（0.5–30）。");
         values.put("Enter your username and password.", "請輸入使用者名稱與密碼。");
         values.put("Est. 0:00:00", "估計 0:00:00");
+        values.put("Estimated excess: %1$d", "估計超出數量：%1$d");
         values.put("Estimated from recorded actions and current location. Teleporting and walking do not reset it. Automatic: wild encounter throws, encounter berries, spins and gym attacks. Use Add action for gym placement/feeding, accessories or an action performed outside this app. Quest catches are excluded. Deleting history changes only this estimate.", "根據已記錄的操作與目前位置估算。瞬移與行走不會重設。自動記錄野生遭遇投球、遭遇樹果、轉盤及道館攻擊。派駐／餵食道館、配件操作或在此應用程式外的操作，請使用「新增操作」。不計入調查捕捉。刪除紀錄只會改變此估算。");
         values.put("Event preferences for GO Wild Area 2026.", "GO Wild Area 2026 活動設定。");
         values.put("Event preferences for Halloween 2026.", "Halloween 2026 活動設定。");
@@ -537,12 +541,12 @@ final class I18nCatalog_zh_Hant {
         values.put("Goes to the nearest Team GO Rocket stop the game has loaded, battles, catches the shadow Pokémon with its Premier Balls, then moves on to the next. Battles use the Rocket auto attack and shield, Smart battling and Smart healing if they are on. Stops at the battle limit or after two losses in a row; Stop ends the session after the current battle.", "前往遊戲已載入且最近的 GO 火箭隊補給站，對戰後使用該場的紀念球捕捉暗影寶可夢，再前往下一站。對戰使用火箭隊自動攻擊與防護罩，並在已開啟時使用智慧對戰及智慧治療。達到對戰上限或連敗兩次時停止；按停止會在目前對戰結束後終止此次操作。");
         values.put("Golden Razz", "金色蔓莓果");
         values.put("Golden Razz Berry", "金色蔓莓果");
+    }
+    private static void fill4(Map<String, String> values) {
         values.put("Golden Razz Berry (premium)", "金色蔓莓果（珍貴）");
         values.put("Golden Razz takes priority and falls back to Razz when unavailable. Leave both unchecked to use no berries. Auto-Raid uses Excellent curveballs with Always Hit (never miss). Pokémon can still break out.", "優先使用金色蔓莓果；沒有時改用蔓莓果。兩者皆不勾選即不使用樹果。自動團體戰使用必定命中的 Excellent 曲球，但寶可夢仍可能掙脫。");
         values.put("Grade", "投球評級");
         values.put("Great", "很好");
-    }
-    private static void fill4(Map<String, String> values) {
         values.put("Great Ball", "超級球");
         values.put("Great League", "超級聯盟");
         values.put("Green: start / Red: finish / Ring: you", "綠色：起點／紅色：終點／圓環：你");
@@ -605,6 +609,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Installing %1$s", "正在安裝 %1$s");
         values.put("Interface", "介面");
         values.put("Invalid file or storage unavailable", "檔案無效或儲存空間無法使用");
+        values.put("Inventory counts are estimates and may be stale.", "背包數量為估計值，可能不是最新資料。");
         values.put("Item", "道具");
         values.put("Item cleanup", "道具清理");
         values.put("Items", "道具");
@@ -666,13 +671,13 @@ final class I18nCatalog_zh_Hant {
         values.put("Limit to 20 FPS", "限制為 20 FPS");
         values.put("Lists only Pokémon ranked within the max rank in a ticked league.", "僅列出在勾選聯盟中排名不超過上限的寶可夢。");
         values.put("Little Cup", "小小盃");
+    }
+    private static void fill5(Map<String, String> values) {
         values.put("LivePokeMap (sign-in)", "LivePokeMap（登入）");
         values.put("LivePokeMap refresh", "LivePokeMap 重新整理");
         values.put("LivePokeMap refresh: %1$s", "LivePokeMap 更新：%1$s");
         values.put("Load nearby Pokémon sooner. Can cause lag in busy areas.", "提早載入附近寶可夢。熱鬧區域可能發生延遲。");
         values.put("Loading %1$s options…", "正在載入 %1$s 選項…");
-    }
-    private static void fill5(Map<String, String> values) {
         values.put("Loading map…", "正在載入地圖…");
         values.put("Lobby wait in seconds (%1$s-%2$s)", "大廳等待秒數（%1$s–%2$s）");
         values.put("Lobby wait: %1$s s", "大廳等待：%1$s 秒");
@@ -796,13 +801,13 @@ final class I18nCatalog_zh_Hant {
         values.put("No options listed right now.", "目前沒有列出任何選項。");
         values.put("No recorded actions yet", "尚無操作紀錄");
         values.put("No routes were found in that GPX file.", "該 GPX 檔案中沒有路線。");
+    }
+    private static void fill6(Map<String, String> values) {
         values.put("No saved presets yet.", "尚無已儲存的預設。");
         values.put("No saved routes yet. Import a GPX file, or save a route you build on the map.", "尚無已儲存的路線。請匯入 GPX 檔案，或儲存在地圖上建立的路線。");
         values.put("No settings found", "找不到設定");
         values.put("No species selected", "未選擇種類");
         values.put("No tours yet.", "尚無巡遊路線。");
-    }
-    private static void fill6(Map<String, String> values) {
         values.put("None", "無");
         values.put("None (no candy species selected)", "無（未選擇糖果目標種類）");
         values.put("Normal", "一般");
@@ -926,13 +931,13 @@ final class I18nCatalog_zh_Hant {
         values.put("PvP only (ignore IV, level and size)", "僅限 PvP（忽略 IV、等級及體型）");
         values.put("Quest", "課題");
         values.put("Quest filters", "調查篩選");
+    }
+    private static void fill7(Map<String, String> values) {
         values.put("Quests", "調查");
         values.put("Quick catch", "快速捕捉");
         values.put("Quick menu entries", "快速選單項目");
         values.put("Quick spin", "快速轉盤");
         values.put("R", "R");
-    }
-    private static void fill7(Map<String, String> values) {
         values.put("ROUTE %d/%d  ·  %.0f m left", "路線 %d/%d  ·  剩餘 %.0f 公尺");
         values.put("RUNNING", "執行中");
         values.put("Radius", "半徑");
@@ -1056,13 +1061,13 @@ final class I18nCatalog_zh_Hant {
         values.put("Search tasks or rewards", "搜尋任務或獎勵");
         values.put("Search: Photon / OpenStreetMap contributors", "搜尋：Photon／OpenStreetMap 貢獻者");
         values.put("Searching…", "搜尋中…");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Select a destination on the map and tap Add stop. Add at least two stops before starting.", "在地圖上選擇目的地，再點選新增停靠點。開始前請至少新增兩個停靠點。");
         values.put("Select shown", "選取顯示的項目");
         values.put("Select the raid tiers to join. Select none to join any tier.", "選擇要參加的團體戰等級。不選擇則參加所有等級。");
         values.put("Select valid coordinates", "選擇有效座標");
         values.put("Select valid coordinates for this stop.", "請為此停靠點選擇有效座標。");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Selected", "已選取");
         values.put("Selected species", "已選取的種類");
         values.put("Selected species (%1$s)", "已選取種類（%1$s）");
@@ -1186,13 +1191,13 @@ final class I18nCatalog_zh_Hant {
         values.put("Stardust", "星星沙子");
         values.put("Stardust amount", "星星沙子數量");
         values.put("Start", "開始");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Start batch", "開始批次");
         values.put("Start batch evolution?", "開始批次進化？");
         values.put("Start feed", "開始餵食");
         values.put("Start route", "開始路線");
         values.put("Start route in numbered stop order", "依停靠點編號順序開始路線");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Start session", "開始本次作業");
         values.put("Start walking routes", "開始行走路線");
         values.put("Start “%1$s”", "開始「%1$s」");
@@ -1316,13 +1321,13 @@ final class I18nCatalog_zh_Hant {
         values.put("Turns off shadows, fog, water reflections, grass in encounters, HDR and anti-aliasing, and shows less far detail.", "關閉陰影、霧、水面反射、遭遇畫面的草地、HDR 及反鋸齒，並減少遠景細節。");
         values.put("Type", "類型");
         values.put("Type a place or coordinates and tap Search.", "輸入地點或座標，再點選搜尋。");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Type a radius in km, e.g. 2.5", "輸入半徑（公里），例如 2.5");
         values.put("UI %1$s%% · %2$s theme%3$s", "介面 %1$s%% · %2$s主題%3$s");
         values.put("UI scale", "介面縮放");
         values.put("UI scale: %1$s%%", "介面縮放：%1$s%%");
         values.put("UNSEEN", "尚未見過");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Ultra Ball", "高級球");
         values.put("Ultra Beast", "究極異獸");
         values.put("Ultra Beasts", "究極異獸");
@@ -1446,13 +1451,13 @@ final class I18nCatalog_zh_Hant {
         values.put("items", "道具");
         values.put("keep manual catches", "保留手動捕捉的寶可夢");
         values.put("left the map", "已離開地圖");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("longest", "最長");
         values.put("off; tap to start", "已關閉；點按開始");
         values.put("off; tap to turn on", "已關閉；點按開啟");
         values.put("on; tap to stop", "已開啟；點按停止");
         values.put("on; tap to turn off", "已開啟；點按關閉");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("once", "一次");
         values.put("place", "地點");
         values.put("rolling", "滾動中");

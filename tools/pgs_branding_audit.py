@@ -54,7 +54,7 @@ def check():
     for lang in LANGUAGES:
         path = ROOT / "pgs/i18n" / (lang + ".json")
         catalog = json.loads(path.read_text(encoding="utf-8"))
-        if len(catalog) != 1428:
+        if len(catalog) != 1433:
             problems.append(path.name + ": language catalog changed size")
     # Confirm Android package identity and permanent certificate are unchanged.
     from_code = (ROOT / "pgs/pgs_update.py").read_text(encoding="utf-8")

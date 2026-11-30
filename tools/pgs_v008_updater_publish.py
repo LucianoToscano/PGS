@@ -1,6 +1,6 @@
 """Publish only the exact owner-authorized v0.0.8 updater acceptance candidate.
 
-The --check-only mode verifies the retained bytes and rehearses the records locally.
+The --check-only mode verifies actual retained bytes; --rehearse-records is PR-only and offline.
 No E5 or physical acceptance is implied. Historical candidates remain immutable.
 """
 import argparse
@@ -120,12 +120,6 @@ def verify_assets(row, folder):
 
 
 
-def replace_once(path, old, new):
-    original = read(path)
-    require(original.count(old) == 1, "Unexpected current record: " + path)
-    write(path, original.replace(old, new, 1))
-
-
 def prepare_records(assets, hashes):
     changes = {
         False: [
@@ -136,22 +130,22 @@ def prepare_records(assets, hashes):
             "PR #106 and #107 / Central #314: export integrity, atomic local replacement and explicit Java regression gate.",
         ],
         True: [
-            "PR #101 / Central #312: validacao defensiva dos dados GPS, preservando os callbacks originais.",
-            "PR #102 / Central #300: integridade e retencao do historico de estatisticas.",
-            "PR #104 / Central #233: filtros recolhiveis no mapa, preservando filtros e preferencias existentes.",
-            "PR #105 / Central #301: isolamento defensivo e persistencia das estatisticas por perfil.",
-            "PR #106 e #107 / Central #314: integridade das exportacoes, substituicao atomica local e gate explicito da regressao Java.",
+            "PR #101 / Central #312: validação defensiva dos dados GPS, preservando os callbacks originais.",
+            "PR #102 / Central #300: integridade e retenção do histórico de estatísticas.",
+            "PR #104 / Central #233: filtros recolhíveis no mapa, preservando filtros e preferências existentes.",
+            "PR #105 / Central #301: isolamento defensivo e persistencia das estatísticas por perfil.",
+            "PR #106 e #107 / Central #314: integridade das exportações, substituição atômica local e gate explícito da regressão Java.",
         ],
     }
     for pt, path in ((False, "docs/releases/v0.0.8.md"), (True, "docs/pt-BR/releases/v0.0.8.md")):
         require(not (ROOT / path).exists(), "Unexpected existing release notes: " + path)
         note = "# PGS v0.0.8\n\n"
         if pt:
-            note += ("## Candidata disponibilizada para homologacao pelo atualizador\n\n"
-                     "O responsavel autorizou o teste direto enquanto o uso for exclusivo. "
-                     "CI e build assinada aprovados; homologacao fisica E5 pendente. "
-                     "Nao se afirma instalacao, login, funcionamento individual ou testes Root em aparelho. "
-                     "Recibos originais intactos.\n\n## Alteracoes\n\n")
+            note += ("## Candidata disponibilizada para homologação pelo atualizador\n\n"
+                     "O responsável autorizou o teste direto enquanto o uso for exclusivo. "
+                     "CI e build assinada aprovados; homologação física E5 pendente. "
+                     "Não se afirma instalação, login, funcionamento individual ou testes Root em aparelho. "
+                     "Recibos originais intactos.\n\n## Alterações\n\n")
         else:
             note += ("## Owner-authorized updater acceptance candidate\n\n"
                      "The owner authorized direct updater testing while usage remains exclusive. "
@@ -159,13 +153,13 @@ def prepare_records(assets, hashes):
                      "No installation, login, individual feature or Root device acceptance is claimed. "
                      "Original receipts remain unchanged.\n\n## Changes\n\n")
         note += "".join("- " + line + "\n" for line in changes[pt])
-        note += "\n## " + ("Compatibilidade e verificacao" if pt else "Compatibility and verification") + "\n\n"
+        note += "\n## " + ("Compatibilidade e verificação" if pt else "Compatibility and verification") + "\n\n"
         note += f"- Game / Jogo 0.439.0; Android code {CODE}; source {SOURCE}.\n"
         note += f"- [Build](https://github.com/{REPO}/actions/runs/{RUN}); [CI](https://github.com/{REPO}/actions/runs/{CI}).\n"
         for name in BINARIES:
             note += f"- [{name}](https://github.com/{REPO}/releases/download/{TAG}/{name}): {assets[name][1]} bytes; SHA-256 {hashes[name]}.\n"
         note += f"- [SHA256SUMS.txt](https://github.com/{REPO}/releases/download/{TAG}/SHA256SUMS.txt)\n"
-        note += "\n## " + ("Historico preservado" if pt else "Preserved history") + "\n\n"
+        note += "\n## " + ("Histórico preservado" if pt else "Preserved history") + "\n\n"
         note += "- 2026111612: archived draft 463639773; SHA-256 772cad311a9fe682ebb20f45971090b294c4b3929570ee4577ecd18782120c7c.\n"
         note += f"- 2026111613: archived draft {ARCHIVE_ID}; SHA-256 {OLD[APK][2][7:]}.\n"
         write(path, note)
@@ -184,7 +178,7 @@ def prepare_records(assets, hashes):
         for line in read(path).splitlines(keepends=True):
             if "one-version exception" in line or "exce\u00e7\u00e3o \u00fanica" in line:
                 line = line.split(" The v0.0.7")[0].split(" A publica\u00e7\u00e3o antecipada")[0].rstrip() + (
-                    " A candidata pode ser entregue pelo atualizador para homologacao direta apos gates tecnicos, enquanto houver uso exclusivo; E5 exige confirmacao fisica.\n" if "/pt-BR/" in path else
+                    " A candidata pode ser entregue pelo atualizador para homologação direta após gates técnicos, enquanto houver uso exclusivo; E5 exige confirmação física.\n" if "/pt-BR/" in path else
                     " While usage remains exclusive, a technically verified candidate may be delivered through the updater for direct acceptance; E5 requires physical confirmation.\n")
             elif "publication workflow is pinned" not in line:
                 line = line.replace("v0.0.7", TAG).replace("2026111611", str(CODE)).replace("2026111612", str(CODE + 1)).replace(PREVIOUS_SHA, hashes[APK])
@@ -197,22 +191,22 @@ def prepare_records(assets, hashes):
     content = content[:start] + (
         f"## Refer\u00eancia p\u00fablica atual \u2014 {TAG}\n\n"
         f"[PGS {TAG}](https://github.com/{REPO}/releases/tag/{TAG}) \u2014 jogo 0.439.0, Android sem Root {CODE}. "
-        "Candidata entregue pelo atualizador para homologacao direta; E5 pendente. "
-        f"Proximo codigo minimo: {CODE + 1}.\n\n"
+        "Candidata entregue pelo atualizador para homologação direta; E5 pendente. "
+        f"Próximo código mínimo: {CODE + 1}.\n\n"
     ) + content[end:]
     old_row = "| **v0.0.7** | Pok\u00e9mon GO 0.439.0 | **2026111611** |"
     require(content.count(old_row) == 1, "Previous public ledger row missing")
     content = content.replace(old_row, old_row + f"\n| **{TAG}** | Pok\u00e9mon GO 0.439.0 | **{CODE}** |")
     content = content.replace("Sem evid\u00eancia de teste f\u00edsico, uma build s\u00f3 pode ser marcada como **candidata ou draft**, nunca como instala\u00e7\u00e3o e gameplay confirmados.",
-                              "Sem evid\u00eancia de teste f\u00edsico, uma build permanece **candidata**, mesmo quando disponibilizada pelo atualizador para homologacao direta autorizada; nunca significa instalacao e gameplay confirmados.")
+                              "Sem evid\u00eancia de teste f\u00edsico, uma build permanece **candidata**, mesmo quando disponibilizada pelo atualizador para homologação direta autorizada; nunca significa instalação e gameplay confirmados.")
     write(path, content)
     path = "docs/PGS_AUTO_BUILD.md"
     content = read(path)
     content = content.replace("Only approve a release and advance the version ledger after device testing and explicit authorization.",
                               "Under the 2026-11-30 exclusive-owner testing policy, a technically verified candidate can be delivered through the updater and its signed code recorded before E5; physical acceptance remains a separate gate.")
     content = content.replace("A publica\u00e7\u00e3o e a atualiza\u00e7\u00e3o do registro de vers\u00f5es exigem aprova\u00e7\u00e3o separada e teste no aparelho.",
-                              "Pela diretriz de uso exclusivo de 30/11/2026, a candidata verificada pode ser entregue pelo atualizador e seu codigo assinado registrado antes do E5, que exige confirmacao no aparelho.")
-    content += (f"\n## Publication record / Registro de publicacao {TAG}\n\n"
+                              "Pela diretriz de uso exclusivo de 30/11/2026, a candidata verificada pode ser entregue pelo atualizador e seu código assinado registrado antes do E5, que exige confirmação no aparelho.")
+    content += (f"\n## Publication record / Registro de publicação {TAG}\n\n"
                 f"Owner-authorized updater acceptance candidate, release ID {RELEASE_ID}, build {RUN}, source {SOURCE}, Android code {CODE}; E5 remains pending. "
                 "Historical drafts and receipts unchanged. Build request disabled.\n")
     write(path, content)
@@ -231,9 +225,28 @@ def prepare_records(assets, hashes):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check-only", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--check-only", action="store_true")
+    modes.add_argument("--rehearse-records", action="store_true")
     args = parser.parse_args()
     require(os.environ.get("GITHUB_REPOSITORY") == REPO, "Unexpected repository")
+    if args.rehearse_records:
+        # A read-only pull-request token cannot read draft releases (HTTP 403).
+        # Rehearse the records with pinned metadata, never pretend to verify bytes.
+        # The write-authorized main job must still verify every real byte and receipt.
+        require(os.environ.get("GITHUB_EVENT_NAME") == "pull_request", "Record rehearsal is PR-only")
+        require(git("merge-base", SOURCE, "HEAD") == SOURCE, "Candidate source absent")
+        require(read("pgs/VERSION").strip() == "0.0.7"
+                and read("pgs/PGS_LAST_VERSION_CODE").strip() == "2026111611"
+                and json.loads(read("build-request.json")) == json.loads(git("show", SOURCE + ":build-request.json")),
+                "Public ledger or original build request changed")
+        hashes = {name: EXPECTED[name][2][7:] for name in BINARIES}
+        prepare_records(EXPECTED, hashes)
+        notes = render(TAG)
+        require(notes.count("# PGS v0.0.8") == 2 and all(h in notes for h in hashes.values()),
+                "Bilingual record rehearsal mismatch")
+        print("Record rehearsal passed with pinned metadata; real asset verification is mandatory on main before publication.")
+        return
     if not args.check_only:
         require(os.environ.get("GITHUB_REF") == "refs/heads/main", "Publication requires main")
     for run_id, path in ((RUN, ".github/workflows/pgs-build.yml"), (CI, ".github/workflows/ci.yml")):
@@ -286,7 +299,7 @@ def main():
         if row["draft"]:
             result = gh("--method", "PATCH", f"repos/{REPO}/releases/{RELEASE_ID}",
                         "-F", "draft=false", "-F", "prerelease=false", "-f", "make_latest=true",
-                        "-f", "name=PGS v0.0.8 - homologacao", "-F", "body=@" + str(notes))
+                        "-f", "name=PGS v0.0.8 - homologação", "-F", "body=@" + str(notes))
             require(result["draft"] is False and retained_asset_identity(result) == EXPECTED, "Release response mismatch")
         latest = gh(f"repos/{REPO}/releases/latest")
         require(latest["id"] == RELEASE_ID and latest["tag_name"] == TAG

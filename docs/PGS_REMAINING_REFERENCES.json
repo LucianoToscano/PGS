@@ -3,7 +3,7 @@
   "tracked_files": 2163,
   "text_files": 1080,
   "remaining_files": 1011,
-  "remaining_occurrences": 31991,
+  "remaining_occurrences": 31993,
   "remaining_by_category": {
     "documentation": 1457,
     "java": 134,
@@ -12,8 +12,8 @@
     "native": 26003,
     "other": 2591,
     "release_history": 61,
-    "tests": 1141,
-    "workflows": 589
+    "tests": 1142,
+    "workflows": 590
   },
   "tracked_name_matches": [],
   "files": [
@@ -35,7 +35,7 @@
     {
       "path": ".github/workflows/ci.yml",
       "category": "workflows",
-      "occurrences": 10
+      "occurrences": 11
     },
     {
       "path": ".github/workflows/discord-release.yml",
@@ -4500,7 +4500,7 @@
     {
       "path": "pgs/test/test_log_export_java.py",
       "category": "tests",
-      "occurrences": 4
+      "occurrences": 5
     },
     {
       "path": "pgs/test/test_native_build.py",
@@ -5075,11 +5075,11 @@
   ],
   "abbreviations": {
     "remaining_files": 549,
-    "remaining_occurrences": 25961,
+    "remaining_occurrences": 25963,
     "by_form": {
       "camelcase": 5688,
       "lowercase": 3969,
-      "uppercase": 16304
+      "uppercase": 16306
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5125,10 +5125,10 @@
     "files": [
       {
         "path": ".github/workflows/ci.yml",
-        "occurrences": 3,
+        "occurrences": 4,
         "by_form": {
           "lowercase": 1,
-          "uppercase": 2
+          "uppercase": 3
         }
       },
       {
@@ -9317,9 +9317,9 @@
       },
       {
         "path": "pgs/test/test_log_export_java.py",
-        "occurrences": 1,
+        "occurrences": 2,
         "by_form": {
-          "uppercase": 1
+          "uppercase": 2
         }
       },
       {

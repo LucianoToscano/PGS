@@ -10,14 +10,19 @@ from test_control_java import java_tools
 ROOT = Path(__file__).resolve().parents[1]
 
 class LogExportJavaTests(unittest.TestCase):
+    def missing_sdk(self, reason):
+        if os.environ.get('PGS_REQUIRE_LOG_EXPORT_TEST') == '1':
+            self.fail(reason)
+        self.skipTest(reason)
+
     def test_bundle(self):
         sdk = Path(os.environ.get('ANDROID_HOME', str(Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'Android/Sdk')))
         android = sdk / 'platforms' / os.environ.get('PGS_ANDROID_PLATFORM', 'android-36.1') / 'android.jar'
         if not android.is_file():
-            self.skipTest('Android SDK platform not available')
+            self.missing_sdk('Android SDK platform not available')
         json_sources = sorted((sdk / 'sources').glob('android-*/org/json'), reverse=True)
         if not json_sources:
-            self.skipTest('Android SDK JSON sources required')
+            self.missing_sdk('Android SDK JSON sources required')
         compiler, runtime = java_tools()
         with tempfile.TemporaryDirectory(prefix='pgs-log-export-') as directory:
             work = Path(directory)
@@ -38,6 +43,7 @@ class LogExportJavaTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             result = subprocess.run([str(runtime), '-cp', cp, 'dev.pgs.LogExportTest'], capture_output=True, text=True, timeout=15)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            print('LogExportTest:', result.stdout.strip(), flush=True)
 
 if __name__ == '__main__':
     unittest.main()

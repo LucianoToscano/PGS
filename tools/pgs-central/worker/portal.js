@@ -1,7 +1,7 @@
 export function landing(signedIn) {
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Central PGS</title><link rel="stylesheet" href="/portal.css"><script src="/portal.js" defer></script></head>
 <body><main aria-labelledby="title"><h1 id="title">Central PGS</h1>
-${signedIn ? `<p>Aguardando a importação da Central PGS V29.</p><div class="actions"><button id="invite" type="button">Conectar outro dispositivo</button><button id="logout" class="secondary" type="button">Sair</button></div><div id="share" hidden><label for="link">Convite de uso único · válido por 10 minutos</label><input id="link" type="url" readonly><button id="copy" type="button">Copiar link</button></div>` :
+${signedIn ? `<p>Aguardando a importação da Central PGS.</p><div class="actions"><button id="invite" type="button">Conectar outro dispositivo</button><button id="logout" class="secondary" type="button">Sair</button></div><div id="share" hidden><label for="link">Convite de uso único · válido por 10 minutos</label><input id="link" type="url" readonly><button id="copy" type="button">Copiar link</button></div>` :
   `<form id="login"><label for="code">Convite de acesso</label><input id="code" name="code" placeholder="Cole o código ou link do convite" autocomplete="off" autocapitalize="off" spellcheck="false" required><button type="submit">Entrar</button></form><details id="first"><summary>Solicitar acesso</summary><p>Envie o código de aprovação na conversa do projeto. Volte a esta página após a aprovação.</p><button id="request" type="button">Gerar código de aprovação</button><div id="approval" hidden><label for="fingerprint">Código de aprovação</label><input id="fingerprint" type="text" readonly><button id="continue" type="button">Confirmar acesso</button></div></details>`}<p id="message" role="status"></p></main></body></html>`;
 }
 
@@ -21,8 +21,13 @@ const message = document.getElementById('message');
 const login = document.getElementById('login');
 const field = document.getElementById('code');
 const fragment = location.hash.slice(1);
+let returnTo = '/';
+try {
+  const target = new URL(new URLSearchParams(location.search).get('continuar') || '/', location.origin);
+  if (target.origin === location.origin && target.pathname === '/oauth/authorize') returnTo = target.pathname + target.search;
+} catch {}
 if (fragment) {
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', location.pathname + location.search);
   if (field && /^[0-9a-f]{64}$/.test(fragment)) field.value = fragment;
 }
 
@@ -60,7 +65,7 @@ if (login) login.onsubmit = event => {
       if (url.origin === location.origin) code = url.hash.slice(1);
     } catch {}
     await call('/api/pair', { code });
-    location.replace('/');
+    location.replace(returnTo);
   });
 };
 
@@ -88,7 +93,7 @@ if (request) {
   complete.onclick = () => act(complete, async () => {
     await call('/api/pair', { code: pending });
     sessionStorage.removeItem(key);
-    location.replace('/');
+    location.replace(returnTo);
   });
 }
 

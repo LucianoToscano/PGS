@@ -4,6 +4,10 @@
 
 Este registro acompanha **somente** as versões do PGS. Os documentos históricos da base original permanecem disponíveis pelo histórico Git e pelos avisos legais, mas não são releases do PGS.
 
+## Em desenvolvimento — próxima candidata PGS
+
+- Mapa mundial: os filtros de camadas podem ser recolhidos e reabertos junto da busca, sem redefinir as camadas selecionadas nem ocultar o estado dos dados próximos (Central #233). Verificação visual no Android pendente.
+
 ## Em desenvolvimento — segunda auditoria
 
 - Auto Raid não avança recompensas por trás de outra janela. Ao fechar o aviso manualmente, o fluxo normal pode continuar; um prazo limitado informa o bloqueio. A classe exata da janela Lucky Egg e a recusa automática ainda não foram verificadas.

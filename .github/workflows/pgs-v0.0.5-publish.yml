@@ -1,10 +1,7 @@
-name: PGS v0.0.5 - Publish owner-tested update
+name: ARCHIVED - PGS v0.0.5 - Publish owner-tested update
 
+# Historical recipe only. Use pgs-build.yml for new candidates.
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/pgs-v0.0.5-publish.yml
   workflow_dispatch:
 
 permissions:
@@ -16,7 +13,8 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'LucianoToscano/PGS' && github.ref == 'refs/heads/main'
+    # Historical gate: github.repository == 'LucianoToscano/PGS' && github.ref == 'refs/heads/main'
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

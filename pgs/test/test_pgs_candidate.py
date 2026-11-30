@@ -104,6 +104,21 @@ class PgsCandidateTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Incomplete APK"):
                 self.verify()
 
+    def test_reject_debuggable_game_package(self):
+        self.write()
+        with patch("pgs_candidate.axml._walk", return_value=[
+                (0, "start", "application", {
+                    (candidate.axml.ANDROID_NS, "label"): "Pok\u00e9mon GO",
+                    (candidate.axml.ANDROID_NS, "debuggable"): True}, 1)]):
+            with self.assertRaisesRegex(ValueError, "Debuggable APK"):
+                self.verify()
+
+    def test_reject_renamed_preview(self):
+        self.write()
+        self.identity["package"] = "dev.pgs.preview"
+        with self.assertRaisesRegex(ValueError, "Android package"):
+            self.verify()
+
     def test_reject_foreign_certificate(self):
         self.write()
         self.signer.return_value = ["foreign"]

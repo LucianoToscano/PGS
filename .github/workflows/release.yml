@@ -1,10 +1,10 @@
-name: PGS Release
+name: PGS Release identity check (no build or publication)
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag (for example v0.1.0)
+        description: Current published PGS tag (must match the version ledger)
         required: true
         type: string
 
@@ -12,13 +12,28 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  identity:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Verify PGS identity
+        with:
+          persist-credentials: false
+      - name: Verify PGS identity from current ledger
+        env:
+          EXPECTED_TAG: ${{ inputs.tag }}
+        shell: bash
         run: |
-          test "$(cat pgs/VERSION)" = "0.0.6"
-          test "$(cat pgs/PGS_LAST_VERSION_CODE)" = "2026111609"
-          grep -q 'com.nianticlabs.pokemongo' pgs/pgs_update.py
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import os, pathlib, re, sys
+          sys.path.insert(0, 'pgs')
+          from pgs_update import GAME_PACKAGE, MAX_VERSION_CODE
+          version = pathlib.Path('pgs/VERSION').read_text(encoding='utf-8').strip()
+          code = pathlib.Path('pgs/PGS_LAST_VERSION_CODE').read_text(encoding='utf-8').strip()
+          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version), 'Invalid version ledger'
+          assert os.environ['EXPECTED_TAG'] == 'v' + version, 'Tag differs from version ledger'
+          assert code.isdecimal() and 1 <= int(code) < MAX_VERSION_CODE, 'Invalid Android version ledger'
+          assert GAME_PACKAGE == 'com.nianticlabs.pokemongo', 'Package identity changed'
+          print('Identity checked only; no APK generated or published.')
+          PY

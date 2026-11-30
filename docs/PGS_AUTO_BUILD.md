@@ -35,3 +35,19 @@ O workflow permanente gera uma candidata somente com pedido versionado e autoriz
 The owner authorized public distribution of the exact verified v0.0.6 candidate before physical-device testing so the updater can be tested from v0.0.5. This is a one-version exception, not a general relaxation of the device-test gate. The unchanged receipts record device_tested=false and publish_ready=false at build time; public release notes record the later owner-confirmed in-app update and owner acceptance of the other first-audit items, without separate detailed logs for five functional/Root tests. The signed Android code is reserved in the version ledger and the handled request is disabled. The previous release remains available.
 
 O responsável autorizou excepcionalmente a publicação da candidata verificada v0.0.6 para testar a atualização interna a partir da v0.0.5. Os recibos permanecem intactos, as notas públicas registram a atualização interna comprovada por capturas e o aceite do responsável dos demais itens da auditoria, sem registros detalhados separados para cinco testes funcionais/Root e esta autorização não se estende a versões futuras. O código Android assinado fica reservado no registro de versões e o pedido de build concluído é desativado.
+
+## Supported workflow inventory / Inventário dos workflows suportados
+
+| Workflow | Role / Finalidade |
+| --- | --- |
+| `pgs-build.yml` | Permanent signed candidate, explicit request / Candidata permanente com autorização explícita |
+| `release.yml` | Read-only identity check against the current ledger; no APK or publication / Verificação de identidade sem build ou publicação |
+| `pgs-v0.0.2-release.yml` | Archived / Arquivado |
+| `pgs-v0.0.3-candidate.yml`, `pgs-v0.0.3-release.yml` | Archived / Arquivados |
+| `pgs-v0.0.4-candidate.yml`, `pgs-v0.0.4-release.yml` | Archived / Arquivados |
+| `pgs-v0.0.5-release.yml`, `pgs-v0.0.5-publish.yml` | Archived / Arquivados |
+| `pgs-v0.0.6-publish.yml` | Archived one-version publication exception / Exceção de publicação arquivada |
+
+Historical recipes remain at their existing paths for auditability, with no automatic push trigger and a permanently false job gate. Even a manual dispatch on a revision containing the archive guard cannot execute their old build/publication jobs. Past runs, tags and assets are not modified; do not rerun old revisions as a substitute for the permanent workflow. The authoritative shared request, candidate, draft and signing validation remains in `tools/pgs_build_request.py`, `pgs/pgs_candidate.py`, `tools/pgs_candidate_draft.py` and `pgs/release_apk.py`. Future publication must retain the exact verified candidate and require separate approval; there is no generic automatic publisher.
+
+As receitas históricas ficam nos caminhos existentes para auditoria, sem gatilho automático de push e com execução desabilitada. Tags, releases e recibos anteriores permanecem intactos. Não execute versões antigas desses workflows. A validação compartilhada permanece nos scripts do workflow permanente; a publicação futura exige autorização separada, sem reaproveitar as premissas da v0.0.6.

@@ -55,6 +55,14 @@ int main() {
     check(near_(effectiveness(ICE, dragon_flying), 2.56), "ice double super on dragon/flying");
     check(near_(effectiveness(FAIRY, dragon_flying), 1.6), "fairy on dragon/flying");
     check(near_(effectiveness(0, fire), 1.0), "no move type is neutral");
+    // Steel no longer resists Ghost or Dark (Gen VI+ / GO).
+    const int steel[2] = {STEEL, 0}, steel_psychic[2] = {STEEL, PSYCHIC},
+              steel_dark[2] = {STEEL, DARK}, steel_normal[2] = {STEEL, NORMAL};
+    check(near_(effectiveness(GHOST, steel), 1.0), "ghost neutral on steel");
+    check(near_(effectiveness(DARK, steel), 1.0), "dark neutral on steel");
+    check(near_(effectiveness(GHOST, steel_psychic), 1.6), "ghost super on steel/psychic");
+    check(near_(effectiveness(GHOST, steel_dark), 0.625), "ghost resisted on steel/dark");
+    check(near_(effectiveness(GHOST, steel_normal), 0.390625), "ghost double resisted on steel/normal");
     const int repeated[2] = {FIRE, FIRE};
     check(near_(effectiveness(WATER, repeated), 1.6), "a repeated type counts once");
     // Every immunity in the main series is a double resist here.

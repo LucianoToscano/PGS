@@ -32,6 +32,14 @@ final class I18n {
 
 
 class SettingsSearchTests(unittest.TestCase):
+    def test_android_regex_compatibility(self):
+        source = (ROOT / 'src/dev/pgs/SettingsSearch.java').read_text(encoding='utf-8')
+        declaration = next(line for line in source.splitlines() if 'Pattern SPACES =' in line)
+        self.assertNotIn('UNICODE_CHARACTER_CLASS', declaration)
+        self.assertNotIn('CANON_EQ', declaration)
+        self.assertIn(r'\\p{Z}', declaration)
+        self.assertIn(r'\\x{0085}', declaration)
+
     def test_search_catalogue(self):
         home = Path(os.environ.get('JAVA_HOME', '')) / 'bin'
         suffix = '.exe' if os.name == 'nt' else ''

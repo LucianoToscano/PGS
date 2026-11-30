@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2113,
-  "text_files": 1039,
-  "remaining_files": 971,
-  "remaining_occurrences": 31571,
+  "tracked_files": 2119,
+  "text_files": 1046,
+  "remaining_files": 977,
+  "remaining_occurrences": 31641,
   "remaining_by_category": {
-    "documentation": 1386,
+    "documentation": 1406,
     "java": 134,
     "javascript": 9,
     "legal": 6,
     "native": 25916,
-    "other": 2420,
+    "other": 2438,
     "release_history": 61,
-    "tests": 1067,
+    "tests": 1099,
     "workflows": 572
   },
   "tracked_name_matches": [],
@@ -35,7 +35,7 @@
     {
       "path": ".github/workflows/ci.yml",
       "category": "workflows",
-      "occurrences": 9
+      "occurrences": 10
     },
     {
       "path": ".github/workflows/discord-release.yml",
@@ -70,7 +70,7 @@
     {
       "path": ".github/workflows/pgs-v0.0.2-release.yml",
       "category": "workflows",
-      "occurrences": 14
+      "occurrences": 15
     },
     {
       "path": ".github/workflows/pgs-v0.0.3-candidate.yml",
@@ -80,7 +80,7 @@
     {
       "path": ".github/workflows/pgs-v0.0.3-release.yml",
       "category": "workflows",
-      "occurrences": 14
+      "occurrences": 15
     },
     {
       "path": ".github/workflows/pgs-v0.0.4-candidate.yml",
@@ -90,7 +90,7 @@
     {
       "path": ".github/workflows/pgs-v0.0.4-release.yml",
       "category": "workflows",
-      "occurrences": 89
+      "occurrences": 87
     },
     {
       "path": ".github/workflows/pgs-v0.0.5-publish.yml",
@@ -100,7 +100,7 @@
     {
       "path": ".github/workflows/pgs-v0.0.5-release.yml",
       "category": "workflows",
-      "occurrences": 90
+      "occurrences": 88
     },
     {
       "path": ".github/workflows/pgs-v0.0.6-publish.yml",
@@ -110,7 +110,7 @@
     {
       "path": ".github/workflows/release.yml",
       "category": "workflows",
-      "occurrences": 7
+      "occurrences": 8
     },
     {
       "path": ".gitignore",
@@ -180,7 +180,7 @@
     {
       "path": "docs/BUILDING.md",
       "category": "documentation",
-      "occurrences": 62
+      "occurrences": 60
     },
     {
       "path": "docs/GAME_UPDATES.md",
@@ -205,7 +205,7 @@
     {
       "path": "docs/PGS_AUTO_BUILD.md",
       "category": "documentation",
-      "occurrences": 1
+      "occurrences": 15
     },
     {
       "path": "docs/PGS_AUTO_SYNC.md",
@@ -238,6 +238,11 @@
       "occurrences": 395
     },
     {
+      "path": "docs/PGS_NATIVE_TESTING.md",
+      "category": "documentation",
+      "occurrences": 3
+    },
+    {
       "path": "docs/PGS_OFFICIAL_LOGOS.md",
       "category": "documentation",
       "occurrences": 6
@@ -250,7 +255,7 @@
     {
       "path": "docs/PGS_UPDATE_POLICY.md",
       "category": "documentation",
-      "occurrences": 60
+      "occurrences": 61
     },
     {
       "path": "docs/PGS_VERSION_MONITOR.md",
@@ -265,7 +270,7 @@
     {
       "path": "docs/en/BUILDING.md",
       "category": "documentation",
-      "occurrences": 19
+      "occurrences": 21
     },
     {
       "path": "docs/en/PGS_LANGUAGES.md",
@@ -300,7 +305,7 @@
     {
       "path": "docs/pt-BR/BUILDING.md",
       "category": "documentation",
-      "occurrences": 19
+      "occurrences": 21
     },
     {
       "path": "docs/pt-BR/PGS_LANGUAGES.md",
@@ -485,7 +490,7 @@
     {
       "path": "pgs/build.py",
       "category": "other",
-      "occurrences": 51
+      "occurrences": 54
     },
     {
       "path": "pgs/cleanup-rooted.ps1",
@@ -2643,6 +2648,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/native_host_harness.py",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/nonroot.cmd",
       "category": "other",
       "occurrences": 5
@@ -2660,7 +2670,7 @@
     {
       "path": "pgs/pgs_candidate.py",
       "category": "other",
-      "occurrences": 36
+      "occurrences": 37
     },
     {
       "path": "pgs/pgs_rebrand.py",
@@ -2675,7 +2685,7 @@
     {
       "path": "pgs/release_apk.py",
       "category": "other",
-      "occurrences": 28
+      "occurrences": 33
     },
     {
       "path": "pgs/root-installer/AndroidManifest.xml",
@@ -4193,6 +4203,11 @@
       "occurrences": 5
     },
     {
+      "path": "pgs/test/test_battle_counter_native.py",
+      "category": "tests",
+      "occurrences": 2
+    },
+    {
       "path": "pgs/test/test_buddy_emotion_preferences_java.py",
       "category": "tests",
       "occurrences": 3
@@ -4385,7 +4400,7 @@
     {
       "path": "pgs/test/test_pgs_candidate.py",
       "category": "tests",
-      "occurrences": 27
+      "occurrences": 29
     },
     {
       "path": "pgs/test/test_pgs_launcher_branding.py",
@@ -4458,6 +4473,11 @@
       "occurrences": 4
     },
     {
+      "path": "pgs/test/test_preview_signing.py",
+      "category": "tests",
+      "occurrences": 27
+    },
+    {
       "path": "pgs/test/test_release_bundle.py",
       "category": "tests",
       "occurrences": 15
@@ -4510,7 +4530,7 @@
     {
       "path": "pgs/test/test_settings_search_java.py",
       "category": "tests",
-      "occurrences": 4
+      "occurrences": 5
     },
     {
       "path": "pgs/test/test_settings_writer_java.py",
@@ -4738,6 +4758,11 @@
       "occurrences": 4
     },
     {
+      "path": "tools/test_pgs_release_workflow_inventory.py",
+      "category": "other",
+      "occurrences": 5
+    },
+    {
       "path": "tools/test_pgs_upstream_monitor.py",
       "category": "other",
       "occurrences": 2
@@ -4748,6 +4773,11 @@
       "occurrences": 3
     },
     {
+      "path": "tools/test_pgs_website_release.py",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
       "path": "tools/verify_release.py",
       "category": "other",
       "occurrences": 6
@@ -4755,7 +4785,7 @@
     {
       "path": "website/README.md",
       "category": "other",
-      "occurrences": 17
+      "occurrences": 18
     },
     {
       "path": "website/index.html",
@@ -4874,12 +4904,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 532,
-    "remaining_occurrences": 25833,
+    "remaining_files": 535,
+    "remaining_occurrences": 25864,
     "by_form": {
       "camelcase": 5664,
-      "lowercase": 3910,
-      "uppercase": 16259
+      "lowercase": 3914,
+      "uppercase": 16286
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -4890,6 +4920,7 @@
       "docs/PGS_FORK_INVENTORY.json",
       "docs/PGS_LANGUAGES.md",
       "docs/PGS_NATIVE_ALIAS_INVENTORY.json",
+      "docs/PGS_NATIVE_TESTING.md",
       "docs/PGS_OFFICIAL_LOGOS.md",
       "docs/PGS_REPOSITORY_SETTINGS.md",
       "docs/PGS_UPDATE_POLICY.md",
@@ -4976,8 +5007,8 @@
         "path": ".github/workflows/pgs-v0.0.2-release.yml",
         "occurrences": 4,
         "by_form": {
-          "uppercase": 3,
-          "lowercase": 1
+          "lowercase": 1,
+          "uppercase": 3
         }
       },
       {
@@ -4992,24 +5023,24 @@
         "path": ".github/workflows/pgs-v0.0.3-release.yml",
         "occurrences": 4,
         "by_form": {
-          "uppercase": 3,
-          "lowercase": 1
+          "lowercase": 1,
+          "uppercase": 3
         }
       },
       {
         "path": ".github/workflows/pgs-v0.0.4-candidate.yml",
         "occurrences": 52,
         "by_form": {
-          "uppercase": 50,
-          "lowercase": 2
+          "lowercase": 2,
+          "uppercase": 50
         }
       },
       {
         "path": ".github/workflows/pgs-v0.0.4-release.yml",
         "occurrences": 40,
         "by_form": {
-          "uppercase": 38,
-          "lowercase": 2
+          "lowercase": 2,
+          "uppercase": 38
         }
       },
       {
@@ -5023,8 +5054,8 @@
         "path": ".github/workflows/pgs-v0.0.5-release.yml",
         "occurrences": 40,
         "by_form": {
-          "uppercase": 38,
-          "lowercase": 2
+          "lowercase": 2,
+          "uppercase": 38
         }
       },
       {
@@ -5094,9 +5125,9 @@
       },
       {
         "path": "docs/BUILDING.md",
-        "occurrences": 21,
+        "occurrences": 22,
         "by_form": {
-          "uppercase": 21
+          "uppercase": 22
         }
       },
       {
@@ -5119,6 +5150,13 @@
         "occurrences": 2,
         "by_form": {
           "uppercase": 2
+        }
+      },
+      {
+        "path": "docs/PGS_AUTO_BUILD.md",
+        "occurrences": 3,
+        "by_form": {
+          "lowercase": 3
         }
       },
       {
@@ -5167,10 +5205,10 @@
       },
       {
         "path": "docs/PGS_UPDATE_POLICY.md",
-        "occurrences": 8,
+        "occurrences": 9,
         "by_form": {
           "lowercase": 1,
-          "uppercase": 7
+          "uppercase": 8
         }
       },
       {
@@ -5191,9 +5229,9 @@
       },
       {
         "path": "docs/en/BUILDING.md",
-        "occurrences": 1,
+        "occurrences": 2,
         "by_form": {
-          "uppercase": 1
+          "uppercase": 2
         }
       },
       {
@@ -5236,9 +5274,9 @@
       },
       {
         "path": "docs/pt-BR/BUILDING.md",
-        "occurrences": 2,
+        "occurrences": 3,
         "by_form": {
-          "uppercase": 2
+          "uppercase": 3
         }
       },
       {
@@ -5348,9 +5386,9 @@
       },
       {
         "path": "pgs/build.py",
-        "occurrences": 15,
+        "occurrences": 17,
         "by_form": {
-          "uppercase": 15
+          "uppercase": 17
         }
       },
       {
@@ -9050,10 +9088,10 @@
       },
       {
         "path": "pgs/test/test_pgs_candidate.py",
-        "occurrences": 11,
+        "occurrences": 12,
         "by_form": {
-          "lowercase": 9,
           "camelcase": 1,
+          "lowercase": 10,
           "uppercase": 1
         }
       },
@@ -9148,6 +9186,13 @@
         "by_form": {
           "camelcase": 1,
           "lowercase": 8
+        }
+      },
+      {
+        "path": "pgs/test/test_preview_signing.py",
+        "occurrences": 19,
+        "by_form": {
+          "uppercase": 19
         }
       },
       {
@@ -9278,6 +9323,13 @@
         "occurrences": 1,
         "by_form": {
           "lowercase": 1
+        }
+      },
+      {
+        "path": "tools/test_pgs_release_workflow_inventory.py",
+        "occurrences": 2,
+        "by_form": {
+          "uppercase": 2
         }
       },
       {

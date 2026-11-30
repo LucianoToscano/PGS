@@ -1,5 +1,6 @@
-name: PGS v0.0.3 - Verified full APK candidate
+name: ARCHIVED - PGS v0.0.3 - Verified full APK candidate
 
+# Historical recipe only. Use pgs-build.yml for new candidates.
 on:
   workflow_dispatch:
 
@@ -13,6 +14,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ false }}
     name: Validate PGS identity and build controls
     runs-on: ubuntu-24.04
     timeout-minutes: 45

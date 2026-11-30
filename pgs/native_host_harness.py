@@ -1,0 +1,63 @@
+"""Compile and execute reviewed standalone C++ fixtures on a Linux host.
+
+No Android SDK/NDK, ADB, game files, shared Android runtime, or signing secrets.
+The allowlist is deliberate: an arbitrary *_test.cpp may require an Android
+library or a device. Those fixtures retain the separate native_harness.py path.
+"""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+NATIVE = Path(__file__).resolve().parent / 'native'
+HOST_TESTS = (
+    'auto_raid_policy', 'auto_rocket_policy', 'batch_evolution_policy',
+    'buddy_emotion_policy', 'gym_repeat', 'incense_guard_policy',
+    'pvp_rank', 'remote_gym_policy', 'research_policy', 'route_gift_policy',
+    'runtime_diag', 'shiny_scan_policy', 'smart_encounter_validation',
+    'auto_throw_controller', 'map_auto_throw_controller',
+)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('tests', nargs='*', help='Reviewed test stems; default: all')
+    parser.add_argument('--list', action='store_true', help='List reviewed host fixtures')
+    args = parser.parse_args(argv)
+    names = args.tests or list(HOST_TESTS)
+    if any(name not in HOST_TESTS for name in names):
+        parser.error('Only reviewed standalone fixtures may run on the host')
+    if args.list:
+        print('\n'.join(names))
+        return 0
+    if not sys.platform.startswith('linux'):
+        parser.error('Linux host required; use the Android harness for device tests')
+    compiler = shutil.which(os.environ.get('CXX', 'g++'))
+    if compiler is None:
+        parser.error('C++17 host compiler unavailable')
+    failed = []
+    with tempfile.TemporaryDirectory(prefix='pgs-native-host-') as work:
+        for name in names:
+            source = NATIVE / (name + '_test.cpp')
+            executable = Path(work) / name
+            print('=== ' + name + ' ===', flush=True)
+            try:
+                subprocess.run([compiler, '-std=c++17', '-O2', '-pthread',
+                                str(source), '-o', str(executable)],
+                               check=True, timeout=90)
+                # Assertions remain enabled (no NDEBUG). Never pass a device or .so.
+                subprocess.run([str(executable)], check=True, timeout=60)
+            except (OSError, subprocess.SubprocessError) as exc:
+                failed.append(name)
+                print('FAIL ' + name + ': ' + str(exc), file=sys.stderr, flush=True)
+    print(f'Host fixtures: {len(names) - len(failed)}/{len(names)} passed')
+    if failed:
+        print('Failed: ' + ', '.join(failed), file=sys.stderr)
+    return int(bool(failed))
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

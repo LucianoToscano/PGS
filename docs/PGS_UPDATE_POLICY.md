@@ -8,9 +8,9 @@ Certificado SHA-256 do PGS: `D9:5C:6B:DF:CB:D9:1D:C5:C9:CD:E6:98:48:7C:88:E4:99:
 
 Este certificado deve permanecer constante. Os segredos de assinatura estão no GitHub Actions, **não** no repositório. Nunca gere uma segunda JKS para atualizar o PGS. O build falha se a assinatura não corresponder.
 
-## Referência pública atual — v0.0.7
+## Referência pública atual — v0.0.8
 
-[PGS v0.0.7](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7) — jogo 0.439.0, Android sem Root 2026111611. Atualização interna da v0.0.6 e abertura da v0.0.7 confirmadas pelo responsável; testes individuais e Root permanecem não verificados. Próximo código mínimo: 2026111612.
+[PGS v0.0.8](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.8) — jogo 0.439.0, Android sem Root 2026111614. Candidata entregue pelo atualizador para homologação direta; E5 pendente. Próximo código mínimo: 2026111615.
 
 ## Versões Android
 
@@ -23,6 +23,7 @@ Este certificado deve permanecer constante. Os segredos de assinatura estão no 
 | v0.0.5 | Pokémon GO 0.439.0 | 2026111608 |
 | **v0.0.6** | Pokémon GO 0.439.0 | **2026111609** |
 | **v0.0.7** | Pokémon GO 0.439.0 | **2026111611** |
+| **v0.0.8** | Pokémon GO 0.439.0 | **2026111614** |
 
 O último código de build PGS verificado é registrado em [`pgs/PGS_LAST_VERSION_CODE`](../pgs/PGS_LAST_VERSION_CODE). Para cada novo release completo, `pgs/release_apk.py` usa `max(codigo_do_jogo, ultimo_pgs+1)` antes de assinar o APK não-root, mantendo o `game_version_code` original para verificar a compatibilidade do módulo Root. O valor realmente assinado é acrescentado ao `build-info.json` em `apk_version_code`.
 
@@ -53,7 +54,7 @@ O APK `v0.3.8-pgs.3` tem `versionCode=2026111603`. O primeiro release completo `
 
 A partir de `v0.0.1`, o atualizador consulta **somente** os releases do repositório `LucianoToscano/PGS`, valida a entrada de arquivo versionada e exige o SHA-256 correspondente antes de encaminhar ao instalador Android. O antigo APK não recebe essa configuração retroativamente: o primeiro upgrade desta linha requer a instalação manual do novo APK por cima da instalação PGS compatível.
 
-Sem evidência de teste físico, uma build só pode ser marcada como **candidata ou draft**, nunca como instalação e gameplay confirmados.
+Sem evidência de teste físico, uma build permanece **candidata**, mesmo quando disponibilizada pelo atualizador para homologação direta autorizada; nunca significa instalação e gameplay confirmados.
 
 ## Nomes de arquivos do GitHub e continuidade futura
 

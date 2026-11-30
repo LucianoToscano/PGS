@@ -1,4 +1,4 @@
-> **PGS:** use [PGS AUTO BUILD](PGS_AUTO_BUILD.md) and the [permanent signed candidate workflow](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) for new versions. `release.yml` only verifies identity; it does not build or publish APKs. Both non-root and Root assets are published in [v0.0.7](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7).
+> **PGS:** use [PGS AUTO BUILD](PGS_AUTO_BUILD.md) and the [permanent signed candidate workflow](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) for new versions. `release.yml` only verifies identity; it does not build or publish APKs. Both non-root and Root assets are published in [v0.0.8](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.8).
 
 # Building PGS
 
@@ -103,11 +103,11 @@ The `build.py` output named `pgs-preview.apk` is a controls preview, **not the g
 
 ## GitHub Actions: signed candidates and publication
 
-Use the permanent [PGS AUTO BUILD workflow](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) and its [request contract](PGS_AUTO_BUILD.md). The published baseline is [v0.0.7](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7), non-root Android versionCode 2026111611. The next candidate must follow the version ledger and use a strictly higher Android versionCode.
+Use the permanent [PGS AUTO BUILD workflow](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) and its [request contract](PGS_AUTO_BUILD.md). The published baseline is [v0.0.8](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.8), non-root Android versionCode 2026111614. The next candidate must follow the version ledger and use a strictly higher Android versionCode.
 
 - Keep `build-request.json` disabled until a new build is explicitly authorized. Submit a validated next-patch request to main with the previous verified APK digest, game profile, input authorization and optional draft retention. An authorized manual retry on main follows the same gate.
 - The workflow runs source checks, verifies the original input and existing PGS signer, builds the non-root APK and separately validates the Root installer and module. When retention is authorized it retains the verified candidate in an **unpublished draft**. Its workflow artifact contains verification receipts, not the playable APK.
-- Verify package, versionCode, certificate, game profile, hashes, receipts and Root module consistency. Test installation, login, in-place updates and changed functionality on a real device. The v0.0.7 updater-test publication was an explicit one-version exception, not permission for future early releases.
+- Verify package, versionCode, certificate, game profile, hashes, receipts and Root module consistency. Test installation, login, in-place updates and changed functionality on a real device. While usage remains exclusive, a technically verified candidate may be delivered through the updater for direct acceptance; E5 requires physical confirmation.
 - Obtain separate approval before publication or advancing the version ledger. Publish the exact verified candidate with versioned bilingual notes, not a replacement build. Preserve the old release and reset the handled request to the disabled schema.
 
 The existing Actions signing secrets are `PGS_KEYSTORE_BASE64`, `PGS_KEY_ALIAS`, `PGS_STORE_PASSWORD`, and `PGS_KEY_PASSWORD`. Never rotate the signing key for an ordinary update or expose secret values. The original input is resolved by its pinned digest in this repository's unpublished releases, with `PGS_INPUT_URL` as a configured fallback.

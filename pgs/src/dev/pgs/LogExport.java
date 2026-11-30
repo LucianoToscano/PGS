@@ -4,7 +4,8 @@ import android.content.Context;
 import android.net.Uri;
 import java.io.*;
 import java.security.*;
-import java.util.Arrays;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 import java.util.TreeSet;
 import java.util.Map;
@@ -68,42 +69,83 @@ public final class LogExport {
             zip.write(settings);zip.closeEntry();zip.finish();zip.flush();
         }
     }
+    @FunctionalInterface interface ExportWriter { void write(OutputStream out) throws IOException; }
+    @FunctionalInterface interface OutputFactory { OutputStream open() throws IOException; }
+    @FunctionalInterface interface InputFactory { InputStream open() throws IOException; }
+
+    private static MessageDigest sha256() throws IOException {
+        try { return MessageDigest.getInstance("SHA-256"); }
+        catch(NoSuchAlgorithmException error) { throw new IOException(error); }
+    }
+
+    /** Close the destination before re-opening it; never report success on a mismatched or unreadable file. */
+    static long writeVerified(OutputFactory output,InputFactory input,ExportWriter writer) throws IOException {
+        MessageDigest written=sha256(), checked=sha256();
+        OutputStream raw=output.open();
+        if(raw==null) throw new IOException("Document provider returned no output stream");
+        CountingOutputStream counted=new CountingOutputStream(new DigestOutputStream(raw,written));
+        try(OutputStream out=counted) { writer.write(out); out.flush(); }
+        long count=counted.count, verified=0;
+        try(InputStream in=input.open()) {
+            if(in==null) throw new IOException("Document provider returned no verification stream");
+            byte[] buffer=new byte[8192]; int n;
+            while((n=in.read(buffer))!=-1) {
+                if(n==0 || n>count-verified) throw new IOException("Saved document verification failed");
+                checked.update(buffer,0,n); verified+=n;
+            }
+        }
+        if(count!=verified || !MessageDigest.isEqual(written.digest(),checked.digest()))
+            throw new IOException("Saved document verification failed");
+        return count;
+    }
+
+    /** The provider owns the URI; do not delete or rename it on failure. */
+    static synchronized long writeVerifiedDocument(Context context,Uri uri,ExportWriter writer) throws IOException {
+        if(uri==null) throw new IOException("No document selected");
+        return writeVerified(()->context.getContentResolver().openOutputStream(uri,"wt"),
+            ()->context.getContentResolver().openInputStream(uri),writer);
+    }
+
+    /** Stage and verify a unique sibling first. Never delete an existing destination or fall back to a non-atomic move. */
+    static synchronized long writeAtomic(File dest,ExportWriter writer) throws IOException {
+        if(dest==null) throw new IOException("No destination selected");
+        File directory=dest.getAbsoluteFile().getParentFile();
+        if(directory==null || !directory.isDirectory()) throw new IOException("Export folder is unavailable");
+        File temp=File.createTempFile("export-",".tmp",directory);
+        try {
+            long count=writeVerified(()->new FileOutputStream(temp),()->new FileInputStream(temp),writer);
+            Files.move(temp.toPath(),dest.getAbsoluteFile().toPath(),
+                StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            return count;
+        } finally {
+            // On success the temp no longer exists. On failure only this operation's temp is removed.
+            try { Files.deleteIfExists(temp.toPath()); } catch(IOException | SecurityException ignored) { }
+        }
+    }
+
+    private static void writeLog(File file,byte[] settings,OutputStream out) throws IOException {
+        try(InputStream in=new FileInputStream(file)) {
+            if(settings!=null) bundle(in,file.getName(),settings,out);
+            else {
+                byte[] buffer=new byte[8192]; int n;
+                while((n=in.read(buffer))!=-1) out.write(buffer,0,n);
+            }
+        }
+    }
+
     public static void save(Context context,Uri uri,File file,boolean includeSettings) throws IOException {
         if(uri==null || file==null) throw new IOException("No log or document selected");
         try {
             byte[] settings=includeSettings?settingsJson(Control.diagnosticSettings(),Control.engine.speedKmh,preferenceGroups(context)):null;
-            MessageDigest written=MessageDigest.getInstance("SHA-256");
-            MessageDigest checked=MessageDigest.getInstance("SHA-256");
-            long count=0,verified=0;
             Control.event("export-start",uri.toString());
-            try(InputStream in=new FileInputStream(file); OutputStream out=context.getContentResolver().openOutputStream(uri,"wt")) {
-                if(out==null) throw new IOException("Document provider returned no output stream");
-                // Digest the actual archive bytes, including the ZIP directory, before read-back verification.
-                CountingOutputStream counted=new CountingOutputStream(new DigestOutputStream(out,written));
-                if(includeSettings)bundle(in,file.getName(),settings,counted);
-                else {
-                    byte[] buffer=new byte[8192]; int n;
-                    while((n=in.read(buffer))!=-1)counted.write(buffer,0,n);
-                }
-                count=counted.count;
-                out.flush();
-            }
-            try(InputStream in=context.getContentResolver().openInputStream(uri)) {
-                if(in==null) throw new IOException("Document provider returned no verification stream");
-                byte[] buffer=new byte[8192]; int n;
-                while((n=in.read(buffer))!=-1) { checked.update(buffer,0,n); verified+=n; }
-            }
-            if(count!=verified || !Arrays.equals(written.digest(),checked.digest())) throw new IOException("Saved document verification failed");
+            long count=writeVerifiedDocument(context,uri,out->writeLog(file,settings,out));
             Control.event("export-complete","verifiedBytes="+count+" uri="+uri);
-        } catch(NoSuchAlgorithmException impossible) { throw new IOException(impossible); }
-        catch(IOException error) { Control.event("export-error",error.toString()); throw error; }
+        } catch(IOException error) { Control.event("export-error",error.toString()); throw error; }
     }
 
     /**
-     * PGS Root has no document picker (the run log is shown as a dialog, not a private activity),
-     * so save a verified copy into the game's own app-visible external files directory instead. The
-     * same two-pass digest check guards the written file; the destination path is returned so the
-     * dialog can tell the user where to find it. No new storage permission is required.
+     * PGS Root saves a verified copy in the game's own app-visible files directory.
+     * No new storage permission is required; an existing export survives a staging or verification failure.
      */
     public static File copyToExternal(Context context,File file) throws IOException {
         return copyToExternal(context,file,false);
@@ -112,36 +154,16 @@ public final class LogExport {
         if(file==null) throw new IOException("No log is available");
         File dir=context.getExternalFilesDir("pgs-logs");
         if(dir==null) dir=new File(context.getFilesDir(),"pgs-logs/exports");
-        if(!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create export folder");
+        if(!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("Cannot create export folder");
         String name=includeSettings?file.getName().replaceFirst("\\.txt$","")+".zip":file.getName();
-        File dest=new File(dir,name),temp=new File(dir,name+".tmp");
+        File dest=new File(dir,name);
         try {
             byte[] settings=includeSettings?settingsJson(Control.diagnosticSettings(),Control.engine.speedKmh,preferenceGroups(context)):null;
-            MessageDigest written=MessageDigest.getInstance("SHA-256");
-            MessageDigest checked=MessageDigest.getInstance("SHA-256");
-            long count=0,verified=0;
             Control.event("export-start",dest.getAbsolutePath());
-            try(InputStream in=new FileInputStream(file); OutputStream out=new FileOutputStream(temp)) {
-                CountingOutputStream counted=new CountingOutputStream(new DigestOutputStream(out,written));
-                if(includeSettings)bundle(in,file.getName(),settings,counted);
-                else {
-                    byte[] buffer=new byte[8192]; int n;
-                    while((n=in.read(buffer))!=-1)counted.write(buffer,0,n);
-                }
-                count=counted.count;
-                out.flush();
-            }
-            if(dest.exists() && !dest.delete()) throw new IOException("Could not replace the previous export");
-            if(!temp.renameTo(dest)) throw new IOException("Could not finish writing the export");
-            try(InputStream in=new FileInputStream(dest)) {
-                byte[] buffer=new byte[8192]; int n;
-                while((n=in.read(buffer))!=-1) { checked.update(buffer,0,n); verified+=n; }
-            }
-            if(count!=verified || !Arrays.equals(written.digest(),checked.digest())) throw new IOException("Saved copy verification failed");
+            long count=writeAtomic(dest,out->writeLog(file,settings,out));
             Control.event("export-complete","verifiedBytes="+count+" path="+dest.getAbsolutePath());
             return dest;
-        } catch(NoSuchAlgorithmException impossible) { throw new IOException(impossible); }
-        catch(IOException error) { temp.delete(); Control.event("export-error",error.toString()); throw error; }
+        } catch(IOException error) { Control.event("export-error",error.toString()); throw error; }
     }
     private static final class CountingOutputStream extends FilterOutputStream {
         long count;

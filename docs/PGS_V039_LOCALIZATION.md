@@ -1,0 +1,15 @@
+# Localização dos recursos de origem v0.3.9
+
+Revisão de interface em 30/11/2026. As mudanças não alteram o protocolo nativo, chaves de preferências, nomes de rotas do usuário, IDs de Pokémon, pacote Android, assinatura ou arquivos de identidade.
+
+- 71 novas chaves canônicas em 11 catálogos, incluindo rótulos das automações, Auto Max, PokéStop Tour, gatilhos VGP+, contador e Ovo da Sorte.
+- Português (Brasil): rótulos e instruções revisados, escolhas, títulos, confirmação, mensagens GPX e campos numéricos.
+- 25 chaves de ajuda, descrições ou escolhas complementares receberam tradução PT-BR e fallback inglês explícito nos demais idiomas; não se afirma tradução integral dos 11 idiomas.
+- Mensagens nativas dinâmicas e resumos de contagem/progresso ainda podem aparecer em inglês. Mantêm-se os dados de jogo sem tradução arbitrária.
+- Todos os catálogos Java são regenerados com a mesma ordem, escaping e blocos do gerador do projeto. A CI deve confirmar igualdade, placeholders e compilação dos controles.
+
+O build da candidata v0.0.7 já estava autorizado e em execução a partir de `81729bbcf976ec61800ad7d7d8f2801a4c63c346` antes desta revisão. Estas alterações ficam em uma PR separada: nunca atribuir a tradução a um APK com outro commit nem substituir uma candidata retida. Caso a tradução precise entrar na mesma publicação, gerar e homologar uma nova candidata conforme o fluxo autorizado de versões.
+
+## English
+
+This is a source-only localization follow-up; the existing signed-candidate run is pinned to an earlier commit. Portuguese labels and help were expanded and core labels translated in the existing language set. Secondary English fallback and dynamic runtime text remain explicit limitations. No release or physical-device acceptance is implied.

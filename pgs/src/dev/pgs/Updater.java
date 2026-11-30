@@ -68,7 +68,11 @@ final class Updater {
     private static final UpdateRules.CheckSchedule checks = new UpdateRules.CheckSchedule();
     private static final int CHECK_NEVER=0, CHECKING=1, CHECK_CURRENT=2, CHECK_AVAILABLE=3, CHECK_ERROR=4, CHECK_INCOMPLETE=5;
     private static volatile int checkResult = CHECK_NEVER;
-    private static volatile String lastCheckTime = "", lastCheckTag = "";
+    private static long lastCheckTime;
+    private static int lastCheckResult = CHECK_NEVER, lastCheckHttp;
+    private static String lastCheckTag = "", lastCheckReason = "";
+    private static android.content.SharedPreferences preferences;
+    private static boolean startupEnabled = true, automaticEnabled = true, startupPending;
     private static boolean busy, receiverRegistered;
     private static volatile Runnable listener;
 
@@ -119,52 +123,123 @@ final class Updater {
         return state == DOWNLOADING || state == INSTALLING || state == DOWNLOADED;
     }
 
+    private static void initialize(Context context) {
+        // Called under LOCK. Store only updater metadata, separate from game settings.
+        if (preferences != null) return;
+        preferences = context.getApplicationContext().getSharedPreferences("pgs_update_preferences", Context.MODE_PRIVATE);
+        startupEnabled = preferences.getBoolean("startup", true);
+        automaticEnabled = preferences.getBoolean("automatic", true);
+        startupPending = startupEnabled;
+        lastCheckTime = preferences.getLong("last_time", 0);
+        lastCheckResult = preferences.getInt("last_result", CHECK_NEVER);
+        lastCheckTag = preferences.getString("last_tag", "");
+        lastCheckReason = preferences.getString("last_reason", "");
+        lastCheckHttp = preferences.getInt("last_http", 0);
+        long wall = System.currentTimeMillis(), now = android.os.SystemClock.elapsedRealtime();
+        long autoDelay = lastCheckTime == 0 ? UpdateRules.CHECK_MS :
+            UpdateRules.remaining(lastCheckTime, preferences.getLong("auto_delay", UpdateRules.CHECK_MS), wall);
+        long serverDelay = UpdateRules.remaining(lastCheckTime, preferences.getLong("server_delay", 0), wall);
+        checks.restore(now, autoDelay, serverDelay);
+        // Never display an available download from an old session until its assets are checked again.
+        if (BuildVersion.NAME.equals(preferences.getString("checked_build", "")) && lastCheckResult != CHECK_AVAILABLE)
+            checkResult = lastCheckResult;
+    }
+
+    static boolean startupEnabled(Context context) {
+        synchronized (LOCK) { initialize(context); return startupEnabled; }
+    }
+
+    static boolean automaticEnabled(Context context) {
+        synchronized (LOCK) { initialize(context); return automaticEnabled; }
+    }
+
+    static void setStartupEnabled(Context context, boolean enabled) {
+        synchronized (LOCK) {
+            initialize(context);
+            startupEnabled = enabled;
+            if (!enabled) startupPending = false;
+            preferences.edit().putBoolean("startup", enabled).apply();
+        }
+        changed();
+    }
+
+    static void setAutomaticEnabled(Context context, boolean enabled) {
+        synchronized (LOCK) {
+            initialize(context);
+            automaticEnabled = enabled;
+            preferences.edit().putBoolean("automatic", enabled).apply();
+        }
+        changed();
+    }
+
     static boolean canCheckNow() {
         synchronized (LOCK) {
             return !busy && !updateActive() && checks.manualWait(android.os.SystemClock.elapsedRealtime()) == 0;
         }
     }
 
-    /** Display sanitized status, never raw provider responses or paths. */
-    static String checkDetail() {
-        int result = checkResult;
-        String detail;
-        switch (result) {
-            case CHECKING: detail = I18n.t("Checking for updates…"); break;
-            case CHECK_CURRENT: detail = I18n.t("You have the latest version."); break;
-            case CHECK_AVAILABLE: detail = I18n.format("Update available: %1$s", lastCheckTag); break;
-            case CHECK_ERROR: detail = I18n.t("Could not check for updates. Check your connection and try again."); break;
-            case CHECK_INCOMPLETE: detail = I18n.t("Release files are not ready yet."); break;
-            default: detail = I18n.t("Not checked yet");
-        }
-        String checked = lastCheckTime;
-        if (!checked.isEmpty()) detail += "\n" + I18n.format("Last check: %1$s", checked);
-        long wait;
-        synchronized (LOCK) { wait = checks.manualWait(android.os.SystemClock.elapsedRealtime()); }
-        if (updateActive()) detail += "\n" + I18n.t("Finish the current update before checking again.");
-        else if (wait > 0 && result != CHECKING)
-            detail += "\n" + I18n.format("Check available in %1$d s", wait / 1000L + (wait % 1000L == 0 ? 0 : 1));
-        return detail;
+    private static String dateTime(long millis) {
+        return java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,
+            java.text.DateFormat.MEDIUM, Locale.forLanguageTag(I18n.language())).format(new java.util.Date(millis));
     }
 
-    /** Looks for a newer release while the app is active. Safe to call often. */
+    private static String outcomeText(int result, String found, String reason, int http) {
+        switch (result) {
+            case CHECKING: return I18n.t("Checking for updates…");
+            case CHECK_CURRENT: return I18n.t("You have the latest version.");
+            case CHECK_AVAILABLE: return I18n.format("Update available: %1$s", found);
+            case CHECK_ERROR:
+                if (http > 0) return I18n.format("Update check failed (HTTP %1$d).", http);
+                return I18n.t(reason.isEmpty() ? "Could not check for updates. Check your connection and try again." : reason);
+            case CHECK_INCOMPLETE: return I18n.t("Release files are not ready yet.");
+            default: return I18n.t("Not checked yet");
+        }
+    }
+
+    /** Display sanitized status, never raw provider responses or paths. */
+    static String checkDetail(Context context) {
+        synchronized (LOCK) {
+            initialize(context);
+            String detail = outcomeText(checkResult, lastCheckTag, lastCheckReason, lastCheckHttp);
+            if (lastCheckTime > 0) detail += "\n" + I18n.format("Last check: %1$s", dateTime(lastCheckTime))
+                + "\n" + I18n.format("Last result: %1$s", outcomeText(lastCheckResult, lastCheckTag, lastCheckReason, lastCheckHttp));
+            long now = android.os.SystemClock.elapsedRealtime(), wait = checks.manualWait(now);
+            if (updateActive()) detail += "\n" + I18n.t("Finish the current update before checking again.");
+            else if (wait > 0 && checkResult != CHECKING)
+                detail += "\n" + I18n.format("Check available in %1$d s", wait / 1000L + (wait % 1000L == 0 ? 0 : 1));
+            if (!automaticEnabled && !startupPending) detail += "\n" + I18n.t("Automatic checks are disabled.");
+            else if (checkResult != CHECKING && !updateActive()) {
+                long remaining = startupPending ? wait : checks.autoWait(now);
+                long wall = System.currentTimeMillis();
+                detail += "\n" + I18n.format("Next check (estimated): %1$s",
+                    dateTime(wall + Math.min(remaining, Long.MAX_VALUE - wall)));
+            }
+            return detail;
+        }
+    }
+
+    /** One foreground scheduling entry point, called by Pad. */
     static void check(Context context) { requestCheck(context, false); }
-    /** Manual checks never install anything and cannot bypass backoff or another operation. */
+    /** Manual checks never install anything and cannot bypass server limits or another operation. */
     static void checkNow(Context context) { requestCheck(context, true); }
 
     private static void requestCheck(Context context, boolean manual) {
+        final Context app = context.getApplicationContext();
         synchronized (LOCK) {
-            if (busy || updateActive() || !checks.begin(android.os.SystemClock.elapsedRealtime(), manual)) return;
+            initialize(app);
+            if (!manual && !startupPending && !automaticEnabled) return;
+            if (busy || updateActive() || !checks.begin(android.os.SystemClock.elapsedRealtime(), manual || startupPending)) return;
+            startupPending = false;
             busy = true;
             checkResult = CHECKING;
         }
-        final Context app = context.getApplicationContext();
         changed();
         new Thread(() -> {
             boolean success = false;
             int outcome = CHECK_ERROR;
             long serverDelay = 0;
-            String found = "";
+            String found = "", reason = "";
+            int failureHttp = 0;
             try {
                 installsHere = !PgAssets.rooted() && declaresInstallPermission(app);
                 HttpURLConnection http = open(LATEST);
@@ -175,7 +250,8 @@ final class Updater {
                         http.getHeaderField("X-RateLimit-Remaining"), http.getHeaderField("X-RateLimit-Reset"),
                         System.currentTimeMillis());
                     if (status != 200) {
-                        if (status == 403 || status == 429) serverDelay = Math.max(serverDelay, UpdateRules.CHECK_MS);
+                        failureHttp = status;
+                        if (status == 403 || status == 429) serverDelay = Math.max(serverDelay, UpdateRules.RETRY_MS);
                         throw new IOException("HTTP " + status);
                     }
                     release = new JSONObject(new String(readBody(http, 512 * 1024), "UTF-8"));
@@ -211,17 +287,30 @@ final class Updater {
                 Control.event("update", "available " + latest + " installed=" + BuildVersion.NAME + " file=" + wanted + " inApp=" + installsHere);
                 found = latest; outcome = CHECK_AVAILABLE; success = true;
             } catch (Exception e) {
+                if (e instanceof java.net.SocketTimeoutException) reason = "Update check timed out.";
+                else if (e instanceof org.json.JSONException || "Invalid release version".equals(e.getMessage()))
+                    reason = "Invalid update server response.";
+                else if (e instanceof javax.net.ssl.SSLException) reason = "Secure connection failed.";
+                else if (e instanceof IOException) reason = "Could not check for updates. Check your connection and try again.";
+                else reason = "Unexpected update check error.";
                 Control.event("update", "check failed: " + e.getClass().getSimpleName());
             } finally {
-                java.text.DateFormat format = java.text.DateFormat.getDateTimeInstance(
-                    java.text.DateFormat.SHORT, java.text.DateFormat.MEDIUM, Locale.forLanguageTag(I18n.language()));
-                String checked = format.format(new java.util.Date());
                 synchronized (LOCK) {
-                    lastCheckTime = checked;
-                    lastCheckTag = found;
-                    checkResult = outcome;
-                    checks.finish(android.os.SystemClock.elapsedRealtime(), success, serverDelay);
-                    busy = false;
+                    try {
+                        lastCheckTime = System.currentTimeMillis();
+                        lastCheckTag = found;
+                        lastCheckReason = reason;
+                        lastCheckHttp = failureHttp;
+                        lastCheckResult = checkResult = outcome;
+                        long now = android.os.SystemClock.elapsedRealtime();
+                        checks.finish(now, success, serverDelay);
+                        preferences.edit().putLong("last_time", lastCheckTime)
+                            .putString("last_tag", found).putString("last_reason", reason)
+                            .putInt("last_result", outcome).putInt("last_http", failureHttp)
+                            .putString("checked_build", BuildVersion.NAME)
+                            .putLong("auto_delay", checks.autoWait(now))
+                            .putLong("server_delay", checks.manualWait(now)).apply();
+                    } finally { busy = false; }
                 }
                 changed();
             }

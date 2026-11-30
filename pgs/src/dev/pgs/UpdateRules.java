@@ -6,30 +6,38 @@ import java.util.Locale;
 final class UpdateRules {
     private UpdateRules() {}
 
-    /** Automatic checks run at five-minute intervals; manual checks and failures are throttled. */
-    static final long CHECK_MS = 5 * 60_000L, RETRY_MS = 60_000L;
-    static final long MAX_RETRY_MS = 30 * 60_000L;
+    /** Automatic foreground checks and retries; manual checks bypass only the local cadence. */
+    static final long CHECK_MS = 60 * 60_000L, RETRY_MS = 30 * 60_000L;
 
     /** Monotonic-clock scheduling; access under the caller's lock. No overlapping requests. */
     static final class CheckSchedule {
         private long nextAuto, nextAllowed;
-        private int failures;
         private boolean inFlight;
-        boolean begin(long now, boolean manual) {
-            if (inFlight || now < nextAllowed || (!manual && now < nextAuto)) return false;
+        void restore(long now, long autoDelay, long serverDelay) {
+            if (inFlight) throw new IllegalStateException("Check in progress");
+            nextAuto = deadline(now, Math.max(0, autoDelay));
+            nextAllowed = deadline(now, Math.max(0, serverDelay));
+        }
+        boolean begin(long now, boolean manualOrStartup) {
+            if (inFlight || now < nextAllowed || (!manualOrStartup && now < nextAuto)) return false;
             inFlight = true;
             return true;
         }
         void finish(long now, boolean success, long serverDelay) {
             if (!inFlight) throw new IllegalStateException("No check in progress");
             inFlight = false;
-            failures = success ? 0 : Math.min(6, failures + 1);
-            long backoff = success ? RETRY_MS : Math.min(MAX_RETRY_MS, RETRY_MS << (failures - 1));
-            long wait = Math.max(backoff, Math.max(0, serverDelay));
-            nextAllowed = deadline(now, wait);
-            nextAuto = success ? deadline(now, Math.max(CHECK_MS, wait)) : nextAllowed;
+            nextAllowed = deadline(now, Math.max(0, serverDelay));
+            nextAuto = deadline(now, Math.max(success ? CHECK_MS : RETRY_MS, Math.max(0, serverDelay)));
         }
         long manualWait(long now) { return Math.max(0, nextAllowed - now); }
+        long autoWait(long now) { return Math.max(manualWait(now), Math.max(0, nextAuto - now)); }
+    }
+
+    static long remaining(long savedWall, long delay, long wallNow) {
+        if (savedWall <= 0 || delay <= 0) return 0;
+        // A backwards wall-clock adjustment must not extend a delay beyond the original duration.
+        if (wallNow <= savedWall) return delay;
+        return Math.max(0, delay - (wallNow - savedWall));
     }
 
     private static long deadline(long now, long delay) {

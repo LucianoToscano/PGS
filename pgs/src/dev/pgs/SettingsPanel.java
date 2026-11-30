@@ -47,7 +47,7 @@ final class SettingsPanel {
     private SettingsUi.Dot homeDot;
     private LinearLayout updateRow, updateCheckRow;
     private TextView updateTitle, updateDetail, updateCheckTitle, updateCheckDetail;
-    private Switch darkSwitch;
+    private Switch darkSwitch, updateStartupSwitch, updateAutomaticSwitch;
     // Settings search: the index is built once on first use, after every page has painted its labels.
     private SettingsSearch searchIndex;
     private final java.util.List<View> searchTargets=new java.util.ArrayList<>();
@@ -922,13 +922,21 @@ final class SettingsPanel {
     private void summary(int index,String value){TextView view=pageSummaries.get(index);String translated=I18n.t(value);if(!translated.contentEquals(view.getText()))view.setText(translated);}
     /** First on the home screen and hidden until a newer release is found: one tap downloads and installs it. */
     private void buildUpdateRow(){
+        LinearLayout center=group(home,"Update center");
+        updateStartupSwitch=switchRow(center,"Check for updates on startup");
+        updateStartupSwitch.setChecked(Updater.startupEnabled(activity));
+        updateStartupSwitch.setOnCheckedChangeListener((v,checked)->Updater.setStartupEnabled(activity,checked));
+        updateAutomaticSwitch=switchRow(center,"Automatic update checks");
+        updateAutomaticSwitch.setChecked(Updater.automaticEnabled(activity));
+        updateAutomaticSwitch.setOnCheckedChangeListener((v,checked)->Updater.setAutomaticEnabled(activity,checked));
+        caption(center,"Every hour while the app is active; retry after 30 minutes if a check fails.");
         updateRow=new LinearLayout(activity);updateRow.setOrientation(LinearLayout.VERTICAL);updateRow.setMinimumHeight(dp(64));
         updateRow.setPadding(dp(14),dp(10),dp(14),dp(10));updateRow.setGravity(Gravity.CENTER_VERTICAL);
         updateRow.setClickable(true);updateRow.setFocusable(true);updateRow.setVisibility(View.GONE);
         updateRow.setBackground(SettingsUi.ripple(SettingsUi.rounded(activity,SettingsUi.accentSoft(),12)));
         updateTitle=text("",14,accent());updateTitle.setTypeface(SettingsUi.medium());updateRow.addView(updateTitle);
         updateDetail=text("",12,muted());updateDetail.setMaxLines(2);updateRow.addView(updateDetail);captions.add(updateDetail);
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(12);home.addView(updateRow,params);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(12);center.addView(updateRow,params);
         updateRow.setOnClickListener(v->Updater.tap(activity));
         // The manual check is separate from download and install.
         updateCheckRow=new LinearLayout(activity);updateCheckRow.setOrientation(LinearLayout.VERTICAL);
@@ -937,7 +945,7 @@ final class SettingsPanel {
         updateCheckRow.setFocusable(true);updateCheckRow.setClickable(true);
         updateCheckTitle=text(I18n.t("Check for updates"),14,accent());updateCheckTitle.setTypeface(SettingsUi.medium());
         updateCheckRow.addView(updateCheckTitle);updateCheckDetail=text("",12,muted());updateCheckRow.addView(updateCheckDetail);
-        LinearLayout.LayoutParams checkParams=new LinearLayout.LayoutParams(-1,-2);checkParams.bottomMargin=dp(12);home.addView(updateCheckRow,checkParams);
+        LinearLayout.LayoutParams checkParams=new LinearLayout.LayoutParams(-1,-2);checkParams.bottomMargin=dp(12);center.addView(updateCheckRow,checkParams);
         updateCheckRow.setOnClickListener(v->Updater.checkNow(activity));
         Updater.listen(this::refreshUpdate);refreshUpdate();
     }
@@ -947,7 +955,7 @@ final class SettingsPanel {
             boolean allowed=Updater.canCheckNow();
             if(updateCheckRow.isEnabled()!=allowed){updateCheckRow.setEnabled(allowed);updateCheckRow.setClickable(allowed);}
             updateCheckTitle.setTextColor(allowed?accent():muted());
-            String detail=Updater.checkDetail();
+            String detail=Updater.checkDetail(activity);
             if(!detail.contentEquals(updateCheckDetail.getText())){
                 updateCheckDetail.setText(detail);
                 updateCheckRow.setContentDescription(updateCheckTitle.getText()+". "+detail);
@@ -1279,7 +1287,6 @@ final class SettingsPanel {
     }
 
     void refresh() {
-        if(activity.hasWindowFocus())Updater.check(activity);
         refreshLanguageChoice();
         refreshHome();
         darkSwitch.setChecked(Control.darkTheme());

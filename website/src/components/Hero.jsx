@@ -16,10 +16,10 @@ export default function Hero() {
           </p>
           <img
             className="hero__wordmark"
-            src={asset('pgs-wordmark.png')}
+            src={asset('pgs-full.png')}
             alt="PGS — Pokémon GO Spoofers"
             width="4096"
-            height="1704"
+            height="4096"
             loading="eager"
             decoding="async"
           />

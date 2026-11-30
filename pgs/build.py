@@ -22,7 +22,7 @@ def release_version(root):
         raise ValueError('Invalid PGS version')
     return 'v' + version.removeprefix('v')
 
-LAUNCHER_BRANDING_SHA256 = "30f51e26c20ea0aba1687e4c1e22adce093b238c3879492342163f818b438300"
+LAUNCHER_BRANDING_SHA256 = "2ec36185070caa74c8b950319e21d7003edebb59bc6db6509ecf59f968716066"
 LAUNCHER_BRANDING_ASSET = "pgs/branding/pgs-shield.png"
 
 

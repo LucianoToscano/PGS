@@ -88,7 +88,7 @@ Os arquivos de código, bibliotecas nativas, símbolos Java/JNI, preferências d
 
 **Site:** https://lucianotoscano.github.io/PGS/
 
-O workflow Website já concluiu a compilação e publicação pelo GitHub Pages; isso não altera o aplicativo Android instalado. A logo dentro do jogo e o joystick não foram modificados por esta revisão de apresentação.
+O workflow Website publica pelo GitHub Pages; isso não altera o aplicativo Android instalado. A nova identidade será incluída no próximo build, preservando o comportamento do botão e do joystick.
 
 ## Licença
 

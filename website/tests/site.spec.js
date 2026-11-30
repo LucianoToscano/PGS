@@ -17,12 +17,12 @@ test('official PGS originals load as high-resolution PNGs', async ({ page }) => 
   const marks = page.locator('img.brand__mark');
   await expect(marks).toHaveCount(2);
   for (const mark of await marks.all()) {
-    await expect.poll(() => mark.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([4096, 4096]);
+    await expect.poll(() => mark.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([1536, 1536]);
     await expect(mark).toHaveAttribute('src', /pgs-shield\.png$/);
   }
   const wordmark = page.locator('img.hero__wordmark');
-  await expect.poll(() => wordmark.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([4096, 1704]);
-  await expect(wordmark).toHaveAttribute('src', /pgs-wordmark\.png$/);
+  await expect.poll(() => wordmark.evaluate(img => [img.naturalWidth, img.naturalHeight])).toEqual([4096, 4096]);
+  await expect(wordmark).toHaveAttribute('src', /pgs-full\.png$/);
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /pgs-shield\.png$/);
 });
 

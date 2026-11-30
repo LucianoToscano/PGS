@@ -35,8 +35,8 @@ def check():
     problems = []
     # Official assets are immutable across the website and packaged source.
     for name, expected in {
-        "pgs-shield.png": "30f51e26c20ea0aba1687e4c1e22adce093b238c3879492342163f818b438300",
-        "pgs-full.png": "15716009d2d1c0e11d75ace39783c3237c1d9db2272ca7f2fad8ac2d6e20ab2e",
+        "pgs-shield.png": "2ec36185070caa74c8b950319e21d7003edebb59bc6db6509ecf59f968716066",
+        "pgs-full.png": "ff6b4ea72b6b519894c21804eb03e7b01a799b7fd3ce5a2c3dc6c6e5d5cbb01b",
         "pgs-wordmark.png": "8ad6e5d80075145154ebfc343d91469da970fa7cfa729b9f6e31479307d4b29e",
     }.items():
         for folder in ("website/public", "pgs/branding"):

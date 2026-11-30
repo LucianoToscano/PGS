@@ -3,14 +3,14 @@
   "tracked_files": 2113,
   "text_files": 1039,
   "remaining_files": 971,
-  "remaining_occurrences": 31533,
+  "remaining_occurrences": 31571,
   "remaining_by_category": {
-    "documentation": 1392,
+    "documentation": 1386,
     "java": 134,
     "javascript": 9,
     "legal": 6,
     "native": 25916,
-    "other": 2376,
+    "other": 2420,
     "release_history": 61,
     "tests": 1067,
     "workflows": 572
@@ -240,7 +240,7 @@
     {
       "path": "docs/PGS_OFFICIAL_LOGOS.md",
       "category": "documentation",
-      "occurrences": 12
+      "occurrences": 6
     },
     {
       "path": "docs/PGS_REPOSITORY_SETTINGS.md",
@@ -480,7 +480,7 @@
     {
       "path": "pgs/branding/pgs.svg",
       "category": "other",
-      "occurrences": 1
+      "occurrences": 23
     },
     {
       "path": "pgs/build.py",
@@ -4780,7 +4780,7 @@
     {
       "path": "website/public/logo.svg",
       "category": "other",
-      "occurrences": 1
+      "occurrences": 23
     },
     {
       "path": "website/src/App.jsx",

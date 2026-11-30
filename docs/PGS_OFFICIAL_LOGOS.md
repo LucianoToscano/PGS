@@ -1,27 +1,27 @@
 # Logos oficiais — PGS · Pokémon GO Spoofers
 
-Estas são as **três imagens originais** fornecidas pelo projeto, copiadas **sem redesenho, sem vetorização, sem compressão com perdas e sem alteração de pixels**. Cada cópia é verificada por SHA-256 no CI por `tools/pgs_branding_audit.py`.
+Identidade oficial adotada em 30/11/2026. Os originais PNG são copiados sem redesenho, sem compressão com perdas e sem alteração de pixels. O CI verifica o SHA-256 em `tools/pgs_branding_audit.py`.
 
 | Uso | Arquivo no repositório | Resolução | SHA-256 original |
 |---|---|---|---|
-| Escudo / favicon / navegação | `website/public/pgs-shield.png` | 4096 × 4096 | `30f51e26c20ea0aba1687e4c1e22adce093b238c3879492342163f818b438300` |
-| Logo completa do README | `website/public/pgs-full.png` | 4096 × 4096 | `15716009d2d1c0e11d75ace39783c3237c1d9db2272ca7f2fad8ac2d6e20ab2e` |
-| Texto/wordmark horizontal do site | `website/public/pgs-wordmark.png` | 4096 × 1704 | `8ad6e5d80075145154ebfc343d91469da970fa7cfa729b9f6e31479307d4b29e` |
+| Escudo / favicon / navegação / botão flutuante | `website/public/pgs-shield.png` | 1536 × 1536 | `2ec36185070caa74c8b950319e21d7003edebb59bc6db6509ecf59f968716066` |
+| Logo principal — assinatura branca vazada com texto fino | `website/public/pgs-full.png` | 4096 × 4096 | `ff6b4ea72b6b519894c21804eb03e7b01a799b7fd3ce5a2c3dc6c6e5d5cbb01b` |
+| Wordmark horizontal complementar | `website/public/pgs-wordmark.png` | 4096 × 1704 | `8ad6e5d80075145154ebfc343d91469da970fa7cfa729b9f6e31479307d4b29e` |
 
 ## Arquivos originais do Google Drive
 
-- Escudo **Logo PGS.png**: https://drive.google.com/file/d/1Lh7Y9tN2C1sdqm-ZvPGDP52nlyfjNtna/view?usp=drivesdk
-- Logo completa **Logo PGS - Pokémon GO Spoofers.png**: https://drive.google.com/file/d/1yoQQgK1dhgYGE2d1IOLCqeL08EG84OV6/view?usp=drivesdk
-- Texto **Logo PGS - Pokémon GO Spoofers Texto.png**: https://drive.google.com/file/d/1SU2eAty59TMR8DZyNdNHnU_ccHPUUhZT/view?usp=drivesdk
+- [01 - Logos e Assinaturas (identidade oficial)](https://drive.google.com/drive/folders/12y3GCFLBNQ38u0vfwQJ5-DbAppTr3AOn)
+- [02 - Logos Alternativos (identidade anterior preservada)](https://drive.google.com/drive/folders/1yelSGb2dDbRlpq3lvjwfFKSZk93jb3j8)
+- Escudo branco: https://drive.google.com/file/d/1VdMvI-UnKt6WXF8ZjauiDptEAnkyYRBL/view?usp=drivesdk
+- Logo principal: https://drive.google.com/file/d/1r5u6AxT6e19TZDVqqyH4DFa8__AANaSw/view?usp=drivesdk
+- Wordmark: https://drive.google.com/file/d/1-QTkF2sxFsHsILOYfCZZ0yUIDXUSV_Di/view?usp=drivesdk
 
 ## Como usar
 
-- As imagens da pasta `website/public/` são usadas diretamente pelo GitHub Pages e pelo README.
-- As três cópias byte a byte iguais em `pgs/branding/` servem como arquivos de marca do PGS dentro da árvore principal. O Git deduplica blobs idênticos.
-- Como os arquivos são brancos com **transparência**, o site usa um fundo escuro para exibi-los em ambos os temas.
-- A próxima compilação inclui o escudo oficial transparente no botão flutuante de 48 dp, com sombra lateral, amostragem da imagem e fallback textual PGS. O arraste, o clique, o indicador de estado e o joystick permanecem como antes. O instalador Root usa um monograma próprio; não altera o ícone do jogo instalado.
-- A numeração do PGS, o package Android e o certificado de assinatura não dependem destas imagens.
+- A assinatura completa é a imagem principal nos READMEs, na página inicial e na prévia social. Para ícones pequenos, use o escudo branco da mesma família.
+- As três cópias PNG em `pgs/branding/` são idênticas às de `website/public/`. As versões SVG de compatibilidade incorporam o escudo oficial.
+- A próxima compilação usa o novo escudo no botão flutuante de 48 dp, mantendo sombra lateral, amostragem, fallback textual, arraste, clique, indicador de estado e joystick.
+- O instalador Root usa um monograma próprio; não altera o ícone do jogo instalado.
+- A versão, o package Android e o certificado de assinatura são independentes destas imagens.
 
-**Validação pendente:** compilar e verificar em aparelho o contraste nos mapas claro/escuro e a abertura do menu. Esta alteração de código não modifica APKs já publicados.
-
-Substituições futuras só devem ser feitas após comparar os bytes com uma versão autorizada pelo responsável do projeto e atualizar os testes de integridade.
+**Validação pendente:** execução do CI, publicação do website, compilação e verificação em aparelho. APKs anteriormente publicados não são modificados.

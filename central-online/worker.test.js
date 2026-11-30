@@ -214,6 +214,13 @@ test('conector ChatGPT usa PKCE, exige sessão, edita com revisão e opera o fee
   const unauth = await send('/mcp', { method:'POST' });
   assert.equal(unauth.status,401);
   assert.match(unauth.headers.get('WWW-Authenticate'), /protected-resource\/mcp/);
+  const preview = await expect(await send('/mcp', { method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'}) }),200);
+  assert.equal(preview.result.tools.length,5);
+  for (const tool of preview.result.tools) {
+    assert.deepEqual(tool.securitySchemes, [{type:'oauth2',scopes:['pgs:manage']}]);
+    assert.deepEqual(tool._meta.securitySchemes, tool.securitySchemes);
+  }
   const discovery = await expect(await send('/.well-known/oauth-authorization-server'), 200);
   assert.equal(discovery.issuer,origin);
   assert.equal(discovery.client_id_metadata_document_supported,true);
@@ -257,5 +264,8 @@ test('conector ChatGPT usa PKCE, exige sessão, edita com revisão e opera o fee
   await expect(await exchange({ grant_type:'refresh_token',refresh_token:credentials.refresh_token }),400);
   await expect(await rpc('tools/list',{},refreshed.access_token),200);
   await expect(await call('/api/logout',{ method:'POST',cookie }),204);
-  await expect(await rpc('tools/list',{},refreshed.access_token),401);
+  const revoked = await use('ler_tarefa_pgs',{id:1},refreshed.access_token);
+  assert.equal(revoked.isError,true);
+  assert.match(revoked._meta['mcp/www_authenticate'][0], /error_description=/);
+  assert.equal(revoked.structuredContent, undefined);
 });

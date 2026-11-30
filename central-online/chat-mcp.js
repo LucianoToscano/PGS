@@ -122,9 +122,11 @@ const updateFields = {
   auditTests: { ...text, maxLength: 12000 }, auditConfirmed: { ...text, enum: ['yes'] },
 };
 function tool(name, description, properties, required, readOnlyHint) {
+  const securitySchemes = [{ type: 'oauth2', scopes: [scope] }];
   return { name, title: name.replaceAll('_', ' '), description,
     inputSchema: { type: 'object', properties, required, additionalProperties: false },
     annotations: { readOnlyHint, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    securitySchemes, _meta: { securitySchemes },
   };
 }
 const tools = [
@@ -183,11 +185,15 @@ async function callTool(name, args, request, env, catalog) {
 async function mcp(request, url, env, catalog, readJson) {
   const resource = url.origin + '/mcp';
   const authorization = request.headers.get('Authorization') ?? '';
-  const entry = authorization.startsWith('Bearer ') ? await grant(env.DB, 'access', authorization.slice(7)) : null;
-  if (!entry || entry.data.resource !== resource || entry.data.scope !== scope) {
-    return json({ error: 'invalid_token' }, 401, { 'WWW-Authenticate': `Bearer resource_metadata="${url.origin}/.well-known/oauth-protected-resource/mcp", scope="${scope}"` });
+  const challenge = `Bearer resource_metadata="${url.origin}/.well-known/oauth-protected-resource/mcp", scope="${scope}", error="invalid_token", error_description="Sign in to PGS Central to use this tool"`;
+  const authenticateTool = async () => {
+    const entry = authorization.startsWith('Bearer ') ? await grant(env.DB, 'access', authorization.slice(7)) : null;
+    return entry?.data.resource === resource && entry.data.scope === scope;
+  };
+  if (request.method !== 'POST' || !request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) {
+    if (!await authenticateTool()) return json({ error: 'invalid_token' }, 401, { 'WWW-Authenticate': challenge });
+    return new Response(null, { status: request.method === 'POST' ? 415 : 405, headers: { ...jsonHeaders, Allow: 'POST' } });
   }
-  if (request.method !== 'POST') return new Response(null, { status: 405, headers: { ...jsonHeaders, Allow: 'POST' } });
   const rpc = await readJson(request);
   const packet = { jsonrpc: '2.0', id: rpc.id ?? null };
   if (rpc.jsonrpc !== '2.0' || typeof rpc.method !== 'string') return json({ ...packet, error: { code: -32600, message: 'Pedido inválido.' } });
@@ -196,12 +202,16 @@ async function mcp(request, url, env, catalog, readJson) {
   switch (rpc.method) {
     case 'initialize': {
       const requested = rpc.params?.protocolVersion;
-      result = { protocolVersion: protocols.includes(requested) ? requested : protocols[0], serverInfo: { name: 'pgs-central', version: '1.0.0' }, capabilities: { tools: {} } };
+      result = { protocolVersion: protocols.includes(requested) ? requested : protocols[0], serverInfo: { name: 'pgs-central', version: '1.0.1' }, capabilities: { tools: {} } };
       break;
     }
     case 'ping': result = {}; break;
     case 'tools/list': result = { tools }; break;
     case 'tools/call':
+      if (!await authenticateTool()) {
+        result = { isError: true, content: [{ type: 'text', text: 'Conecte sua sessão de edição da Central PGS.' }], _meta: { 'mcp/www_authenticate': [challenge] } };
+        break;
+      }
       try {
         if (!tools.some(t => t.name === rpc.params?.name)) throw Error('Ferramenta desconhecida.');
         const value = await callTool(rpc.params.name, rpc.params.arguments ?? {}, request, env, catalog);

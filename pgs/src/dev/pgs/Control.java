@@ -209,7 +209,8 @@ public final class Control {
     public static boolean vgpEnabled(){guardVgpCooldown();return vgpOverlay&&vgpEnabled;}
     public static boolean vgpOverlay(){return vgpOverlay;}
     public static void setVgpOverlay(boolean value){vgp.setOverlay(value);}
-    public static boolean vgpOverlayVisible(){return vgpOverlay&&hostLive();}
+    /** Presentation only: native menus must not toggle or suspend the VGP engine. */
+    public static boolean vgpOverlayVisible(){return vgpOverlay&&mapHudVisible();}
     public static int vgpOptions(){return vgpOptions;}
     public static boolean vgpStopOnCooldown(){return vgpStopOnCooldown;}
     /**
@@ -1257,8 +1258,12 @@ public final class Control {
     public static boolean joystickVisible(){return joystickVisible;}
     /** Preserve the preference across menus; transient map frames must not reveal the overlay. */
     private static final JoystickVisibilityState joystickMapState=new JoystickVisibilityState();
+    /** Shared map HUD evidence, independent of joystick and VGP preferences. */
+    static boolean mapHudVisible(){
+        return hostLive()&&joystickMapState.visible(SystemClock.elapsedRealtime());
+    }
     static boolean joystickOnMap(){
-        return joystickVisible&&(preview||(hostLive()&&joystickMapState.visible(SystemClock.elapsedRealtime())));
+        return joystickVisible&&(preview||mapHudVisible());
     }
     public static void setDarkTheme(boolean value){darkTheme=value;saveSettings();}
     public static void setJoystickVisible(boolean value){joystickVisible=value;saveSettings();}

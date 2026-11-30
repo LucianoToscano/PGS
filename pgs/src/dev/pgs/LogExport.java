@@ -123,13 +123,11 @@ public final class LogExport {
         }
     }
 
-    private static void writeLog(File file,byte[] settings,OutputStream out) throws IOException {
-        try(InputStream in=new FileInputStream(file)) {
-            if(settings!=null) bundle(in,file.getName(),settings,out);
-            else {
-                byte[] buffer=new byte[8192]; int n;
-                while((n=in.read(buffer))!=-1) out.write(buffer,0,n);
-            }
+    private static void writeLog(InputStream in,String name,byte[] settings,OutputStream out) throws IOException {
+        if(settings!=null) bundle(in,name,settings,out);
+        else {
+            byte[] buffer=new byte[8192]; int n;
+            while((n=in.read(buffer))!=-1) out.write(buffer,0,n);
         }
     }
 
@@ -138,7 +136,11 @@ public final class LogExport {
         try {
             byte[] settings=includeSettings?settingsJson(Control.diagnosticSettings(),Control.engine.speedKmh,preferenceGroups(context)):null;
             Control.event("export-start",uri.toString());
-            long count=writeVerifiedDocument(context,uri,out->writeLog(file,settings,out));
+            long count;
+            // Do not open a provider destination until the source has been opened successfully.
+            try(InputStream in=new FileInputStream(file)) {
+                count=writeVerifiedDocument(context,uri,out->writeLog(in,file.getName(),settings,out));
+            }
             Control.event("export-complete","verifiedBytes="+count+" uri="+uri);
         } catch(IOException error) { Control.event("export-error",error.toString()); throw error; }
     }
@@ -160,7 +162,9 @@ public final class LogExport {
         try {
             byte[] settings=includeSettings?settingsJson(Control.diagnosticSettings(),Control.engine.speedKmh,preferenceGroups(context)):null;
             Control.event("export-start",dest.getAbsolutePath());
-            long count=writeAtomic(dest,out->writeLog(file,settings,out));
+            long count=writeAtomic(dest,out->{
+                try(InputStream in=new FileInputStream(file)) { writeLog(in,file.getName(),settings,out); }
+            });
             Control.event("export-complete","verifiedBytes="+count+" path="+dest.getAbsolutePath());
             return dest;
         } catch(IOException error) { Control.event("export-error",error.toString()); throw error; }

@@ -53,6 +53,8 @@
 #include "gift_batch.h"
 #include "auto_raid.h"
 #include "auto_rocket.h"
+#include "auto_max.h"
+#include "stamp_rally.h"
 #include "auto_throw.h"
 #include "map_auto_throw.h"
 #include "research.h"
@@ -1077,7 +1079,7 @@ static const char *vgp_status_string(uint32_t code) {
     "Pokemon storage full","Item bag full","Waiting for Pokemon retry / new targets",
     "Nearby Pokemon outside 40m catch range","Watching nearby Pokemon and PokeStops","Catching nearby Pokemon",
     "Spinning nearby PokeStop","Pokemon caught","Pokemon not caught","PokeStop spun","Spin unsuccessful",
-    "Request rejected","Response timed out; toggle VGP to resume","Paused: native VGP error","Checking auto-transfer",
+    "Request rejected","Response timed out; resuming in 1 minute","Paused: native VGP error","Checking auto-transfer",
     "Transferring caught Pokemon","Transferred","Transfer error","Kept: protected","Caught; transfer inventory update timed out",
     "Cleaning inventory","Waiting for recent targets to expire","Initializing encounter support",
     "Pokemon catching disabled","VGP native actions unavailable",
@@ -1454,10 +1456,16 @@ static void sync_from_transport(uint64_t tid) {
 
   // Keep policy is canonical CSV, matching61. Reject partial numbers, duplicates,
   // noncanonical leading zeros, overflow and truncation rather than preserving stale policy.
-  char keep_buf[10000] = {};uint32_t keep_len=0, pending_count=0;
-  int32_t pending_ids[2000]={};bool seen[2001]={};
+  // This runs every pulse, and the list (up to 10 KB) almost never changes: it is parsed again only when
+  // its text differs from the last parsed one. The buffers are static so they are not cleared each pulse.
+  static char keep_buf[10000];static char keep_last[10000];static uint32_t keep_last_len=~0u;static bool keep_last_valid=false;
+  static int32_t pending_ids[2000];static uint32_t keep_last_count=0;
+  uint32_t keep_len=0, pending_count=0;
   bool policy_valid=fresh && t->get_string(4,keep_buf,sizeof(keep_buf),&keep_len)==PGS_TRANSPORT_OK && keep_len<sizeof(keep_buf);
-  if(policy_valid){
+  const bool keep_unchanged=policy_valid&&keep_len==keep_last_len&&!memcmp(keep_buf,keep_last,keep_len);
+  if(keep_unchanged){policy_valid=keep_last_valid;pending_count=keep_last_count;}
+  else if(policy_valid){
+    bool seen[2001]={};
     size_t i=0;
     while(i<keep_len){
       if(keep_buf[i]<'1'||keep_buf[i]>'9'){policy_valid=false;break;}
@@ -1469,6 +1477,7 @@ static void sync_from_transport(uint64_t tid) {
       seen[value]=true;pending_ids[pending_count++]=int32_t(value);
       if(i<keep_len && (keep_buf[i++]!=',' || i==keep_len)){policy_valid=false;break;}
     }
+    memcpy(keep_last,keep_buf,keep_len);keep_last_len=keep_len;keep_last_valid=policy_valid;keep_last_count=pending_count;
   }
   if(!policy_valid)next_opts.auto_transfer_allowed=0;
 
@@ -2548,14 +2557,20 @@ static int api_tick(uint64_t proven_tid) {
   // Auto Rocket owns the map between its battles; healing and boosts still run, and Auto throw
   // catches its shadow Pokemon.
   const bool rocket_block=!raid_block&&pgs_auto_rocket_tick(os_tid,&g_md);
-  const bool bird_block=!raid_block&&!rocket_block&&pgs_incense_guard_tick(os_tid,&g_md);
-  // A walking Auto Rocket session lets VGP+ catch and spin between stops (Java allows it only then).
-  const bool rocket_vgp_block=rocket_block&&!pgs_auto_rocket_vgp_window();
+  // Auto Max likewise owns the map between its battles; Auto throw catches its Max Battle Pokemon.
+  const bool max_only=!raid_block&&!rocket_block&&pgs_auto_max_tick(os_tid,&g_md);
+  // Stamp Rally owns the map only while it stamps a point; between points the map is free (Java keeps
+  // VGP+ off for a teleporting rally).
+  const bool stamp_block=!raid_block&&!rocket_block&&!max_only&&pgs_stamp_rally_tick(os_tid,&g_md);
+  const bool max_block=max_only||stamp_block;
+  const bool bird_block=!raid_block&&!rocket_block&&!max_block&&pgs_incense_guard_tick(os_tid,&g_md);
+  // A walking Auto Rocket or Auto Max session lets VGP+ catch and spin between stops (Java allows it only then).
+  const bool rocket_vgp_block=(rocket_block&&!pgs_auto_rocket_vgp_window())||(max_block&&!pgs_auto_max_vgp_window());
   if(bird_block||rocket_vgp_block||(raid_block&&!map_block)){g_opts.vgp_enabled=0;if(g_vgc&&g_last_vgp_enabled){g_vgc->revoke();clear_active_vgp_transfer();g_last_vgp_enabled=false;++g_vgp_epoch;}}
   // Publish exclusive ownership before the bird guard can invoke OnTap.
-  pgs_map_auto_throw_tick(os_tid,&g_md,(!map_block&&raid_block)||bird_block||rocket_block);
+  pgs_map_auto_throw_tick(os_tid,&g_md,(!map_block&&raid_block)||bird_block||rocket_block||max_block);
   tick_map_catch_marker(os_tid, now, rem_lease);
-  if(!raid_block&&!rocket_block)pgs_incense_guard_open(os_tid);
+  if(!raid_block&&!rocket_block&&!max_block)pgs_incense_guard_open(os_tid);
   // 1. Berries tick, resume & event drain
   pump_berry_events_and_resume(os_tid, 0);
 
@@ -2564,7 +2579,7 @@ static int api_tick(uint64_t proven_tid) {
 
   // 3. MapPOI snapshot scan
   tick_map_poi(os_tid, now, rem_lease);
-  if(!raid_block&&!rocket_block){
+  if(!raid_block&&!rocket_block&&!max_block){
     pgs_gift_batch_tick(os_tid, &g_md);
     pgs_research_tick(os_tid, &g_md);
     pgs_session_stats_tick(os_tid, &g_md);
@@ -2577,18 +2592,18 @@ static int api_tick(uint64_t proven_tid) {
   pgs_ar_values_tick(os_tid, &g_md);
   pgs_catch_chance_tick(os_tid, &g_md);
   pgs_auto_throw_tick(os_tid, &g_md, raid_block);
-  if(!raid_block&&!rocket_block){
+  if(!raid_block&&!rocket_block&&!max_block){
     pgs_remote_gym_tick(os_tid, &g_md);
     pgs_gym_tick(os_tid, &g_md);
     pgs_evolution_tick(os_tid, &g_md);
   }
   // Evolve-first catches queued by Auto Rocket are worked through between its battles.
-  if(!raid_block&&(!rocket_block||pgs_auto_rocket_between_battles()))pgs_evolve_transfer_tick(os_tid, &g_md);
+  if(!raid_block&&(!rocket_block||pgs_auto_rocket_between_battles())&&(!max_block||pgs_auto_max_between_battles()))pgs_evolve_transfer_tick(os_tid, &g_md);
   if(!raid_block){
     pgs_heal_tick(os_tid, &g_md);
     pgs_auto_boost_tick(os_tid, &g_md);
   }
-  if(!raid_block&&!rocket_block){
+  if(!raid_block&&!rocket_block&&!max_block){
     pgs_shundo_tick(os_tid, &g_md);
     pgs_shiny_scan_tick(os_tid, &g_md);
   }
@@ -2614,6 +2629,8 @@ static int api_stop(uint64_t proven_tid) {
   if (tid != 0) {
     pgs_auto_raid_stop(tid);
     pgs_auto_rocket_stop(tid);
+    pgs_auto_max_stop(tid);
+    pgs_stamp_rally_stop(tid);
     pgs_map_auto_throw_stop();
     if (g_berries && (g_active_caps & PGS_EH_CAP_BERRIES)) {
       g_berries->update(nullptr, 0, 0, tid);

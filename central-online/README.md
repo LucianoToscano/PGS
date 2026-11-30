@@ -1,6 +1,6 @@
 # Central PGS Online
 
-A Central usa o Worker `pgs-central` e o D1 `pgs-central`. O site e as APIs compartilham a mesma revisão. O endereço da Central permite consultar e editar o catálogo sem login. Histórico geral, configuração e carga inicial continuam reservados às ferramentas autenticadas. O manifesto da PWA e os ícones de instalação são públicos.
+A Central usa o Worker `pgs-central` e o D1 `pgs-central`. O site e as APIs compartilham a mesma revisão. O endereço da Central permite consultar o catálogo sem login. Edições, histórico e configuração usam autenticação. O manifesto da PWA e os ícones de instalação são públicos.
 
 ## Continuação da V33
 

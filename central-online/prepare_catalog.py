@@ -67,7 +67,7 @@ def prepare(source, output):
     html = replace_once(html, r'<style>.*?</style>', '<link rel="stylesheet" href="/central/catalog.css"><link rel="manifest" href="/manifest.webmanifest">')
     html = replace_once(html, r'<script>.*?</script>', '<script src="/central/catalog.js" type="module"></script>')
     html = replace_once(html, r'<title>.*?</title>', '<title>Central PGS · V33</title>')
-    html = replace_once(html, r'<button id="logout" hidden>Sair</button>', '')
+    html = replace_once(html, r'<button id="logout" hidden>Sair</button>', '<a id="editorAccess" href="/parear" hidden>Acesso de edição</a><button id="inviteDevice" type="button" hidden>Conectar outro dispositivo</button><button id="logout" hidden>Sair</button>')
     html = replace_once(html, r'aria-live="polite"></div></header>', 'aria-live="polite">Conectando…</div></header>')
 
     bundle = Path(__file__).parent
@@ -92,7 +92,9 @@ async function loadCatalog(path) {
     }
   }
 }
-const [original, initialState] = await Promise.all([loadCatalog('/api/baseline'), loadCatalog('/api/state')]);
+const [session, initialState] = await Promise.all([loadCatalog('/api/session'), loadCatalog('/api/state')]);
+const canEdit = session.role === 'browser';
+const original = canEdit ? await loadCatalog('/api/baseline') : initialState;
 """
     js = replace_once(js, r"'use strict';\s*", boot)
     js = replace_once(js, r"JSON\.parse\(\$\('catalog-data'\)\.textContent\)", 'original.tasks')
@@ -116,7 +118,7 @@ function auditMissing(r)''')
     js = replace_once(js, r"try\{const modern=localStorage\.getItem\(KEY2\).*?(?=const oldSources)", """try {
   const legacyDraftKey = 'pgs-central-v31-online-draft';
   const currentDraft = localStorage.getItem(KEY2);
-  const draft = currentDraft ?? localStorage.getItem(legacyDraftKey);
+  const draft = canEdit ? currentDraft ?? localStorage.getItem(legacyDraftKey) : null;
   if (draft) {
     damagedRaw = draft;
     const data = JSON.parse(draft);
@@ -149,6 +151,8 @@ function auditMissing(r)''')
 """)
     js = replace_once(js, r'const oldSources=\{[^\n]+\}\s*;[^\n]*\n', '')
     js = replace_once(js, r'localStorage\.setItem\(KEY2,JSON\.stringify\(localState\(\)\)\);', 'if(differences(baseRemote,tasks).length)localStorage.setItem(KEY2,JSON.stringify(localState()));else localStorage.removeItem(KEY2);')
+    js = replace_once(js, r'function allowEdit\(\)\{', "function allowEdit(){if(!canEdit){show('Abra Acesso de edição no menu para alterar tarefas.');return false}")
+    js = replace_once(js, r"\$\('editor'\)\.showModal\(\);if\(isNew\)", "if(!canEdit){$('editorBody').querySelectorAll('form input,form textarea,form select,form button,[data-advance],[data-history]').forEach(element=>{element.disabled=true});$('editorBody').querySelector('.actions').hidden=true}$('editor').showModal();if(isNew)")
     js = replace_once(js, r'const onlineMode=location\.protocol=[^\n]+;', 'const onlineMode=true;')
     js = replace_once(js, r'exportedAt:new Date\(\).toISOString\(\),highId,tasks', 'exportedAt:new Date().toISOString(),canonicalIds:true,highId,tasks')
     js = replace_once(js, r'validated\(o.tasks,o.catalogRevision,o.highId\)', 'validated(remapOfflineBackup(o.tasks,o.catalogRevision,o.canonicalIds,o.highId),o.catalogRevision,o.highId)')

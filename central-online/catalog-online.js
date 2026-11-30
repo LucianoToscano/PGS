@@ -68,10 +68,10 @@ function acceptRemote(state, pending = null) {
   remoteRevision = state.revision;
   highId = Math.max(state.highId ?? 0, highId, ...tasks.map(row => row.id));
   lastSnapshot = clone(tasks);
-  persist({ record: false, sync: false });
+  if (canEdit) persist({ record: false, sync: false });
   conflicted = false;
   $('resolveSync').hidden = true;
-  markStorage(pending ? 'Sincronização pendente' : 'Sincronizado');
+  markStorage(pending ? 'Sincronização pendente' : canEdit ? 'Sincronizado' : 'Consulta livre');
   render();
 }
 
@@ -80,10 +80,10 @@ async function syncNow() {
   syncing = true;
   try {
     const changes = differences(baseRemote, tasks);
-    if (!changes.length) {
+    if (!canEdit || !changes.length) {
       const state = await remoteJson('/api/state', { headers: { 'If-None-Match': `"${remoteRevision}"` } });
       if (state && !inEditor() && !differences(baseRemote, tasks).length) acceptRemote(state);
-      else if (!differences(baseRemote, tasks).length) markStorage('Sincronizado');
+      else if (!differences(baseRemote, tasks).length) markStorage(canEdit ? 'Sincronizado' : 'Consulta livre');
       return;
     }
     markStorage('Sincronizando…');
@@ -181,6 +181,25 @@ $('resolveSync').onclick = async () => {
 };
 $('syncNow').hidden = false;
 $('syncNow').onclick = () => syncNow();
+$('editorAccess').hidden = canEdit;
+for (const id of ['newTask', 'importBtn', 'reset', 'backup']) $(id).hidden = !canEdit;
+$('logout').hidden = !canEdit;
+$('logout').onclick = async () => {
+  if (differences(baseRemote, tasks).length && !confirm('Sair com alterações locais pendentes?')) return;
+  try {
+    await remoteJson('/api/logout', { method: 'POST' });
+    location.replace('/');
+  } catch (error) { show(error.message); }
+};
+$('inviteDevice').hidden = !canEdit;
+$('inviteDevice').onclick = async () => {
+  try {
+    const { code } = await remoteJson('/api/invites', { method: 'POST' });
+    const link = location.origin + '/parear#' + code;
+    try { await navigator.clipboard.writeText(link); show('Convite copiado. Válido por 10 minutos.'); }
+    catch { prompt('Convite de uso único, válido por 10 minutos.', link); }
+  } catch (error) { show(error.message); }
+};
 window.addEventListener('online', syncNow);
 window.addEventListener('focus', syncNow);
 window.addEventListener('beforeunload', event => {

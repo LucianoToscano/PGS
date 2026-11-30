@@ -429,11 +429,10 @@ export default {
       if (browserWrite && request.headers.get('Origin') !== origin) fail(403, 'Origem não autorizada.');
       if (request.method === 'POST' && path === '/api/pair') return await pair(request, env.DB);
       if (!path.startsWith('/api/')) fail(404, 'Endereço inexistente.');
-      let actor = await authenticate(request, env.DB);
+      const actor = await authenticate(request, env.DB);
       if (!actor && catalog && !request.headers.has('Authorization')) {
-        const openRead = request.method === 'GET' && (['/api/state', '/api/baseline', '/api/export'].includes(path) || /^\/api\/tasks\/[1-9][0-9]{0,5}\/history$/.test(path));
-        const openEdit = request.method === 'PATCH' && path === '/api/state' && request.headers.get('Origin') === origin;
-        if (openRead || openEdit) actor = { role: 'link' };
+        if (request.method === 'GET' && path === '/api/session') return api(200, { role: 'viewer' });
+        if (request.method === 'GET' && path === '/api/state') return await catalogue(request, env.DB, { role: 'viewer' }, path);
       }
       if (!actor) fail(401, 'Sessão necessária.');
       if (path === '/api/session' && request.method === 'GET') return api(200, { role: actor.role });

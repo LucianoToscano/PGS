@@ -1,4 +1,4 @@
-> **PGS:** este documento inclui comandos de compilação herdados. O release PGS assinado deve ser gerado pelo [workflow de release do PGS](https://github.com/LucianoToscano/PGS/actions/workflows/release.yml) usando a chave PGS existente; não executar o workflow legado de distribuição upstream. O modo Root ainda não é publicado pelo PGS.
+> **PGS:** use [PGS AUTO BUILD](PGS_AUTO_BUILD.md) and the [permanent signed candidate workflow](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) for new versions. `release.yml` only verifies identity; it does not build or publish APKs. Both non-root and Root assets are published in [v0.0.6](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.6).
 
 # Building PGS
 
@@ -60,7 +60,7 @@ The first two commands verify dependency commits/gitlinks, source cleanliness, p
 
 ## Local playable build
 
-Supply your own unmodified, Niantic-signed ARM64 game APK/APKM/APKS. The supported input is Pokémon GO 0.439.0, version code 2026111602. The release workflow additionally pins its SHA-256:
+Supply your own unmodified, Niantic-signed ARM64 game APK/APKM/APKS. The supported input is Pokémon GO 0.439.0, version code 2026111602. The current game profile pins its SHA-256:
 
 ```text
 c6d3c04c38ca2f2446957633b4fee8c93dcc9cebdbbaddc9cb9651722ef8f54f
@@ -75,7 +75,7 @@ python -B pgs/release_apk.py --run pgs/build/nonroot/RUN-ID --output pgs/build/r
 
 Use the run directory printed by the first command. The second command merges the library-only ARM64 configuration split, removes split-install requirements, labels the installed application Pokémon GO (the in-game menu remains PGS), aligns and signs **PGS.apk**, and writes checksums. It rejects resource/code splits rather than silently dropping them. No command installs anything on a phone.
 
-Single-APK packaging is new and still needs a disconnected-phone install/launch check. Existing split builds remain available in the run directory as a rollback option. Preserve a tested installation until the new candidate has been checked.
+Each new single-APK candidate needs an install/launch and in-place update check on a real device. Existing split builds remain available in the run directory as a rollback option. Preserve a tested installation until the new candidate has been checked.
 
 ## Runtime selection on phones and MuMu
 
@@ -101,33 +101,24 @@ For explicit signing, set `PGS_KEYSTORE`, `PGS_KEY_ALIAS`, `PGS_STORE_PASSWORD`,
 
 The `build.py` output named `pgs-preview.apk` is a controls preview, **not the game**. Do not publish it as a working PGS release.
 
-## GitHub Actions: non-root and rooted releases
+## GitHub Actions: signed candidates and publication
 
-Write concise release notes using [the release-note rules](releases/README.md) and [template](releases/TEMPLATE.md). GitHub and Discord share the same notes. Include version-specific download and GitHub release links; the shared footer adds Ko-fi and repository links. Omit verification sections and website-only changes from public notes and the changelog.
+Use the permanent [PGS AUTO BUILD workflow](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) and its [request contract](PGS_AUTO_BUILD.md). The published baseline is [v0.0.6](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.6), non-root Android versionCode 2026111609. The next candidate must follow the version ledger and use a strictly higher Android versionCode.
 
-Configure these Actions secrets:
+- Keep `build-request.json` disabled until a new build is explicitly authorized. Submit a validated next-patch request to main with the previous verified APK digest, game profile, input authorization and optional draft retention. An authorized manual retry on main follows the same gate.
+- The workflow runs source checks, verifies the original input and existing PGS signer, builds the non-root APK and separately validates the Root installer and module. When retention is authorized it retains the verified candidate in an **unpublished draft**. Its workflow artifact contains verification receipts, not the playable APK.
+- Verify package, versionCode, certificate, game profile, hashes, receipts and Root module consistency. Test installation, login, in-place updates and changed functionality on a real device. The v0.0.6 updater-test publication was an explicit one-version exception, not permission for future early releases.
+- Obtain separate approval before publication or advancing the version ledger. Publish the exact verified candidate with versioned bilingual notes, not a replacement build. Preserve the old release and reset the handled request to the disabled schema.
 
-| Secret | Value |
-| --- | --- |
-| `PGS_INPUT_URL` | HTTPS URL to the supported original APKM, or a GitHub release-asset API URL in this repository |
-| `PGS_KEYSTORE_BASE64` | Base64-encoded release keystore |
-| `PGS_KEY_ALIAS` | Signing alias, e.g. `pgs` for PGS |
-| `PGS_STORE_PASSWORD` | Keystore password |
-| `PGS_KEY_PASSWORD` | Private-key password |
+The existing Actions signing secrets are `PGS_KEYSTORE_BASE64`, `PGS_KEY_ALIAS`, `PGS_STORE_PASSWORD`, and `PGS_KEY_PASSWORD`. Never rotate the signing key for an ordinary update or expose secret values. The original input is resolved by its pinned digest in this repository's unpublished releases, with `PGS_INPUT_URL` as a configured fallback.
 
-For a private GitHub input asset, use its `https://api.github.com/repos/OWNER/REPO/releases/assets/ID` URL. The workflow supplies its scoped token; authorization is removed when GitHub redirects to the signed download host.
-
-Run **Actions → Android release (non-root and rooted) → Run workflow**, enter a version tag such as `v0.1.0`, and leave `publish` off for a candidate. Download **PGS-android** from the completed run. It contains **PGS.apk** (non-root), **PGS-Root.apk** (root installer), and **PGS-Root-module.zip** (manual root module). Repository read access is required to download private [workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
-
-After device testing, run with `publish` enabled to create one release containing all three downloads, checksums, and both build receipts. An existing tag/release is not overwritten. The workflow installs the pinned NDKs/build tools and prepares native dependencies before checks and packaging. Its PowerShell setup writes paths to `GITHUB_ENV` so later steps inherit the same compilers and cache. The workflow is manually triggered, does not run on pull requests, and requires a versioned release-notes file at `docs/releases/TAG.md`. The shared `docs/releases/footer.md` is appended automatically, including the optional Ko-fi support link. No secrets or game files are uploaded by source CI.
-
-Both upload and publication verify all three downloads against their checksums and build receipts, check that the game/release versions match, and confirm that the Root APK embeds the exact published module ZIP. Source CI also compiles the Root installer without game input or signing secrets. The signing key remains an Actions secret; keep it unchanged across releases.
+The file `.github/workflows/release.yml` is an identity-only verification workflow. The older version-specific workflows (including v0.0.2) are historical and must not be reused for a new candidate. The v0.0.6 publication workflow is pinned to that exact version; a future publication requires its own approved procedure.
 
 ## Discord release announcements
 
 Create an incoming webhook in Discord channel `1562582290536726598` under **Edit Channel → Integrations → Webhooks**. Save its URL as the repository Actions secret **DISCORD_RELEASE_WEBHOOK**. Do not commit the URL.
 
-The **Discord release announcement** workflow posts published releases (including labeled prereleases) with release notes, a GitHub link, links to the non-root APK, Root installer APK, and module ZIP when present, and the optional Ko-fi support link. It verifies the webhook's channel before sending. Drafts are not announced. The APK release workflow calls it directly because releases created with `GITHUB_TOKEN` do not trigger another release-event workflow.
+The **Discord release announcement** workflow posts published releases (including labeled prereleases) with release notes, a GitHub link, links to the non-root APK, Root installer APK, and module ZIP when present, and the optional Ko-fi support link. It verifies the webhook's channel before sending. Drafts are not announced. Releases created with `GITHUB_TOKEN` do not trigger another release-event workflow. Check the publication workflow or manually dispatch the announcement with the approved release tag.
 
 To ping a release subscriber role, set the repository Actions **variable** `DISCORD_RELEASE_ROLE_ID` to its numeric role ID (Discord Developer Mode → right-click the role → Copy Role ID). Ensure Discord allows the webhook to mention that role. Only this role is allowed to ping; other roles, users, and everyone mentions remain disabled. Leave the variable unset to send without a ping. This also applies to prereleases and manual announcements.
 
@@ -145,9 +136,9 @@ The minimum SDK is Android 9 (API 28), but native gameplay hooks are supported o
 
 ### Hosted game input
 
-The release workflow reads `PGS_INPUT_URL`; `tools/private_input.py` verifies its checksum against the selected profile in `pgs/native/schema/game/` before packaging. The current input is stored as an asset of the **unpublished** `build-inputs` draft release. Keep that release in draft status; original game packages must not be published as release assets.
+The permanent candidate workflow searches this repository's unpublished releases for the exact uploaded input SHA-256, as pinned by the game profile. If no matching asset is found, it can use the explicitly configured `PGS_INPUT_URL` fallback. It rejects multiple matching draft assets rather than guessing and verifies the downloaded bytes through `tools/private_input.py` and a checksum check.
 
-For a game update, upload the new original package under a versioned filename, verify its downloaded SHA-256, and update `PGS_INPUT_URL` to its GitHub API asset URL. The workflow authenticates that download with its repository token. GitHub restricts draft assets to push-capable callers, so the manually dispatched build job has `contents: write`; checkout does not persist that token in Git credentials. Update the pinned checksum and native compatibility bindings together before running the release workflow.
+Keep the original game package in the unpublished `build-inputs` draft; do not publish it or transfer it to another repository. For a game update, verify the new original package and update the game profile and compatibility bindings together before authorizing a candidate. Never expose signing keys or private input files in source CI or release assets.
 
 ## Game-version updates
 

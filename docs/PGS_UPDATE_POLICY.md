@@ -40,7 +40,7 @@ A versão v0.3.8-pgs.3 foi gerada e assinada em [GitHub Actions #45963966748](ht
 
 O código `pgs/release_apk.py` agora distingue o PGS pelo seu ledger `PGS_LAST_VERSION_CODE`: exige a variável `PGS_KEYSTORE` apontando para a chave existente, gera `PGS.apk` e rejeita o binário se o SHA-256 do certificado não for o definido para PGS. Se o ledger PGS não existir, o processo é **bloqueado**; não será gerado nenhum `PGS.apk` com a assinatura PGS.
 
-O workflow herdado `Android release (non-root and rooted)` está **explicitamente bloqueado no repositório PGS**, porque ainda é específico do PGS e não deve publicar pacotes com nomes ou segredos de assinatura misturados. O PGS usa agora o workflow próprio `.github/workflows/release.yml`, validado para gerar APK completo com os controles Java recompilados, mantendo os demais arquivos do APK anterior por hash. O bloqueio não modifica nem elimina o instalador v0.3.8-pgs.3 já assinado.
+O fluxo herdado `Android release (non-root and rooted)` não deve ser usado para novas distribuições PGS. O arquivo `.github/workflows/release.yml` hoje apenas verifica a identidade do PGS. Para candidatas completas use o workflow permanente `.github/workflows/pgs-build.yml`, conforme [PGS AUTO BUILD](PGS_AUTO_BUILD.md); a publicação requer autorização separada. Os fluxos específicos das versões anteriores permanecem históricos.
 
 Os testes automatizados cobrem a recusa de chaves ausentes, de `versionCode` inválido e de certificados divergentes. **Eles não substituem a validação de uma build completa e sua instalação física.**
 

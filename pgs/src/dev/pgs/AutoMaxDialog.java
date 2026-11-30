@@ -54,7 +54,7 @@ public final class AutoMaxDialog {
         final Runnable update = () -> {
             refreshing[0] = true;
             boolean running = AutoMax.running();
-            status.setText(I18n.t(AutoMax.status()));
+            status.setText(AutoMax.status());
             tiers.setText(I18n.t("Battles") + ": " + localizedTiers(draft.tierMask));
             bosses.setText(I18n.t("Bosses") + ": " + bossSummary(draft.bosses, names[0]));
             maxBattles.setText(I18n.t("Maximum battles") + ": " + draft.maxBattles);
@@ -175,7 +175,7 @@ public final class AutoMaxDialog {
         d.setOnShowListener(x -> { MapTheme.style(body); MapTheme.styleButtons(d);
             d.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface()));
             d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                if (mask[0] == 0) { toast(a, "Choose at least one kind of Max Battle."); return; }
+                if (mask[0] == 0) { toast(a, I18n.t("Choose at least one kind of Max Battle.")); return; }
                 draft.tierMask = mask[0]; apply(a, draft, update); d.dismiss();
             });
         });
@@ -222,7 +222,7 @@ public final class AutoMaxDialog {
     }
 
     private static void toast(Activity activity, String message) {
-        Toast.makeText(activity, I18n.t(message == null || message.isEmpty() ? "Could not update Auto Max." : message),
+        Toast.makeText(activity, message == null || message.isEmpty() ? I18n.t("Could not update Auto Max.") : message,
             Toast.LENGTH_SHORT).show();
     }
 }

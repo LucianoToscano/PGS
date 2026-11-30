@@ -62,7 +62,7 @@ public final class SmartCatchSettings {
         return result;
     }
     /** The VGP status while the trigger holds it off, otherwise empty. */
-    static String vgpHeldStatus(){synchronized(TRIGGER_LOCK){return held?I18n.t(heldStatus):"";}}
+    static String vgpHeldStatus(){synchronized(TRIGGER_LOCK){return held?("Auto off: waiting for the game's counts".equals(heldStatus)?I18n.t(heldStatus):heldStatus):"";}}
     private static String triggerNow(){
         SessionStatsHistory.Change change=SessionStats.change(triggers.windowMs());
         if(change==null)return I18n.t("Now: no Session stats reading yet.");

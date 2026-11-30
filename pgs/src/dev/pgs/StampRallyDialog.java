@@ -57,7 +57,7 @@ public final class StampRallyDialog {
         final Runnable[] update = {null};
         update[0] = () -> {
             boolean running = StampRally.running();
-            status.setText(I18n.t(running ? StampRally.status() : "Not running"));
+            status.setText(running ? StampRally.status() : I18n.t("Not running"));
             travel.setText(I18n.t("Travel") + ": " + I18n.t(store.walk() ? "Walk" : "Teleport"));
             SettingsUi.enabled(travel, !running);
             refreshing[0] = true;
@@ -175,7 +175,7 @@ public final class StampRallyDialog {
             d.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface()));
             d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w -> {
                 try { store.rename(rally.id, edit.getText().toString()); d.dismiss(); update.run(); }
-                catch (IllegalArgumentException | IOException e) { edit.setError(I18n.t(e.getMessage())); }
+                catch (IllegalArgumentException | IOException e) { edit.setError(e.getMessage()); }
             });
         });
         d.show();
@@ -189,7 +189,7 @@ public final class StampRallyDialog {
                 String name = displayName(activity, uri);
                 List<GpxRoute> routes;
                 InputStream in = activity.getContentResolver().openInputStream(uri);
-                if (in == null) throw new IOException("Could not open the selected file.");
+                if (in == null) throw new IOException(I18n.t("Could not open the selected file."));
                 try { routes = GpxCodec.read(in, name); } finally { in.close(); }
                 // Every point of every track, route and waypoint list, without exact repeats.
                 Set<String> seen = new LinkedHashSet<>();
@@ -197,11 +197,11 @@ public final class StampRallyDialog {
                 for (GpxRoute route : routes)
                     for (double[] p : route.points())
                         if (seen.add(p[0] + "," + p[1]) && points.size() < GpxCodec.MAX_POINTS) points.add(p);
-                if (points.isEmpty()) throw new IOException("No locations were found in that GPX file.");
+                if (points.isEmpty()) throw new IOException(I18n.t("No locations were found in that GPX file."));
                 StampRallyData added = store.add(name, points.toArray(new double[0][]));
                 result = I18n.format("Imported %1$s (%2$s locations)", added.name(), added.size());
             } catch (IOException | RuntimeException e) {
-                result = e.getMessage() == null ? "Could not read that GPX file." : e.getMessage();
+                result = e.getMessage() == null ? I18n.t("Could not read that GPX file.") : e.getMessage();
             }
             final String message = result;
             MAIN.post(() -> { if (alive(activity)) { toast(activity, message); update.run(); } });
@@ -258,6 +258,6 @@ public final class StampRallyDialog {
     private static boolean alive(Activity a) { return a != null && !a.isFinishing() && !a.isDestroyed(); }
 
     private static void toast(Activity activity, String message) {
-        Toast.makeText(activity, I18n.t(message == null || message.isEmpty() ? "Could not update PokéStop Tour." : message), Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, message == null || message.isEmpty() ? I18n.t("Could not update PokéStop Tour.") : message, Toast.LENGTH_SHORT).show();
     }
 }

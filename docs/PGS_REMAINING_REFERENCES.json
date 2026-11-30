@@ -2,14 +2,14 @@
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
   "tracked_files": 2159,
   "text_files": 1076,
-  "remaining_files": 1006,
-  "remaining_occurrences": 31898,
+  "remaining_files": 1007,
+  "remaining_occurrences": 31900,
   "remaining_by_category": {
-    "documentation": 1439,
+    "documentation": 1440,
     "java": 134,
     "javascript": 9,
     "legal": 6,
-    "native": 26002,
+    "native": 26003,
     "other": 2544,
     "release_history": 61,
     "tests": 1130,
@@ -261,6 +261,11 @@
       "path": "docs/PGS_UPSTREAM_V039.md",
       "category": "documentation",
       "occurrences": 16
+    },
+    {
+      "path": "docs/PGS_V039_LOCALIZATION.md",
+      "category": "documentation",
+      "occurrences": 1
     },
     {
       "path": "docs/PGS_VERSION_MONITOR.md",
@@ -1500,7 +1505,7 @@
     {
       "path": "pgs/native/iv_panel.cpp",
       "category": "native",
-      "occurrences": 32
+      "occurrences": 33
     },
     {
       "path": "pgs/native/iv_panel_test.cpp",

@@ -82,7 +82,7 @@ public final class StampRallyDialog {
             list.removeAllViews();
             if (rallies.isEmpty()) list.addView(empty);
             for (StampRallyData r : rallies) {
-                Button row = button(list, ""); row.setText(r.name() + "\n" + (r.id.equals(runningId) ? I18n.t("Running") + " · " : "") + r.summary());
+                Button row = button(list, ""); row.setText(r.name() + "\n" + (r.id.equals(runningId) ? I18n.t("Running") + " · " : "") + localizedSummary(r));
                 row.setOnClickListener(v -> options(activity, store, r, update[0]));
             }
             MapTheme.style(list);
@@ -255,9 +255,18 @@ public final class StampRallyDialog {
         Button b = new Button(parent.getContext()); b.setText(I18n.t(text)); b.setAllCaps(false); parent.addView(b); return b;
     }
 
+    private static String localizedSummary(StampRallyData r) {
+        int stamped=r.stamped(), spun=r.count(StampRallyData.SPUN), missed=r.count(StampRallyData.MISSED);
+        return I18n.format("%1$s of %2$s visited",r.visited(),r.size())
+            + (stamped>0?" · "+I18n.format("%1$s stamped",stamped):"")
+            + (spun>0?" · "+I18n.format("%1$s spun",spun):"")
+            + (missed>0?" · "+I18n.format("%1$s missed",missed):"")
+            + (r.complete()?" · "+I18n.t("Complete"):"");
+    }
+
     private static boolean alive(Activity a) { return a != null && !a.isFinishing() && !a.isDestroyed(); }
 
     private static void toast(Activity activity, String message) {
-        Toast.makeText(activity, message == null || message.isEmpty() ? I18n.t("Could not update PokéStop Tour.") : message, Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, message == null || message.isEmpty() ? I18n.t("Could not update PokéStop Tour.") : I18n.t(message), Toast.LENGTH_SHORT).show();
     }
 }

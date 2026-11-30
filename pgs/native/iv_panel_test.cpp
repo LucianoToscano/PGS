@@ -97,6 +97,11 @@ extern "C" const void *pgs_runtime_transport_api(uint32_t) { return nullptr; }
 void pgs_iv_display_set_panel_hooks(const PgsIvPanelHooks *) {}
 
 int main() {
+ assert(std::strcmp(background_label('0'),"Background")==0);
+ assert(std::strcmp(background_label('4'),"Fundo especial")==0);
+ assert(std::strcmp(background_label('a'),"배경")==0);
+ assert(std::strcmp(background_label('?'),"Background")==0);
+ assert(std::strcmp(localized_background(),"Background")==0);
  metadata.resolve_class=resolve;
  boot.runtime.object_get_class=(void*)object_class;boot.runtime.object_unbox=(void*)object_unbox;
  boot.runtime.runtime_invoke=(void*)managed;boot.meta.class_get_method_from_name=(void*)find_method;

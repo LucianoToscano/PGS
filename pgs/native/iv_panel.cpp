@@ -99,8 +99,19 @@ std::string tier_color(int sum){
 int format(bool owned){
  auto tr=transport();char s[16];uint32_t n=0;PGSRuntimeTransportSample a{};
  if(!tr||tr->sample(&a)||!a.snapshot_fresh||a.fault)return 2;
- if(tr->get_string(14,s,sizeof(s),&n)||n!=8||std::memcmp(s,"S2|",3)!=0)return 2;
+ if(tr->get_string(14,s,sizeof(s),&n)||!(n==8||(n==10&&s[8]=='|'&&((s[9]>='0'&&s[9]<='9')||s[9]=='a')))||std::memcmp(s,"S2|",3)!=0)return 2;
  const char c=s[owned?7:5];return c>='1'&&c<='4'?c-'0':2;
+}
+// The optional locale marker never changes the IV numbers or native configuration semantics.
+const char *background_label(char locale){
+ static const char *labels[]={"Background","Hintergrund","Fondo","Arrière-plan","Fundo especial","Фон","Sfondo","背景","Achtergrond","พื้นหลัง","배경"};
+ return locale>='0'&&locale<='9'?labels[locale-'0']:locale=='a'?labels[10]:labels[0];
+}
+const char *localized_background(){
+ auto tr=transport();char s[16];uint32_t n=0;PGSRuntimeTransportSample a{};
+ if(!tr||tr->sample(&a)||!a.snapshot_fresh||a.fault)return background_label('0');
+ if(tr->get_string(14,s,sizeof(s),&n)||n!=10||std::memcmp(s,"S2|",3)!=0||s[8]!='|')return background_label('0');
+ return background_label(s[9]);
 }
 // "Lv 25 · IV 91.1% · 15/14/12", the same numbers iv_display used on the label (one decimal, '--'
 // unknown), without the stats for format 2 and without the percent for format 1. The percent, or
@@ -231,7 +242,7 @@ void add_background_pieces(Line &l){
  if(!l.bg_text){
   void *copy_args[]={l.text,panel_transform};void *t=invoke(instantiate,nullptr,copy_args);require(t&&klass(t)==klass(l.text),"background text copy");
   void *name[]={managed_string(kBgTextName)};call(call(t,"get_gameObject"),"set_name",1,name);l.bg_text=t;
-  void *text_args[]={managed_string("<b><color=#1f7a5c>Background</color></b>")};call(t,"set_text",1,text_args);
+  void *text_args[]={managed_string(std::string("<b><color=#1f7a5c>")+localized_background()+"</color></b>")};call(t,"set_text",1,text_args);
  }
  if(!l.bg_icon)l.bg_icon=new_icon(panel_transform,kBgIconName,3);
 }

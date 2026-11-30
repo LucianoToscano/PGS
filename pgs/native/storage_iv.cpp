@@ -61,7 +61,7 @@ void status(const char *phase,const std::string &message){event(std::string("{\"
 int configured_mode(){
  auto tr=transport();char s[16];uint32_t n=0;PGSRuntimeTransportSample a{};
  if(!tr||tr->sample(&a)||!a.snapshot_fresh||a.fault)return 0;
- if(tr->get_string(14,s,sizeof(s),&n)||n!=8||std::memcmp(s,"S2|",3)!=0||s[3]<'0'||s[3]>'4')return 0;
+ if(tr->get_string(14,s,sizeof(s),&n)||!(n==8||(n==10&&s[8]=='|'&&((s[9]>='0'&&s[9]<='9')||s[9]=='a')))||std::memcmp(s,"S2|",3)!=0||s[3]<'0'||s[3]>'4')return 0;
  return s[3]-'0';
 }
 

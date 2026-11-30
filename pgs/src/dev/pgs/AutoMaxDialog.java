@@ -222,7 +222,7 @@ public final class AutoMaxDialog {
     }
 
     private static void toast(Activity activity, String message) {
-        Toast.makeText(activity, message == null || message.isEmpty() ? I18n.t("Could not update Auto Max.") : message,
+        Toast.makeText(activity, message == null || message.isEmpty() ? I18n.t("Could not update Auto Max.") : I18n.t(message),
             Toast.LENGTH_SHORT).show();
     }
 }

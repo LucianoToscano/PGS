@@ -640,9 +640,9 @@ public final class Control {
     public static void setIvOwnedMode(int mode){if(mode>=1&&mode<=4)ivOwnedFormat=mode;setIvOwnedEnabled(mode>=1&&mode<=4);}
     /** Off, then all three with PvP, all three, level and percent, level and attack/defense/stamina, back to off. */
     public static int nextIvMode(int mode){return (mode+4)%5;}
-    // "S2|<storage mode>|<encounter format>|<details format>"; whether the encounter and details
+    // "S2|<storage mode>|<encounter format>|<details format>|<display locale>"; whether the encounter and details
     // panels show at all travels separately as ivCatchEnabled/ivOwnedEnabled.
-    public static String storageIvConfig(){return "S2|"+(overlaysHidden?0:storageIvMode)+"|"+ivCatchFormat+"|"+ivOwnedFormat;}
+    public static String storageIvConfig(){return "S2|"+(overlaysHidden?0:storageIvMode)+"|"+ivCatchFormat+"|"+ivOwnedFormat+"|"+I18n.nativeDisplayLocale();}
     public static String storageIvStatus(){return storageIvMode==0?"":storageIvStatus;}
     // Catch chance overlay (on by default) and auto ball (off by default) for manual encounters.
     // autoBallTarget is the chance the cheapest ball must reach, in percent.

@@ -36,14 +36,12 @@ function rebaseDraft(local, previous, latest) {
 }
 
 function remapOfflineBackup(input, revision, canonicalIds, high) {
-  if (![32, 33, 34].includes(revision) || !Array.isArray(input)) return input;
-  const remap = new Map(revision === 34 && !canonicalIds ? [[472,481],[473,482]] : revision === 33 && canonicalIds && !input.some(row => row?.id === 381) ? [[472,381]] : []);
-  let next = Math.max(highId, Number.isSafeInteger(high) ? high : 0, ...input.map(row => Number.isSafeInteger(row?.id) ? row.id : 0)) + 1;
-  for (const occupied of new Set(remap.values())) {
-    if (!remap.has(occupied) && input.some(row => row?.id === occupied)) {
-      if (next > 999999) throw Error('Limite de IDs atingido na importação.');
-      remap.set(occupied, next++);
-    }
+  if (canonicalIds || (revision !== 32 && revision !== 33) || !Array.isArray(input) || !input.some(row => row?.id === 381)) return input;
+  const remap = new Map([[381, 472]]);
+  if (input.some(row => row?.id === 472)) {
+    const next = Math.max(highId, Number.isSafeInteger(high) ? high : 0, ...input.map(row => Number.isSafeInteger(row?.id) ? row.id : 0)) + 1;
+    if (next > 999999) throw Error('Limite de IDs atingido na importação.');
+    remap.set(472, next);
   }
   return input.map(row => renameV31Row(row, remap, false));
 }
@@ -70,10 +68,10 @@ function acceptRemote(state, pending = null) {
   remoteRevision = state.revision;
   highId = Math.max(state.highId ?? 0, highId, ...tasks.map(row => row.id));
   lastSnapshot = clone(tasks);
-  if (canEdit) persist({ record: false, sync: false });
+  persist({ record: false, sync: false });
   conflicted = false;
   $('resolveSync').hidden = true;
-  markStorage(pending ? 'Sincronização pendente' : canEdit ? 'Sincronizado' : 'Consulta livre');
+  markStorage(pending ? 'Sincronização pendente' : 'Sincronizado');
   render();
 }
 
@@ -82,10 +80,10 @@ async function syncNow() {
   syncing = true;
   try {
     const changes = differences(baseRemote, tasks);
-    if (!canEdit || !changes.length) {
+    if (!changes.length) {
       const state = await remoteJson('/api/state', { headers: { 'If-None-Match': `"${remoteRevision}"` } });
       if (state && !inEditor() && !differences(baseRemote, tasks).length) acceptRemote(state);
-      else if (!differences(baseRemote, tasks).length) markStorage(canEdit ? 'Sincronizado' : 'Consulta livre');
+      else if (!differences(baseRemote, tasks).length) markStorage('Sincronizado');
       return;
     }
     markStorage('Sincronizando…');
@@ -120,7 +118,7 @@ async function syncNow() {
     } else if (error.status === 409) {
       scheduleSync();
     } else {
-      markStorage(error.status === 401 ? 'Edição indisponível · alterações locais preservadas' :
+      markStorage(error.status === 401 ? 'Sessão expirada · alterações locais preservadas' :
         error.status && error.status < 500 ? error.message : 'Offline · alterações locais preservadas');
     }
   } finally {
@@ -183,23 +181,28 @@ $('resolveSync').onclick = async () => {
 };
 $('syncNow').hidden = false;
 $('syncNow').onclick = () => syncNow();
-$('editorAccess').hidden = canEdit;
-for (const id of ['newTask', 'importBtn', 'reset', 'backup']) $(id).hidden = !canEdit;
-$('logout').hidden = !canEdit;
+$('logout').hidden = false;
 $('logout').onclick = async () => {
-  if (differences(baseRemote, tasks).length && !confirm('Sair com alterações locais pendentes?')) return;
+  const pending = differences(baseRemote, tasks).length;
+  if (pending && !confirm('Exportar as alterações locais pendentes e sair?')) return;
+  if (pending) autoBackup();
   try {
     await remoteJson('/api/logout', { method: 'POST' });
+    localStorage.removeItem(KEY2);
     location.replace('/');
   } catch (error) { show(error.message); }
 };
-$('inviteDevice').hidden = !canEdit;
 $('inviteDevice').onclick = async () => {
   try {
     const { code } = await remoteJson('/api/invites', { method: 'POST' });
     const link = location.origin + '/parear#' + code;
-    try { await navigator.clipboard.writeText(link); show('Convite copiado. Válido por 10 minutos.'); }
-    catch { prompt('Convite de uso único, válido por 10 minutos.', link); }
+    try {
+      await navigator.clipboard.writeText(link);
+      show('Convite copiado. Válido por 10 minutos.');
+    } catch {
+      prompt('Convite de uso único, válido por 10 minutos.', link);
+    }
+    $('menu').open = false;
   } catch (error) { show(error.message); }
 };
 window.addEventListener('online', syncNow);
@@ -213,14 +216,3 @@ window.addEventListener('beforeunload', event => {
 setInterval(() => { if (!document.hidden) syncNow(); }, 10000);
 setTimeout(syncNow, 0);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-
-async function syncAppVersion() {
-  try {
-    const { version } = await remoteJson('/api/app-version');
-    $('pgsAppVersion').textContent = version;
-    document.title = 'Central PGS · ' + version;
-  } catch {}
-}
-syncAppVersion();
-window.addEventListener('focus', syncAppVersion);
-setInterval(() => { if (!document.hidden) syncAppVersion(); }, 300000);

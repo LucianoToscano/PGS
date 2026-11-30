@@ -13,13 +13,13 @@ const base64url = value => btoa(String.fromCharCode(...value)).replaceAll('+', '
 const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const routes = new Set(['/mcp', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp',
-  '/.well-known/oauth-authorization-server', '/oauth/authorize', '/oauth/token']);
+  '/.well-known/oauth-authorization-server', '/oauth/authorize', '/oauth/token', '/oauth/revoke', '/oauth/connections']);
 export const isChatMcpRoute = path => routes.has(path);
 
 function html(body, status = 200) {
   return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Conectar PGS ao ChatGPT</title><link rel="stylesheet" href="/portal.css"><body><main><h1>Conectar PGS ao ChatGPT</h1>${body}</main></body></html>`, {
     status, headers: { ...jsonHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'same-origin',
-      'Content-Security-Policy': "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" },
+      'Content-Security-Policy': `default-src 'none'; style-src 'self'; form-action 'self' ${redirectUri}; frame-ancestors 'none'; base-uri 'none'` },
   });
 }
 
@@ -37,15 +37,14 @@ async function grant(db, kind, value) {
   const row = await db.prepare('SELECT value FROM central_config WHERE key = ?').bind(key).first();
   if (!row) return null;
   const data = JSON.parse(row.value);
-  if (data.expires <= now()) return null;
+  if (data.expires !== undefined && data.expires <= now()) return null;
+  if (data.connection) {
+    const connection = await db.prepare('SELECT key FROM central_config WHERE key = ?').bind('mcp:connection:' + data.connection).first();
+    return connection ? { key, raw: row.value, data } : null;
+  }
   const session = await db.prepare('SELECT token_hash FROM central_sessions WHERE token_hash = ? AND expires_at > ?')
     .bind(data.session, now()).first();
   return session ? { key, raw: row.value, data } : null;
-}
-
-async function saveGrant(db, kind, value, data) {
-  const key = `mcp:${kind}:${await hex(value)}`;
-  return db.prepare('INSERT INTO central_config (key,value) VALUES (?,?)').bind(key, JSON.stringify(data));
 }
 
 async function authorize(request, url, env, auth) {
@@ -68,7 +67,7 @@ async function authorize(request, url, env, auth) {
   for (const key of keys) if (params.get(key)) continuation.set(key, params.get(key));
   const login = '/parear?' + new URLSearchParams({ continuar: '/oauth/authorize?' + continuation });
   if (request.method === 'GET') {
-    return html(`<p>Autorize o ChatGPT a consultar e editar tarefas da Central e a consultar ou solicitar a coleta do feed Hundo. A autorização usa sua sessão de edição da Central.</p><form method="post" action="/oauth/authorize">${inputs}<button type="submit">Autorizar ChatGPT</button></form><a href="${escape(login)}">Entrar na Central</a>`);
+    return html(`<p>Autorize o ChatGPT a consultar e editar tarefas da Central e a consultar ou solicitar a coleta do feed Hundo. A conexão fica ativa até você revogá-la.</p><form method="post" action="/oauth/authorize">${inputs}<button type="submit">Autorizar ChatGPT</button></form><a href="${escape(login)}">Entrar na Central</a>`);
   }
   if (request.headers.get('Origin') !== url.origin) return html('<p>Origem não autorizada.</p>', 403);
   const actor = await auth(request, env.DB);
@@ -77,7 +76,8 @@ async function authorize(request, url, env, auth) {
   }
   const code = randomToken();
   const stored = { session: actor.hash, resource, challenge, expires: now() + 180 };
-  await (await saveGrant(env.DB, 'code', code, stored)).run();
+  await env.DB.prepare('INSERT INTO central_config (key,value) VALUES (?,?)')
+    .bind('mcp:code:' + await hex(code), JSON.stringify(stored)).run();
   return redirect({ code }, state, url.origin);
 }
 
@@ -98,17 +98,60 @@ async function tokenExchange(request, url, db) {
     if (!entry) return json({ error: 'invalid_grant' }, 400);
   } else return json({ error: 'unsupported_grant_type' }, 400);
   if (entry.data.resource !== resource) return json({ error: 'invalid_grant' }, 400);
-  const used = await db.prepare('DELETE FROM central_config WHERE key = ? AND value = ? RETURNING key').bind(entry.key, entry.raw).first();
-  if (!used) return json({ error: 'invalid_grant' }, 400);
   const accessToken = randomToken();
   const refreshToken = randomToken();
-  const claims = { session: entry.data.session, resource, scope };
-  await db.batch([
-    await saveGrant(db, 'access', accessToken, { ...claims, expires: now() + 3600 }),
-    await saveGrant(db, 'refresh', refreshToken, { ...claims, expires: now() + 30 * 86400 }),
+  const connection = entry.data.connection ?? randomToken();
+  const claims = { connection, resource, scope };
+  const issue = (key, data) => db.prepare(`INSERT INTO central_config (key,value)
+    SELECT ?,? WHERE EXISTS (SELECT 1 FROM central_config WHERE key = ? AND value = ?)`)
+    .bind(key, JSON.stringify(data), entry.key, entry.raw);
+  const statements = [
+    issue('mcp:access:' + await hex(accessToken), { ...claims, expires: now() + 3600 }),
+    issue('mcp:refresh:' + await hex(refreshToken), claims),
+  ];
+  if (!entry.data.connection) {
+    statements.push(issue('mcp:connection:' + connection, { created: now() }));
+  }
+  statements.push(
+    db.prepare('DELETE FROM central_config WHERE key = ? AND value = ?').bind(entry.key, entry.raw),
     db.prepare("DELETE FROM central_config WHERE key GLOB 'mcp:*' AND json_extract(value,'$.expires') <= ?").bind(now()),
-  ]);
+  );
+  const [issued] = await db.batch(statements);
+  if (issued.meta?.changes !== 1) return json({ error: 'invalid_grant' }, 400);
   return json({ access_token: accessToken, refresh_token: refreshToken, token_type: 'Bearer', expires_in: 3600, scope });
+}
+
+async function revokeToken(request, db) {
+  const params = await request.formData();
+  if (params.get('client_id') !== clientId) return json({ error: 'invalid_client' }, 400);
+  const value = params.get('token');
+  if (typeof value === 'string' && noncePattern.test(value)) {
+    const tokenHash = await hex(value);
+    const accessKey = 'mcp:access:' + tokenHash;
+    const refreshKey = 'mcp:refresh:' + tokenHash;
+    const row = await db.prepare('SELECT value FROM central_config WHERE key IN (?,?)').bind(accessKey, refreshKey).first();
+    if (row) {
+      const connection = JSON.parse(row.value).connection;
+      if (connection) {
+        await db.batch([
+          db.prepare('DELETE FROM central_config WHERE key = ?').bind('mcp:connection:' + connection),
+          db.prepare("DELETE FROM central_config WHERE key GLOB 'mcp:*' AND json_extract(value,'$.connection') = ?").bind(connection),
+        ]);
+      } else await db.prepare('DELETE FROM central_config WHERE key IN (?,?)').bind(accessKey, refreshKey).run();
+    }
+  }
+  return new Response(null, { status: 200, headers: jsonHeaders });
+}
+
+async function manageConnections(request, url, db, auth) {
+  const actor = await auth(request, db);
+  if (actor?.role !== 'browser') return html('<p>Entre na Central para gerenciar suas conexões.</p><a href="/parear">Entrar na Central</a>', 401);
+  if (request.method === 'POST') {
+    if (request.headers.get('Origin') !== url.origin) return html('<p>Origem não autorizada.</p>', 403);
+    await db.prepare("DELETE FROM central_config WHERE key GLOB 'mcp:*'").run();
+    return html('<p>As conexões do ChatGPT foram revogadas.</p><a href="/">Voltar à Central</a>');
+  }
+  return html('<p>Você pode encerrar o acesso do ChatGPT à Central e ao Hundo.</p><form method="post" action="/oauth/connections"><button type="submit">Revogar conexões do ChatGPT</button></form><a href="/">Voltar à Central</a>');
 }
 
 const text = { type: 'string' };
@@ -235,11 +278,14 @@ export async function chatMcp(request, url, env, auth, catalog, readJson) {
   });
   if (path === '/.well-known/oauth-authorization-server' && request.method === 'GET') return json({
     issuer: origin, authorization_endpoint: origin + '/oauth/authorize', token_endpoint: origin + '/oauth/token',
+    revocation_endpoint: origin + '/oauth/revoke', revocation_endpoint_auth_methods_supported: ['none'],
     authorization_response_iss_parameter_supported: true, client_id_metadata_document_supported: true,
     token_endpoint_auth_methods_supported: ['none'], code_challenge_methods_supported: ['S256'],
     grant_types_supported: ['authorization_code', 'refresh_token'], response_types_supported: ['code'], scopes_supported: [scope],
   });
   if (path === '/oauth/authorize' && ['GET','POST'].includes(request.method)) return authorize(request, url, env, auth);
   if (path === '/oauth/token' && request.method === 'POST') return tokenExchange(request, url, env.DB);
+  if (path === '/oauth/revoke' && request.method === 'POST') return revokeToken(request, env.DB);
+  if (path === '/oauth/connections' && ['GET','POST'].includes(request.method)) return manageConnections(request, url, env.DB, auth);
   return json({ error: 'method_not_allowed' }, 405);
 }

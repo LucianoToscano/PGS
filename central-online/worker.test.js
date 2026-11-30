@@ -240,6 +240,7 @@ test('conector ChatGPT usa PKCE, exige sessão, edita com revisão e opera o fee
   const returned = new URL(approval.headers.get('Location'));
   assert.equal(returned.origin + returned.pathname, callback);
   assert.equal(returned.searchParams.get('iss'),origin);
+  assert.match(get.headers.get('Content-Security-Policy'), /form-action 'self' https:\/\/chatgpt\.com\/connector_platform_oauth_redirect;/);
   const exchange = (values) => send('/oauth/token',{ method:'POST',body:new URLSearchParams({client_id:clientId,resource:origin+'/mcp', ...values}) });
   const authCode = { grant_type:'authorization_code', code:returned.searchParams.get('code'), redirect_uri:callback };
   await expect(await exchange({ ...authCode, code_verifier:'x'.repeat(50) }), 400);
@@ -264,9 +265,18 @@ test('conector ChatGPT usa PKCE, exige sessão, edita com revisão e opera o fee
   const refreshed = await expect(await exchange({ grant_type:'refresh_token',refresh_token:credentials.refresh_token }),200);
   await expect(await exchange({ grant_type:'refresh_token',refresh_token:credentials.refresh_token }),400);
   await expect(await rpc('tools/list',{},refreshed.access_token),200);
+  const refreshRow = await db.prepare('SELECT value FROM central_config WHERE key = ?')
+    .bind('mcp:refresh:' + hash(refreshed.refresh_token)).first();
+  assert.equal(JSON.parse(refreshRow.value).expires, undefined);
+  assert.equal((await send('/oauth/connections',{ method:'POST', headers:{ Cookie:cookie } })).status,403);
   await expect(await call('/api/logout',{ method:'POST',cookie }),204);
-  const revoked = await use('ler_tarefa_pgs',{id:1},refreshed.access_token);
+  assert.equal((await use('ler_tarefa_pgs',{id:1},refreshed.access_token)).structuredContent.tarefa.id,1);
+  const renewed = await expect(await exchange({ grant_type:'refresh_token',refresh_token:refreshed.refresh_token }),200);
+  assert.equal((await send('/oauth/revoke',{ method:'POST',body:new URLSearchParams({client_id:clientId,token:renewed.refresh_token}) })).status,200);
+  await expect(await exchange({ grant_type:'refresh_token',refresh_token:renewed.refresh_token }),400);
+  const revoked = await use('ler_tarefa_pgs',{id:1},renewed.access_token);
   assert.equal(revoked.isError,true);
   assert.match(revoked._meta['mcp/www_authenticate'][0], /error_description=/);
   assert.equal(revoked.structuredContent, undefined);
+  assert.equal((await use('ler_tarefa_pgs',{id:1},refreshed.access_token)).isError,true);
 });

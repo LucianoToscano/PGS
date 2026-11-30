@@ -48,7 +48,7 @@ Cada gravação com mudança de dados aciona o histórico no D1 na mesma transa�
 
 O endpoint MCP é `https://pgs-central.lucianotoscano.workers.dev/mcp`. Na versão web do ChatGPT, um administrador ou proprietário adiciona o servidor como plugin, seleciona OAuth e publica ou instala o plugin no workspace. Ao conectar o ChatGPT, use a sessão de edição da Central para aprovar as ações. Depois de conectar, selecione o plugin na conversa.
 
-A conexão usa OAuth com PKCE S256 e o cliente oficial do ChatGPT. Os tokens têm escopo próprio e ficam vinculados à sessão de edição da Central. Encerrar essa sessão invalida a conexão e exige nova autorização.
+A conexão usa OAuth com PKCE S256 e o cliente oficial do ChatGPT. Cada token de acesso dura uma hora e pode ser renovado automaticamente. O vínculo permanece ativo até ser revogado. Para encerrar o acesso, entre na Central e abra `/oauth/connections`.
 
 | Ferramenta | Operação |
 | --- | --- |

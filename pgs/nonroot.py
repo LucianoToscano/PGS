@@ -103,7 +103,7 @@ def signature_entry(name):
     upper=name.upper()
     return upper=='STAMP-CERT-SHA256' or (upper.startswith('META-INF/') and (upper.endswith(('.SF','.RSA','.DSA','.EC')) or upper=='META-INF/MANIFEST.MF'))
 
-def rewrite_apk(source,destination,*,base=False,dex=None,assets=None,preview=False,google_browser_login=False,dex_replacements=None):
+def rewrite_apk(source,destination,*,base=False,dex=None,assets=None,preview=False,google_browser_login=False,dex_replacements=None,suppress_unity_auto_permissions=False):
     with zipfile.ZipFile(source) as original,zipfile.ZipFile(destination,'w') as output:
         names=original.namelist()
         # Bundled map-icon art may already ride along in our own preview input; any other pre-existing
@@ -131,6 +131,9 @@ def rewrite_apk(source,destination,*,base=False,dex=None,assets=None,preview=Fal
                 manifest=axml.add_account_restart_activity(manifest)
                 # The in-app updater installs a downloaded PGS APK through the system installer.
                 manifest=axml.add_install_permissions(manifest)
+                # Unity's documented opt-out; Android still decides explicit requests.
+                if suppress_unity_auto_permissions and not preview:
+                    manifest=axml.disable_unity_automatic_permissions(manifest)
                 output.writestr(copy.copy(item),manifest); continue
             with original.open(item) as reader,output.open(copy.copy(item),'w') as writer: shutil.copyfileobj(reader,writer)
         if base:
@@ -369,7 +372,8 @@ def package(source, *,research_runtime=False,panel_only=False,download=False,pre
     for index,(path,info) in enumerate(rows):
         stem='base' if path==base else f'split-{index}'
         unsigned=folder/(stem+'-unsigned.apk'); aligned=folder/(stem+'-aligned.apk'); signed=folder/(stem+'.apk')
-        rewrite_apk(path,unsigned,base=path==base,dex=dex,assets=assets,preview=preview,google_browser_login=google_browser_login,dex_replacements=dex_replacements)
+        rewrite_apk(path,unsigned,base=path==base,dex=dex,assets=assets,preview=preview,google_browser_login=google_browser_login,dex_replacements=dex_replacements,
+                    suppress_unity_auto_permissions=compiled_gameplay)
         command(build.android_tool('zipalign'),'-f','-P','16','4',unsigned,aligned)
         command(build.android_tool('apksigner'),'sign',*build.signing_args(preview=preview),'--out',signed,aligned)
         verified=command(build.android_tool('apksigner'),'verify','--print-certs',signed,capture=True)

@@ -47,7 +47,7 @@ public final class LogExportTest {
         if(!value) throw new AssertionError(description);
     }
     private static void testVerification() throws Exception {
-        byte[] payload="backup \\u2603".getBytes(StandardCharsets.UTF_8);
+        byte[] payload="backup \u2603".getBytes(StandardCharsets.UTF_8);
         ByteArrayOutputStream output=new ByteArrayOutputStream();
         check(LogExport.writeVerified(()->output,()->new ByteArrayInputStream(output.toByteArray()),out->out.write(payload))==payload.length,"Exact read-back");
         fails(()->LogExport.writeVerified(ByteArrayOutputStream::new,()->new ByteArrayInputStream(Arrays.copyOf(payload,payload.length-1)),out->out.write(payload)));
@@ -65,6 +65,10 @@ public final class LogExportTest {
         fails(()->LogExport.writeVerified(ByteArrayOutputStream::new,()->new ByteArrayInputStream(payload){
             public void close()throws IOException{throw new IOException("read close");}
         },out->out.write(payload)));
+        fails(()->LogExport.writeVerified(ByteArrayOutputStream::new,()->new InputStream(){
+            public int read(){return 0;}
+            public int read(byte[] bytes,int offset,int length){return 0;}
+        },out->out.write(payload)));
         check(LogExport.writeVerified(ByteArrayOutputStream::new,()->new ByteArrayInputStream(new byte[0]),out->{})==0,"Empty file");
     }
     private static void testAtomicReplacement() throws Exception {
@@ -77,6 +81,15 @@ public final class LogExportTest {
             fails(()->LogExport.writeAtomic(dest,out->{out.write(fresh);throw new IOException("write");}));
             check(Arrays.equals(old,Files.readAllBytes(dest.toPath())),"Previous export lost");
             check(dir.list().length==1,"Failed staging left a temp file");
+            // Simulate same-size corruption of the staged bytes before the actual verification.
+            fails(()->LogExport.writeAtomic(dest,out->{
+                out.write(fresh);out.flush();
+                File[] stages=dir.listFiles((d,name)->name.startsWith("export-")&&name.endsWith(".tmp"));
+                check(stages!=null&&stages.length==1,"Expected one unique stage");
+                Files.write(stages[0].toPath(),new byte[]{9,9,9});
+            }));
+            check(Arrays.equals(old,Files.readAllBytes(dest.toPath())),"Previous export lost on read-back mismatch");
+            check(dir.list().length==1,"Corrupt stage left a temp file");
             check(LogExport.writeAtomic(dest,out->out.write(fresh))==fresh.length,"Atomic replacement count");
             check(Arrays.equals(fresh,Files.readAllBytes(dest.toPath())),"Replacement bytes");
             Future<Long> one=pool.submit(()->LogExport.writeAtomic(dest,out->out.write(old)));

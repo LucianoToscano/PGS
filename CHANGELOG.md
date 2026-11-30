@@ -2,6 +2,8 @@
 
 ## Unreleased — next PGS candidate
 
+- Export integrity (Central #314): settings and GPX exports are read back and checked by SHA-256 and size; local Root exports stage a verified sibling before atomic replacement. Provider and device acceptance pending.
+
 - Session statistics (Central #301): require a verified account, isolate each profile, preserve incompatible stored values and retry pending saves; an unsuccessful durable save stops account switching without deleting data. Device validation pending.
 
 - World map: the layer filters can be collapsed and reopened alongside search without resetting selected layers or hiding nearby-data status (Central #233). Android visual verification remains pending.

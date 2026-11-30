@@ -371,7 +371,7 @@ def package(source, *,research_runtime=False,panel_only=False,download=False,pre
         unsigned=folder/(stem+'-unsigned.apk'); aligned=folder/(stem+'-aligned.apk'); signed=folder/(stem+'.apk')
         rewrite_apk(path,unsigned,base=path==base,dex=dex,assets=assets,preview=preview,google_browser_login=google_browser_login,dex_replacements=dex_replacements)
         command(build.android_tool('zipalign'),'-f','-P','16','4',unsigned,aligned)
-        command(build.android_tool('apksigner'),'sign',*build.signing_args(),'--out',signed,aligned)
+        command(build.android_tool('apksigner'),'sign',*build.signing_args(preview=preview),'--out',signed,aligned)
         verified=command(build.android_tool('apksigner'),'verify','--print-certs',signed,capture=True)
         (folder/(stem+'-certificate.txt')).write_text(verified.stdout,encoding='utf-8')
         command(build.android_tool('zipalign'),'-c','-P','16','4',signed)

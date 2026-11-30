@@ -85,17 +85,42 @@ def android_tool(name):
 def run(*args):
     subprocess.run([str(a) for a in args], cwd=ROOT, check=True)
 
-def signing_args():
-    key = Path(os.environ.get('PGS_KEYSTORE', str(BUILD/'pgs-development.jks')))
-    if 'PGS_KEYSTORE' in os.environ:
-        if not key.is_file() or not os.environ.get('PGS_KEY_ALIAS') or not os.environ.get('PGS_STORE_PASSWORD') or not os.environ.get('PGS_KEY_PASSWORD'):
+def signing_args(*, preview=False, require_configured=False):
+    """Keep the debuggable controls preview separate from release credentials.
+
+    Ordinary local game builds may still use the development key. A release must
+    opt into require_configured and pass the independent signer-certificate check.
+    """
+    development = BUILD / 'pgs-development.jks'
+    if preview and require_configured:
+        raise ValueError('A controls preview cannot be signed for release')
+    if not preview and 'PGS_KEYSTORE' in os.environ:
+        key = Path(os.environ['PGS_KEYSTORE'])
+        if (not key.is_file() or not os.environ.get('PGS_KEY_ALIAS')
+                or not os.environ.get('PGS_STORE_PASSWORD') or not os.environ.get('PGS_KEY_PASSWORD')):
             raise RuntimeError('Configured signing key, alias or password environment variables are missing')
-    else:
-        os.environ.setdefault('PGS_STORE_PASSWORD','android')
-        os.environ.setdefault('PGS_KEY_PASSWORD','android')
-        if not key.exists():
-            run('keytool','-genkeypair','-keystore',key,'-storepass:env','PGS_STORE_PASSWORD','-keypass:env','PGS_KEY_PASSWORD','-alias','pgs','-keyalg','RSA','-keysize','2048','-validity','3650','-dname','CN=PGS Local Development')
-    return ['--ks',key,'--ks-pass','env:PGS_STORE_PASSWORD','--key-pass','env:PGS_KEY_PASSWORD','--ks-key-alias',os.environ.get('PGS_KEY_ALIAS','pgs')]
+        if require_configured and key.resolve() == development.resolve():
+            raise RuntimeError('Development signing key is forbidden for a release')
+        return ['--ks', key, '--ks-pass', 'env:PGS_STORE_PASSWORD', '--key-pass',
+                'env:PGS_KEY_PASSWORD', '--ks-key-alias', os.environ['PGS_KEY_ALIAS']]
+    if require_configured:
+        raise RuntimeError('Existing PGS release keystore is required; development signing is forbidden')
+
+    # The default is intentionally public and local-only. Never read the release
+    # password or alias for a preview; keep old default development keys usable.
+    key = development
+    os.environ.setdefault('PGS_PREVIEW_STORE_PASSWORD', 'android')
+    os.environ.setdefault('PGS_PREVIEW_KEY_PASSWORD', 'android')
+    print('Local development signing only; not a release APK.', flush=True)
+    if not key.exists():
+        key.parent.mkdir(parents=True, exist_ok=True)
+        run('keytool', '-genkeypair', '-keystore', key,
+            '-storepass:env', 'PGS_PREVIEW_STORE_PASSWORD', '-keypass:env',
+            'PGS_PREVIEW_KEY_PASSWORD', '-alias', 'pgs', '-keyalg', 'RSA',
+            '-keysize', '2048', '-validity', '3650', '-dname', 'CN=PGS Local Development')
+    return ['--ks', key, '--ks-pass', 'env:PGS_PREVIEW_STORE_PASSWORD',
+            '--key-pass', 'env:PGS_PREVIEW_KEY_PASSWORD', '--ks-key-alias', 'pgs']
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -149,7 +174,7 @@ def main():
         for name,path in feed_icon_assets().items(): out.write(path,'assets/pgs/feed-icons/pokemon/'+name)
     run(android_tool('zipalign'),'-f','4',unsigned,BUILD/'preview-aligned.apk')
     apk=BUILD/'pgs-preview.apk'
-    run(android_tool('apksigner'),'sign',*signing_args(),'--out',apk,BUILD/'preview-aligned.apk')
+    run(android_tool('apksigner'),'sign',*signing_args(preview=True),'--out',apk,BUILD/'preview-aligned.apk')
     run(android_tool('apksigner'),'verify',apk)
     shutil.copyfile(BUILD/'dex/classes.dex',BUILD/'pgs.dex')
     fingerprints=source_fingerprints(ROOT)

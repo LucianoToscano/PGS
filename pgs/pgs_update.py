@@ -146,7 +146,7 @@ def create_update(source: Path, destination: Path,
         nonroot.command(build.android_tool("zipalign"), "-f", "-P", "16",
                         "4", unsigned, aligned)
         nonroot.command(build.android_tool("apksigner"), "sign",
-                        *build.signing_args(), "--out", destination, aligned)
+                        *build.signing_args(require_configured=True), "--out", destination, aligned)
         if cert_digests(destination) != [PGS_SIGNER]:
             destination.unlink(missing_ok=True)
             raise RuntimeError("Signer certificate changed; update cannot be published")

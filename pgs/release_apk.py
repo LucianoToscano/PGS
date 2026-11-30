@@ -65,6 +65,8 @@ def standalone_manifest(data):
 
 def merge(apks, output, *, pgs_previous_version_code=None):
     package, base, rows, abis = nonroot.inspect_set(apks)
+    if package == 'dev.pgs.preview':
+        raise ValueError('Controls preview cannot be packaged as a PGS release')
     if package != 'com.nianticlabs.pokemongo' or abis != {'arm64-v8a'}:
         raise ValueError('Release supports the ARM64 Pokemon GO APK set only')
     extras = []
@@ -125,13 +127,23 @@ def verify_pgs_release_signer(apk, is_pgs):
 def release(run, destination):
     run = Path(run).resolve(); destination = Path(destination).resolve()
     report = json.loads((run/'report.json').read_text(encoding='utf8'))
+    if report.get('package') == 'dev.pgs.preview':
+        raise ValueError('Controls preview cannot be packaged as a PGS release')
     apks = []
     for row in report['outputs']:
         path = Path(row['file']).resolve()
         if path.parent != run or runtime_assets.sha256(path) != row['sha256']: raise ValueError('Build receipt mismatch')
         apks.append(path)
-    _, base, rows, _ = nonroot.inspect_set(apks)
+    package, base, rows, _ = nonroot.inspect_set(apks)
+    if package != 'com.nianticlabs.pokemongo':
+        raise ValueError('Release input must be the complete game package, not a preview')
     identity = next(info for path, info in rows if path == base)
+    with zipfile.ZipFile(base) as archive:
+        _, chunks, pool, _, _ = axml._parse(archive.read('AndroidManifest.xml'))
+        for _, event, name, attrs, depth in axml._walk(chunks, pool):
+            if event == 'start' and name == 'application' and depth == 1:
+                if attrs.get((axml.ANDROID_NS, 'debuggable')) not in (None, False):
+                    raise ValueError('Debuggable APK cannot be packaged as a PGS release')
     game_version = identity.get('versionName')
     game_code = identity.get('versionCode')
     if not isinstance(game_version, str) or not game_version or not isinstance(game_code, int):
@@ -139,6 +151,7 @@ def release(run, destination):
     # PGS always requires its own version ledger, output filename and signing identity.
     ledger = Path(__file__).resolve().parent / 'PGS_LAST_VERSION_CODE'
     output_name, previous_pgs_version = release_identity(ledger)
+    signing = build.signing_args(require_configured=True)
     destination.mkdir(parents=True, exist_ok=True)
     unsigned = destination / 'unsigned.apk'
     aligned = destination / 'aligned.apk'
@@ -147,7 +160,7 @@ def release(run, destination):
     with zipfile.ZipFile(unsigned) as preview:
         apk_version_code = axml.inspect_manifest(preview.read('AndroidManifest.xml'))['versionCode']
     nonroot.command(build.android_tool('zipalign'), '-f', '-P', '16', '4', unsigned, aligned)
-    nonroot.command(build.android_tool('apksigner'), 'sign', *build.signing_args(), '--out', signed, aligned)
+    nonroot.command(build.android_tool('apksigner'), 'sign', *signing, '--out', signed, aligned)
     nonroot.command(build.android_tool('apksigner'), 'verify', signed)
     verify_pgs_release_signer(signed, previous_pgs_version is not None)
     nonroot.command(build.android_tool('zipalign'), '-c', '-P', '16', '4', signed)

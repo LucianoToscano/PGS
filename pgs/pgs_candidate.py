@@ -106,9 +106,12 @@ def verify(apk, *, tag, game_version, game_version_code, previous_version_code):
             ]
             if callback_nodes != expected_nodes:
                 raise ValueError("Unexpected Google browser callback filter")
-        labels = [attrs.get((axml.ANDROID_NS, "label"))
-                  for _, event, name, attrs, depth in axml._walk(chunks, pool)
-                  if event == "start" and name == "application" and depth == 1]
+        applications = [attrs for _, event, name, attrs, depth in axml._walk(chunks, pool)
+                        if event == "start" and name == "application" and depth == 1]
+        if any(attrs.get((axml.ANDROID_NS, "debuggable")) not in (None, False)
+               for attrs in applications):
+            raise ValueError("Debuggable APK is not a PGS release")
+        labels = [attrs.get((axml.ANDROID_NS, "label")) for attrs in applications]
         if labels != ["Pok\u00e9mon GO"]:
             raise ValueError("Installed application label must remain Pok\u00e9mon GO")
         if mode.get("compiledGameplay") is not True or mode.get("gadget") is not False:

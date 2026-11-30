@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { createHash, randomBytes } from 'node:crypto';
+import { test } from 'node:test';
+import worker from './worker.js';
+
+const origin = 'https://pgs-central.lucianotoscano.workers.dev';
+const hash = value => createHash('sha256').update(value).digest('hex');
+const random = () => randomBytes(32).toString('hex');
+const future = () => String(Math.floor(Date.now() / 1000) + 600);
+const schema = `
+  CREATE TABLE central_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE central_history (revision INTEGER PRIMARY KEY, tasks TEXT NOT NULL, updated_at TEXT NOT NULL);
+  CREATE TABLE central_sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL);
+  CREATE TABLE central_state (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, tasks TEXT NOT NULL, updated_at TEXT NOT NULL);
+  CREATE TRIGGER central_audit AFTER UPDATE ON central_state
+    BEGIN INSERT INTO central_history VALUES (NEW.revision,NEW.tasks,NEW.updated_at); END;
+  CREATE TRIGGER central_audit_insert AFTER INSERT ON central_state
+    BEGIN INSERT INTO central_history VALUES (NEW.revision,NEW.tasks,NEW.updated_at); END;
+`;
+
+function sqliteD1() {
+  const database = new DatabaseSync(':memory:');
+  database.exec(schema);
+  return {
+    prepare(sql) {
+      return this.statement(sql, []);
+    },
+    statement(sql, params) {
+      const query = database.prepare(sql);
+      return {
+        bind: (...values) => this.statement(sql, values),
+        first: async () => query.get(...params) ?? null,
+        all: async () => ({ results: query.all(...params) }),
+        run: async () => ({ meta: { changes: query.run(...params).changes } }),
+      };
+    },
+    async batch(statements) {
+      database.exec('BEGIN IMMEDIATE');
+      try {
+        const results = await Promise.all(statements.map(s => s.run()));
+        database.exec('COMMIT');
+        return results;
+      } catch (error) {
+        database.exec('ROLLBACK');
+        throw error;
+      }
+    },
+  };
+}
+
+async function client(db, role) {
+  const value = random();
+  await db.prepare('INSERT INTO central_config VALUES (?, ?)').bind(role + ':' + hash(value), future()).run();
+  return value;
+}
+
+function connect(db) {
+  return (path, { method = 'GET', token, cookie, body, revision, seed = false, noOrigin = false } = {}) => {
+    const headers = new Headers();
+    if (cookie) headers.set('Cookie', cookie);
+    if (token) headers.set('Authorization', 'Bearer ' + token);
+    if (!noOrigin) headers.set('Origin', origin);
+    if (body !== undefined) headers.set('Content-Type', 'application/json');
+    if (revision !== undefined) headers.set('If-Match', `"${revision}"`);
+    if (seed) headers.set('If-None-Match', '*');
+    return worker.fetch(new Request(origin + path, {
+      method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    }), { DB: db });
+  };
+}
+
+async function expect(response, status) {
+  const raw = await response.text();
+  assert.equal(response.status, status, raw);
+  return raw ? JSON.parse(raw) : null;
+}
+
+const tasks = Array.from({ length: 380 }, (_, index) => ({
+  id: index + 1,
+  title: `Registro ${index + 1}`,
+  category: 'Catálogo',
+  status: index < 1 ? 'pending' : index < 3 ? 'progress' : 'done',
+  progress: index === 1 ? 23 : null,
+  priority: ['P0', 'P0.5', 'P1', 'P2'][index % 4],
+  source: '',
+  notes: 'Referência e anotações com acentuação.',
+  foreignProperty: { sourceNote: true },
+}));
+
+test('pareamento, proteção de origem, sessão independente e logout', async () => {
+  const db = sqliteD1();
+  const call = connect(db);
+  const code = await client(db, 'pair');
+  await expect(await call('/api/state'), 401);
+  await expect(await call('/api/pair', { method: 'POST', body: { code }, noOrigin: true }), 403);
+  const first = await call('/api/pair', { method: 'POST', body: { code } });
+  await expect(first, 200);
+  const firstCookie = first.headers.get('Set-Cookie');
+  assert.match(firstCookie, /; Secure; HttpOnly; SameSite=Strict$/);
+  const a = firstCookie.split(';')[0];
+  await expect(await call('/api/pair', { method: 'POST', body: { code } }), 401);
+  const invite = await expect(await call('/api/invites', { method: 'POST', cookie: a }), 201);
+  const second = await call('/api/pair', { method: 'POST', body: { code: invite.code } });
+  await expect(second, 200);
+  const b = second.headers.get('Set-Cookie').split(';')[0];
+  await expect(await call('/api/session', { cookie: b }), 200);
+  await expect(await call('/api/logout', { method: 'POST', cookie: a }), 204);
+  await expect(await call('/api/session', { cookie: a }), 401);
+  await expect(await call('/api/session', { cookie: b }), 200);
+});
+
+test('380 registros, versões, conflito, progresso, histórico, exportação e recuperação', async () => {
+  const db = sqliteD1();
+  const call = connect(db);
+  const agent = await client(db, 'agent');
+  const browserInvite = await client(db, 'pair');
+  const signIn = await call('/api/pair', { method: 'POST', body: { code: browserInvite } });
+  const cookie = signIn.headers.get('Set-Cookie').split(';')[0];
+  const seed = { source: 'PGS_Central_V29.html', sourceSha256: hash('fixture'), tasks };
+  const seeded = await expect(await call('/api/seed', { method: 'POST', token: agent, seed: true, body: seed }), 201);
+  assert.equal(seeded.total, 380);
+  assert.equal((await db.prepare("SELECT value FROM central_config WHERE key = 'official_source_sha256'").first()).value, hash('fixture'));
+  const repeated = { ...seed, sourceSha256: hash('another') };
+  await expect(await call('/api/seed', { method: 'POST', token: agent, seed: true, body: repeated }), 409);
+  const baseline = await expect(await call('/api/state', { cookie }), 200);
+  assert.deepEqual(baseline.tasks, tasks);
+  const changes = { method: 'PUT', revision: 1, body: { task: { id: 2, progress: 58 } } };
+  const edits = await Promise.all([call('/api/tasks/2', { ...changes, cookie }), call('/api/tasks/2', { ...changes, token: agent })]);
+  assert.deepEqual(edits.map(x => x.status).sort(), [200, 409]);
+  const saved = await expect(await call('/api/tasks/2', { cookie }), 200);
+  assert.equal(saved.revision, 2);
+  assert.equal(saved.task.progress, 58);
+  assert.deepEqual(saved.task.foreignProperty, { sourceNote: true });
+  const done = { task: { id: 2, status: 'done' } };
+  const edit = { method: 'PUT', revision: 2, token: agent };
+  await expect(await call('/api/tasks/2', { ...edit, body: done }), 422);
+  done.task.evidence = { implementation: 'https://github.com/LucianoToscano/PGS/pull/42', validation: 'Fixture de teste' };
+  await expect(await call('/api/tasks/2', { ...edit, body: done }), 200);
+  await expect(await call('/api/tasks/2', { method: 'DELETE', cookie, revision: 3 }), 422);
+  const history = await expect(await call('/api/tasks/2/history', { token: agent }), 200);
+  assert.deepEqual(history.changes.map(x => x.revision), [3, 2, 1]);
+  const backup = await expect(await call('/api/export', { cookie }), 200);
+  assert.equal(backup.tasks[1].status, 'done');
+  const restored = await expect(await call('/api/restore', { method: 'POST', cookie, revision: 3, body: { revision: 1 } }), 200);
+  assert.equal(restored.revision, 4);
+  assert.deepEqual(restored.tasks, tasks);
+  const imported = await expect(await call('/api/import', { method: 'POST', cookie, revision: 4, body: { tasks: [{ ...tasks[0], notes: 'Nova nota' }] } }), 200);
+  assert.equal(imported.tasks.length, 380);
+  assert.equal(imported.tasks[0].notes, 'Nova nota');
+  const versions = await expect(await call('/api/history', { token: agent }), 200);
+  assert.deepEqual(versions.revisions.map(x => x.revision), [5, 4, 3, 2, 1]);
+  const same = await worker.fetch(new Request(origin + '/api/state', { headers: { Cookie: cookie, 'If-None-Match': '"5"' } }), { DB: db });
+  assert.equal(same.status, 304);
+});

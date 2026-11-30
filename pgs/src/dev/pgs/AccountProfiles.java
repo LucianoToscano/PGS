@@ -58,6 +58,8 @@ final class AccountProfiles {
     // When account switching could not start this session there is no identity to wait for. Gameplay
     // features then run on the profile chosen at startup instead of staying off until a restart.
     static boolean allowed(){return !initialized || (supportKnown && !available && !switching && !restarting) || verified && !switching && !restarting;}
+    // Statistics are private to a verified game identity; unlike generic features, no fallback.
+    static boolean statisticsAllowed(){return verified&&store!=null&&!switching&&!restarting;}
     static String command(){return commands.current();}
     static String[] commandSnapshot(){return commands.snapshot();}
     static String status(){return message;}

@@ -50,7 +50,7 @@ public final class Control {
         engine.stop(); saveState();
         if(stateWriteFailed)throw new IOException("Location save did not finish");
     }
-    static void flushAccountWrites() throws IOException { flushSettings(2500); Cooldown.flush(); }
+    static void flushAccountWrites() throws IOException { flushSettings(2500); Cooldown.flush(); SessionStats.flushAccountWrites(); }
     public static boolean adventureSyncDismissAllowed() {
         Application app=hostApplication;
         // Spoofing owns this policy. Real Android location grants do not enable Adventure Sync.

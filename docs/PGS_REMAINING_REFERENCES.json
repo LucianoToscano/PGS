@@ -3,7 +3,7 @@
   "tracked_files": 2163,
   "text_files": 1080,
   "remaining_files": 1011,
-  "remaining_occurrences": 31982,
+  "remaining_occurrences": 31991,
   "remaining_by_category": {
     "documentation": 1457,
     "java": 134,
@@ -12,7 +12,7 @@
     "native": 26003,
     "other": 2591,
     "release_history": 61,
-    "tests": 1132,
+    "tests": 1141,
     "workflows": 589
   },
   "tracked_name_matches": [],
@@ -4670,7 +4670,7 @@
     {
       "path": "pgs/test/test_session_stats_history_java.py",
       "category": "tests",
-      "occurrences": 3
+      "occurrences": 12
     },
     {
       "path": "pgs/test/test_settings_search_java.py",

@@ -119,6 +119,7 @@ struct Record {
   int32_t level_half;
   int atk, def, sta;
   PgsPvpBest pvp;  // ranks to show; all 0 = none
+  bool background;  // shows the "Background" badge row
   uint64_t panel_until, panel_next;  // re-place the panel until then (the screen is still laying out)
   bool outline_created;
   bool outline_enabled;  // snapshotted enabled state (restore target)
@@ -803,7 +804,7 @@ void render(Record &r, bool enabled, Ctx &c) {
     if (ph != nullptr && ph->available()) {
       void *obj = refresh_durable(r.text, c, PGS_IV_REASON_RENDER);
       if (obj == nullptr || !check_apply_gate(c)) return;
-      if (ph->show(r.owned, obj, r.level_half, r.atk, r.def, r.sta, &r.pvp)) {
+      if (ph->show(r.owned, obj, r.level_half, r.atk, r.def, r.sta, &r.pvp, r.background)) {
         r.applied = true;
         r.panel = true;
         uint64_t t = 0;
@@ -1021,6 +1022,7 @@ void capture_overlay(bool is_catch, void *text_obj, int32_t cp, int32_t level_ha
   r.def = def;
   r.sta = sta;
   r.pvp = pvp;
+  r.background = background;
   char full[kLabelCap];
   build_labels(!is_catch, original, cp, level_half, atk, def, sta, full, r.label);
 
@@ -1246,7 +1248,7 @@ void capture_catch(void *plate, void *map, uint64_t tid) {
   // The PvP rank is worked out only when this screen's format shows it.
   PgsPvpBest pvp{};
   if (pgs_pvp_best) pgs_pvp_best(pokemon, PGS_PVP_ENCOUNTER, atk, def, sta, tid, &pvp);
-  capture_overlay(true, text_obj, cp, level_half, atk, def, sta, tid, pvp);
+  capture_overlay(true, text_obj, cp, level_half, atk, def, sta, tid, pvp, has_background(pokemon));
 }
 
 void capture_owned(const ScopedRoot &panel_root, const ScopedRoot &proto_root, uint64_t tid) {
@@ -1674,7 +1676,7 @@ void relayout(Record &r, uint64_t now) {
   r.panel_next = now + 150;
   const PgsIvPanelHooks *ph = g_panel_hooks.load(std::memory_order_acquire);
   void *obj = r.text ? gc_get()(r.text) : nullptr;
-  if (ph != nullptr && obj != nullptr) ph->show(r.owned, obj, r.level_half, r.atk, r.def, r.sta, &r.pvp);
+  if (ph != nullptr && obj != nullptr) ph->show(r.owned, obj, r.level_half, r.atk, r.def, r.sta, &r.pvp, r.background);
 }
 
 int api_tick(uint64_t proven_tid, int stopping) {

@@ -28,7 +28,7 @@ final class SettingsBackup {
         LinearLayout root=new LinearLayout(activity);root.setOrientation(LinearLayout.VERTICAL);
         int p=MapTheme.dp(activity,20);root.setPadding(p,p*3,p,p*2);
         TextView title=new TextView(activity);title.setText(I18n.t("Settings backup"));title.setTextSize(22);root.addView(title);
-        TextView detail=new TextView(activity);detail.setText(I18n.t("Save a backup outside the app to keep settings through reinstalls. Includes favorites and their coordinates. Login tokens, current location, cooldown history and active routes are excluded.\n\nImport replaces the included settings and favorites. VGP stays off."));detail.setPadding(0,p,0,p);root.addView(detail);
+        TextView detail=new TextView(activity);detail.setText(I18n.t("Save a backup outside the app to keep settings through reinstalls. Includes favorites and their coordinates. Login tokens, current location, cooldown history and active routes are excluded.\n\nImport replaces the included settings and favorites. VGP stays off."));detail.append("\n\n"+I18n.t("Backups may contain private settings, favorite names and coordinates. Store them securely."));detail.setPadding(0,p,0,p);root.addView(detail);
         export=new Button(activity);export.setText(I18n.t("Export settings"));root.addView(export);
         restore=new Button(activity);restore.setText(I18n.t("Import settings"));root.addView(restore);
         status=new TextView(activity);status.setPadding(0,p,0,p);root.addView(status);
@@ -82,7 +82,7 @@ final class SettingsBackup {
             }catch(Exception e){
                 // Storage providers and JSON parsers may expose private paths or imported values.
                 message=I18n.format("Backup failed: %1$s",I18n.t("Invalid file or storage unavailable"));
-                if(e.getSuppressed().length>0)message+="\n"+I18n.t("Couldn't save that change. Please try again.");
+                if(e instanceof RestoreFailure)message=I18n.t("Backup restore failed. Some settings may have changed. Check them before retrying.");
             }
             final String text=message;activity.runOnUiThread(()->{busy=false;if(activity.isFinishing()||activity.isDestroyed())return;status.setText(text);export.setEnabled(true);restore.setEnabled(true);back.setEnabled(true);});
         },"pgs-settings-backup").start();
@@ -106,6 +106,9 @@ final class SettingsBackup {
             else edit.putString(key,(String)value);
         }if(!edit.commit())throw new IOException("Could not save settings");
     }
+    private static final class RestoreFailure extends IOException {
+        RestoreFailure(Exception cause){super("Backup restore failed",cause);}
+    }
     private static synchronized void restore(Context context,JSONObject document)throws Exception{
         SettingsBackupRules.validate(document);JSONObject previous=snapshot(context),prefs=document.getJSONObject("preferences");
         Properties props=new Properties();JSONObject settings=document.getJSONObject("settings");for(String key:SettingsBackupRules.SETTINGS)if(settings.has(key))props.setProperty(key,settings.getString(key));
@@ -114,7 +117,7 @@ final class SettingsBackup {
             Control.importSettings((android.app.Application)context.getApplicationContext(),props,document.getDouble("speedKmh"));
         }catch(Exception error){
             JSONObject old=previous.getJSONObject("preferences");for(int i=0;i<SCOPES.length;i++)try{writeGroup(context,SCOPES[i],old.getJSONObject(SCOPES[i]),KEYS[i]);}catch(Exception rollback){error.addSuppressed(rollback);}
-            throw error;
+            throw new RestoreFailure(error);
         }
     }
 }

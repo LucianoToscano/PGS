@@ -1236,16 +1236,17 @@ final class SettingsPanel {
             StringBuilder summary=new StringBuilder(I18n.t("Check items to trim and set the maximum to keep. Saving applies to your current bag and future items. A limit of 0 removes all of that item. Unchecked items are kept."));
             summary.append("\n\n").append(I18n.t("Inventory counts are estimates and may be stale."));
             if(preview.isEmpty())summary.append("\n").append(I18n.t("None"));
-            int shown=0;
-            // Show all zero limits first; never conceal a destructive rule behind ordinary rows.
+            int shown=0,ordinaryShown=0;
+            // Show every zero limit before ordinary rows; only ordinary rows are capped.
             for(int pass=0;pass<2;pass++)for(ItemRulePreview.Row r:preview){
                 if(r.zero()!=(pass==0))continue;
-                if(shown++>=80)continue;
+                if(!r.zero()&&ordinaryShown++>=80)continue;
+                shown++;
                 summary.append("\n\n").append(r.zero()?"⚠ ":"").append(r.name).append(" · ").append(I18n.t("Max")).append(": ").append(r.limit);
                 if(r.count>=0)summary.append(" · ").append(I18n.t("Count")).append(": ").append(r.count).append(" · ").append(I18n.format("Estimated excess: %1$d",r.excess()));
                 else summary.append(" · ").append(I18n.t("Waiting for inventory"));
             }
-            if(preview.size()>80)summary.append("\n… +").append(preview.size()-80);
+            if(preview.size()>shown)summary.append("\n… +").append(preview.size()-shown);
             if(ItemRulePreview.containsZero(preview))summary.append("\n\n⚠ ").append(I18n.t("A zero limit can remove all items of that type. Confirm only if intended."));
             new AlertDialog.Builder(dialogContext()).setTitle(I18n.t("Preview batch"))
                 .setMessage(summary.toString()).setNegativeButton(I18n.t("Cancel"),null)

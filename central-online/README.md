@@ -14,7 +14,7 @@ node --test central-online/*.test.js
 
 O script interrompe a preparação quando os blocos de dados, estilo ou interface têm uma estrutura diferente da esperada. Confira os pontos de integração na V31, preserve os recursos visuais do arquivo e teste a interface antes de publicar. Mantenha a V33, o módulo gerado e `seed.json` fora do repositório público.
 
-O Worker usa os três módulos gerados e o vínculo D1 `DB`. A migração para a V34 preserva o histórico da V31, marca a revisão canônica em `catalog_baseline_revision` e guarda o SHA-256 em `catalog_source_sha256`. Ela só grava sobre a revisão de origem verificada. O registro V33 que usava o ID 381 passou a 472 para preservar o histórico de IDs da Central. As referências relacionadas usam o novo ID.
+O Worker usa os módulos preparados pelo script, o vínculo D1 `DB` e o vínculo `FILES` com o R2 privado `pgs-data`. A migração para a V34 preserva o histórico da V31, marca a revisão canônica em `catalog_baseline_revision` e guarda o SHA-256 em `catalog_source_sha256`. Ela só grava sobre a revisão de origem verificada. O registro V33 que usava o ID 381 passou a 472 para preservar o histórico de IDs da Central. As referências relacionadas usam o novo ID.
 
 ## Acesso
 
@@ -46,7 +46,7 @@ Cada gravação com mudança de dados aciona o histórico no D1 na mesma transa�
 
 ## Conversas no ChatGPT
 
-O endpoint MCP é `https://pgs-central.lucianotoscano.workers.dev/mcp`. Na versão web do ChatGPT, um administrador ou proprietário adiciona o servidor como plugin, seleciona OAuth e publica ou instala o plugin no workspace. Ao conectar o ChatGPT, use a sessão de edição da Central para aprovar as ações. Depois de conectar, selecione o plugin na conversa.
+O endpoint MCP do plugin **Controle Geral PGS** é `https://pgs-central.lucianotoscano.workers.dev/mcp`. Na versão web do ChatGPT, um administrador ou proprietário adiciona o servidor como plugin, seleciona OAuth e instala ou publica o plugin no workspace. Use a sessão de edição da Central para conectar a conta. Selecione o plugin na conversa. Depois de mudar o catálogo de ferramentas do servidor, use **Refresh tools** nas configurações do plugin.
 
 A conexão usa OAuth com PKCE S256 e o cliente oficial do ChatGPT. Cada token de acesso dura uma hora e pode ser renovado automaticamente. O vínculo permanece ativo até ser revogado. Para encerrar o acesso, entre na Central e abra `/oauth/connections`.
 
@@ -55,9 +55,18 @@ A conexão usa OAuth com PKCE S256 e o cliente oficial do ChatGPT. Cada token de
 | `buscar_tarefas_pgs` | Pesquisa títulos e IDs no catálogo. |
 | `ler_tarefa_pgs` | Lê uma tarefa e a revisão atual. |
 | `editar_tarefa_pgs` | Atualiza uma tarefa pela revisão verificada e usa as regras de auditoria da Central. |
+| `criar_tarefa_pgs`, `excluir_tarefa_pgs` | Cria uma tarefa com ID novo ou exclui uma tarefa adicionada, preservando as originais e o histórico. |
+| `listar_arquivos_pgs`, `ler_arquivo_pgs` | Lista os arquivos, entrega links autenticados e retorna texto UTF-8 de até 16 KiB. |
+| `enviar_arquivo_pgs`, `editar_arquivo_pgs` | Guarda um anexo de até 512 MiB ou texto de até 64 KiB. Os formatos aceitos como anexos também dependem do cliente ChatGPT. |
+| `abrir_envio_arquivo_pgs` | Abre o formulário da Central para enviar arquivos de até 512 MiB com uma sessão já conectada. Arquivos acima de 90 MiB são enviados em partes. |
+| `excluir_arquivo_pgs`, `historico_arquivo_pgs`, `restaurar_arquivo_pgs` | Arquiva, lista versões anteriores e recupera versões de arquivos. As gravações usam o identificador da versão atual. |
+| `consultar_configuracoes_pgs`, `editar_configuracoes_pgs` | Lê e atualiza nome, links e notas operacionais compartilhados. |
+| `backup_central_pgs`, `restaurar_central_pgs` | Guarda a cópia JSON da revisão no R2 privado e recupera tarefas do histórico com backup da revisão corrente. |
+| `consultar_versao_pgs` | Lê o release oficial, seus arquivos e o identificador de versão usado pela Central. |
 | `status_feed_hundo` | Lê o estado das fontes do feed. |
+| `listar_fontes_hundo` | Consulta o catálogo de provedores em produção. |
 | `atualizar_feed_hundo` | Solicita a publicação pelo objeto existente, que respeita a trava e a cadência do feed. |
 
 O Worker da Central usa o vínculo de serviço `HUNDO` para leitura e o vínculo `HUNDO_PUBLISHER` para a coleta. O deploy e o agendamento do próprio Worker Hundo são independentes desta integração.
 
-A interface exibe a versão publicada do aplicativo consultando o mesmo endpoint de releases usado pelo atualizador Android. A revisão interna do catálogo continua identificada nos backups.
+A interface exibe a versão publicada do aplicativo consultando o mesmo endpoint de releases usado pelo atualizador Android. A revisão interna do catálogo continua identificada nos backups. Arquivos de trabalho ficam sob `pgs-central/workspace/` no bucket privado e são entregues como downloads. A publicação do site passa pelo deploy do Worker. A publicação oficial do aplicativo passa pelo fluxo de releases do GitHub.

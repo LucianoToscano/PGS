@@ -1,5 +1,7 @@
 import { landing, script, style } from './portal.js';
 import { catalog } from './catalog.js';
+import { chatMcp, isChatMcpRoute, officialRelease } from './chat-mcp.js';
+import { browserMultipart, fetchBackup, fetchWorkspaceFile, uploadPage, uploadPageScript, uploadWorkspaceFile } from './project-files.js';
 
 const sessionCookie = '__Host-pgs-session';
 const centralOrigin = 'https://pgs-central.lucianotoscano.workers.dev';
@@ -30,6 +32,7 @@ const security = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
+  'X-Robots-Tag': 'noindex, nofollow',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 };
 const api = (status, data, headers) => reply(status, data === null ? null : JSON.stringify(data), 'application/json; charset=utf-8', headers);
@@ -234,7 +237,7 @@ async function seed(request, db, actor) {
   if (actor.role !== 'agent') fail(403, 'A carga inicial exige autorização de administração.');
   if (request.headers.get('If-None-Match') !== '*') fail(428, 'Informe If-None-Match: * para a primeira carga.');
   const data = await readJson(request);
-  const counts = { 'PGS_Central_V31.html': 380, 'PGS_Central_V33.html': 471 };
+  const counts = { 'PGS_Central_V31.html': 380, 'PGS_Central_V33.html': 471, 'PGS_Central_V34.html': 480 };
   if (!Object.hasOwn(counts, data.source) || !Array.isArray(data.tasks) || data.tasks.length !== counts[data.source] ||
     typeof data.sourceSha256 !== 'string' || !tokenPattern.test(data.sourceSha256)) fail(422, 'A carga inicial exige todos os registros e a identificação da edição oficial.');
   const json = serialize(data.tasks);
@@ -321,7 +324,7 @@ async function catalogue(request, db, actor, path) {
     const historical = await db.prepare('SELECT revision, tasks, updated_at FROM central_history WHERE revision = ?').bind(Number(historyMatch[1])).first();
     if (!historical) fail(404, 'Revisão não encontrada.');
     const baseline = await getBaseline(db);
-    const catalogRevision = historical.revision < baseline.revision ? 31 : catalog?.edition ?? 31;
+    const catalogRevision = historical.revision >= baseline.revision ? catalog?.edition ?? 31 : historical.revision >= 5 ? 33 : 31;
     return api(200, { schema: 1, catalogRevision, canonicalIds: true, ...stateResponse(historical) });
   }
   const overview = method === 'GET' && path === '/api/state';
@@ -395,8 +398,10 @@ async function catalogue(request, db, actor, path) {
 export default {
   async fetch(request, env) {
     try {
-      const { pathname: path, origin } = new URL(request.url);
+      const url = new URL(request.url);
+      const { pathname: path, origin } = url;
       if (origin !== (env.ORIGIN ?? centralOrigin)) return api(404, { error: 'Endereço inexistente.' });
+      if (isChatMcpRoute(path)) return await chatMcp(request, url, env, authenticate, catalogue, readJson);
       if (request.method === 'GET' && catalog?.icons) {
         if (path === '/sw.js') return reply(200, pwaScript, 'text/javascript; charset=utf-8');
         if (path === '/manifest.webmanifest') return reply(200, JSON.stringify({
@@ -409,17 +414,25 @@ export default {
       }
       if (request.method === 'GET' && path === '/portal.js') return reply(200, script, 'text/javascript; charset=utf-8');
       if (request.method === 'GET' && path === '/portal.css') return reply(200, style, 'text/css; charset=utf-8');
+      if (request.method === 'GET' && path === '/arquivos/envio.js') return reply(200, uploadPageScript, 'text/javascript; charset=utf-8');
+      if (request.method === 'GET' && path === '/arquivos/enviar') {
+        return reply(200, uploadPage((await authenticate(request, env.DB))?.role === 'browser'), 'text/html; charset=utf-8');
+      }
       if (request.method === 'GET' && path === '/health') return api(200, { service: 'pgs-central' });
+      if (request.method === 'GET' && path === '/api/app-version') {
+        const { version } = await officialRelease();
+        return api(200, { version });
+      }
       if (request.method === 'GET' && (path === '/' || path === '/parear')) {
         const actor = await authenticate(request, env.DB);
-        if (actor && path === '/' && catalog) {
+        if (path === '/' && catalog) {
           const head = await env.DB.prepare('SELECT revision FROM central_state WHERE id = 1').first();
           if (head) return reply(200, catalog.html, 'text/html; charset=utf-8');
         }
         return reply(200, landing(Boolean(actor) && path !== '/parear'), 'text/html; charset=utf-8');
       }
       if (request.method === 'GET' && path.startsWith('/central/')) {
-        if (!catalog || !await authenticate(request, env.DB)) fail(404, 'Endereço inexistente.');
+        if (!catalog) fail(404, 'Endereço inexistente.');
         if (path === '/central/catalog.css') return reply(200, catalog.css, 'text/css; charset=utf-8');
         if (path === '/central/catalog.js') return reply(200, catalog.js, 'text/javascript; charset=utf-8');
         fail(404, 'Endereço inexistente.');
@@ -429,7 +442,16 @@ export default {
       if (request.method === 'POST' && path === '/api/pair') return await pair(request, env.DB);
       if (!path.startsWith('/api/')) fail(404, 'Endereço inexistente.');
       const actor = await authenticate(request, env.DB);
+      if (!actor && catalog && !request.headers.has('Authorization')) {
+        if (request.method === 'GET' && path === '/api/session') return api(200, { role: 'viewer' });
+        if (request.method === 'GET' && path === '/api/state') return await catalogue(request, env.DB, { role: 'viewer' }, path);
+      }
       if (!actor) fail(401, 'Sessão necessária.');
+      if (request.method === 'GET' && path === '/api/arquivos') return await fetchWorkspaceFile(url, env);
+      if (request.method === 'PUT' && path === '/api/arquivos') return api(200, await uploadWorkspaceFile(request, url, env));
+      if (path === '/api/arquivos/partes') return api(200, await browserMultipart(request, url, env, actor, readJson));
+      const backup = /^\/api\/backups\/([1-9][0-9]{0,14})$/.exec(path);
+      if (request.method === 'GET' && backup) return await fetchBackup(env, Number(backup[1]));
       if (path === '/api/session' && request.method === 'GET') return api(200, { role: actor.role });
       if (path === '/api/invites' && request.method === 'POST') {
         if (actor.role !== 'browser') fail(403, 'Use uma sessão do navegador.');

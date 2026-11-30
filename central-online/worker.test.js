@@ -51,6 +51,47 @@ function sqliteD1() {
   };
 }
 
+function memoryBucket() {
+  const objects = new Map();
+  const uploads = new Map();
+  return {
+    async put(key, body, { onlyIf } = {}) {
+      if (onlyIf?.etagDoesNotMatch === '*' && objects.has(key)) return null;
+      const bytes = await new Response(body).arrayBuffer();
+      objects.set(key, bytes);
+      return { size: bytes.byteLength };
+    },
+    async get(key) {
+      const bytes = objects.get(key);
+      if (!bytes) return null;
+      return { size: bytes.byteLength, body: new Response(bytes).body, arrayBuffer: async () => bytes };
+    },
+    async delete(key) { objects.delete(key); },
+    async createMultipartUpload(key) {
+      const uploadId = random();
+      uploads.set(uploadId, new Map());
+      return this.resumeMultipartUpload(key, uploadId);
+    },
+    resumeMultipartUpload(key, uploadId) {
+      const parts = uploads.get(uploadId);
+      return {
+        uploadId,
+        async uploadPart(partNumber, body) {
+          parts.set(partNumber, await new Response(body).arrayBuffer());
+          return { partNumber, etag:'etag' + partNumber };
+        },
+        async complete(order) {
+          const result = await new Blob(order.map(item => parts.get(item.partNumber))).arrayBuffer();
+          objects.set(key, result);
+          uploads.delete(uploadId);
+          return { size:result.byteLength };
+        },
+        async abort() { uploads.delete(uploadId); },
+      };
+    },
+  };
+}
+
 async function client(db, role) {
   const value = random();
   await db.prepare('INSERT INTO central_config VALUES (?, ?)').bind(role + ':' + hash(value), future()).run();
@@ -201,7 +242,13 @@ test('conector ChatGPT usa PKCE, exige sessão, edita com revisão e opera o fee
   let invoked = false;
   const env = {
     DB: db,
+    FILES: memoryBucket(),
+    async fetchAttachment(url) {
+      assert.equal(new URL(url).hostname, 'files.oaiusercontent.com');
+      return new Response(new Uint8Array([80,75,3,4]), { headers:{ 'Content-Length':'4' } });
+    },
     HUNDO: { async fetch(url) {
+      if (url.endsWith('/sources.json')) return Response.json({ time:25, providers:[{ provider:'teste' }] });
       assert.match(url, /\/status\.json$/);
       return Response.json({ time:25, summary:{ online:1 }, connections:[] });
     } },
@@ -216,7 +263,9 @@ test('conector ChatGPT usa PKCE, exige sessão, edita com revisão e opera o fee
   assert.match(unauth.headers.get('WWW-Authenticate'), /protected-resource\/mcp/);
   const preview = await expect(await send('/mcp', { method:'POST', headers:{'Content-Type':'application/json'},
     body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'}) }),200);
-  assert.equal(preview.result.tools.length,5);
+  assert.equal(preview.result.tools.length,21);
+  const attachTool = preview.result.tools.find(tool => tool.name === 'enviar_arquivo_pgs');
+  assert.deepEqual(attachTool._meta['openai/fileParams'], ['arquivo']);
   for (const tool of preview.result.tools) {
     assert.deepEqual(tool.securitySchemes, [{type:'oauth2',scopes:['pgs:manage']}]);
     assert.deepEqual(tool._meta.securitySchemes, tool.securitySchemes);
@@ -251,7 +300,7 @@ test('conector ChatGPT usa PKCE, exige sessão, edita com revisão e opera o fee
     headers:{ Authorization:'Bearer '+token, 'Content-Type':'application/json' },
     body:JSON.stringify({ jsonrpc:'2.0',id:1,method,params }) });
   const available = await expect(await rpc('tools/list',{}),200);
-  assert.equal(available.result.tools.length,5);
+  assert.equal(available.result.tools.length,21);
   const use = async (name,args,token) => (await expect(await rpc('tools/call',{name,arguments:args},token),200)).result;
   const original = (await use('ler_tarefa_pgs',{id:1})).structuredContent;
   const noEvidence = await use('editar_tarefa_pgs',{ id:1,revisao:original.revisao,alteracoes:{status:'done'} });
@@ -262,6 +311,67 @@ test('conector ChatGPT usa PKCE, exige sessão, edita com revisão e opera o fee
   assert.equal((await use('status_feed_hundo',{})).structuredContent.time,25);
   assert.equal((await use('atualizar_feed_hundo',{})).structuredContent.solicitado,true);
   assert.equal(invoked,true);
+  assert.equal((await use('listar_fontes_hundo',{})).structuredContent.providers[0].provider,'teste');
+  const task = { ...Object.fromEntries(['category','kind'].map(key => [key,tasks[0][key]])), title:'Nova tarefa do conector' };
+  const created = (await use('criar_tarefa_pgs',{ revisao:updated.structuredContent.revisao,tarefa:task })).structuredContent;
+  assert.equal(created.tarefa.id,381);
+  assert.equal((await use('criar_tarefa_pgs',{ revisao:created.revisao,tarefa:task })).isError,true);
+  assert.equal((await use('excluir_tarefa_pgs',{ id:1,revisao:created.revisao })).isError,true);
+  const dropped = (await use('excluir_tarefa_pgs',{ id:created.tarefa.id,revisao:created.revisao })).structuredContent;
+  assert.equal(dropped.excluida,true);
+  const backup = (await use('backup_central_pgs',{})).structuredContent;
+  assert.equal(backup.total,380);
+  assert.equal(backup.revisao,dropped.revisao);
+  const restored = (await use('restaurar_central_pgs',{ revisao_atual:dropped.revisao,revisao_backup:1 })).structuredContent;
+  assert.equal(restored.backup_anterior.gravado,false);
+  assert.deepEqual((await use('ler_tarefa_pgs',{id:1})).structuredContent.tarefa,tasks[0]);
+  const cfg = (await use('editar_configuracoes_pgs',{ revisao:0,alteracoes:{nome_projeto:'PGS ensaio'} })).structuredContent;
+  assert.equal(cfg.revisao,1);
+  assert.equal((await use('editar_configuracoes_pgs',{ revisao:0,alteracoes:{nome_projeto:'Conflito'} })).isError,true);
+  assert.equal((await use('consultar_configuracoes_pgs',{})).structuredContent.configuracoes.nome_projeto,'PGS ensaio');
+
+  const caminho = 'ensaios/manual.html';
+  const first = (await use('editar_arquivo_pgs',{ caminho,conteudo:'<p>um</p>' })).structuredContent;
+  const second = (await use('editar_arquivo_pgs',{ caminho,versao:first.versao,conteudo:'<p>dois</p>' })).structuredContent;
+  assert.equal((await use('editar_arquivo_pgs',{ caminho,versao:first.versao,conteudo:'conflito' })).isError,true);
+  assert.equal((await use('ler_arquivo_pgs',{ caminho,versao:first.versao })).structuredContent.conteudo,'<p>um</p>');
+  assert.equal((await use('ler_arquivo_pgs',{ caminho })).structuredContent.conteudo,'<p>dois</p>');
+  assert.equal((await use('listar_arquivos_pgs',{ pasta:'ensaios' })).structuredContent.arquivos.length,1);
+  const fileUrl = new URL(second.download);
+  assert.equal((await send(fileUrl.pathname + fileUrl.search)).status,401);
+  const privateFile = await send(fileUrl.pathname + fileUrl.search,{ headers:{ Cookie:cookie } });
+  assert.match(privateFile.headers.get('Content-Disposition'),/^attachment/);
+  assert.equal(await privateFile.text(),'<p>dois</p>');
+  const archived = (await use('excluir_arquivo_pgs',{ caminho,versao:second.versao })).structuredContent;
+  assert.equal((await use('ler_arquivo_pgs',{ caminho })).isError,true);
+  assert.equal((await use('historico_arquivo_pgs',{ caminho })).structuredContent.versoes.length,3);
+  await use('restaurar_arquivo_pgs',{ caminho,versao:first.versao,versao_atual:archived.versao });
+  assert.equal((await use('ler_arquivo_pgs',{ caminho })).structuredContent.conteudo,'<p>um</p>');
+  const arquivo = { download_url:'https://files.oaiusercontent.com/signed-example', file_id:'file-example', file_name:'ensaio.zip' };
+  assert.equal((await use('enviar_arquivo_pgs',{ arquivo })).structuredContent.bytes,4);
+  assert.equal((await use('enviar_arquivo_pgs',{ arquivo:{ ...arquivo, download_url:'https://example.org/private' } })).isError,true);
+  const page = '/arquivos/enviar?caminho=ensaio%2Falternativo.png';
+  assert.match(await (await send(page)).text(),/sessão de edição/);
+  assert.match(await (await send(page,{ headers:{ Cookie:cookie } })).text(),/id="upload"/);
+  const uploadPath = '/api/arquivos?caminho=ensaio%2Falternativo.png';
+  const browserUpload = { method:'PUT', headers:{ Origin:origin, Cookie:cookie, 'Content-Length':'4' }, body:'TEST' };
+  assert.equal((await send(uploadPath, { ...browserUpload, headers:{ Origin:origin, 'Content-Length':'4' } })).status,401);
+  const stored = await expect(await send(uploadPath,browserUpload),200);
+  assert.equal(stored.bytes,4);
+  assert.equal(await (await send(uploadPath,{ headers:{ Cookie:cookie } })).text(),'TEST');
+  const splitStart = await expect(await send('/api/arquivos/partes',{
+    method:'POST', headers:{ Origin:origin, Cookie:cookie, 'Content-Type':'application/json' },
+    body:JSON.stringify({ caminho:'ensaios/em-partes.apk',bytes:4 }),
+  }),200);
+  const splitPath = '/api/arquivos/partes?id=' + splitStart.id;
+  const part = await expect(await send(splitPath + '&parte=1',browserUpload),200);
+  assert.equal(part.partNumber,1);
+  const splitEnd = await expect(await send(splitPath,{
+    method:'POST', headers:{ Origin:origin, Cookie:cookie, 'Content-Type':'application/json' },
+    body:JSON.stringify({ partes:[part] }),
+  }),200);
+  assert.equal(splitEnd.bytes,4);
+  assert.equal((await use('ler_arquivo_pgs',{caminho:'ensaios/em-partes.apk'})).structuredContent.bytes,4);
   const refreshed = await expect(await exchange({ grant_type:'refresh_token',refresh_token:credentials.refresh_token }),200);
   await expect(await exchange({ grant_type:'refresh_token',refresh_token:credentials.refresh_token }),400);
   await expect(await rpc('tools/list',{},refreshed.access_token),200);

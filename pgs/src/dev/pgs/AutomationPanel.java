@@ -3,13 +3,18 @@ package dev.pgs;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.view.Gravity;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -163,11 +168,6 @@ public final class AutomationPanel {
             handler.post(refresh);
         });
         dialog.show();
-    }
-
-    private static Button entry(Context ui, LinearLayout body, String label, Runnable action) {
-        Button b = new Button(ui); b.setAllCaps(false); b.setText(label); body.addView(b);
-        b.setOnClickListener(v -> action.run()); return b;
     }
 
     private static EditText numberField(Context ui, String initial) {

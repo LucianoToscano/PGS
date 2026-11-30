@@ -25,6 +25,7 @@ public final class SettingsBackupRules {
             if(key.equals("itemRules")||key.equals("itemLimits")){itemRules(value);continue;}
             if(key.equals("transferKeepSpecies")||key.equals("evolveTransferSpecies")){keepSpecies(value);continue;}
             if(key.equals("shinyScanSpecies")){try{AutoRaidPreferences.normalizeBosses(value);}catch(IllegalArgumentException invalid){throw new JSONException("Invalid Shiny Scanner species");}continue;}
+            if(key.equals("autoMaxBosses")){try{AutoRaidPreferences.normalizeBosses(value);}catch(IllegalArgumentException invalid){throw new JSONException(invalid.getMessage());}continue;}
             if(key.equals("autoRaidBosses")){try{AutoRaidPreferences.normalizeBosses(value);}catch(IllegalArgumentException invalid){throw new JSONException(invalid.getMessage());}continue;}
             if(key.equals("shundoGap")){require(value.equals("0")||value.equals("30")||value.equals("60")||value.equals("90"),"Invalid Shundo Sniper teleport gap");continue;}
             if(key.equals("shundoLiveInterval")){require(value.equals("30")||value.equals("60")||value.equals("180")||value.equals("300")||value.equals("600"),"Invalid Shundo Sniper LivePokeMap refresh");continue;}
@@ -37,8 +38,12 @@ public final class SettingsBackupRules {
             if(key.equals("shinyScanSpeed")){require(n>=0&&n<=2,"Invalid Shiny Scanner speed");continue;}
             if(key.equals("shinyScanDailyLimit")){require(n==0||n==2000||n==5000||n==8000,"Invalid Shiny Scanner daily limit");continue;}
             if(key.equals("autoRocketTargets")){require(n==0||n==1,"Invalid Auto Rocket battles");continue;}
-            if(key.equals("autoRocketMaxBattles")){require(n>=1&&n<=100,"Invalid Auto Rocket battle count");continue;}
+            if(key.equals("autoRocketMaxBattles")){require(n>=AutoRocketPreferences.MAX_BATTLES_MIN&&n<=AutoRocketPreferences.MAX_BATTLES_MAX,"Invalid Auto Rocket battle count");continue;}
             if(key.equals("autoRocketMaxDistanceKm")){require(n==0||n==1||n==2||n==5||n==10,"Invalid Auto Rocket distance limit");continue;}
+            if(key.equals("autoMaxTierMask")){require(n>=1&&n<=AutoMaxPreferences.TIER_MASK_ALL,"Invalid Auto Max battles");continue;}
+            if(key.equals("autoMaxMaxBattles")){require(n>=AutoMaxPreferences.MAX_BATTLES_MIN&&n<=AutoMaxPreferences.MAX_BATTLES_MAX,"Invalid Auto Max battle count");continue;}
+            if(key.equals("autoMaxMinPlayers")){require(n>=AutoMaxPreferences.MIN_PLAYERS_MIN&&n<=AutoMaxPreferences.MIN_PLAYERS_MAX,"Invalid Auto Max trainers");continue;}
+            if(key.equals("autoMaxMaxDistanceKm")){require(AutoMaxPreferences.validDistance(n),"Invalid Auto Max distance limit");continue;}
             if(key.equals("autoRaidTierMask")){require(n>=0&&n<=127,"Invalid raid tiers");continue;}
             if(key.equals("autoRaidMaxRaids")){require(n>=1&&n<=100,"Invalid raid count");continue;}
             if(key.equals("autoRaidMinPlayers")){require(n>=1&&n<=20,"Invalid raid players");continue;}
@@ -55,6 +60,10 @@ public final class SettingsBackupRules {
             if(key.equals("smartCatchHighCp")){require(n>=0&&n<=10000,"Invalid high CP threshold");continue;}
             if(key.equals("smartCatchHighLevel")){require(n>=0&&n<=50,"Invalid high level threshold");continue;}
             if(key.equals("autoBallTarget")||key.equals("smartCatchAutoBallTarget")){require(n>=1&&n<=99,"Invalid auto ball target");continue;}
+            if(key.equals("vgpTriggerMetric")){require(n>=0&&n<=2,"Invalid VGP+ trigger count");continue;}
+            if(key.equals("vgpTriggerWindow")){require(n==0||n==1,"Invalid VGP+ trigger period");continue;}
+            if(key.equals("vgpTriggerOff")){require(n>=1&&n<=VgpTriggerPreferences.MAX,"Invalid VGP+ trigger off value");continue;}
+            if(key.equals("vgpTriggerOn")){require(n>=0&&n<=VgpTriggerPreferences.MAX,"Invalid VGP+ trigger on value");continue;}
             if(key.equals("smartCatchSpeed")){require(n>=0&&n<=2,"Invalid smart catch speed");continue;}
             if(key.equals("smartCatchGrade")){require(n>=0&&n<=3,"Invalid smart catch throw grade");continue;}
             if(key.equals("throwVariety")||key.equals("smartCatchVariety")){require(n>=0&&n<=3,"Invalid throw variety");continue;}

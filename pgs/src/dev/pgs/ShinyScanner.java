@@ -54,14 +54,16 @@ public final class ShinyScanner {
         if (ShundoSniper.active()) return "Paused while Shundo Sniper runs";
         if (AutoRaid.running()) return "Paused while Auto-Raid runs";
         if (AutoRocket.running()) return "Paused while Auto Rocket runs";
+        if (AutoMax.running()) return "Paused while Auto Max runs";
+        if (StampRally.running()) return "Paused while PokéStop Tour runs";
         return null;
     }
     /** Read by the native transport (string slot 23). */
     public static String config() {
         // Asks other features first, never while holding LOCK.
-        boolean allowed = blocked() == null, count = Control.encounterCounter();
-        int encounters = EncounterCounter.total();
-        synchronized (LOCK) { return prefs.config(session, allowed, encounters, count, catchSeq); }
+        boolean allowed = blocked() == null;
+        int encounters = Math.max(0, EncounterCounter.total());
+        synchronized (LOCK) { return prefs.config(session, allowed, encounters, catchSeq); }
     }
 
     public static void setEnabled(boolean on) {
@@ -105,8 +107,6 @@ public final class ShinyScanner {
         try {
             JSONObject o = new JSONObject(detail);
             String phase = o.optString("phase");
-            // Every encounter the game made counts, and so does a check that was sent but never answered.
-            if ("encounter".equals(phase) || o.optBoolean("sent")) EncounterCounter.count(o.optString("id"));
             synchronized (LOCK) {
                 if (o.optLong("session") != session) return;
                 if ("gone".equals(phase)) { gone = true; return; }

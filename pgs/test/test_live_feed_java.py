@@ -33,7 +33,7 @@ class LiveFeedJavaTests(unittest.TestCase):
                 target = work / original.name
                 target.write_text(text, encoding='utf-8')
                 sources.append(target)
-            sources += [ROOT / 'src/dev/pgs/LiveFeedData.java', ROOT / 'src/dev/pgs/LiveFeedFilters.java', ROOT / 'src/dev/pgs/MapTapSequence.java', ROOT / 'src/dev/pgs/BerryPriority.java', ROOT / 'src/dev/pgs/SettingsBackupRules.java', ROOT / 'src/dev/pgs/AutoRaidPreferences.java', ROOT / 'src/dev/pgs/BuddyEmotionPreferences.java', ROOT / 'test/LiveFeedDataTest.java', ROOT / 'test/SettingsBackupRulesTest.java',
+            sources += [ROOT / 'src/dev/pgs/LiveFeedData.java', ROOT / 'src/dev/pgs/LiveFeedFilters.java', ROOT / 'src/dev/pgs/MapTapSequence.java', ROOT / 'src/dev/pgs/BerryPriority.java', ROOT / 'src/dev/pgs/SettingsBackupRules.java', ROOT / 'src/dev/pgs/AutoRaidPreferences.java', ROOT / 'src/dev/pgs/AutoRocketPreferences.java', ROOT / 'src/dev/pgs/AutoMaxPreferences.java', ROOT / 'src/dev/pgs/VgpTriggerPreferences.java', ROOT / 'src/dev/pgs/SessionStatsHistory.java', ROOT / 'src/dev/pgs/BuddyEmotionPreferences.java', ROOT / 'test/LiveFeedDataTest.java', ROOT / 'test/SettingsBackupRulesTest.java',
                         ROOT / 'src/dev/pgs/PogoFeedData.java', ROOT / 'src/dev/pgs/PogoFeedFilters.java', ROOT / 'test/PogoFeedDataTest.java', ROOT / 'test/PogoFeedFiltersTest.java']
             if (ROOT / 'test/LiveFeedFiltersTest.java').exists(): sources.append(ROOT / 'test/LiveFeedFiltersTest.java')
             sources.append(ROOT / 'src/dev/pgs/LanguagePrefs.java')

@@ -72,10 +72,21 @@ public final class SmartCatchSettings {
         TextView only=button(options,I18n.format("Catch only: %1$s", String.valueOf((Object)(count(preferences.catchSpecies(),"All species")))));
         TextView onlyHelp=new TextView(ui);onlyHelp.setText(I18n.t("When species are selected, VGP+ catches only those and leaves every other Pokémon on the map, shiny or not. With \"Catch only shinies\" on as well, it catches only shinies of those species."));options.addView(onlyHelp);
         only.setOnClickListener(v->SmartCatchSpeciesDialog.showCatchOnly(activity,()->only.setText(I18n.format("Catch only: %1$s", String.valueOf((Object)(count(preferences.catchSpecies(),"All species")))))));
-        Runnable refresh=()->{mode.setChecked(preferences.enabled());gymSpin.setChecked(preferences.spinGyms());auto.setChecked(preferences.autoBall());SettingsUi.enabled(mode,Control.vgpOverlay());SettingsUi.enabled(options,Control.vgpOverlay()&&preferences.enabled());if(Control.vgpOverlay()&&preferences.enabled()){SettingsUi.enabled(autoTarget,preferences.autoBall());SettingsUi.enabled(standard,!preferences.autoBall());SettingsUi.enabled(rating,preferences.variety()==0);}};
+        CheckBox trigger=new CheckBox(ui);trigger.setText("Auto off/on triggers");trigger.setChecked(triggers.enabled());options.addView(trigger);
+        LinearLayout triggerOptions=new LinearLayout(ui);triggerOptions.setOrientation(LinearLayout.VERTICAL);options.addView(triggerOptions);
+        TextView triggerHelp=new TextView(ui);triggerHelp.setText("Turns VGP off once the count below reaches the off value, and back on once it falls below the on value. The counts are the game's own, the same as Session stats, so they include raids, research, Rocket battles and play on other devices. The counts update about once a minute, so VGP can go slightly past the off value. An on value of 0 keeps VGP off until you change the trigger. You choose the limits; PGS does not know the game's caps.");triggerOptions.addView(triggerHelp);
+        row(activity,triggerOptions,"Count",VgpTriggerPreferences.METRIC_NAMES,triggers.metric(),index->setTrigger("Metric",index));
+        row(activity,triggerOptions,"Over",VgpTriggerPreferences.WINDOW_NAMES,triggers.window(),index->setTrigger("Window",index));
+        TextView[] limits={null,null};Runnable showLimits=()->{limits[0].setText("Turn off at: "+triggers.off());limits[1].setText("Turn back on below: "+(triggers.on()==0?"0 (stays off)":String.valueOf(triggers.on())));};
+        limits[0]=number(activity,triggerOptions,"Turn off at (1–"+VgpTriggerPreferences.MAX+")",triggers::off,value->setTrigger("Off",value),showLimits);
+        limits[1]=number(activity,triggerOptions,"Turn back on below (0 to the off value)",triggers::on,value->setTrigger("On",value),showLimits);
+        showLimits.run();
+        TextView triggerNow=new TextView(ui);triggerOptions.addView(triggerNow);
+        Runnable refresh=()->{mode.setChecked(preferences.enabled());trigger.setChecked(triggers.enabled());triggerNow.setText(triggerNow());showLimits.run();gymSpin.setChecked(preferences.spinGyms());auto.setChecked(preferences.autoBall());SettingsUi.enabled(mode,Control.vgpOverlay());SettingsUi.enabled(options,Control.vgpOverlay()&&preferences.enabled());if(Control.vgpOverlay()&&preferences.enabled()){SettingsUi.enabled(autoTarget,preferences.autoBall());SettingsUi.enabled(standard,!preferences.autoBall());SettingsUi.enabled(rating,preferences.variety()==0);SettingsUi.enabled(triggerOptions,triggers.enabled());}};
         afterVariety[0]=refresh;
         auto.setOnCheckedChangeListener((v,on)->{if(on!=preferences.autoBall())set("AutoBall",on);refresh.run();});
         mode.setOnCheckedChangeListener((v,on)->{if(on!=preferences.enabled())set("Enabled",on);refresh.run();});
+        trigger.setOnCheckedChangeListener((v,on)->{if(on!=triggers.enabled())setTrigger("Enabled",on);refresh.run();});
         refresh.run();return refresh;
     }
     public static void show(Activity activity){
@@ -100,6 +111,20 @@ public final class SmartCatchSettings {
         button.setOnClickListener(v->{
             AlertDialog d=new AlertDialog.Builder(MapTheme.wrap(a)).setTitle(title).setSingleChoiceItems(names,current[0],(dialog,index)->{save.set(index);current[0]=index;button.setText(title+": "+names[index]);dialog.dismiss();}).setNegativeButton(I18n.t("Cancel"),null).create();
             DialogLifecycle.bind(a,d,null);d.setOnShowListener(x->MapTheme.styleButtons(d));d.show();
+        });
+        return button;
+    }
+    /** A number button whose text {@code show} keeps up to date, since one value can change another. */
+    private static TextView number(Activity a,LinearLayout body,String title,java.util.function.IntSupplier get,Value save,Runnable show){
+        TextView button=button(body,"");
+        button.setOnClickListener(v->{
+            Context ui=MapTheme.wrap(a);EditText edit=new EditText(ui);edit.setSingleLine(true);edit.setText(String.valueOf(get.getAsInt()));
+            edit.setInputType(InputType.TYPE_CLASS_NUMBER);
+            AlertDialog d=new AlertDialog.Builder(ui).setTitle(title).setView(edit).setPositiveButton("Save",null).setNegativeButton("Cancel",null).create();
+            DialogLifecycle.bind(a,d,null);d.setOnShowListener(x->{MapTheme.style(edit);MapTheme.styleButtons(d);d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{
+                try{save.set(edit.getText().toString());show.run();d.dismiss();}
+                catch(IllegalArgumentException e){edit.setError(e.getMessage());}
+            });});d.show();
         });
         return button;
     }

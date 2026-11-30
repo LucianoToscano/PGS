@@ -1,13 +1,8 @@
-name: PGS v0.0.4 - Full candidate validation
+name: ARCHIVED - PGS v0.0.4 - Full candidate validation
 
+# Historical recipe only. Use pgs-build.yml for new candidates.
 on:
   workflow_dispatch:
-    inputs:
-      authorized_input:
-        description: Confirm authorization to use the configured hash-pinned game input and existing PGS signer
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -19,7 +14,8 @@ concurrency:
 jobs:
   validate:
     name: Validate a full candidate without publishing an APK
-    if: github.repository == 'LucianoToscano/PGS' && github.ref == 'refs/heads/main' && inputs.authorized_input == true
+    # Historical gate: github.repository == 'LucianoToscano/PGS' && github.ref == 'refs/heads/main' && inputs.authorized_input == true
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:

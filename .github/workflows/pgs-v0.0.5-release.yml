@@ -1,17 +1,8 @@
-name: PGS v0.0.5 - Verified test APK draft
+name: ARCHIVED - PGS v0.0.5 - Verified test APK draft
 
+# Historical recipe only. Use pgs-build.yml for new candidates.
 on:
-  push:
-    branches: [pgs-v0.0.5-test]
-    paths:
-      - .github/workflows/pgs-v0.0.5-release.yml
   workflow_dispatch:
-    inputs:
-      authorized_input:
-        description: Confirm authorization to use the configured hash-pinned game input and existing PGS signer
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -23,7 +14,8 @@ concurrency:
 jobs:
   validate:
     name: Build a signed test APK and create an unpublished draft
-    if: github.repository == 'LucianoToscano/PGS' && github.ref == 'refs/heads/pgs-v0.0.5-test' && (github.event_name == 'push' || inputs.authorized_input == true)
+    # Historical gate: github.repository == 'LucianoToscano/PGS' && github.ref == 'refs/heads/pgs-v0.0.5-test' && (github.event_name == 'push' || inputs.authorized_input == true)
+    if: ${{ false }}
     permissions:
       contents: write
     runs-on: ubuntu-24.04

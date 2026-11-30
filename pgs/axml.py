@@ -1,7 +1,7 @@
 """Small, append-only binary Android manifest editor (no external packages).
 
-Only adds an unexported bootstrap provider and log activity. Existing XML chunks, string indices,
-string bytes, resource IDs and style data remain unchanged.
+Adds PGS component and permission-policy declarations. Existing XML chunks, string indices,
+resource IDs and style data are preserved except explicitly targeted metadata values.
 """
 import struct
 
@@ -372,6 +372,125 @@ def patch_manifest(data):
     if not any(qualified(activity['name']) == LOG_ACTIVITY and activity['exported'] is False
                for activity in verified['activities']):
         raise ValueError('Activity verification failed')
+    return result
+
+
+
+UNITY_SKIP_PERMISSION_DIALOG = 'unityplayer.SkipPermissionsDialog'
+
+
+def _unity_permission_metadata(chunks, pool):
+    """Locate Unity's opt-out only in application and activity metadata."""
+    parents = []
+    matches = []
+    for index, event, name, attrs, depth in _walk(chunks, pool):
+        if event == 'end':
+            parents.pop()
+            continue
+        if (name == 'meta-data' and parents and parents[-1] in ('application', 'activity')
+                and attrs.get((ANDROID_NS, 'name')) == UNITY_SKIP_PERMISSION_DIALOG):
+            matches.append((index, parents[-1], attrs))
+        parents.append(name)
+    return matches
+
+
+def unity_automatic_permissions_disabled(data):
+    """Verify the application opt-out and any explicit activity overrides."""
+    _, chunks, pool, _, _ = _parse(data)
+    matches = _unity_permission_metadata(chunks, pool)
+    return (sum(parent == 'application' for _, parent, _ in matches) == 1
+            and all(attrs.get((ANDROID_NS, 'value')) is True
+                    and (ANDROID_NS, 'resource') not in attrs
+                    for _, _, attrs in matches))
+
+
+def disable_unity_automatic_permissions(data):
+    """Set Unity's documented automatic runtime-permission opt-out.
+
+    This does not remove or grant any Android permission. Explicit permission
+    requests remain under Android control. Unity's flag is not location-only:
+    callers must validate camera/microphone and other explicit request flows.
+    """
+    info = inspect_manifest(data)
+    if info['split'] or info['applications'] != 1:
+        raise ValueError('Expected exactly one base application')
+    header, chunks, pool, maps, resources = _parse(data)
+    matches = _unity_permission_metadata(chunks, pool)
+    app_count = sum(parent == 'application' for _, parent, _ in matches)
+    if app_count > 1:
+        raise ValueError('Duplicate application Unity permission metadata')
+    replacements = {}
+    for index, _, attrs in matches:
+        if (ANDROID_NS, 'resource') in attrs or (ANDROID_NS, 'value') not in attrs:
+            raise ValueError('Unsupported Unity permission metadata value')
+        if attrs[(ANDROID_NS, 'value')] is True:
+            continue
+        raw = bytearray(chunks[index][1])
+        h = _u16(raw, 2)
+        start, size, count = struct.unpack_from('<HHH', raw, h + 8)
+        for pos in range(h + start, h + start + count * size, size):
+            ns, key = struct.unpack_from('<II', raw, pos)
+            if (pool.string(ns), pool.string(key)) == (ANDROID_NS, 'value'):
+                struct.pack_into('<IHBBI', raw, pos + 8, NO_INDEX, 8, 0, 0x12, 0xffffffff)
+                replacements[index] = bytes(raw)
+                break
+        if index not in replacements:
+            raise ValueError('Unity permission metadata attribute not found')
+    additions = []
+    insert = None
+    if not app_count:
+        ends = [i for i, event, name, _, depth in _walk(chunks, pool)
+                if event == 'end' and name == 'application' and depth == 1]
+        if len(ends) != 1:
+            raise ValueError('Application end not found')
+        insert = ends[0]
+        ns, prefix = pool.add(ANDROID_NS), pool.add('android')
+        element, value = pool.add('meta-data'), pool.add(UNITY_SKIP_PERMISSION_DIALOG)
+        names = {}
+        for key, rid in (('name', ATTR_IDS['name']), ('value', 0x01010024)):
+            index = next((i for i, item in enumerate(pool.strings)
+                          if item == key and i < len(resources) and resources[i] == rid), None)
+            if index is None:
+                index = len(pool.strings)
+                pool.strings.append(key)
+                resources.extend([0] * (index + 1 - len(resources)))
+                resources[index] = rid
+            names[key] = index
+        line = _u32(chunks[insert][1], 8)
+        def node(kind, payload):
+            return struct.pack('<HHIII', kind, 16, 16 + len(payload), line, NO_INDEX) + payload
+        attributes = struct.pack('<IIIHBBI', ns, names['name'], value, 8, 0, 3, value)
+        attributes += struct.pack('<IIIHBBI', ns, names['value'], NO_INDEX, 8, 0, 0x12, 0xffffffff)
+        additions = [
+            node(0x100, struct.pack('<II', prefix, ns)),
+            node(0x102, struct.pack('<IIHHHHHH', NO_INDEX, element, 20, 20, 2, 0, 0, 0) + attributes),
+            node(0x103, struct.pack('<II', NO_INDEX, element)),
+            node(0x101, struct.pack('<II', prefix, ns)),
+        ]
+    if not additions and not replacements:
+        return data
+    output = []
+    resource_chunk = (struct.pack('<HHI', 0x180, 8, 8 + 4 * len(resources))
+                      + struct.pack('<' + 'I' * len(resources), *resources)) if additions else None
+    for i, (kind, raw) in enumerate(chunks):
+        if i == insert:
+            output.extend(additions)
+        if additions and i == 0:
+            output.append(pool.build())
+            if not maps:
+                output.append(resource_chunk)
+        elif additions and kind == 0x180:
+            output.append(resource_chunk)
+        else:
+            output.append(replacements.get(i, raw))
+    outer = bytearray(data[:header])
+    body = b''.join(output)
+    struct.pack_into('<I', outer, 4, len(outer) + len(body))
+    result = bytes(outer) + body
+    if (inspect_manifest(result) != info
+            or manifest_permissions(result) != manifest_permissions(data)
+            or not unity_automatic_permissions_disabled(result)):
+        raise ValueError('Unity permission metadata verification failed')
     return result
 
 

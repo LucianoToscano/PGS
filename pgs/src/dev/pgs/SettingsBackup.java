@@ -75,13 +75,15 @@ final class SettingsBackup {
                     JSONObject document;
                     try(InputStream in=activity.getContentResolver().openInputStream(uri)){
                         if(in==null)throw new IOException("Cannot open backup");
-                        ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
-                        while((n=in.read(buf))!=-1){if(out.size()+n>LIMIT)throw new IOException("Backup is too large");out.write(buf,0,n);}
-                        document=new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));
+                        document=new JSONObject(BackupInput.readJson(in,LIMIT));
                     }
                     restore(activity,document);message=I18n.t("Settings restored. Return to the game to use them. VGP is off.");
                 }
-            }catch(Exception e){message=I18n.format("Backup failed: %1$s",e.getMessage()==null?I18n.t("Invalid file or storage unavailable"):e.getMessage());}
+            }catch(Exception e){
+                // Storage providers and JSON parsers may expose private paths or imported values.
+                message=I18n.format("Backup failed: %1$s",I18n.t("Invalid file or storage unavailable"));
+                if(e.getSuppressed().length>0)message+="\n"+I18n.t("Couldn't save that change. Please try again.");
+            }
             final String text=message;activity.runOnUiThread(()->{busy=false;if(activity.isFinishing()||activity.isDestroyed())return;status.setText(text);export.setEnabled(true);restore.setEnabled(true);back.setEnabled(true);});
         },"pgs-settings-backup").start();
     }

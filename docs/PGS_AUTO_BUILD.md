@@ -65,3 +65,7 @@ O novo pedido inclui a PR #97 e reserva o código Android 2026111611 para o APK 
 ## Authorized updater test publication — v0.0.7
 
 On 2026-11-30 the owner expressly authorized release through the in-app updater before physical acceptance. The one-version workflow pgs-authorized-updater-publish.yml is pinned to signed build 46454169215, merged source 20828be28ed8b6b2854f67742aaa559001f0823c and Android code 2026111611. It checks successful merged source CI, all seven retained files and the archived earlier candidate, publishes only the exact new candidate, and updates the public ledger and site. No signing key, old APK, original input or receipt is modified. Physical validation remains pending. This authorization applies only to this version.
+
+## Publication record / Registro de publicação v0.0.7
+
+Owner-authorized updater test, release ID 463597891, build 46454169215, source 20828be28ed8b6b2854f67742aaa559001f0823c, Android code 2026111611; physical acceptance remains pending. Original draft and receipts unchanged. Pedido de build encerrado.

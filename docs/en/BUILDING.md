@@ -8,17 +8,17 @@ This guide applies only to **PGS — Pokémon GO Spoofers** installers. Some tec
 
 | Field | Value |
 |---|---|
-| PGS | **v0.0.6** (published) |
+| PGS | **v0.0.7** (published) |
 | Base game | Pokémon GO `0.439.0` (ARM64) |
 | Installed app name | **Pokémon GO** |
 | Android package | `com.nianticlabs.pokemongo` |
-| Android `versionCode` | `2026111609` |
+| Android `versionCode` | `2026111611` |
 | Signing certificate SHA-256 | `D9:5C:6B:DF:CB:D9:1D:C5:C9:CD:E6:98:48:7C:88:E4:99:47:71:A4:75:E4:EF:DE:45:67:B8:D5:F4:4E:96:CF` |
 | Distribution APK | `PGS.apk` |
-| Release asset name | `PGS.v0.0.6.apk` |
-| APK SHA-256 | `e69ed234a34a106052343ba59b2ea62d1158a8ed72326f82e892ba5479d0ca4e` |
+| Release asset name | `PGS.v0.0.7.apk` |
+| APK SHA-256 | `551b02f334cd000c5afddce3802f0104c90628e44d95f8bf31ae09fe3785f115` |
 
-**Published release:** https://github.com/LucianoToscano/PGS/releases/tag/v0.0.6
+**Published release:** https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7
 
 **Permanent candidate workflow:** [PGS AUTO BUILD](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) · [request contract](../PGS_AUTO_BUILD.md). `release.yml` is identity-only; per-version workflows are historical.
 
@@ -50,14 +50,14 @@ A compatible JDK and Android SDK are required. The resulting preview is **not** 
 
 The workflow uses the already configured PGS signing Secrets and validates the final certificate, unchanged package name, and increasing `versionCode`. A developer-key-signed preview must not be distributed as a working release.
 
-See the full [PGS update policy](PGS_UPDATE_POLICY.md). The next APK after `v0.0.6` must follow the version ledger and use `versionCode` **2026111610 or higher**.
+See the full [PGS update policy](PGS_UPDATE_POLICY.md). The next APK after `v0.0.7` must follow the version ledger and use `versionCode` **2026111612 or higher**.
 
 ## Safe release process
 
 1. Make focused changes in a branch and run automated tests.
 2. Submit an explicitly authorized next-patch `build-request.json` on main using the permanent workflow; leave the request disabled until authorized. Retain the verified candidate in a draft only if authorized.
 3. Check `PGS.json`, `SHA256SUMS.txt`, build receipts, APK size, certificate, package, base game version and Root assets when available. The workflow artifact contains receipts, not the playable APK.
-4. Test installation, sign-in and updating **over** the previous PGS on a real device, without uninstalling. The v0.0.6 early publication was a one-version exception.
+4. Test installation, sign-in and updating **over** the previous PGS on a real device, without uninstalling. The v0.0.7 early publication was a one-version exception.
 5. Publish the exact tested candidate only with separate authorization, advance the version ledger and disable the handled request.
 
 The in-app updater checks only releases in the PGS repository. On GitHub, it expects the normalized asset name `PGS.vX.Y.Z.apk` and verifies the corresponding SHA-256 before handing off to Android's installer.

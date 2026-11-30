@@ -3,9 +3,9 @@
   "tracked_files": 2161,
   "text_files": 1078,
   "remaining_files": 1009,
-  "remaining_occurrences": 31952,
+  "remaining_occurrences": 31964,
   "remaining_by_category": {
-    "documentation": 1441,
+    "documentation": 1453,
     "java": 134,
     "javascript": 9,
     "legal": 6,
@@ -260,7 +260,7 @@
     {
       "path": "docs/PGS_UPDATE_POLICY.md",
       "category": "documentation",
-      "occurrences": 61
+      "occurrences": 59
     },
     {
       "path": "docs/PGS_UPSTREAM_V039.md",
@@ -375,7 +375,7 @@
     {
       "path": "docs/pt-BR/releases/v0.0.7.md",
       "category": "documentation",
-      "occurrences": 8
+      "occurrences": 15
     },
     {
       "path": "docs/releases/README.md",
@@ -415,7 +415,7 @@
     {
       "path": "docs/releases/v0.0.7.md",
       "category": "documentation",
-      "occurrences": 8
+      "occurrences": 15
     },
     {
       "path": "docs/releases/v0.2.0.md",
@@ -5065,11 +5065,11 @@
   ],
   "abbreviations": {
     "remaining_files": 548,
-    "remaining_occurrences": 25962,
+    "remaining_occurrences": 25961,
     "by_form": {
       "camelcase": 5688,
       "lowercase": 3968,
-      "uppercase": 16306
+      "uppercase": 16305
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5376,10 +5376,10 @@
       },
       {
         "path": "docs/PGS_UPDATE_POLICY.md",
-        "occurrences": 9,
+        "occurrences": 8,
         "by_form": {
           "lowercase": 1,
-          "uppercase": 8
+          "uppercase": 7
         }
       },
       {

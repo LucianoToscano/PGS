@@ -273,18 +273,23 @@ async function collect(source, now, metrics, env, previous) {
     const {body,contentType}=await page(url,{headers:{Accept:"application/json"}});
     if (!Array.isArray(body?.pokemons)) throw Error("invalid_feed");
     const spawns=[];
+    const discard_reasons={invalid_record:0,iv_not_verified_100:0,approximate_coordinates:0,conflicting_attributes:0,invalid_expiry:0,expiry_outside_window:0,normalization_or_duplicate:0,input_limit:Math.max(0,body.pokemons.length-500)};
     for (const item of body.pokemons.slice(0,500)) {
-      if (!item || num(item.iv)!==100 || item.approximate || (item.coordinate_precision??"exact")!=="exact") continue;
+      if (!item) { discard_reasons.invalid_record++; continue; }
+      if (num(item.iv)!==100) { discard_reasons.iv_not_verified_100++; continue; }
+      if (item.approximate || (item.coordinate_precision??"exact")!=="exact") { discard_reasons.approximate_coordinates++; continue; }
       const stats=[item.attack??item.attack_iv,item.defense??item.defense_iv,item.stamina??item.stamina_iv];
-      if (stats.some(v=>v!=null && num(v)!==15)) continue;
+      if (stats.some(v=>v!=null && num(v)!==15)) { discard_reasons.conflicting_attributes++; continue; }
       const expiry=num(item.endTime);
-      if (!Number.isSafeInteger(expiry)) continue;
+      if (!Number.isSafeInteger(expiry)) { discard_reasons.invalid_expiry++; continue; }
       const endMs=expiry<100000000000?expiry*1000:expiry;
-      if (endMs<now+60000 || endMs>now+7200000) continue;
+      if (endMs<now+60000 || endMs>now+7200000) { discard_reasons.expiry_outside_window++; continue; }
       spawns.push({attack:15,defence:15,stamina:15,pokemon_id:item.number,form:item.form,
         lat:item.latitude,lng:item.longitude,despawn:endMs/1000,cp:item.cp,level:item.level});
     }
-    return {...await spotsFromSpawns(spawns,body.pokemons.length,now),contentType};
+    const result=await spotsFromSpawns(spawns,body.pokemons.length,now);
+    discard_reasons.normalization_or_duplicate=Math.max(0,spawns.length-result.validated);
+    return {...result,discard_reasons,contentType};
   }
   const city=source.kind==="city" && cityHosts.has(url.hostname) && url.pathname==="/query2.php";
   const moonani=source.kind==="moonani" && url.href==="https://moonani.com/PokeList/ajax.php";
@@ -610,6 +615,7 @@ async function readFeed(request,env) {
           received:Number.isSafeInteger(e.received)?e.received:null,
           validated:Number.isSafeInteger(e.validated)?e.validated:null,
           discarded:Number.isSafeInteger(e.discarded)?e.discarded:null,
+          discard_reasons:e.name==="pokesearch-pokelist" && e.discard_reasons ? e.discard_reasons:null,
           failures:Number.isSafeInteger(e.failures)?e.failures:0};
       });
       const status={time:state?.time || null,summary,connections,history:state?.history || []};

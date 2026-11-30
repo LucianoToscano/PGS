@@ -305,6 +305,14 @@ public final class BootstrapProvider extends ContentProvider {
         if(!NativeJavaHooks.ready()||!NativeLocationGetters.install())
             throw new IOException("Compiled Location initialization failed");
         Control.event("compiled-location-ready","Compiled ART getters and DEX callers initialized");
+        // Task 493 diagnostic branch only. Do not modify the user's permission state.
+        // Install before arming the compiled gameplay runtime. The marker distinguishes
+        // an unobserved early request from a trace that was actually active.
+        if(!PgAssets.rooted()) {
+            if(PermissionRequestTrace.install())
+                android.util.Log.i("PGS-PermTrace","ready stage=compiled-location-ready");
+            else android.util.Log.w("PGS-PermTrace","unavailable stage=compiled-location-ready");
+        }
         // Host native core; under translation also load/register the guest ARM core in the ARM
         // namespace before the host transport daemon, sharing this exact absolute path.
         File core=copyAsset(context,"pgs/"+abi+"/libpgs-core.so",directory,"libpgs-core.so");

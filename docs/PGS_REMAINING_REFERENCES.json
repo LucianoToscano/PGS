@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2162,
-  "text_files": 1079,
-  "remaining_files": 1010,
-  "remaining_occurrences": 31978,
+  "tracked_files": 2163,
+  "text_files": 1080,
+  "remaining_files": 1011,
+  "remaining_occurrences": 31982,
   "remaining_by_category": {
     "documentation": 1457,
     "java": 134,
     "javascript": 9,
     "legal": 6,
     "native": 26003,
-    "other": 2589,
+    "other": 2591,
     "release_history": 61,
-    "tests": 1130,
+    "tests": 1132,
     "workflows": 589
   },
   "tracked_name_matches": [],
@@ -130,12 +130,12 @@
     {
       "path": "CHANGELOG.md",
       "category": "other",
-      "occurrences": 14
+      "occurrences": 15
     },
     {
       "path": "CHANGELOG.pt-BR.md",
       "category": "other",
-      "occurrences": 10
+      "occurrences": 11
     },
     {
       "path": "CONTRIBUTING.md",
@@ -4716,6 +4716,11 @@
       "path": "pgs/test/test_vgp_trigger_preferences_java.py",
       "category": "tests",
       "occurrences": 4
+    },
+    {
+      "path": "pgs/test/test_world_map_filter_panel.py",
+      "category": "tests",
+      "occurrences": 2
     },
     {
       "path": "pgs/test/translated-heartbeat-test.cjs",

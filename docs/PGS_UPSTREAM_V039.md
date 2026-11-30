@@ -1,0 +1,33 @@
+# PGS — integration of upstream v0.3.9 / integração da origem v0.3.9
+
+## Provenance and scope
+
+- Original repository: see the preserved attribution and source URL in [NOTICE](../NOTICE).
+- Previous reviewed upstream baseline: `1106592aa045759f55f594ff6968f783ff636fe9` (v0.3.8).
+- Candidate upstream release: `1eb02ebb6a765e5c0a494d1b2fe6d37acb91553f` (v0.3.9, 2026-11-29).
+- Upstream comparison: 12 commits, 100 changed paths.
+- PGS engineering baseline: `268b9d5256bca29e2a6a6151dcd3a1758e2b2c16`, from the approved engineering QA pull request.
+- PGS public version remains v0.0.6; neither a signed candidate nor public release is created by this source integration.
+
+## Source mapping and merge rules
+
+Use the existing PGS directory structure, Java package `dev.pgs`, native library names `libpgs-core.so` and `libpgs-art.so`, asset prefix `assets/pgs`, primary native functions `pgs_*` and constants `PGS_*`. Some already migrated types have exact spellings such as `PGS_MetaApi` and `PGSRuntimeTransportSample`; use the actual declarations, not a global blind substitution. Preserve files without obsolete identity in their names, external provenance, copyright notices, Android package, permanent certificate, build and updater settings, account data and public Hundo feed.
+
+The delta was applied as reviewed contextual changes to existing sources. New modules and tests are added under the current project structure. All ten automation icons were copied byte-for-byte and their original blob hashes matched; their source artwork remains excluded from project MIT licensing.
+
+## Scope checklist
+
+- Auto Max: native executor, Java preferences/dialog, travel, lobby, attack/catch coordination, collection and stationing options.
+- VGP+ trigger preferences, count-based pause/resume, fresh Session stats requirement and backup.
+- PokéStop Tour: GPX import, storage, progress, retry and stamp/spin/reward preferences; native executor and conflict guards.
+- Joystick: retain the previously audited PGS lock state, geometry and camera cancellation; merge banner and task-overlay changes. Existing joystick fixtures already cover long-press and release. The website already describes the candidate lock.
+- Friendship Lucky Egg and cutscene additions; Auto-Raid dialogue continuation and Auto Rocket consecutive party-screen handling.
+- Native timeout retries, encounter totals from Session stats, raid/Rocket cooldown recording, IV background indicator.
+- Preserve PGS IV refresh/root lifetimes, independent route handling, localized UI hooks, additional backup keys and original account data. The old encounter preferences are not deleted; the legacy standalone rolling-window helper/fixture is retained for now.
+- Grouped automation list and running-task dialog; native and transport performance changes.
+
+The native host harness includes two new policy fixtures and syntax-checks the new native leaf sources. Complete Android compilation, linked NDK candidate build, update/install, game login and actual gameplay tests remain distinct gates. New UI text may fall back to English until the additional language catalog entries are completed. No claim of real-device parity is made. Credit for the upstream joystick feature belongs to contributor 7sarus (upstream PR #10); the original MIT attribution remains in NOTICE.
+
+## Português (Brasil)
+
+A candidata incorpora o delta da versão oficial de origem sem substituir a estrutura migrada do PGS. A referência anterior é conservada no monitor até a integração ser validada. As melhorias independentes, assinatura, pacote Android, versão pública, feed, backups e dados permanecem preservados. Validar também localização das novas telas, os contratos de transporte e a compilação NDK completa. Não publicar sem autorização separada e verificação da candidata assinada.

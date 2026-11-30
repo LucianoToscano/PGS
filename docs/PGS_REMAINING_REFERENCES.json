@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2119,
-  "text_files": 1046,
-  "remaining_files": 977,
-  "remaining_occurrences": 31641,
+  "tracked_files": 2156,
+  "text_files": 1073,
+  "remaining_files": 1004,
+  "remaining_occurrences": 31789,
   "remaining_by_category": {
-    "documentation": 1406,
+    "documentation": 1421,
     "java": 134,
     "javascript": 9,
     "legal": 6,
-    "native": 25916,
-    "other": 2438,
+    "native": 26002,
+    "other": 2455,
     "release_history": 61,
-    "tests": 1099,
+    "tests": 1129,
     "workflows": 572
   },
   "tracked_name_matches": [],
@@ -256,6 +256,11 @@
       "path": "docs/PGS_UPDATE_POLICY.md",
       "category": "documentation",
       "occurrences": 61
+    },
+    {
+      "path": "docs/PGS_UPSTREAM_V039.md",
+      "category": "documentation",
+      "occurrences": 15
     },
     {
       "path": "docs/PGS_VERSION_MONITOR.md",
@@ -708,6 +713,26 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/native/auto_max.cpp",
+      "category": "native",
+      "occurrences": 25
+    },
+    {
+      "path": "pgs/native/auto_max.h",
+      "category": "native",
+      "occurrences": 6
+    },
+    {
+      "path": "pgs/native/auto_max_policy.h",
+      "category": "native",
+      "occurrences": 2
+    },
+    {
+      "path": "pgs/native/auto_max_policy_test.cpp",
+      "category": "native",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/native/auto_raid.cpp",
       "category": "native",
       "occurrences": 93
@@ -720,7 +745,7 @@
     {
       "path": "pgs/native/auto_raid_game_catch.inc",
       "category": "native",
-      "occurrences": 15
+      "occurrences": 17
     },
     {
       "path": "pgs/native/auto_raid_game_map.inc",
@@ -786,6 +811,11 @@
       "path": "pgs/native/auto_throw_values.h",
       "category": "native",
       "occurrences": 6
+    },
+    {
+      "path": "pgs/native/background_icon.h",
+      "category": "native",
+      "occurrences": 2
     },
     {
       "path": "pgs/native/batch_evolution.cpp",
@@ -1165,7 +1195,7 @@
     {
       "path": "pgs/native/encounter_host.cpp",
       "category": "native",
-      "occurrences": 509
+      "occurrences": 515
     },
     {
       "path": "pgs/native/encounter_host.h",
@@ -1425,12 +1455,12 @@
     {
       "path": "pgs/native/items.cpp",
       "category": "native",
-      "occurrences": 113
+      "occurrences": 114
     },
     {
       "path": "pgs/native/items.h",
       "category": "native",
-      "occurrences": 84
+      "occurrences": 85
     },
     {
       "path": "pgs/native/items_test.cpp",
@@ -1440,7 +1470,7 @@
     {
       "path": "pgs/native/iv_display.cpp",
       "category": "native",
-      "occurrences": 160
+      "occurrences": 161
     },
     {
       "path": "pgs/native/iv_display.h",
@@ -1460,7 +1490,7 @@
     {
       "path": "pgs/native/iv_panel.cpp",
       "category": "native",
-      "occurrences": 28
+      "occurrences": 32
     },
     {
       "path": "pgs/native/iv_panel_test.cpp",
@@ -2343,6 +2373,26 @@
       "occurrences": 45
     },
     {
+      "path": "pgs/native/stamp_rally.cpp",
+      "category": "native",
+      "occurrences": 27
+    },
+    {
+      "path": "pgs/native/stamp_rally.h",
+      "category": "native",
+      "occurrences": 4
+    },
+    {
+      "path": "pgs/native/stamp_rally_policy.h",
+      "category": "native",
+      "occurrences": 2
+    },
+    {
+      "path": "pgs/native/stamp_rally_policy_test.cpp",
+      "category": "native",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/native/storage_iv.cpp",
       "category": "native",
       "occurrences": 51
@@ -2540,7 +2590,7 @@
     {
       "path": "pgs/native/vgp_controller.cpp",
       "category": "native",
-      "occurrences": 319
+      "occurrences": 320
     },
     {
       "path": "pgs/native/vgp_controller.h",
@@ -2848,6 +2898,21 @@
       "occurrences": 2
     },
     {
+      "path": "pgs/src/dev/pgs/AutoMax.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/AutoMaxDialog.java",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
+      "path": "pgs/src/dev/pgs/AutoMaxPreferences.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/AutoRaid.java",
       "category": "other",
       "occurrences": 1
@@ -2890,7 +2955,7 @@
     {
       "path": "pgs/src/dev/pgs/AutomationPanel.java",
       "category": "other",
-      "occurrences": 1
+      "occurrences": 2
     },
     {
       "path": "pgs/src/dev/pgs/BatchEvolutionSettings.java",
@@ -2985,7 +3050,7 @@
     {
       "path": "pgs/src/dev/pgs/EncounterCounter.java",
       "category": "other",
-      "occurrences": 6
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/EncounterWindow.java",
@@ -3595,7 +3660,27 @@
     {
       "path": "pgs/src/dev/pgs/SmartCatchSettings.java",
       "category": "other",
+      "occurrences": 3
+    },
+    {
+      "path": "pgs/src/dev/pgs/StampRally.java",
+      "category": "other",
       "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/StampRallyData.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/StampRallyDialog.java",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
+      "path": "pgs/src/dev/pgs/StampRallyStore.java",
+      "category": "other",
+      "occurrences": 2
     },
     {
       "path": "pgs/src/dev/pgs/TeleportDialog.java",
@@ -3638,6 +3723,11 @@
       "occurrences": 5
     },
     {
+      "path": "pgs/src/dev/pgs/VgpTriggerPreferences.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/WorldMapDialog.java",
       "category": "other",
       "occurrences": 3
@@ -3669,6 +3759,11 @@
     },
     {
       "path": "pgs/test/AccountSessionTransactionTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/test/AutoMaxPreferencesTest.java",
       "category": "tests",
       "occurrences": 1
     },
@@ -4023,6 +4118,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/StampRallyDataTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/UiViewportPolicyTest.java",
       "category": "tests",
       "occurrences": 1
@@ -4034,6 +4134,16 @@
     },
     {
       "path": "pgs/test/VgpControllerTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/test/VgpTriggerPreferencesTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/test/auto_raid_stubs/dev/pgs/AutoMax.java",
       "category": "tests",
       "occurrences": 1
     },
@@ -4074,6 +4184,11 @@
     },
     {
       "path": "pgs/test/auto_raid_stubs/dev/pgs/ShundoSniper.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/test/auto_raid_stubs/dev/pgs/StampRally.java",
       "category": "tests",
       "occurrences": 1
     },
@@ -4188,6 +4303,11 @@
       "occurrences": 8
     },
     {
+      "path": "pgs/test/test_auto_max_preferences_java.py",
+      "category": "tests",
+      "occurrences": 4
+    },
+    {
       "path": "pgs/test/test_auto_raid_controller_java.py",
       "category": "tests",
       "occurrences": 5
@@ -4230,7 +4350,7 @@
     {
       "path": "pgs/test/test_control_java.py",
       "category": "tests",
-      "occurrences": 60
+      "occurrences": 64
     },
     {
       "path": "pgs/test/test_dex_location_rewrite.py",
@@ -4345,7 +4465,7 @@
     {
       "path": "pgs/test/test_live_feed_java.py",
       "category": "tests",
-      "occurrences": 11
+      "occurrences": 15
     },
     {
       "path": "pgs/test/test_local_time_java.py",
@@ -4385,7 +4505,7 @@
     {
       "path": "pgs/test/test_one_shot_automation_java.py",
       "category": "tests",
-      "occurrences": 21
+      "occurrences": 25
     },
     {
       "path": "pgs/test/test_packaging.py",
@@ -4558,9 +4678,19 @@
       "occurrences": 14
     },
     {
+      "path": "pgs/test/test_stamp_rally_java.py",
+      "category": "tests",
+      "occurrences": 5
+    },
+    {
       "path": "pgs/test/test_ui_viewport_policy_java.py",
       "category": "tests",
       "occurrences": 3
+    },
+    {
+      "path": "pgs/test/test_vgp_trigger_preferences_java.py",
+      "category": "tests",
+      "occurrences": 4
     },
     {
       "path": "pgs/test/translated-heartbeat-test.cjs",
@@ -4591,6 +4721,11 @@
       "path": "pgs/zygisk/loader.cpp",
       "category": "native",
       "occurrences": 13
+    },
+    {
+      "path": "tools/background_icon.py",
+      "category": "other",
+      "occurrences": 4
     },
     {
       "path": "tools/check.py",
@@ -4904,12 +5039,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 535,
-    "remaining_occurrences": 25864,
+    "remaining_files": 545,
+    "remaining_occurrences": 25942,
     "by_form": {
-      "camelcase": 5664,
-      "lowercase": 3914,
-      "uppercase": 16286
+      "camelcase": 5688,
+      "lowercase": 3961,
+      "uppercase": 16293
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -4924,6 +5059,7 @@
       "docs/PGS_OFFICIAL_LOGOS.md",
       "docs/PGS_REPOSITORY_SETTINGS.md",
       "docs/PGS_UPDATE_POLICY.md",
+      "docs/PGS_UPSTREAM_V039.md",
       "docs/PGS_VERSION_MONITOR.md",
       "docs/en/PGS_LANGUAGES.md",
       "docs/en/PGS_REPOSITORY_SETTINGS.md",
@@ -5571,6 +5707,37 @@
         }
       },
       {
+        "path": "pgs/native/auto_max.cpp",
+        "occurrences": 21,
+        "by_form": {
+          "camelcase": 8,
+          "lowercase": 11,
+          "uppercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/auto_max.h",
+        "occurrences": 6,
+        "by_form": {
+          "camelcase": 2,
+          "lowercase": 4
+        }
+      },
+      {
+        "path": "pgs/native/auto_max_policy.h",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/auto_max_policy_test.cpp",
+        "occurrences": 1,
+        "by_form": {
+          "lowercase": 1
+        }
+      },
+      {
         "path": "pgs/native/auto_raid.cpp",
         "occurrences": 89,
         "by_form": {
@@ -5589,9 +5756,9 @@
       },
       {
         "path": "pgs/native/auto_raid_game_catch.inc",
-        "occurrences": 15,
+        "occurrences": 17,
         "by_form": {
-          "camelcase": 4,
+          "camelcase": 6,
           "lowercase": 3,
           "uppercase": 8
         }
@@ -5699,6 +5866,13 @@
         "occurrences": 6,
         "by_form": {
           "camelcase": 4,
+          "lowercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/background_icon.h",
+        "occurrences": 2,
+        "by_form": {
           "lowercase": 2
         }
       },
@@ -6342,10 +6516,10 @@
       },
       {
         "path": "pgs/native/encounter_host.cpp",
-        "occurrences": 491,
+        "occurrences": 497,
         "by_form": {
           "camelcase": 108,
-          "lowercase": 117,
+          "lowercase": 123,
           "uppercase": 266
         }
       },
@@ -6777,18 +6951,18 @@
       },
       {
         "path": "pgs/native/items.cpp",
-        "occurrences": 112,
+        "occurrences": 113,
         "by_form": {
           "lowercase": 50,
-          "uppercase": 62
+          "uppercase": 63
         }
       },
       {
         "path": "pgs/native/items.h",
-        "occurrences": 83,
+        "occurrences": 84,
         "by_form": {
           "lowercase": 42,
-          "uppercase": 41
+          "uppercase": 42
         }
       },
       {
@@ -6801,9 +6975,9 @@
       },
       {
         "path": "pgs/native/iv_display.cpp",
-        "occurrences": 160,
+        "occurrences": 161,
         "by_form": {
-          "camelcase": 33,
+          "camelcase": 34,
           "lowercase": 9,
           "uppercase": 118
         }
@@ -6837,10 +7011,10 @@
       },
       {
         "path": "pgs/native/iv_panel.cpp",
-        "occurrences": 16,
+        "occurrences": 18,
         "by_form": {
           "camelcase": 7,
-          "lowercase": 7,
+          "lowercase": 9,
           "uppercase": 2
         }
       },
@@ -8320,6 +8494,37 @@
         }
       },
       {
+        "path": "pgs/native/stamp_rally.cpp",
+        "occurrences": 23,
+        "by_form": {
+          "camelcase": 9,
+          "lowercase": 12,
+          "uppercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/stamp_rally.h",
+        "occurrences": 4,
+        "by_form": {
+          "camelcase": 2,
+          "lowercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/stamp_rally_policy.h",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/stamp_rally_policy_test.cpp",
+        "occurrences": 1,
+        "by_form": {
+          "lowercase": 1
+        }
+      },
+      {
         "path": "pgs/native/storage_iv.cpp",
         "occurrences": 31,
         "by_form": {
@@ -8660,11 +8865,11 @@
       },
       {
         "path": "pgs/native/vgp_controller.cpp",
-        "occurrences": 317,
+        "occurrences": 318,
         "by_form": {
           "camelcase": 75,
           "lowercase": 29,
-          "uppercase": 213
+          "uppercase": 214
         }
       },
       {
@@ -9200,6 +9405,13 @@
         "occurrences": 2,
         "by_form": {
           "uppercase": 2
+        }
+      },
+      {
+        "path": "tools/background_icon.py",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 2
         }
       },
       {

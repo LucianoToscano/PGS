@@ -1,11 +1,11 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2161,
-  "text_files": 1078,
-  "remaining_files": 1009,
-  "remaining_occurrences": 31964,
+  "tracked_files": 2162,
+  "text_files": 1079,
+  "remaining_files": 1010,
+  "remaining_occurrences": 31973,
   "remaining_by_category": {
-    "documentation": 1453,
+    "documentation": 1455,
     "java": 134,
     "javascript": 9,
     "legal": 6,
@@ -13,7 +13,7 @@
     "other": 2586,
     "release_history": 61,
     "tests": 1130,
-    "workflows": 582
+    "workflows": 589
   },
   "tracked_name_matches": [],
   "files": [
@@ -45,7 +45,7 @@
     {
       "path": ".github/workflows/pgs-authorized-updater-publish.yml",
       "category": "workflows",
-      "occurrences": 9
+      "occurrences": 6
     },
     {
       "path": ".github/workflows/pgs-auto-backup.yml",
@@ -111,6 +111,11 @@
       "path": ".github/workflows/pgs-v0.0.6-publish.yml",
       "category": "workflows",
       "occurrences": 30
+    },
+    {
+      "path": ".github/workflows/pgs-v007-acceptance-notes.yml",
+      "category": "workflows",
+      "occurrences": 10
     },
     {
       "path": ".github/workflows/release.yml",
@@ -375,7 +380,7 @@
     {
       "path": "docs/pt-BR/releases/v0.0.7.md",
       "category": "documentation",
-      "occurrences": 15
+      "occurrences": 16
     },
     {
       "path": "docs/releases/README.md",
@@ -415,7 +420,7 @@
     {
       "path": "docs/releases/v0.0.7.md",
       "category": "documentation",
-      "occurrences": 15
+      "occurrences": 16
     },
     {
       "path": "docs/releases/v0.2.0.md",
@@ -5064,12 +5069,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 548,
-    "remaining_occurrences": 25961,
+    "remaining_files": 549,
+    "remaining_occurrences": 25963,
     "by_form": {
       "camelcase": 5688,
-      "lowercase": 3968,
-      "uppercase": 16305
+      "lowercase": 3969,
+      "uppercase": 16306
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5234,6 +5239,14 @@
         "occurrences": 3,
         "by_form": {
           "lowercase": 2,
+          "uppercase": 1
+        }
+      },
+      {
+        "path": ".github/workflows/pgs-v007-acceptance-notes.yml",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 1,
           "uppercase": 1
         }
       },

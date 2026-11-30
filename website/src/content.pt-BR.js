@@ -95,7 +95,7 @@ export const steps = en.steps.map((step, i) => ({ ...step, title: stepTranslatio
 const faqTranslations = [
   ['Em quais dispositivos funciona?', 'O PGS é destinado a celulares Android ARM64 e ao emulador MuMu, sem root. A v0.0.7 também disponibiliza instalador e módulo Root separados.'],
   ['Posso instalar por cima do app da Play Store?', 'A instalação da Play Store usa outro certificado, portanto não pode ser atualizada no local pelo PGS. Apenas uma instalação existente com o certificado permanente PGS pode receber atualizações preservando seus dados.'],
-  ['Existe uma versão PGS Root?', 'Sim. A v0.0.7 inclui PGS-Root.apk e PGS-Root-module.zip, com recibo de compilação e checksums. As verificações automatizadas passaram; a homologação física permanece pendente; teste pelo atualizador autorizado.'],
+  ['Existe uma versão PGS Root?', 'Sim. A v0.0.7 inclui PGS-Root.apk e PGS-Root-module.zip, com recibo de compilação e checksums. As verificações automatizadas passaram. O responsável confirmou a atualização interna sem Root; testes Root em aparelho permanecem não verificados.'],
   ['O LivePokeMap está incluído?', 'Não. Os feeds remotos exigem uma assinatura ativa própria do LivePokeMap, contratada separadamente no serviço.'],
   ['Garante capturas ou evita banimentos?', 'Não. São modificações experimentais do cliente, sem garantia de resultado no servidor. O temporizador de espera é somente uma estimativa local.'],
   ['Funciona em qualquer versão do jogo?', 'As integrações nativas são feitas para uma versão específica do Pokémon GO. Em outra versão, recursos podem ficar indisponíveis. Confira as notas de cada release.'],

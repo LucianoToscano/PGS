@@ -123,7 +123,7 @@ export const faqs = [
   },
   {
     q: 'Is a PGS Root build available?',
-    a: 'Yes. v0.0.7 includes PGS-Root.apk and PGS-Root-module.zip with a separate build receipt and checksums. Automated packaging checks passed; Physical-device acceptance remains pending; updater testing was authorized.',
+    a: 'Yes. v0.0.7 includes PGS-Root.apk and PGS-Root-module.zip with a separate build receipt and checksums. Automated packaging checks passed. The non-root in-app update was confirmed by the owner; separate Root device testing remains unverified.',
   },
   {
     q: 'Is LivePokeMap included?',

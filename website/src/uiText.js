@@ -1,4 +1,6 @@
 import { locale } from './locale.js';
+import { links } from './content.en.js';
+const currentTag = links.releasesCurrent.split('/').pop();
 
 const en = {
   site: {
@@ -46,8 +48,8 @@ const en = {
     number: '03 / Get started', title: 'Three steps to your first session.',
     lead: 'Every release ships with a changelog, a SHA-256 checksum, and build information.',
     download: 'Download release', discord: 'Join the Discord',
-    badge: 'Published', build: 'PGS v0.0.6 build',
-    afterBuild: 'is the latest public release. Owner screenshots confirm the in-app update from v0.0.5 and retained session/settings. Other first-audit items were accepted by the owner without separate detailed test logs.',
+    badge: 'Published', build: 'PGS ' + currentTag + ' build',
+    afterBuild: 'is the latest public release. Owner screenshots confirm the in-app update from v0.0.6 and opening v0.0.7. Individual feature and Root device tests remain unverified.',
     faqTitle: 'Good to know',
   },
   gallery: {
@@ -121,8 +123,8 @@ const ptBR = {
     number: '03 / Como começar', title: 'Três passos para iniciar.',
     lead: 'Cada release inclui registro de mudanças, checksum SHA-256 e informações da compilação.',
     download: 'Baixar versão', discord: 'Entrar no Discord',
-    badge: 'Publicada', build: 'Compilação PGS v0.0.6',
-    afterBuild: 'é a última versão pública. Capturas do responsável confirmam atualização interna da v0.0.5 e preservação da sessão e das configurações. Os demais itens da primeira auditoria foram aceitos pelo responsável, sem registros detalhados separados.',
+    badge: 'Publicada', build: 'Compilação PGS ' + currentTag,
+    afterBuild: 'é a última versão pública. Capturas do responsável confirmam atualização interna da v0.0.6 e abertura da v0.0.7. Testes individuais e Root em aparelho não foram verificados.',
     faqTitle: 'Informações importantes',
   },
   gallery: {

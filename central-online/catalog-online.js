@@ -36,12 +36,14 @@ function rebaseDraft(local, previous, latest) {
 }
 
 function remapOfflineBackup(input, revision, canonicalIds, high) {
-  if (canonicalIds || (revision !== 32 && revision !== 33) || !Array.isArray(input) || !input.some(row => row?.id === 381)) return input;
-  const remap = new Map([[381, 472]]);
-  if (input.some(row => row?.id === 472)) {
-    const next = Math.max(highId, Number.isSafeInteger(high) ? high : 0, ...input.map(row => Number.isSafeInteger(row?.id) ? row.id : 0)) + 1;
-    if (next > 999999) throw Error('Limite de IDs atingido na importação.');
-    remap.set(472, next);
+  if (![32, 33, 34].includes(revision) || !Array.isArray(input)) return input;
+  const remap = new Map(revision === 34 && !canonicalIds ? [[472,481],[473,482]] : revision === 33 && canonicalIds && !input.some(row => row?.id === 381) ? [[472,381]] : []);
+  let next = Math.max(highId, Number.isSafeInteger(high) ? high : 0, ...input.map(row => Number.isSafeInteger(row?.id) ? row.id : 0)) + 1;
+  for (const occupied of new Set(remap.values())) {
+    if (!remap.has(occupied) && input.some(row => row?.id === occupied)) {
+      if (next > 999999) throw Error('Limite de IDs atingido na importação.');
+      remap.set(occupied, next++);
+    }
   }
   return input.map(row => renameV31Row(row, remap, false));
 }
@@ -211,3 +213,14 @@ window.addEventListener('beforeunload', event => {
 setInterval(() => { if (!document.hidden) syncNow(); }, 10000);
 setTimeout(syncNow, 0);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+async function syncAppVersion() {
+  try {
+    const { version } = await remoteJson('/api/app-version');
+    $('pgsAppVersion').textContent = version;
+    document.title = 'Central PGS · ' + version;
+  } catch {}
+}
+syncAppVersion();
+window.addEventListener('focus', syncAppVersion);
+setInterval(() => { if (!document.hidden) syncAppVersion(); }, 300000);

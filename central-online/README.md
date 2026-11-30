@@ -2,19 +2,19 @@
 
 A Central usa o Worker `pgs-central` e o D1 `pgs-central`. O site e as APIs compartilham a mesma revisão. O endereço da Central permite consultar o catálogo sem login. Edições, histórico e configuração usam autenticação. O manifesto da PWA e os ícones de instalação são públicos.
 
-## Continuação da V33
+## Continuação da V34
 
-O arquivo `PGS_Central_V33.html` é a origem da interface e dos 471 registros. O catálogo inclui os 380 registros da V31 e 91 entradas de auditoria. O script extrai a interface, prepara os módulos privados e gera a carga inicial com os registros completos. O catálogo mantém as opções de visualização e indica quando o progresso ainda não foi medido. A preparação requer Python 3 e Pillow.
+O arquivo `PGS_Central_V34.html` é a origem da interface e dos 480 registros. O catálogo inclui os 380 registros da V31 e 100 entradas de auditoria. O script extrai a interface, prepara os módulos privados e gera a carga inicial com os registros completos. O catálogo mantém as opções de visualização e indica quando o progresso ainda não foi medido. A preparação requer Python 3 e Pillow.
 
 ```sh
 umask 077
-python3 central-online/prepare_catalog.py /caminho/PGS_Central_V33.html /caminho/privado/pgs-central
+python3 central-online/prepare_catalog.py /caminho/PGS_Central_V34.html /caminho/privado/pgs-central
 node --test central-online/*.test.js
 ```
 
 O script interrompe a preparação quando os blocos de dados, estilo ou interface têm uma estrutura diferente da esperada. Confira os pontos de integração na V31, preserve os recursos visuais do arquivo e teste a interface antes de publicar. Mantenha a V33, o módulo gerado e `seed.json` fora do repositório público.
 
-O Worker usa os três módulos gerados e o vínculo D1 `DB`. A migração para a V33 preserva o histórico da V31, marca a revisão canônica em `catalog_baseline_revision` e guarda o SHA-256 em `catalog_source_sha256`. Ela só grava sobre a revisão de origem verificada. O registro V33 que usava o ID 381 passou a 472 para preservar o histórico de IDs da Central. As referências relacionadas usam o novo ID.
+O Worker usa os três módulos gerados e o vínculo D1 `DB`. A migração para a V34 preserva o histórico da V31, marca a revisão canônica em `catalog_baseline_revision` e guarda o SHA-256 em `catalog_source_sha256`. Ela só grava sobre a revisão de origem verificada. O registro V33 que usava o ID 381 passou a 472 para preservar o histórico de IDs da Central. As referências relacionadas usam o novo ID.
 
 ## Acesso
 
@@ -59,3 +59,5 @@ A conexão usa OAuth com PKCE S256 e o cliente oficial do ChatGPT. Os tokens tê
 | `atualizar_feed_hundo` | Solicita a publicação pelo objeto existente, que respeita a trava e a cadência do feed. |
 
 O Worker da Central usa o vínculo de serviço `HUNDO` para leitura e o vínculo `HUNDO_PUBLISHER` para a coleta. O deploy e o agendamento do próprio Worker Hundo são independentes desta integração.
+
+A interface exibe a versão publicada do aplicativo consultando o mesmo endpoint de releases usado pelo atualizador Android. A revisão interna do catálogo continua identificada nos backups.

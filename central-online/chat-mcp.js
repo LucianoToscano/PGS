@@ -18,7 +18,7 @@ export const isChatMcpRoute = path => routes.has(path);
 
 function html(body, status = 200) {
   return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Conectar PGS ao ChatGPT</title><link rel="stylesheet" href="/portal.css"><body><main><h1>Conectar PGS ao ChatGPT</h1>${body}</main></body></html>`, {
-    status, headers: { ...jsonHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'no-referrer',
+    status, headers: { ...jsonHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'same-origin',
       'Content-Security-Policy': "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" },
   });
 }

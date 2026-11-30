@@ -232,6 +232,7 @@ test('conector ChatGPT usa PKCE, exige sessão, edita com revisão e opera o fee
     code_challenge_method:'S256', code_challenge:createHash('sha256').update(verifier).digest('base64url'), resource:origin+'/mcp',
   });
   const get = await send('/oauth/authorize?' + flow);
+  assert.equal(get.headers.get('Referrer-Policy'),'same-origin');
   assert.match(await get.text(), /Autorizar ChatGPT/);
   assert.equal((await send('/oauth/authorize',{ method:'POST', headers:{Cookie:cookie},body:flow })).status,403);
   const approval = await send('/oauth/authorize',{ method:'POST', headers:{ Cookie:cookie, Origin:origin },body:flow });

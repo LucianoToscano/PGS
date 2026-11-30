@@ -3,6 +3,7 @@ package dev.pgs;
 
 import java.util.Map;
 import java.util.HashMap;
+
 final class I18nCatalog_zh_Hant {
     private I18nCatalog_zh_Hant() {}
     static Map<String, String> load() {

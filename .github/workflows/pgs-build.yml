@@ -214,7 +214,7 @@ jobs:
           python -B pgs/nonroot.py --apk pgs/input/game.apkm --google-browser-login
           mapfile -t reports < <(find pgs/build/nonroot -mindepth 2 -maxdepth 2 -name report.json -type f)
           test "${#reports[@]}" = 1
-          python -B pgs/release_apk.py --run "$(dirname "${reports[0]}")" --output "$RUNNER_TEMP/pgs-candidate-validation"
+          python -B pgs/release_apk.py --run "$(dirname "${reports[0]}")" --output "$RUNNER_TEMP/pgs-candidate-validation" --candidate-floor "$PGS_PREVIOUS_VERSION_CODE"
           python -B pgs/pgs_candidate.py "$RUNNER_TEMP/pgs-candidate-validation/PGS.apk" --tag "$PGS_VERSION" --game-version "$GAME_VERSION" --game-version-code "$GAME_VERSION_CODE" --previous-version-code "$PGS_PREVIOUS_VERSION_CODE" > "$RUNNER_TEMP/pgs-candidate-validation/PGS.json"
           python -B -c "import json, pathlib, os; d=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'pgs-candidate-validation/PGS.json').read_text()); assert d['pgs_version']==os.environ['PGS_VERSION'] and d['version_code']==int(os.environ['PGS_EXPECTED_VERSION_CODE']) and d['publish_ready'] is False and d['device_tested'] is False"
       - name: Build and verify Root installer and module

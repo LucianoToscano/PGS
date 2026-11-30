@@ -76,6 +76,11 @@ class PgsReleasePolicyTests(unittest.TestCase):
             with patch.dict(os.environ, {"PGS_KEYSTORE": "/existing/pgs.jks"}):
                 self.assertEqual(release_apk.release_identity(ledger),
                                  ("PGS.apk", 2026111603))
+                self.assertEqual(release_apk.release_identity(ledger, 2026111604),
+                                 ("PGS.apk", 2026111604))
+                self.assertEqual(ledger.read_text(encoding="utf-8"), "2026111603\n")
+                with self.assertRaises(ValueError):
+                    release_apk.release_identity(ledger, 2026111602)
                 ledger.write_text("0\n", encoding="utf-8")
                 with self.assertRaises(ValueError):
                     release_apk.release_identity(ledger)

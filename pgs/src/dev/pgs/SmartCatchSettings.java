@@ -54,7 +54,7 @@ public final class SmartCatchSettings {
         synchronized(TRIGGER_LOCK){
             boolean previous=held,before=key.equals(checkedKey)&&held;  // new settings start the off/on decision again
             if(!fresh){held=true;heldStatus="Auto off: waiting for the game's counts";}
-            else{held=triggers.holds(before,count);heldStatus=held?triggers.heldStatus(count):"";}
+            else{held=triggers.holds(before,count);heldStatus=held?localizedHeldStatus(count):"";}
             if(fresh&&held!=previous)logged=(held?"OFF: ":"ON: ")+triggers.describe(count)+" (off at "+triggers.off()+", on below "+triggers.on()+")";
             checkedKey=key;checkedAt=now;result=held;
         }
@@ -66,9 +66,18 @@ public final class SmartCatchSettings {
     private static String triggerNow(){
         SessionStatsHistory.Change change=SessionStats.change(triggers.windowMs());
         if(change==null)return I18n.t("Now: no Session stats reading yet.");
-        String now=I18n.format("Now: %1$s.",triggers.describe(Math.round(change.get(triggers.counter()))));
+        String now=I18n.format("Now: %1$s.",localizedCount(Math.round(change.get(triggers.counter())))+" · "+I18n.t(VgpTriggerPreferences.WINDOW_NAMES[triggers.window()]));
         if(change.coveredMs+120_000<triggers.windowMs())now+=" "+I18n.format("PGS has readings for only %1$s h of that, so the real figure may be higher.",Math.max(1,Math.round(change.coveredMs/3600_000.0)));
         return now;
+    }
+    private static String localizedCount(long count) {
+        return String.format(java.util.Locale.ROOT,"%,d",count)+" "+I18n.t(VgpTriggerPreferences.METRIC_NAMES[triggers.metric()]);
+    }
+    private static String localizedHeldStatus(long count) {
+        String value=localizedCount(count), window=I18n.t(VgpTriggerPreferences.WINDOW_NAMES[triggers.window()]);
+        int on=triggers.on();
+        return on>0?I18n.format("Auto off: %1$s · %2$s · on below %3$s",value,window,on)
+            :I18n.format("Auto off: %1$s · %2$s · stays off",value,window);
     }
     private static void setTrigger(String key,Object value){triggers.set(key,String.valueOf(value));synchronized(TRIGGER_LOCK){checkedKey="";}persist();}
     private static String count(String ids,String none){return ids.isEmpty()?I18n.t(none):I18n.format("%1$s selected",ids.split(",").length);}

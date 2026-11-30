@@ -100,7 +100,7 @@ def merge(apks, output, *, pgs_previous_version_code=None):
         if 'lib/arm64-v8a/libil2cpp.so' not in seen: raise ValueError('Game runtime missing')
 
 
-def release_identity(ledger):
+def release_identity(ledger, candidate_floor=None):
     """PGS releases require the existing keystore and keep the PGS filename."""
     ledger = Path(ledger)
     if not ledger.is_file():
@@ -111,6 +111,10 @@ def release_identity(ledger):
     previous_code = int(ledger.read_text(encoding='utf-8').strip())
     if not 1 <= previous_code < MAX_VERSION_CODE:
         raise ValueError('Invalid recorded PGS versionCode')
+    if candidate_floor is not None:
+        if type(candidate_floor) is not int or not previous_code <= candidate_floor < MAX_VERSION_CODE:
+            raise ValueError('Candidate version floor cannot decrease the published ledger')
+        previous_code = candidate_floor
     return 'PGS.apk', previous_code
 
 
@@ -124,7 +128,7 @@ def verify_pgs_release_signer(apk, is_pgs):
         raise RuntimeError('Signed PGS APK certificate mismatch; release blocked')
 
 
-def release(run, destination):
+def release(run, destination, *, candidate_floor=None):
     run = Path(run).resolve(); destination = Path(destination).resolve()
     report = json.loads((run/'report.json').read_text(encoding='utf8'))
     if report.get('package') == 'dev.pgs.preview':
@@ -150,7 +154,7 @@ def release(run, destination):
         raise ValueError('Base game must declare versionName and numeric versionCode')
     # PGS always requires its own version ledger, output filename and signing identity.
     ledger = Path(__file__).resolve().parent / 'PGS_LAST_VERSION_CODE'
-    output_name, previous_pgs_version = release_identity(ledger)
+    output_name, previous_pgs_version = release_identity(ledger, candidate_floor)
     signing = build.signing_args(require_configured=True)
     destination.mkdir(parents=True, exist_ok=True)
     unsigned = destination / 'unsigned.apk'
@@ -174,4 +178,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--output', type=Path, default=build.BUILD/'release')
-    args = parser.parse_args(); release(args.run, args.output)
+    parser.add_argument('--candidate-floor', type=int, help='Verified previous signed Android code; must not decrease ledger')
+    args = parser.parse_args(); release(args.run, args.output, candidate_floor=args.candidate_floor)

@@ -156,6 +156,58 @@ class CandidateDraftTests(unittest.TestCase):
             with self.subTest(override=override), self.assertRaises(ValueError):
                 draft.verify_retained([dict(row, **override)], expected, self.commit, self.request)
 
+    def test_superseded_archive_preserves_exact_assets(self):
+        from dataclasses import replace
+        request = replace(self.request, expected_code=self.request.expected_code + 1,
+                          superseded_id=12, superseded_source="e" * 40,
+                          superseded_digest="f" * 64,
+                          superseded_code=self.request.expected_code)
+        assets = [{"name": name, "id": i + 1, "size": 185000000 if name == request.asset else 500,
+                   "digest": "sha256:" + (request.superseded_digest if name == request.asset else "b" * 64),
+                   "state": "uploaded"} for i, name in enumerate((*request.names, *draft.ROOT_NAMES))]
+        row = {"id": 12, "tag_name": request.tag, "target_commitish": request.superseded_source,
+               "draft": True, "assets": assets}
+        archived = dict(row, tag_name=request.archive_tag)
+        receipt = {"pgs_version": request.tag, "release_asset": request.asset,
+                   "version_code": request.superseded_code, "sha256": request.superseded_digest,
+                   "bytes": 185000000, "signing_certificate_sha256": draft.SIGNER}
+        def response(cli, env, args, **kwargs):
+            if "--method" in args:
+                return json.dumps(archived)
+            return json.dumps(receipt if "/releases/assets/" in args[-1] else [])
+        with patch.object(draft, "releases", side_effect=[[row], [archived]]), patch.object(
+                draft, "run_gh", side_effect=response) as gh:
+            draft.archive_superseded_draft("gh", {"GITHUB_SHA": self.commit}, request)
+            commands = [call.args[2] for call in gh.call_args_list]
+            writes = [cmd for cmd in commands if "--method" in cmd]
+            self.assertEqual(len(writes), 1)
+            self.assertIn("PATCH", writes[0])
+            self.assertIn("tag_name=" + request.archive_tag, writes[0])
+            self.assertNotIn("--clobber", writes[0])
+        with patch.object(draft, "releases", return_value=[dict(row, draft=False)]), patch.object(
+                draft, "run_gh") as gh:
+            with self.assertRaises(ValueError):
+                draft.archive_superseded_draft("gh", {"GITHUB_SHA": self.commit}, request)
+            gh.assert_not_called()
+
+    def test_failed_rebuild_does_not_archive(self):
+        from dataclasses import replace
+        request = replace(self.request, superseded_id=12)
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            with patch.object(draft, "check_build_target"), patch.object(
+                    draft, "stage_bundle", side_effect=ValueError("failed verification")), patch.object(
+                    draft, "archive_superseded_draft") as archive:
+                with self.assertRaises(ValueError):
+                    draft.retain("gh", {}, source, self.profile, self.commit, None, request)
+                archive.assert_not_called()
+            with patch.object(draft, "check_build_target"), patch.object(
+                    draft, "stage_bundle", return_value={name: {} for name in request.names}), patch.object(
+                    draft, "archive_superseded_draft") as archive:
+                with self.assertRaises(ValueError):
+                    draft.retain("gh", {}, source, self.profile, self.commit, None, request)
+                archive.assert_not_called()
+
     def test_retention_command_is_draft_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "source"

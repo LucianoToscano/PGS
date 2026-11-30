@@ -36,7 +36,7 @@ public final class AutoMax {
     public static boolean running(){synchronized(LOCK){return running||stopping;}}
     /** VGP+ stays off for a teleporting session; a walking one lets the native controller run it between Power Spots. */
     public static boolean pausesVgp(){synchronized(LOCK){return (running||stopping)&&(session==null||!session.walk);}}
-    public static String status(){synchronized(LOCK){return message+(session==null?"":" · "+completed+"/"+session.maxBattles+" battles");}}
+    public static String status(){synchronized(LOCK){return I18n.t(message)+(session==null?"":" · "+I18n.format("%1$s/%2$s battles",completed,session.maxBattles));}}
     public static void start(AutoMaxPreferences value){
         if(!Control.automationReady())throw new IllegalStateException("Wait for the game and location to be ready.");
         if(AutoRaid.running()||AutoRocket.running()||StampRally.running()||OneShotAutomation.enabled()||GiftBatchSettings.running()||BatchEvolutionSettings.enabled()||ShundoSniper.active()||GymAutomationSettings.running())

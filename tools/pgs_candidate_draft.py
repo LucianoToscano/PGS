@@ -89,6 +89,88 @@ def require_unused_target(cli, env, request):
         raise ValueError("Candidate tag already exists; never reuse an existing tag")
 
 
+def retained_asset_identity(row):
+    assets = row.get("assets")
+    if not isinstance(assets, list):
+        raise ValueError("Missing retained assets")
+    result = {}
+    for asset in assets:
+        name, aid, size, sha = (asset.get(k) for k in ("name", "id", "size", "digest"))
+        if (not isinstance(name, str) or name in result or type(aid) is not int or aid <= 0
+                or type(size) is not int or size <= 0 or not isinstance(sha, str)
+                or not re.fullmatch(r"sha256:[0-9a-f]{64}", sha) or asset.get("state") != "uploaded"):
+            raise ValueError("Incomplete retained asset identity")
+        result[name] = (aid, size, sha)
+    return result
+
+
+def superseded_draft(cli, env, request):
+    """Read and authenticate the one unpublished draft explicitly named by the request.
+
+    The canonical Git tag must not exist. A previously archived draft can be
+    recognized after a failed upload; a different or published release is rejected.
+    """
+    if not request.superseded_id or request.superseded_source == env.get("GITHUB_SHA"):
+        raise ValueError("Superseding source must be a distinct commit")
+    rows = releases(cli, env)
+    matches = [r for r in rows if r.get("tag_name") in (request.tag, request.archive_tag)]
+    if len(matches) != 1:
+        raise ValueError("Supersession draft is missing or ambiguous")
+    row = matches[0]
+    if (row.get("id") != request.superseded_id or row.get("draft") is not True
+            or row.get("target_commitish") != request.superseded_source):
+        raise ValueError("Supersession cannot alter a public or different release")
+    for tag in (request.tag, request.archive_tag):
+        refs = parse_json(run_gh(cli, env, ["api", f"repos/{REPOSITORY}/git/matching-refs/tags/{tag}"]))
+        if not isinstance(refs, list) or any(not isinstance(r, dict) for r in refs):
+            raise ValueError("Unexpected tag metadata")
+        if any(r.get("ref") == "refs/tags/" + tag for r in refs):
+            raise ValueError("A real Git tag must never be reused or archived by this flow")
+    assets = retained_asset_identity(row)
+    if (set(assets) != set(request.names) | set(ROOT_NAMES)
+            or assets[request.asset][1] <= 100_000_000
+            or assets[request.asset][2] != "sha256:" + request.superseded_digest):
+        raise ValueError("Superseded draft assets do not match the requested candidate")
+    receipt = parse_json(run_gh(cli, env, ["api", "-H", "Accept: application/octet-stream",
+                         f"repos/{REPOSITORY}/releases/assets/{assets['PGS.json'][0]}"]))
+    if (not isinstance(receipt, dict) or receipt.get("pgs_version") != request.tag
+            or receipt.get("release_asset") != request.asset
+            or receipt.get("version_code") != request.superseded_code
+            or receipt.get("sha256") != request.superseded_digest
+            or receipt.get("bytes") != assets[request.asset][1]
+            or receipt.get("signing_certificate_sha256") != SIGNER):
+        raise ValueError("Superseded receipt does not match the verified draft")
+    return row, assets
+
+
+def check_build_target(cli, env, request):
+    if request.superseded_id:
+        superseded_draft(cli, env, request)
+    else:
+        require_unused_target(cli, env, request)
+
+
+def archive_superseded_draft(cli, env, request):
+    row, assets = superseded_draft(cli, env, request)
+    if row["tag_name"] == request.tag:
+        # Only metadata changes. Preserve the original commit, asset IDs and bytes.
+        # Do not delete, clobber, publish, or move any real Git tag.
+        result = parse_json(run_gh(cli, env, ["api", "--method", "PATCH",
+            f"repos/{REPOSITORY}/releases/{request.superseded_id}",
+            "-f", "tag_name=" + request.archive_tag,
+            "-f", "name=ARCHIVED - " + request.tag + " candidate " + str(request.superseded_code),
+            "-f", "body=" + (row.get("body") or "") +
+            "\n\nSuperseded by a new signed candidate; preserve all original receipts and assets. Do not publish."]))
+        if (result.get("id") != request.superseded_id or result.get("draft") is not True
+                or result.get("tag_name") != request.archive_tag
+                or result.get("target_commitish") != request.superseded_source
+                or retained_asset_identity(result) != assets):
+            raise ValueError("Archived draft metadata or assets changed unexpectedly")
+    check, preserved = superseded_draft(cli, env, request)
+    if check["tag_name"] != request.archive_tag or preserved != assets:
+        raise ValueError("Archived draft is not intact")
+
+
 def require_previous_candidate(cli, env, request):
     """Bind the next allocation to the previous verified signed candidate."""
     matches = [row for row in releases(cli, env) if row.get("tag_name") == request.previous_tag]
@@ -184,7 +266,7 @@ def stage_bundle(source, target, profile, commit, verifier, request):
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     info = json.loads(info_path.read_text(encoding="utf-8"))
     verified = verifier(apk, tag=request.tag, game_version=profile["game_version"],
-                        game_version_code=profile["version_code"], previous_version_code=request.previous_code)
+                        game_version_code=profile["version_code"], previous_version_code=request.build_floor)
     if (receipt != verified or receipt.get("release_asset") != request.asset
             or receipt.get("version_code") != request.expected_code):
         raise ValueError("Candidate receipt differs from independent APK verification")
@@ -245,10 +327,14 @@ def verify_retained(rows, expected, commit, request):
 
 
 def retain(cli, env, source, profile, commit, verifier, request):
-    require_unused_target(cli, env, request)
+    check_build_target(cli, env, request)
     with tempfile.TemporaryDirectory(prefix="pgs-candidate-draft-", dir=source.parent) as directory:
         target = Path(directory)
         expected = stage_bundle(source, target, profile, commit, verifier, request)
+        if request.superseded_id:
+            if set(expected) != set(request.names) | set(ROOT_NAMES):
+                raise ValueError("Supersession must verify both Root and non-root before archiving")
+            archive_superseded_draft(cli, env, request)
         require_unused_target(cli, env, request)
         run_gh(cli, env, ["release", "create", request.tag, "--repo", REPOSITORY,
                "--draft", "--target", commit, "--title", "PGS " + request.tag + " - device test candidate",
@@ -275,8 +361,8 @@ def main():
         cli, env = github_env()
         if args.preflight:
             require_previous_candidate(cli, env, request)
-            require_unused_target(cli, env, request)
-            print("Previous signed candidate verified; requested draft target is unused")
+            check_build_target(cli, env, request)
+            print("Previous signed candidate verified; build target validated")
             return
         profile = current_profile()
         sys.path.insert(0, str(ROOT / "pgs"))

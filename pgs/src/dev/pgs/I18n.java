@@ -27,6 +27,15 @@ public final class I18n {
     }
 
     public static String language() { return active.language(); }
+    /** Stable display-only locale marker for the existing native IV presentation field. */
+    public static char nativeDisplayLocale() {
+        switch(language()) {
+            case "de": return '1'; case "es": return '2'; case "fr": return '3';
+            case "pt-BR": return '4'; case "ru": return '5'; case "it": return '6';
+            case "zh-Hant": return '7'; case "nl": return '8'; case "th": return '9';
+            case "ko": return 'a'; default: return '0';
+        }
+    }
     /** Display-only branding: preserve catalog keys, serialized preferences and opaque arguments. */
     private static String brand(String text) { return text == null ? "" : text.replace(LEGACY_DISPLAY_NAME, "PGS"); }
     public static String t(String english) { return brand(active.text(english)); }

@@ -13,3 +13,7 @@ O build da candidata v0.0.7 já estava autorizado e em execução a partir de `8
 ## English
 
 This is a source-only localization follow-up; the existing signed-candidate run is pinned to an earlier commit. Portuguese labels and help were expanded and core labels translated in the existing language set. Secondary English fallback and dynamic runtime text remain explicit limitations. No release or physical-device acceptance is implied.
+
+## Revisão complementar antes da segunda candidata
+
+Traduzidas as 25 chaves anteriormente marcadas como fallback em alemão, espanhol, francês, russo, italiano, chinês tradicional, neerlandês, tailandês e coreano. Acrescentados 25 modelos de texto para estados e contagens, totalizando 1428 chaves por catálogo. Resumos do Auto Max, Tour e VGP+ usam os valores estruturados; mensagens nativas conhecidas passam pela tradução exata. O indicador de fundo especial do IV usa a linguagem selecionada no PGS, por marcador opcional na configuração de apresentação, com compatibilidade para o formato anterior. Não alterados nomes de GPX, números ou IDs do jogo. Detalhes nativos ainda não catalogados mantêm o texto original, evitando substituir dados arbitrários ou diagnósticos; revisão visual e por falantes nativos pendentes.

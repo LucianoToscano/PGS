@@ -1,19 +1,19 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2159,
-  "text_files": 1076,
-  "remaining_files": 1007,
-  "remaining_occurrences": 31900,
+  "tracked_files": 2161,
+  "text_files": 1078,
+  "remaining_files": 1009,
+  "remaining_occurrences": 31952,
   "remaining_by_category": {
-    "documentation": 1440,
+    "documentation": 1441,
     "java": 134,
     "javascript": 9,
     "legal": 6,
     "native": 26003,
-    "other": 2544,
+    "other": 2586,
     "release_history": 61,
     "tests": 1130,
-    "workflows": 573
+    "workflows": 582
   },
   "tracked_name_matches": [],
   "files": [
@@ -41,6 +41,11 @@
       "path": ".github/workflows/discord-release.yml",
       "category": "workflows",
       "occurrences": 7
+    },
+    {
+      "path": ".github/workflows/pgs-authorized-updater-publish.yml",
+      "category": "workflows",
+      "occurrences": 9
     },
     {
       "path": ".github/workflows/pgs-auto-backup.yml",
@@ -205,7 +210,7 @@
     {
       "path": "docs/PGS_AUTO_BUILD.md",
       "category": "documentation",
-      "occurrences": 16
+      "occurrences": 17
     },
     {
       "path": "docs/PGS_AUTO_SYNC.md",
@@ -4828,6 +4833,11 @@
       "occurrences": 5
     },
     {
+      "path": "tools/pgs_authorized_updater_publish.py",
+      "category": "other",
+      "occurrences": 42
+    },
+    {
       "path": "tools/pgs_branding_audit.py",
       "category": "other",
       "occurrences": 47
@@ -5054,12 +5064,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 546,
-    "remaining_occurrences": 25946,
+    "remaining_files": 548,
+    "remaining_occurrences": 25962,
     "by_form": {
       "camelcase": 5688,
-      "lowercase": 3963,
-      "uppercase": 16295
+      "lowercase": 3968,
+      "uppercase": 16306
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5093,6 +5103,7 @@
       "pgs/pgs_candidate.py",
       "pgs/pgs_rebrand.py",
       "pgs/pgs_update.py",
+      "tools/pgs_authorized_updater_publish.py",
       "tools/pgs_branding_audit.py",
       "tools/pgs_build_request.py",
       "tools/pgs_candidate_draft.py",
@@ -5115,6 +5126,14 @@
         "occurrences": 7,
         "by_form": {
           "uppercase": 7
+        }
+      },
+      {
+        "path": ".github/workflows/pgs-authorized-updater-publish.yml",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 1,
+          "uppercase": 1
         }
       },
       {
@@ -9477,6 +9496,14 @@
         "occurrences": 2,
         "by_form": {
           "lowercase": 2
+        }
+      },
+      {
+        "path": "tools/pgs_authorized_updater_publish.py",
+        "occurrences": 14,
+        "by_form": {
+          "lowercase": 4,
+          "uppercase": 10
         }
       },
       {

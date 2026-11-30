@@ -116,9 +116,9 @@ public final class Pad {
             setFocusable(true);
             setClickable(true);
             Bitmap decoded = null;
-            try (java.io.InputStream input = PgAssets.open(context, "pgs/branding/pgs-shield.png")) {
+            try (java.io.InputStream input = PgAssets.open(context, "pgs/branding/pgs-shield.webp")) {
                 BitmapFactory.Options options = new BitmapFactory.Options();
-                options.inSampleSize = 8;
+                options.inSampleSize = 4;
                 decoded = BitmapFactory.decodeStream(input, null, options);
             } catch (java.io.IOException ignored) { /* Safe PGS text fallback for older assets. */ }
             shield = decoded;

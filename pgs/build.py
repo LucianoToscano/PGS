@@ -22,15 +22,15 @@ def release_version(root):
         raise ValueError('Invalid PGS version')
     return 'v' + version.removeprefix('v')
 
-LAUNCHER_BRANDING_SHA256 = "2ec36185070caa74c8b950319e21d7003edebb59bc6db6509ecf59f968716066"
-LAUNCHER_BRANDING_ASSET = "pgs/branding/pgs-shield.png"
+LAUNCHER_BRANDING_SHA256 = "bbe9c2fbf0e864ab48f6a122358d206443a0ff7113dc7544b20c5187f0ae9e76"
+LAUNCHER_BRANDING_ASSET = "pgs/branding/pgs-shield.webp"
 
 
 def launcher_branding_asset():
     """Use the verified original transparent shield."""
-    path = ROOT / "branding" / "pgs-shield.png"
+    path = ROOT / "branding" / "pgs-shield.webp"
     if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != LAUNCHER_BRANDING_SHA256:
-        raise RuntimeError("Official PGS launcher PNG is missing or differs from the verified original")
+        raise RuntimeError("Official PGS launcher WebP is missing or differs from the verified original")
     return path
 
 

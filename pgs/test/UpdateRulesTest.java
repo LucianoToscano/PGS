@@ -38,6 +38,11 @@ public final class UpdateRulesTest {
         check(UpdateRules.sizeAllowed(186_207_943L) && !UpdateRules.sizeAllowed(0) && !UpdateRules.sizeAllowed(UpdateRules.MAX_BYTES + 1), "sizes are bounded");
         check("178 MB".equals(UpdateRules.megabytes(186_207_943L)) && "".equals(UpdateRules.megabytes(0)), "size label");
         check("PGS.v0.0.1.apk".equals(UpdateRules.assetName(false, "v0.0.1")) && "PGS-Root.apk".equals(UpdateRules.assetName(true, "v0.0.1")), "asset per build");
+        String release = "https://github.com/LucianoToscano/PGS/releases";
+        check((release + "/tag/v0.0.8").equals(UpdateRules.installedReleaseUrl("v0.0.8")), "exact installed release link");
+        check((release + "/tag/v0.0.9").equals(UpdateRules.installedReleaseUrl("0.0.9")), "future version uses its own tag");
+        check((release + "/tag/v0.0.9-beta.1").equals(UpdateRules.installedReleaseUrl("v0.0.9-beta.1")), "candidate link retains suffix");
+        check(release.equals(UpdateRules.installedReleaseUrl("https://example.org")) && release.equals(UpdateRules.installedReleaseUrl(null)), "invalid version cannot inject an external URL");
         System.out.println("UpdateRulesTest passed");
     }
 }

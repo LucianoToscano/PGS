@@ -41,6 +41,16 @@ final class UpdateRules {
         return installed.indexOf('-') >= 0 && latest.indexOf('-') < 0;
     }
 
+    /** The settings version is a direct link to the installed release, even if a newer one exists. */
+    static String installedReleaseUrl(String installed) {
+        final String base = "https://github.com/LucianoToscano/PGS/releases";
+        if (installed == null) return base;
+        String tag = installed.trim();
+        if (!tag.matches("[vV]?[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}(?:-[A-Za-z0-9.-]+)?")) return base;
+        if (tag.startsWith("v") || tag.startsWith("V")) tag = tag.substring(1);
+        return base + "/tag/v" + tag;
+    }
+
     /** GitHub Release assets normalize spaces to dots; Android package stays unchanged. */
     static String assetName(boolean rooted, String tag) {
         if (rooted) return "PGS-Root.apk";

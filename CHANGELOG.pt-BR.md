@@ -6,6 +6,8 @@ Este registro acompanha **somente** as versões do PGS. Os documentos histórico
 
 ## Em desenvolvimento — próxima candidata PGS
 
+- Integridade das exportações (Central #314): backups de configurações e GPX são relidos e verificados por SHA-256 e tamanho; exportações locais Root validam um temporário antes da substituição atômica. Homologação de provedores e aparelho pendente.
+
 - Estatísticas (Central #301): exigem conta verificada, preservam histórico por perfil e valores incompatíveis; falhas de gravação mantêm os dados pendentes e impedem uma troca de perfil sem confirmação da gravação. Nenhuma exclusão automática. Validação em aparelho pendente.
 
 - Mapa mundial: os filtros de camadas podem ser recolhidos e reabertos junto da busca, sem redefinir as camadas selecionadas nem ocultar o estado dos dados próximos (Central #233). Verificação visual no Android pendente.

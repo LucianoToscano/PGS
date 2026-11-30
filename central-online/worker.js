@@ -1,5 +1,6 @@
 import { landing, script, style } from './portal.js';
 import { catalog } from './catalog.js';
+import { chatMcp, isChatMcpRoute } from './chat-mcp.js';
 
 const sessionCookie = '__Host-pgs-session';
 const centralOrigin = 'https://pgs-central.lucianotoscano.workers.dev';
@@ -396,8 +397,10 @@ async function catalogue(request, db, actor, path) {
 export default {
   async fetch(request, env) {
     try {
-      const { pathname: path, origin } = new URL(request.url);
+      const url = new URL(request.url);
+      const { pathname: path, origin } = url;
       if (origin !== (env.ORIGIN ?? centralOrigin)) return api(404, { error: 'Endereço inexistente.' });
+      if (isChatMcpRoute(path)) return await chatMcp(request, url, env, authenticate, catalogue, readJson);
       if (request.method === 'GET' && catalog?.icons) {
         if (path === '/sw.js') return reply(200, pwaScript, 'text/javascript; charset=utf-8');
         if (path === '/manifest.webmanifest') return reply(200, JSON.stringify({

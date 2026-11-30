@@ -170,7 +170,7 @@ function auditMissing(r)''')
     js = js.replace("g.cue.textContent=(g.dx>0?'→  ':'←  ')+statusNames[k]", "g.cue.textContent=statusNames[k]")
 
     output.mkdir(mode=0o700, parents=True, exist_ok=True)
-    for module in ('worker.js', 'portal.js'):
+    for module in ('worker.js', 'portal.js', 'chat-mcp.js'):
         (output/module).write_bytes((bundle/module).read_bytes())
     seed = {'source': source.name, 'sourceSha256': hashlib.sha256(raw).hexdigest(), 'tasks': tasks}
     result = {'edition': 33, 'html': html, 'css': css, 'js': js, 'icons': icons(logo[1])}

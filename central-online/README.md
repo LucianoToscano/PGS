@@ -43,3 +43,19 @@ A integração por ferramenta usa um `Bearer` aleatório de 256 bits, com SHA-25
 Em conflito, a API retorna HTTP 409. Busque a revisão atual e compare a tarefa antes de reenviar. Para auditorias, use `auditKey` estável para impedir duplicatas e registre a origem da descoberta separadamente da evidência de implementação no PGS. Para concluir uma tarefa pela interface ou pela API, registre `auditSources`, `auditDecision`, `evidence` com um PR, commit ou release do PGS, `auditTests` e `auditConfirmed: "yes"`. A Central valida o preenchimento. A confirmação das evidências cabe a quem faz a revisão.
 
 Cada gravação com mudança de dados aciona o histórico no D1 na mesma transação. Use a recuperação na Central para corrigir tarefas e o Time Travel do D1 para recuperar o banco inteiro. A PWA exige conexão para abrir o catálogo e mantém rascunhos no navegador até confirmar a gravação no D1. Exporte a revisão atual antes de um procedimento de recuperação.
+
+## Conversas no ChatGPT
+
+O endpoint MCP é `https://pgs-central.lucianotoscano.workers.dev/mcp`. Na versão web do ChatGPT, um administrador ou proprietário adiciona o servidor como plugin, seleciona OAuth e publica ou instala o plugin no workspace. Ao conectar o ChatGPT, use a sessão de edição da Central para aprovar as ações. Depois de conectar, selecione o plugin na conversa.
+
+A conexão usa OAuth com PKCE S256 e o cliente oficial do ChatGPT. Os tokens têm escopo próprio e ficam vinculados à sessão de edição da Central. Encerrar essa sessão invalida a conexão e exige nova autorização.
+
+| Ferramenta | Operação |
+| --- | --- |
+| `buscar_tarefas_pgs` | Pesquisa títulos e IDs no catálogo. |
+| `ler_tarefa_pgs` | Lê uma tarefa e a revisão atual. |
+| `editar_tarefa_pgs` | Atualiza uma tarefa pela revisão verificada e usa as regras de auditoria da Central. |
+| `status_feed_hundo` | Lê o estado das fontes do feed. |
+| `atualizar_feed_hundo` | Solicita a publicação pelo objeto existente, que respeita a trava e a cadência do feed. |
+
+O Worker da Central usa o vínculo de serviço `HUNDO` para leitura e o vínculo `HUNDO_PUBLISHER` para a coleta. O deploy e o agendamento do próprio Worker Hundo são independentes desta integração.

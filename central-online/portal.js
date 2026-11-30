@@ -21,8 +21,13 @@ const message = document.getElementById('message');
 const login = document.getElementById('login');
 const field = document.getElementById('code');
 const fragment = location.hash.slice(1);
+let returnTo = '/';
+try {
+  const target = new URL(new URLSearchParams(location.search).get('continuar') || '/', location.origin);
+  if (target.origin === location.origin && target.pathname === '/oauth/authorize') returnTo = target.pathname + target.search;
+} catch {}
 if (fragment) {
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', location.pathname + location.search);
   if (field && /^[0-9a-f]{64}$/.test(fragment)) field.value = fragment;
 }
 
@@ -60,7 +65,7 @@ if (login) login.onsubmit = event => {
       if (url.origin === location.origin) code = url.hash.slice(1);
     } catch {}
     await call('/api/pair', { code });
-    location.replace(location.pathname === '/parear' ? '/' : '/'+location.hash);
+    location.replace(returnTo);
   });
 };
 
@@ -88,7 +93,7 @@ if (request) {
   complete.onclick = () => act(complete, async () => {
     await call('/api/pair', { code: pending });
     sessionStorage.removeItem(key);
-    location.replace('/');
+    location.replace(returnTo);
   });
 }
 

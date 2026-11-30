@@ -188,3 +188,74 @@ test('aceita edições independentes da V31 e preserva conflito, histórico e ID
   assert.equal(deleted.highId, 381);
   assert.equal((await expect(await call('/api/state', { cookie }), 200)).highId, 381);
 });
+
+test('conector ChatGPT usa PKCE, exige sessão, edita com revisão e opera o feed autorizado', async () => {
+  const db = sqliteD1();
+  const call = connect(db);
+  const agent = await client(db, 'agent');
+  await expect(await call('/api/seed', { method:'POST', token:agent, seed:true, body:{
+    source:'PGS_Central_V31.html', sourceSha256:hash('fixture'), tasks,
+  } }), 201);
+  const paired = await call('/api/pair', { method:'POST', body:{ code:await client(db, 'pair') } });
+  const cookie = paired.headers.get('Set-Cookie').split(';')[0];
+  let invoked = false;
+  const env = {
+    DB: db,
+    HUNDO: { async fetch(url) {
+      assert.match(url, /\/status\.json$/);
+      return Response.json({ time:25, summary:{ online:1 }, connections:[] });
+    } },
+    HUNDO_PUBLISHER: { idFromName: name => name, get(name) {
+      assert.equal(name,'production');
+      return { async fetch(url,{method}) { assert.equal(url,'https://internal/refresh'); assert.equal(method,'POST'); invoked = true; return new Response(null,{status:204}); } };
+    } },
+  };
+  const send = (path, init) => worker.fetch(new Request(origin + path, init), env);
+  const unauth = await send('/mcp', { method:'POST' });
+  assert.equal(unauth.status,401);
+  assert.match(unauth.headers.get('WWW-Authenticate'), /protected-resource\/mcp/);
+  const discovery = await expect(await send('/.well-known/oauth-authorization-server'), 200);
+  assert.equal(discovery.issuer,origin);
+  assert.equal(discovery.client_id_metadata_document_supported,true);
+  const verifier = 'v'.repeat(50);
+  const clientId = 'https://chatgpt.com/oauth/client.json';
+  const callback = 'https://chatgpt.com/connector_platform_oauth_redirect';
+  const flow = new URLSearchParams({
+    client_id:clientId, redirect_uri:callback, response_type:'code', state:'flow', scope:'pgs:manage',
+    code_challenge_method:'S256', code_challenge:createHash('sha256').update(verifier).digest('base64url'), resource:origin+'/mcp',
+  });
+  const get = await send('/oauth/authorize?' + flow);
+  assert.match(await get.text(), /Autorizar ChatGPT/);
+  assert.equal((await send('/oauth/authorize',{ method:'POST', headers:{Cookie:cookie},body:flow })).status,403);
+  const approval = await send('/oauth/authorize',{ method:'POST', headers:{ Cookie:cookie, Origin:origin },body:flow });
+  assert.equal(approval.status,303);
+  const returned = new URL(approval.headers.get('Location'));
+  assert.equal(returned.origin + returned.pathname, callback);
+  assert.equal(returned.searchParams.get('iss'),origin);
+  const exchange = (values) => send('/oauth/token',{ method:'POST',body:new URLSearchParams({client_id:clientId,resource:origin+'/mcp', ...values}) });
+  const authCode = { grant_type:'authorization_code', code:returned.searchParams.get('code'), redirect_uri:callback };
+  await expect(await exchange({ ...authCode, code_verifier:'x'.repeat(50) }), 400);
+  const credentials = await expect(await exchange({ ...authCode, code_verifier:verifier }), 200);
+  await expect(await exchange({ ...authCode, code_verifier:verifier }), 400);
+
+  const rpc = (method,params,token=credentials.access_token) => send('/mcp',{ method:'POST',
+    headers:{ Authorization:'Bearer '+token, 'Content-Type':'application/json' },
+    body:JSON.stringify({ jsonrpc:'2.0',id:1,method,params }) });
+  const available = await expect(await rpc('tools/list',{}),200);
+  assert.equal(available.result.tools.length,5);
+  const use = async (name,args,token) => (await expect(await rpc('tools/call',{name,arguments:args},token),200)).result;
+  const original = (await use('ler_tarefa_pgs',{id:1})).structuredContent;
+  const noEvidence = await use('editar_tarefa_pgs',{ id:1,revisao:original.revisao,alteracoes:{status:'done'} });
+  assert.equal(noEvidence.isError,true);
+  const updated = await use('editar_tarefa_pgs',{ id:1,revisao:original.revisao,alteracoes:{notes:'Alterada pelo conector'} });
+  assert.equal(updated.structuredContent.tarefa.notes,'Alterada pelo conector');
+  assert.equal((await use('editar_tarefa_pgs',{ id:1,revisao:original.revisao,alteracoes:{notes:'Revisão antiga'} })).isError,true);
+  assert.equal((await use('status_feed_hundo',{})).structuredContent.time,25);
+  assert.equal((await use('atualizar_feed_hundo',{})).structuredContent.solicitado,true);
+  assert.equal(invoked,true);
+  const refreshed = await expect(await exchange({ grant_type:'refresh_token',refresh_token:credentials.refresh_token }),200);
+  await expect(await exchange({ grant_type:'refresh_token',refresh_token:credentials.refresh_token }),400);
+  await expect(await rpc('tools/list',{},refreshed.access_token),200);
+  await expect(await call('/api/logout',{ method:'POST',cookie }),204);
+  await expect(await rpc('tools/list',{},refreshed.access_token),401);
+});

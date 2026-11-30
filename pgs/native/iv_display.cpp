@@ -953,10 +953,16 @@ void evict_oldest_owned() {
   drop_record(r);
 }
 
+// The panel checks the caller-rooted PokemonProto; fixtures may omit this optional callback.
+bool has_background(void *pokemon) {
+  const PgsIvPanelHooks *ph = g_panel_hooks.load(std::memory_order_acquire);
+  return ph != nullptr && ph->has_background != nullptr && pokemon != nullptr && ph->has_background(pokemon);
+}
+
 // Snapshot the authentic UI state, build the overlay and apply/restore per the gate. On
 // any error the partial record's roots are freed and the channel faults.
 void capture_overlay(bool is_catch, void *text_obj, int32_t cp, int32_t level_half, int atk,
-                     int def, int sta, uint64_t tid, const PgsPvpBest &pvp,
+                     int def, int sta, uint64_t tid, const PgsPvpBest &pvp, bool background,
                      const ScopedRoot *source_panel = nullptr, const ScopedRoot *source_proto = nullptr,
                      float cpmul = 0, float addcpmul = 0) {
   // Use the generation pinned at hook entry, including an explicitly disabled zero value.
@@ -1248,7 +1254,7 @@ void capture_catch(void *plate, void *map, uint64_t tid) {
   // The PvP rank is worked out only when this screen's format shows it.
   PgsPvpBest pvp{};
   if (pgs_pvp_best) pgs_pvp_best(pokemon, PGS_PVP_ENCOUNTER, atk, def, sta, tid, &pvp);
-  capture_overlay(true, text_obj, cp, level_half, atk, def, sta, tid, pvp, has_background(pokemon));
+  capture_overlay(true, text_obj, cp, level_half, atk, def, sta, tid, pvp, has_background(pokemon_root.target()));
 }
 
 void capture_owned(const ScopedRoot &panel_root, const ScopedRoot &proto_root, uint64_t tid) {
@@ -1292,7 +1298,7 @@ void capture_owned(const ScopedRoot &panel_root, const ScopedRoot &proto_root, u
   }
   PgsPvpBest pvp{};
   if (pgs_pvp_best) pgs_pvp_best(proto_root.target(), PGS_PVP_DETAILS, atk, def, sta, tid, &pvp);
-  capture_overlay(false, text_root.target(), cp, level_half, atk, def, sta, tid, pvp,
+  capture_overlay(false, text_root.target(), cp, level_half, atk, def, sta, tid, pvp, has_background(proto_root.target()),
                   &panel_root, &proto_root, cpmul, addcpmul);
 }
 

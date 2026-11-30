@@ -1,7 +1,6 @@
 package dev.pgs;
 
 import android.content.Context;
-import android.os.Build;
 import java.util.Locale;
 
 /**
@@ -12,16 +11,8 @@ import java.util.Locale;
  */
 public final class EncounterCounter {
     private EncounterCounter() {}
-    private static boolean cleaned;
-
-    /** Removes the counts the old wild-only counter kept in its own preferences file. */
-    static void prepare(Context context) {
-        if (context == null || cleaned) return;
-        cleaned = true;
-        if (Build.VERSION.SDK_INT < 24) return;
-        try { context.getApplicationContext().deleteSharedPreferences("pgs-encounters"); }
-        catch (RuntimeException ignored) {}
-    }
+    /** Preserve previous account data; SessionStats supplies the current count. */
+    static void prepare(Context context) { SessionStats.prepare(context); }
     /** Encounters in the last 24 hours for the signed-in account, or -1 before the first reading. */
     public static int total() {
         SessionStatsHistory.Change change = SessionStats.change(SessionStatsHistory.DAY_MS);

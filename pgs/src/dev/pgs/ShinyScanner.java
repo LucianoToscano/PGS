@@ -233,7 +233,7 @@ public final class ShinyScanner {
         synchronized (LOCK) {
             if (!prefs.enabled) return I18n.t("Off");
             String counts = I18n.format(shinies == 1 ? "%1$s checked, %2$s shiny · %3$s in 24 h" : "%1$s checked, %2$s shinies · %3$s in 24 h",
-                checked, shinies, encounters + (prefs.dailyLimit > 0 ? "/" + prefs.dailyLimit : ""));
+                checked, shinies, (encounters < 0 ? "–" : String.valueOf(encounters)) + (prefs.dailyLimit > 0 ? "/" + prefs.dailyLimit : ""));
             if (blocked != null) return I18n.t(blocked) + " · " + counts;
             return (nativeStatus.isEmpty() ? I18n.t("Waiting for the map") : nativeStatus) + " · " + counts;
         }

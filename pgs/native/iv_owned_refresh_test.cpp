@@ -28,13 +28,13 @@ void refresh_field_get(void *object,void *field,void *out) {
  fake_field_get(object,field,out);
 }
 bool panel_ready() { return true; }
-bool panel_show(bool owned,void *text,int32_t level,int,int,int,const PgsPvpBest *) {
+bool panel_show(bool owned,void *text,int32_t level,int,int,int,const PgsPvpBest *,bool) {
  assert(owned);shown_text=text;shown_level=level;++shows;
  if (destroy_on_show) {destroy_on_show->destroyed=true;destroy_on_show=nullptr;}
  return true;
 }
 void panel_hide(void *) { ++hides; }
-const PgsIvPanelHooks panel_hooks{panel_ready,panel_show,panel_hide};
+const PgsIvPanelHooks panel_hooks{panel_ready,panel_show,panel_hide,nullptr};
 void poll_owned() { usleep(160000);assert(g_api->tick(g_owner,0)==PGS_IV_OK); }
 void enable_owned(uint64_t lease=2000) { assert(g_api->update(0,1,lease,g_owner)==PGS_IV_OK); }
 void clean() {

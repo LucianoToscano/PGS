@@ -298,6 +298,7 @@ struct ActiveSession {
     // Lobby / battle / resolve / encounter tracking
     int64_t stage_started_ms = 0;
     int64_t last_step_ms = 0;
+    int64_t last_dialogue_tap_ms = 0;
     int64_t map_wait_started_ms = 0;
     int64_t last_tap_ms = 0;
     int64_t last_heartbeat_ms = 0;
@@ -350,6 +351,7 @@ struct ActiveSession {
         join_invoked = false;
         stage_started_ms = 0;
         last_step_ms = 0;
+        last_dialogue_tap_ms = 0;
         map_wait_started_ms = 0;
         last_tap_ms = 0;
         last_heartbeat_ms = 0;

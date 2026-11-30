@@ -65,7 +65,11 @@ final class SettingsBackup {
                 if(request==EXPORT){
                     byte[] bytes=snapshot(activity).toString(2).getBytes(StandardCharsets.UTF_8);
                     if(bytes.length>LIMIT)throw new IOException("Backup is too large");
-                    try(OutputStream out=activity.getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException("Cannot open destination");out.write(bytes);}
+                    if(PgAssets.rooted()){
+                        File dest=rootedFile();
+                        if(dest==null || !Uri.fromFile(dest).equals(uri))throw new IOException("External storage is unavailable.");
+                        LogExport.writeAtomic(dest,out->out.write(bytes));
+                    }else LogExport.writeVerifiedDocument(activity,uri,out->out.write(bytes));
                     message=I18n.t("Settings exported.");
                 }else{
                     JSONObject document;

@@ -16,7 +16,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.List;
 import java.util.Locale;
 
@@ -145,10 +144,7 @@ public final class GpxRouteDialog {
         run(() -> {
             String error = null;
             try {
-                OutputStream out = activity.getContentResolver().openOutputStream(uri,"wt");
-                if (out == null) throw new IOException("Could not open the destination file.");
-                try { GpxCodec.write(out, route); }
-                finally { out.close(); }
+                LogExport.writeVerifiedDocument(activity, uri, out -> GpxCodec.write(out, route));
             } catch (IOException | RuntimeException e) { error = message(e, I18n.t("Could not export that route.")); }
             final String err = error;
             MAIN.post(() -> { if (alive(activity)) note(activity, err == null ? "Exported “" + route.name + "”." : err); });

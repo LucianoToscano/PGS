@@ -2,6 +2,8 @@
 
 ## Unreleased — next PGS candidate
 
+- Session statistics (Central #301): require a verified account, isolate each profile, preserve incompatible stored values and retry pending saves; an unsuccessful durable save stops account switching without deleting data. Device validation pending.
+
 - World map: the layer filters can be collapsed and reopened alongside search without resetting selected layers or hiding nearby-data status (Central #233). Android visual verification remains pending.
 
 ## PGS v0.0.7 — published, 2026-11-30

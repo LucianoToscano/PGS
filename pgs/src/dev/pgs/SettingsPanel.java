@@ -45,8 +45,8 @@ final class SettingsPanel {
     private View closeIcon, themeIcon, backIcon;
     private TextView title, versionLabel, discord;
     private SettingsUi.Dot homeDot;
-    private LinearLayout updateRow;
-    private TextView updateTitle, updateDetail;
+    private LinearLayout updateRow, updateCheckRow;
+    private TextView updateTitle, updateDetail, updateCheckTitle, updateCheckDetail;
     private Switch darkSwitch;
     // Settings search: the index is built once on first use, after every page has painted its labels.
     private SettingsSearch searchIndex;
@@ -930,10 +930,30 @@ final class SettingsPanel {
         updateDetail=text("",12,muted());updateDetail.setMaxLines(2);updateRow.addView(updateDetail);captions.add(updateDetail);
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(12);home.addView(updateRow,params);
         updateRow.setOnClickListener(v->Updater.tap(activity));
-        Updater.listen(this::refreshUpdate);
+        // The manual check is separate from download and install.
+        updateCheckRow=new LinearLayout(activity);updateCheckRow.setOrientation(LinearLayout.VERTICAL);
+        updateCheckRow.setMinimumHeight(dp(64));updateCheckRow.setPadding(dp(14),dp(10),dp(14),dp(10));
+        updateCheckRow.setBackground(SettingsUi.ripple(SettingsUi.cardBackground(activity)));
+        updateCheckRow.setFocusable(true);updateCheckRow.setClickable(true);
+        updateCheckTitle=text(I18n.t("Check for updates"),14,accent());updateCheckTitle.setTypeface(SettingsUi.medium());
+        updateCheckRow.addView(updateCheckTitle);updateCheckDetail=text("",12,muted());updateCheckRow.addView(updateCheckDetail);
+        LinearLayout.LayoutParams checkParams=new LinearLayout.LayoutParams(-1,-2);checkParams.bottomMargin=dp(12);home.addView(updateCheckRow,checkParams);
+        updateCheckRow.setOnClickListener(v->Updater.checkNow(activity));
+        Updater.listen(this::refreshUpdate);refreshUpdate();
     }
     private void refreshUpdate(){
         if(updateRow==null)return;
+        if(updateCheckRow!=null){
+            boolean allowed=Updater.canCheckNow();
+            if(updateCheckRow.isEnabled()!=allowed){updateCheckRow.setEnabled(allowed);updateCheckRow.setClickable(allowed);}
+            updateCheckTitle.setTextColor(allowed?accent():muted());
+            String detail=Updater.checkDetail();
+            if(!detail.contentEquals(updateCheckDetail.getText())){
+                updateCheckDetail.setText(detail);
+                updateCheckRow.setContentDescription(updateCheckTitle.getText()+". "+detail);
+            }
+            updateCheckDetail.setTextColor(muted());
+        }
         boolean shown=Updater.visible();
         updateRow.setVisibility(shown?View.VISIBLE:View.GONE);
         if(!shown)return;
@@ -1161,6 +1181,7 @@ final class SettingsPanel {
         if(discord!=null)discord.setTextColor(accent());
         for(LinearLayout row:homeRows)row.setBackground(SettingsUi.ripple(SettingsUi.cardBackground(activity)));
         if(updateRow!=null){updateRow.setBackground(SettingsUi.ripple(SettingsUi.rounded(activity,SettingsUi.accentSoft(),12)));refreshUpdate();}
+        if(updateCheckRow!=null)updateCheckRow.setBackground(SettingsUi.ripple(SettingsUi.cardBackground(activity)));
         for(RowList rows:rowLists)rows.setDividerDrawable(SettingsUi.hairline(activity));
         for(TextView name:homeNames){name.setTextColor(ink());name.setTypeface(SettingsUi.medium());}
         for(TextView summary:pageSummaries)summary.setTextColor(muted());
@@ -1258,7 +1279,7 @@ final class SettingsPanel {
     }
 
     void refresh() {
-        Updater.check(activity);
+        if(activity.hasWindowFocus())Updater.check(activity);
         refreshLanguageChoice();
         refreshHome();
         darkSwitch.setChecked(Control.darkTheme());

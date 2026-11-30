@@ -33,12 +33,14 @@ function sqliteD1() {
         first: async () => query.get(...params) ?? null,
         all: async () => ({ results: query.all(...params) }),
         run: async () => ({ meta: { changes: query.run(...params).changes } }),
+        returnsRows: /RETURNING/.test(sql),
       };
     },
     async batch(statements) {
       database.exec('BEGIN IMMEDIATE');
       try {
-        const results = await Promise.all(statements.map(s => s.run()));
+        const results = [];
+        for (const statement of statements) results.push(await (statement.returnsRows ? statement.all() : statement.run()));
         database.exec('COMMIT');
         return results;
       } catch (error) {
@@ -79,7 +81,9 @@ async function expect(response, status) {
 const tasks = Array.from({ length: 380 }, (_, index) => ({
   id: index + 1,
   title: `Registro ${index + 1}`,
-  category: 'Catálogo',
+  category: 'Engenharia e QA',
+  origin: 'PGS / manual',
+  kind: 'Melhoria',
   status: index < 1 ? 'pending' : index < 3 ? 'progress' : 'done',
   progress: index === 1 ? 23 : null,
   priority: ['P0', 'P0.5', 'P1', 'P2'][index % 4],
@@ -117,7 +121,7 @@ test('380 registros, versões, conflito, progresso, histórico, exportação e r
   const browserInvite = await client(db, 'pair');
   const signIn = await call('/api/pair', { method: 'POST', body: { code: browserInvite } });
   const cookie = signIn.headers.get('Set-Cookie').split(';')[0];
-  const seed = { source: 'PGS_Central_V29.html', sourceSha256: hash('fixture'), tasks };
+  const seed = { source: 'PGS_Central_V31.html', sourceSha256: hash('fixture'), tasks };
   const seeded = await expect(await call('/api/seed', { method: 'POST', token: agent, seed: true, body: seed }), 201);
   assert.equal(seeded.total, 380);
   assert.equal((await db.prepare("SELECT value FROM central_config WHERE key = 'official_source_sha256'").first()).value, hash('fixture'));
@@ -152,4 +156,33 @@ test('380 registros, versões, conflito, progresso, histórico, exportação e r
   assert.deepEqual(versions.revisions.map(x => x.revision), [5, 4, 3, 2, 1]);
   const same = await worker.fetch(new Request(origin + '/api/state', { headers: { Cookie: cookie, 'If-None-Match': '"5"' } }), { DB: db });
   assert.equal(same.status, 304);
+});
+
+test('aceita edições independentes da V31 e preserva conflito, histórico e IDs', async () => {
+  const db = sqliteD1();
+  const call = connect(db);
+  const agent = await client(db, 'agent');
+  const signIn = await call('/api/pair', { method: 'POST', body: { code: await client(db, 'pair') } });
+  const cookie = signIn.headers.get('Set-Cookie').split(';')[0];
+  await expect(await call('/api/seed', { method: 'POST', token: agent, seed: true, body: {
+    source: 'PGS_Central_V31.html', sourceSha256: hash('fixture'), tasks,
+  } }), 201);
+  const patch = (revision, changes) => call('/api/state', { method: 'PATCH', cookie, body: { revision, changes } });
+  const first = { id: 1, before: tasks[0], after: { ...tasks[0], notes: 'Primeira sessão' } };
+  const independent = { id: 2, before: tasks[1], after: { ...tasks[1], progress: 37 } };
+  await expect(await patch(1, [first]), 200);
+  const second = await expect(await patch(1, [independent]), 200);
+  assert.equal(second.revision, 3);
+  assert.equal(second.tasks[0].notes, first.after.notes);
+  assert.equal(second.tasks[1].progress, 37);
+  const collision = await expect(await patch(1, [{ ...first, after: { ...first.after, notes: 'Conflito' } }]), 409);
+  assert.deepEqual(collision.ids, [1]);
+  const retry = await expect(await patch(1, [independent]), 200);
+  assert.equal(retry.revision, 3);
+  const test = { ...tasks[0], title: 'Tarefa criada', id: 381 };
+  await expect(await patch(3, [{ id: 381, before: null, after: test }]), 200);
+  await expect(await patch(4, [{ id: 1, before: first.after, after: null }]), 422);
+  const deleted = await expect(await patch(4, [{ id: 381, before: test, after: null }]), 200);
+  assert.equal(deleted.highId, 381);
+  assert.equal((await expect(await call('/api/state', { cookie }), 200)).highId, 381);
 });

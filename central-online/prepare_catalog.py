@@ -1,99 +1,142 @@
-"""Build a private Worker bundle from the supplied, self-contained PGS catalog."""
+"""Prepare the private V31 bundle and the exact D1 import."""
 import argparse
+import base64
 import hashlib
+import io
 import json
 import re
 from pathlib import Path
 
+from PIL import Image
+
 
 def replace_once(value, pattern, replacement):
-    replaced, total = re.subn(pattern, lambda _: replacement, value, flags=re.S)
-    if total != 1:
-        raise ValueError(f'Verifique a estrutura do HTML de origem. Ocorrências de {pattern}: {total}.')
-    return replaced
+    updated, count = re.subn(pattern, lambda _: replacement, value, flags=re.S)
+    if count != 1:
+        raise ValueError(f'Estrutura inesperada no trecho {pattern}: {count} ocorrências.')
+    return updated
 
 
 def json_text(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
 
 
-def prepare(source, output, fixture=False):
-    if not fixture and source.name != 'PGS_Central_V29.html':
-        raise ValueError('Use a edição oficial PGS_Central_V29.html.')
+def icons(logo):
+    image = Image.open(io.BytesIO(base64.b64decode(logo))).convert('RGBA')
+    result = {}
+    for size in (192, 512):
+        fit = image.copy()
+        fit.thumbnail((round(size * .88), round(size * .88)), Image.Resampling.LANCZOS)
+        if size > max(fit.size):
+            scale = size * .88 / max(fit.size)
+            fit = fit.resize(tuple(round(d * scale) for d in fit.size), Image.Resampling.LANCZOS)
+        canvas = Image.new('RGBA', (size, size))
+        canvas.paste(fit, ((size - fit.width) // 2, (size - fit.height) // 2))
+        output = io.BytesIO()
+        canvas.save(output, 'PNG')
+        result[str(size)] = base64.b64encode(output.getvalue()).decode()
+    return result
+
+
+def prepare(source, output):
+    if source.name != 'PGS_Central_V31.html':
+        raise ValueError('Use a edição oficial PGS_Central_V31.html.')
     raw = source.read_bytes()
     html = raw.decode('utf-8-sig')
     data = re.search(r'<script id="catalog-data" type="application/json">(.*?)</script>', html, re.S)
     stylesheet = re.search(r'<style>(.*?)</style>', html, re.S)
     script = re.search(r'<script>\s*(.*?)</script>', html, re.S)
-    if not (data and stylesheet and script):
-        raise ValueError('Verifique os blocos de dados, estilo e script da V29.')
+    logo = re.search(r'<img alt="PGS" src="data:image/png;base64,([^"]+)"', html)
+    if not (data and stylesheet and script and logo):
+        raise ValueError('A edição está sem os dados, estilos, código ou logotipo esperados.')
     tasks = json.loads(data[1])
     if len(tasks) != 380 or len({row['id'] for row in tasks}) != 380:
         raise ValueError('A origem precisa conter 380 registros distintos.')
     html = replace_once(html, r'<script id="catalog-data" type="application/json">.*?</script>', '')
-    html = replace_once(html, r'<style>.*?</style>', '<link rel="stylesheet" href="/central/catalog.css">')
+    html = replace_once(html, r'<style>.*?</style>', '<link rel="stylesheet" href="/central/catalog.css"><link rel="manifest" href="/manifest.webmanifest">')
     html = replace_once(html, r'<script>.*?</script>', '<script src="/central/catalog.js" type="module"></script>')
     html = replace_once(html, r'<title>.*?</title>', '<title>Central PGS</title>')
-    html = replace_once(html, r'<small id="storageState">.*?</small>', '<button type="button" id="storageState" aria-live="polite">Conectando…</button>')
-    html = html.replace('</head>', '<meta name="robots" content="noindex,nofollow"></head>')
+    html = replace_once(html, r'<button id="logout" hidden>', '<button id="inviteDevice" type="button">Conectar outro dispositivo</button><button id="logout" hidden>')
+    html = replace_once(html, r'aria-live="polite"></div></header>', 'aria-live="polite">Conectando…</div></header>')
 
-    js = script[1]
-    init = """'use strict';
-import { connectCatalog } from './sync.js';
-import { mountCatalogControls } from './controls.js';
-const statusIndicator = document.getElementById('storageState');
-const sync = connectCatalog({
-  updateView: rows => { tasks = rows; render(); },
-  indicate: message => {
-    statusIndicator.textContent = message;
-    statusIndicator.title = message;
-  },
-  paused: () => $('editor').open || Boolean(gesture),
-});
-const { original, state } = await sync.open();
-sync.setInitial(state);
-"""
-    js = replace_once(js, r"'use strict';\s*", init)
-    js = replace_once(js, r"JSON\.parse\(\$\('catalog-data'\)\.textContent\)", 'original.tasks')
-    js = replace_once(js, r'let tasks=clone\(initial\)', 'let tasks=state.tasks')
-    js = replace_once(js, r'try\{const v=localStorage\.getItem\(KEY\).*?(?=function persist)', '')
-    js = replace_once(js, r'function persist\(\).*?(?=function lookup)', 'function persist(){return sync.change(tasks)}\n')
-    js = replace_once(js, r"\$\('importBtn'\)\.onclick=.*?(?=document\.addEventListener\('click')", '')
-    js = replace_once(js, r"render\(\);\s*\Z", 'render();\nmountCatalogControls(sync, show);\nsync.start();\n')
-    js = js.replace("style=\"--ring-color:${color}\"", '').replace('class="ring-arc" cx=', 'class="ring-arc" stroke="${color}" cx=')
-    js = re.sub(r"\$\{pr!=='normal'\?\x60<span class=\"prio\">.*?</span>\x60:''\}", '', js)
-    js = js.replace('A faixa colorida na lateral e a etiqueta indicam a prioridade.', 'A cor de fundo indica a prioridade.')
-    js = js.replace('As alterações são locais. Exporte um backup para transferi-las a outro dispositivo.', 'As alterações são salvas na Central e sincronizadas entre dispositivos.')
-    if 'localStorage' in js or 'sessionStorage' in js:
-        raise ValueError('Verifique as rotinas locais restantes antes de publicar a V29.')
-
-    css = stylesheet[1].replace('stroke:var(--ring-color);', '') + """
-.card[data-priority=normal]{background:#fff;border-color:var(--line)}
-.card[data-priority=important]{background:#fff1ae;border-color:var(--line)}
-.card[data-priority=urgent]{background:#ffc5ed;border-color:var(--line)}
-.card[data-priority=critical]{background:#ffc3c3;border-color:var(--line)}
-.card::before,.card .prio{display:none}
-.central-sync-content{padding:1rem}
-.central-sync-actions{display:flex;flex-wrap:wrap;gap:.45rem}
-.central-sync-content button{padding:.55rem .65rem;border:1px solid #bcc9c1;border-radius:.45rem;margin:.2rem}
-.central-sync-content pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.central-sync-content input{width:100%}
-"""
-    output.mkdir(mode=0o700, parents=True, exist_ok=True)
     bundle = Path(__file__).parent
-    for module in ('worker.js', 'portal.js'):
-        (output / module).write_bytes((bundle / module).read_bytes())
-    seed = {
-        'source': source.name,
-        'sourceSha256': hashlib.sha256(raw).hexdigest(),
-        'tasks': tasks,
+    js = script[1]
+    assets = json.loads(re.search(r'^const MENU_ASSETS=(\{[^\n]+\});$', js, re.M)[1])
+    css = stylesheet[1].replace('stroke:var(--ring-color);', '')
+    css += '\n' + '\n'.join(f".glyph-{key}{{--glyph:url('{value}')}}" for key, value in assets.items())
+    boot = """'use strict';
+async function loadCatalog(path) {
+  for (;;) {
+    try {
+      const response = await fetch(path, {cache:'no-store'});
+      if (response.status === 401) {
+        location.replace('/parear');
+        return await new Promise(() => {});
+      }
+      if (!response.ok) throw Error('Falha ao conectar ao catálogo.');
+      return await response.json();
+    } catch {
+      document.getElementById('syncIndicator').textContent = 'Aguardando conexão com a Central…';
+      await new Promise(done => setTimeout(done, 5000));
     }
-    result = {'html': html, 'css': css, 'js': js}
-    (output / 'catalog.js').write_text('export const catalog = ' + json_text(result) + ';\n', encoding='utf-8')
-    clients = dict(catalogClient='catalog-sync.js', catalogControls='catalog-tools.js')
-    strings = [f'export const {export} = {json_text((bundle / path).read_text())};' for export, path in clients.items()]
-    (output / 'catalog-clients.js').write_text('\n'.join(strings) + '\n', encoding='utf-8')
-    (output / 'seed.json').write_text(json_text(seed), encoding='utf-8')
+  }
+}
+const [original, initialState] = await Promise.all([loadCatalog('/api/history/1'), loadCatalog('/api/state')]);
+"""
+    js = replace_once(js, r"'use strict';\s*", boot)
+    js = replace_once(js, r"JSON\.parse\(\$\('catalog-data'\)\.textContent\)", 'original.tasks')
+    js = replace_once(js, r"KEY2='pgs-central-v31-state'", "KEY2='pgs-central-v31-online-draft'")
+    js = replace_once(js, r'let tasks=clone\(initial\).*?remotePending=false;',
+        "let tasks=clone(initialState.tasks),filterStatus='all',timer,highId=initialState.highId,storageBlocked=false,damagedRaw='',localHistory=[],lastSnapshot=clone(tasks),baseRemote=clone(tasks),remoteRevision=initialState.revision;")
+    js = replace_once(js, r"const MENU_ASSETS=\{[^\n]+\};", 'const MENU_ASSETS=' + json_text({k: True for k in assets}) + ';')
+    js = replace_once(js, r'const glyphStyle=document\.createElement\(.*?document\.head\.append\(glyphStyle\);', '')
+    js = replace_once(js, r'function localState\(\)\{[^\n]+\}',
+        "function localState(){const d=differences(initial,tasks);return {schema:2,changes:d.filter(x=>x.after).map(x=>x.after),deleted:d.filter(x=>!x.after).map(x=>x.id),highId,history:localHistory,remoteRevision,baseRemote}}")
+    js = replace_once(js, r"try\{const modern=localStorage\.getItem\(KEY2\).*?(?=const oldSources)", """try {
+  const draft = localStorage.getItem(KEY2);
+  if (draft) {
+    damagedRaw = draft;
+    const data = JSON.parse(draft);
+    if (!Number.isSafeInteger(data.remoteRevision) || data.remoteRevision < 1 || !Array.isArray(data.baseRemote)) throw Error('Rascunho inválido.');
+    const rows = readDelta(data);
+    const base = strictRows(data.baseRemote);
+    tasks = rows;
+    baseRemote = base;
+    remoteRevision = data.remoteRevision;
+    highId = Math.max(highId, Number.isSafeInteger(data.highId) ? data.highId : 0, ...tasks.map(row => row.id));
+    localHistory = Array.isArray(data.history) ? data.history.slice(-100) : [];
+  }
+  damagedRaw = '';
+  markStorage(draft ? 'Alterações pendentes' : 'Sincronizado');
+} catch {
+  storageBlocked = Boolean(damagedRaw);
+  $('recoverData').hidden = !damagedRaw;
+  markStorage(damagedRaw ? 'Dados inválidos · edição bloqueada' : 'Armazenamento local indisponível');
+}
+""")
+    js = replace_once(js, r'const oldSources=\{[^\n]+\}\s*;[^\n]*\n', '')
+    js = replace_once(js, r'localStorage\.setItem\(KEY2,JSON\.stringify\(localState\(\)\)\);', 'if(differences(baseRemote,tasks).length)localStorage.setItem(KEY2,JSON.stringify(localState()));else localStorage.removeItem(KEY2);')
+    js = replace_once(js, r'const onlineMode=location\.protocol=[^\n]+;', 'const onlineMode=true;')
+    js = replace_once(js, r'async function showTaskHistory\(id\).*?(?=window\.addEventListener\(\'keydown\')', (bundle/'v31-online.js').read_text() + '\n')
+    js = replace_once(js, r'let returnFocus=null;function openEditor', 'let editorBase=null,returnFocus=null;function openEditor')
+    js = replace_once(js, r'if\(!r\)return;const v=visual\(r\);returnFocus', 'if(!r)return;editorBase=isNew?null:clone(r);const v=visual(r);returnFocus')
+    js = replace_once(js, r'if\(!r\)return;const title=String', "if(!r)return;if(!isNew&&!same(r,editorBase)){show('A tarefa mudou enquanto o editor estava aberto. Confira a versão sincronizada antes de salvar.');return}const title=String")
+    js = js.replace('style="--ring-color:${color}"', '').replace('class="ring-arc" cx=', 'class="ring-arc" stroke="${color}" cx=')
+    js = js.replace("(validProgress(r.progress)??0):100", "validProgress(r.progress):100")
+    js = js.replace("const value=pctText(p??0)", "const value=p===null?'—':pctText(p)")
+    js = js.replace('Progresso ainda não informado; 0% inicial.', 'Progresso ainda não informado.')
+    js = js.replace('placeholder="0% inicial"', 'placeholder="Não medido"')
+    js = js.replace('o cartão indica 0% inicial, não medido.', 'o cartão indica que o progresso não foi medido.')
+    js = js.replace('0% inicial', '—')
+    js = js.replace("g.cue.textContent=(g.dx>0?'→  ':'←  ')+statusNames[k]", "g.cue.textContent=statusNames[k]")
+
+    output.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for module in ('worker.js', 'portal.js'):
+        (output/module).write_bytes((bundle/module).read_bytes())
+    seed = {'source': source.name, 'sourceSha256': hashlib.sha256(raw).hexdigest(), 'tasks': tasks}
+    result = {'html': html, 'css': css, 'js': js, 'icons': icons(logo[1])}
+    (output/'catalog.js').write_text('export const catalog = ' + json_text(result) + ';\n', encoding='utf-8')
+    (output/'seed.json').write_text(json_text(seed), encoding='utf-8')
     print(json_text({'records': len(tasks), 'sourceSha256': seed['sourceSha256']}))
 
 
@@ -101,6 +144,5 @@ if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument('source', type=Path)
     args.add_argument('output', type=Path)
-    args.add_argument('--fixture', action='store_true', help='Allow a local test reference without changing its source label.')
     options = args.parse_args()
-    prepare(options.source, options.output, options.fixture)
+    prepare(options.source, options.output)

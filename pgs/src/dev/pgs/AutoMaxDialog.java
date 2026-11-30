@@ -54,13 +54,13 @@ public final class AutoMaxDialog {
         final Runnable update = () -> {
             refreshing[0] = true;
             boolean running = AutoMax.running();
-            status.setText(AutoMax.status());
-            tiers.setText("Battles: " + AutoMaxPreferences.tierSummary(draft.tierMask));
-            bosses.setText("Bosses: " + bossSummary(draft.bosses, names[0]));
-            maxBattles.setText("Maximum battles: " + draft.maxBattles);
-            minPlayers.setText("Minimum trainers: " + draft.minPlayers);
-            travel.setText("Travel to Power Spots: " + (draft.walk ? "Walk" : "Teleport"));
-            distance.setText("Stay within: " + AutoMaxPreferences.distanceSummary(draft.maxDistanceKm));
+            status.setText(I18n.t(AutoMax.status()));
+            tiers.setText(I18n.t("Battles") + ": " + localizedTiers(draft.tierMask));
+            bosses.setText(I18n.t("Bosses") + ": " + bossSummary(draft.bosses, names[0]));
+            maxBattles.setText(I18n.t("Maximum battles") + ": " + draft.maxBattles);
+            minPlayers.setText(I18n.t("Minimum trainers") + ": " + draft.minPlayers);
+            travel.setText(I18n.t("Travel to Power Spots") + ": " + I18n.t(draft.walk ? "Walk" : "Teleport"));
+            distance.setText(I18n.t("Stay within") + ": " + I18n.t(AutoMaxPreferences.distanceSummary(draft.maxDistanceKm)));
             station.setChecked(draft.station);
             collect.setChecked(draft.collect);
             for (View v : config) SettingsUi.enabled(v, !running);
@@ -70,28 +70,26 @@ public final class AutoMaxDialog {
         };
 
         tiers.setOnClickListener(v -> tierPicker(activity, draft, update));
-        bosses.setOnClickListener(v -> PokemonSpeciesDialog.showRaid(activity, "Max Battle bosses", "bosses",
+        bosses.setOnClickListener(v -> PokemonSpeciesDialog.showRaid(activity, I18n.t("Max Battle bosses"), I18n.t("bosses"),
             AutoRaidPreferences.MAX_BOSSES, () -> draft.bosses, value -> {
                 draft.bosses = AutoRaidPreferences.normalizeBosses(value);
                 apply(activity, draft, update);
-            }, null, "Any boss (no selection)"));
-        maxBattles.setOnClickListener(v -> intInput(activity, draft, update, "Maximum battles ("
-            + AutoMaxPreferences.MAX_BATTLES_MIN + "-" + AutoMaxPreferences.MAX_BATTLES_MAX + ")",
+            }, null, I18n.t("Any boss (no selection)")));
+        maxBattles.setOnClickListener(v -> intInput(activity, draft, update, I18n.format("Maximum battles (%1$s-%2$s)", AutoMaxPreferences.MAX_BATTLES_MIN, AutoMaxPreferences.MAX_BATTLES_MAX),
             AutoMaxPreferences.MAX_BATTLES_MIN, AutoMaxPreferences.MAX_BATTLES_MAX, draft.maxBattles, n -> draft.maxBattles = n));
-        minPlayers.setOnClickListener(v -> intInput(activity, draft, update, "Minimum trainers in the lobby, including you ("
-            + AutoMaxPreferences.MIN_PLAYERS_MIN + "-" + AutoMaxPreferences.MIN_PLAYERS_MAX + ")",
+        minPlayers.setOnClickListener(v -> intInput(activity, draft, update, I18n.format("Minimum trainers in the lobby, including you (%1$s-%2$s)", AutoMaxPreferences.MIN_PLAYERS_MIN, AutoMaxPreferences.MIN_PLAYERS_MAX),
             AutoMaxPreferences.MIN_PLAYERS_MIN, AutoMaxPreferences.MIN_PLAYERS_MAX, draft.minPlayers, n -> draft.minPlayers = n));
-        travel.setOnClickListener(v -> choose(activity, "Travel to Power Spots", new String[]{
-            "Walk\nMove there at walking speed",
-            "Teleport\nJump straight to the Power Spot (waits for cooldown before battling)"
+        travel.setOnClickListener(v -> choose(activity, I18n.t("Travel to Power Spots"), new String[]{
+            I18n.t("Walk\nMove there at walking speed"),
+            I18n.t("Teleport\nJump straight to the Power Spot (waits for cooldown before battling)")
         }, i -> { draft.walk = i == 0; apply(activity, draft, update); }));
         distance.setOnClickListener(v -> {
             final int[] choices = AutoMaxPreferences.DISTANCE_CHOICES_KM;
             String[] labels = new String[choices.length];
             for (int i = 0; i < choices.length; i++)
-                labels[i] = choices[i] == 0 ? "No limit\nGo to the nearest Power Spot wherever it is"
-                    : choices[i] + " km\nOnly Power Spots within " + choices[i] + " km of where you press Start";
-            choose(activity, "Stay within", labels, i -> { draft.maxDistanceKm = choices[i]; apply(activity, draft, update); });
+                labels[i] = choices[i] == 0 ? I18n.t("No limit\nGo to the nearest Power Spot wherever it is")
+                    : I18n.format("%1$s km\nOnly Power Spots within %1$s km of where you press Start", choices[i]);
+            choose(activity, I18n.t("Stay within"), labels, i -> { draft.maxDistanceKm = choices[i]; apply(activity, draft, update); });
         });
         station.setOnCheckedChangeListener((v, on) -> { if (!refreshing[0]) { draft.station = on; apply(activity, draft, update); } });
         collect.setOnCheckedChangeListener((v, on) -> { if (!refreshing[0]) { draft.collect = on; apply(activity, draft, update); } });
@@ -139,8 +137,15 @@ public final class AutoMaxDialog {
         update.run();
     }
 
+    private static String localizedTiers(int mask) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < AutoMaxPreferences.TIER_LABELS.length; i++)
+            if ((mask & (1 << i)) != 0) { if (out.length() > 0) out.append(", "); out.append(I18n.t(AutoMaxPreferences.TIER_LABELS[i])); }
+        return out.length() == 0 ? I18n.t("None") : out.toString();
+    }
+
     private static String bossSummary(String bosses, org.json.JSONObject names) {
-        if (bosses == null || bosses.isEmpty()) return "Any";
+        if (bosses == null || bosses.isEmpty()) return I18n.t("Any");
         String[] ids = bosses.split(",");
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < Math.min(3, ids.length); i++) {
@@ -148,7 +153,7 @@ public final class AutoMaxDialog {
             String name = names == null ? "" : names.optString(ids[i], "");
             out.append(name.isEmpty() ? "#" + ids[i] : name);
         }
-        if (ids.length > 3) out.append(" +").append(ids.length - 3).append(" more");
+        if (ids.length > 3) out.append(I18n.format(" +%1$s more", ids.length - 3));
         return out.toString();
     }
 
@@ -206,7 +211,7 @@ public final class AutoMaxDialog {
                     int n = Integer.parseInt(edit.getText().toString().trim());
                     if (n < min || n > max) throw new NumberFormatException();
                     save.set(n); apply(a, draft, update); d.dismiss();
-                } catch (NumberFormatException e) { edit.setError("Enter a whole number from " + min + " to " + max + "."); }
+                } catch (NumberFormatException e) { edit.setError(I18n.format("Enter a whole number from %1$s to %2$s.", min, max)); }
             });
         });
         d.show();
@@ -217,7 +222,7 @@ public final class AutoMaxDialog {
     }
 
     private static void toast(Activity activity, String message) {
-        Toast.makeText(activity, message == null || message.isEmpty() ? "Could not update Auto Max." : message,
+        Toast.makeText(activity, I18n.t(message == null || message.isEmpty() ? "Could not update Auto Max." : message),
             Toast.LENGTH_SHORT).show();
     }
 }

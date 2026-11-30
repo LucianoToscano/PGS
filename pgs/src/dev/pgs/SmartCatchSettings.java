@@ -62,12 +62,12 @@ public final class SmartCatchSettings {
         return result;
     }
     /** The VGP status while the trigger holds it off, otherwise empty. */
-    static String vgpHeldStatus(){synchronized(TRIGGER_LOCK){return held?heldStatus:"";}}
+    static String vgpHeldStatus(){synchronized(TRIGGER_LOCK){return held?I18n.t(heldStatus):"";}}
     private static String triggerNow(){
         SessionStatsHistory.Change change=SessionStats.change(triggers.windowMs());
-        if(change==null)return "Now: no Session stats reading yet.";
-        String now="Now: "+triggers.describe(Math.round(change.get(triggers.counter())))+".";
-        if(change.coveredMs+120_000<triggers.windowMs())now+=" PGS has readings for only "+Math.max(1,Math.round(change.coveredMs/3600_000.0))+" h of that, so the real figure may be higher.";
+        if(change==null)return I18n.t("Now: no Session stats reading yet.");
+        String now=I18n.format("Now: %1$s.",triggers.describe(Math.round(change.get(triggers.counter()))));
+        if(change.coveredMs+120_000<triggers.windowMs())now+=" "+I18n.format("PGS has readings for only %1$s h of that, so the real figure may be higher.",Math.max(1,Math.round(change.coveredMs/3600_000.0)));
         return now;
     }
     private static void setTrigger(String key,Object value){triggers.set(key,String.valueOf(value));synchronized(TRIGGER_LOCK){checkedKey="";}persist();}
@@ -114,12 +114,12 @@ public final class SmartCatchSettings {
         only.setOnClickListener(v->SmartCatchSpeciesDialog.showCatchOnly(activity,()->only.setText(I18n.format("Catch only: %1$s", String.valueOf((Object)(count(preferences.catchSpecies(),"All species")))))));
         CheckBox trigger=new CheckBox(ui);trigger.setText(I18n.t("Auto off/on triggers"));trigger.setChecked(triggers.enabled());options.addView(trigger);
         LinearLayout triggerOptions=new LinearLayout(ui);triggerOptions.setOrientation(LinearLayout.VERTICAL);options.addView(triggerOptions);
-        TextView triggerHelp=new TextView(ui);triggerHelp.setText("Turns VGP off once the count below reaches the off value, and back on once it falls below the on value. The counts are the game's own, the same as Session stats, so they include raids, research, Rocket battles and play on other devices. The counts update about once a minute, so VGP can go slightly past the off value. An on value of 0 keeps VGP off until you change the trigger. You choose the limits; PGS does not know the game's caps.");triggerOptions.addView(triggerHelp);
+        TextView triggerHelp=new TextView(ui);triggerHelp.setText(I18n.t("Turns VGP off once the count below reaches the off value, and back on once it falls below the on value. The counts are the game's own, the same as Session stats, so they include raids, research, Rocket battles and play on other devices. The counts update about once a minute, so VGP can go slightly past the off value. An on value of 0 keeps VGP off until you change the trigger. You choose the limits; PGS does not know the game's caps."));triggerOptions.addView(triggerHelp);
         row(activity,triggerOptions,I18n.t("Count"),I18n.options(VgpTriggerPreferences.METRIC_NAMES),triggers.metric(),index->setTrigger("Metric",index));
         row(activity,triggerOptions,I18n.t("Over"),I18n.options(VgpTriggerPreferences.WINDOW_NAMES),triggers.window(),index->setTrigger("Window",index));
-        TextView[] limits={null,null};Runnable showLimits=()->{limits[0].setText("Turn off at: "+triggers.off());limits[1].setText("Turn back on below: "+(triggers.on()==0?"0 (stays off)":String.valueOf(triggers.on())));};
-        limits[0]=number(activity,triggerOptions,"Turn off at (1–"+VgpTriggerPreferences.MAX+")",triggers::off,value->setTrigger("Off",value),showLimits);
-        limits[1]=number(activity,triggerOptions,"Turn back on below (0 to the off value)",triggers::on,value->setTrigger("On",value),showLimits);
+        TextView[] limits={null,null};Runnable showLimits=()->{limits[0].setText(I18n.t("Turn off at")+": "+triggers.off());limits[1].setText(I18n.t("Turn back on below")+": "+(triggers.on()==0?I18n.t("0 (stays off)"):String.valueOf(triggers.on())));};
+        limits[0]=number(activity,triggerOptions,I18n.format("Turn off at (1–%1$s)", VgpTriggerPreferences.MAX),triggers::off,value->setTrigger("Off",value),showLimits);
+        limits[1]=number(activity,triggerOptions,I18n.t("Turn back on below (0 to the off value)"),triggers::on,value->setTrigger("On",value),showLimits);
         showLimits.run();
         TextView triggerNow=new TextView(ui);triggerOptions.addView(triggerNow);
         Runnable refresh=()->{mode.setChecked(preferences.enabled());trigger.setChecked(triggers.enabled());triggerNow.setText(triggerNow());showLimits.run();gymSpin.setChecked(preferences.spinGyms());auto.setChecked(preferences.autoBall());SettingsUi.enabled(mode,Control.vgpOverlay());SettingsUi.enabled(options,Control.vgpOverlay()&&preferences.enabled());if(Control.vgpOverlay()&&preferences.enabled()){SettingsUi.enabled(autoTarget,preferences.autoBall());SettingsUi.enabled(standard,!preferences.autoBall());SettingsUi.enabled(rating,preferences.variety()==0);SettingsUi.enabled(triggerOptions,triggers.enabled());}};
@@ -160,7 +160,7 @@ public final class SmartCatchSettings {
         button.setOnClickListener(v->{
             Context ui=MapTheme.wrap(a);EditText edit=new EditText(ui);edit.setSingleLine(true);edit.setText(String.valueOf(get.getAsInt()));
             edit.setInputType(InputType.TYPE_CLASS_NUMBER);
-            AlertDialog d=new AlertDialog.Builder(ui).setTitle(title).setView(edit).setPositiveButton("Save",null).setNegativeButton("Cancel",null).create();
+            AlertDialog d=new AlertDialog.Builder(ui).setTitle(title).setView(edit).setPositiveButton(I18n.t("Save"),null).setNegativeButton(I18n.t("Cancel"),null).create();
             DialogLifecycle.bind(a,d,null);d.setOnShowListener(x->{MapTheme.style(edit);MapTheme.styleButtons(d);d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{
                 try{save.set(edit.getText().toString());show.run();d.dismiss();}
                 catch(IllegalArgumentException e){edit.setError(e.getMessage());}

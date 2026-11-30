@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_ru {
     private I18nCatalog_ru() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(2664);
+        Map<String, String> values = new HashMap<>(2806);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -39,8 +39,10 @@ final class I18nCatalog_ru {
         values.put("%1$s checked, %2$s shinies · %3$s in 24 h", "Проверено: %1$s, шайни: %2$s · %3$s за 24 ч");
         values.put("%1$s checked, %2$s shiny · %3$s in 24 h", "Проверено: %1$s, шайни: %2$s · %3$s за 24 ч");
         values.put("%1$s eligible Pokemon will be evolved once. %2$s%3$s No Lucky Egg will be used automatically.", "Подходящих Pokemon для однократной эволюции: %1$s. %2$s%3$s Счастливое яйцо не будет использовано автоматически.");
+        values.put("%1$s encounters / 24 h", "%1$s встреч / 24 ч");
         values.put("%1$s from start", "%1$s от начала");
         values.put("%1$s in 24 hours", "%1$s за 24 часа");
+        values.put("%1$s km\nOnly Power Spots within %1$s km of where you press Start", "%1$s km\nOnly Power Spots within %1$s km of where you press Start");
         values.put("%1$s km\nOnly raids within %1$s km of where you press Start", "%1$s км\nТолько рейды в радиусе %1$s км от места нажатия «Запустить»");
         values.put("%1$s km\nOnly stops within %1$s km of where you press Start", "%1$s км\nТолько точки в радиусе %1$s км от места нажатия «Запустить»");
         values.put("%1$s missed", "Не найдено: %1$s");
@@ -64,6 +66,7 @@ final class I18nCatalog_ru {
         values.put("%s option.", "Параметр %s.");
         values.put("+%,d XP · +%,d dust · last hour", "+%,d XP · +%,d пыли · за последний час");
         values.put(", looping.", ", по кругу.");
+        values.put("0 (stays off)", "0 (остаётся выключенным)");
         values.put("0.0 km/h", "0,0 км/ч");
         values.put("1 check every 2 s", "1 проверка каждые 2 с");
         values.put("1 km", "1 км");
@@ -76,6 +79,7 @@ final class I18nCatalog_ru {
         values.put("15 minutes", "15 минут");
         values.put("15m", "15 мин");
         values.put("1m", "1 мин");
+        values.put("2-star", "2-star");
         values.put("3 km", "3 км");
         values.put("3 minutes", "3 минуты");
         values.put("3-star", "3 звезды");
@@ -83,8 +87,10 @@ final class I18nCatalog_ru {
         values.put("30 seconds", "30 секунд");
         values.put("30m", "30 мин");
         values.put("30s", "30 с");
+        values.put("4-star", "4-star");
         values.put("5 km", "5 км");
         values.put("5 minutes", "5 минут");
+        values.put("5-star (Legendary)", "5 звёзд (легендарный)");
         values.put("5-star / Legendary", "5 звёзд / Легендарный");
         values.put("5m", "5 мин");
         values.put("60 seconds", "60 секунд");
@@ -106,6 +112,7 @@ final class I18nCatalog_ru {
         values.put("Active", "Активно");
         values.put("Active battles only", "Только текущие бои");
         values.put("Acts only within 80 m of a Gym while the game is on the map screen. It slots eligible #Gym-tagged Pokémon first; the lowest-CP fallback is used only when enabled and no eligible #Gym defender is available, and it never picks favorite, buddy, or protected Pokémon. Feeding uses Nanab before Razz and only above the reserves you set. It obeys the game's own server limits, so some actions may be declined. No dust or coin payout is promised.", "Работает только в пределах 80 м от Арены, когда в игре открыт экран карты. Сначала размещает подходящих Pokémon с меткой #Gym. Вариант с наименьшим CP используется только при включённой настройке и отсутствии подходящих защитников #Gym. Избранные, напарники и защищённые Pokémon никогда не выбираются. Для кормления ягоды Nanab используются раньше Razz и только сверх заданных запасов. Соблюдаются ограничения сервера игры, поэтому некоторые действия могут быть отклонены. Получение пыли или монет не гарантируется.");
+        values.put("Add a Pokémon to the Power Spot", "Оставить покемона в точке силы");
         values.put("Add account", "Добавить аккаунт");
         values.put("Add action at current location", "Добавить действие в текущей точке");
         values.put("Add an owned sticker", "Добавить наклейку из инвентаря");
@@ -143,15 +150,17 @@ final class I18nCatalog_ru {
         values.put("Applies to: current transfer rules", "Применяется к текущим правилам передачи");
         values.put("Applies while Auto Ball is enabled.", "Действует, пока включён автовыбор шара.");
         values.put("Applies while VGP+ is running.", "Действует, пока работает VGP+.");
+    }
+    private static void fill1(Map<String, String> values) {
         values.put("Apply", "Применить");
         values.put("Apply evolution to selected species only or to every transfer.", "Эволюционировать только выбранные виды или при каждой передаче.");
         values.put("Apply the AR+ throw bonus to automatic throws.", "Применять бонус AR+ к автоматическим броскам.");
         values.put("Around current location", "Вокруг текущего местоположения");
         values.put("Auto Lucky Egg", "Автоматическое Счастливое яйцо");
+        values.put("Auto Max", "Авто Макс");
         values.put("Auto Max attack", "Автоматическая атака Max");
+        values.put("Auto Max running", "Auto Max running");
         values.put("Auto Rocket", "Авто-Rocket");
-    }
-    private static void fill1(Map<String, String> values) {
         values.put("Auto Rocket running", "Авто-Rocket работает");
         values.put("Auto Star Piece", "Автоматический Звёздный осколок");
         values.put("Auto attacks", "Автоматические атаки");
@@ -161,6 +170,8 @@ final class I18nCatalog_ru {
         values.put("Auto charged attack", "Автоматическая заряженная атака");
         values.put("Auto dodge", "Автоматическое уклонение");
         values.put("Auto incubate", "Автоматическая инкубация");
+        values.put("Auto off/on triggers", "Автоматическое включение/выключение");
+        values.put("Auto off: waiting for the game's counts", "Автоотключение: ожидание счётчиков игры");
         values.put("Auto open gifts", "Автоматически открывать подарки");
         values.put("Auto quick attack", "Автоматическая быстрая атака");
         values.put("Auto refresh", "Автообновление");
@@ -192,6 +203,7 @@ final class I18nCatalog_ru {
         values.put("Back to controls", "К управлению");
         values.put("Back to game", "В игру");
         values.put("Back up or restore every saved setting.", "Создать резервную копию или восстановить все сохранённые настройки.");
+        values.put("Background", "Фон");
         values.put("Background only", "Только в фоне");
         values.put("Backup failed: %1$s", "Ошибка резервного копирования: %1$s");
         values.put("Bag full", "Сумка полна");
@@ -203,6 +215,7 @@ final class I18nCatalog_ru {
         values.put("Battle until defeated", "Сражаться до победы");
         values.put("Battle: %1$s", "Бой: %1$s");
         values.put("Battles", "Бои");
+        values.put("Battles Team GO Rocket at nearby PokéStops", "Battles Team GO Rocket at nearby PokéStops");
         values.put("Berries", "Ягоды");
         values.put("Berry", "Ягода");
         values.put("Berry accepted", "Ягода принята");
@@ -257,7 +270,9 @@ final class I18nCatalog_ru {
         values.put("Catch only these species", "Ловить только эти виды");
         values.put("Catch only: %1$s", "Ловить только: %1$s");
         values.put("Catch preview", "Предпросмотр поимки");
+        values.put("Catch reward Pokémon", "Ловить наградных покемонов");
         values.put("Catch speed", "Скорость ловли");
+        values.put("Catches", "Поимки");
         values.put("Catches at or above the IV cutoff are kept; the rest are transferred. Drag the slider or type a value from 0 to 100. Transfers are permanent. Favorites and unknown data are always kept.", "Пойманные Pokémon с IV не ниже порога сохраняются; остальные передаются. Передвиньте ползунок или введите значение от 0 до 100. Передача необратима. Избранные и Pokémon с неизвестными данными всегда сохраняются.");
         values.put("Catches waiting field research encounters without the encounter screen, using your VGP+ ball and throw settings. Each throw uses a ball. Caught Pokémon follow your transfer rules, including Keep All. Works alongside VGP.", "Ловит в ожидающих встречах полевых исследований без открытия экрана встречи, используя настройки шаров и бросков VGP+. Каждый бросок расходует шар. Пойманные Pokémon обрабатываются по вашим правилам передачи, включая «Сохранять всех». Работает совместно с VGP.");
         values.put("Catching", "Ловля");
@@ -265,6 +280,8 @@ final class I18nCatalog_ru {
         values.put("Caught Pokémon", "Пойманные Pokémon");
         values.put("Caught Pokémon: %1$s", "Пойманные Pokémon: %1$s");
         values.put("Center selected destination", "Показать выбранное место в центре");
+    }
+    private static void fill2(Map<String, String> values) {
         values.put("Center the map on the red pin and copy its coordinates", "Центрировать карту на красной метке и скопировать её координаты");
         values.put("Center the map on your current in-game location and copy its coordinates", "Центрировать карту на текущем месте в игре и скопировать его координаты");
         values.put("Check items to trim and set the maximum to keep. Saving applies to your current bag and future items. A limit of 0 removes all of that item. Unchecked items are kept.", "Отметьте предметы для сокращения запасов и задайте максимум для хранения. Сохранение применяется к текущей сумке и будущим предметам. Лимит 0 удаляет все экземпляры этого предмета. Неотмеченные предметы сохраняются.");
@@ -276,12 +293,11 @@ final class I18nCatalog_ru {
         values.put("Choose a route (%1$s)", "Выбрать маршрут (%1$s)");
         values.put("Choose a tag to preview eligible Pokemon. Each is evolved once, without the animation. Favorites, your buddy, deployed Pokemon, eggs, Shadow and purified Pokemon, and evolutions needing a branch choice or special condition are skipped. Candy and items are checked before each evolution. Start your Lucky Egg yourself if wanted.", "Выберите метку для просмотра подходящих Pokemon. Каждый эволюционирует один раз без анимации. Избранные, напарник, размещённые Pokemon, яйца, теневые и очищенные Pokemon, а также эволюции с выбором ветки или особыми условиями пропускаются. Конфеты и предметы проверяются перед каждой эволюцией. При желании активируйте Счастливое яйцо самостоятельно.");
         values.put("Choose an action", "Выбрать действие");
+        values.put("Choose at least one kind of Max Battle.", "Выберите хотя бы один тип Макс-битвы.");
         values.put("Choose at most %1$s %2$s.", "Выберите не более %1$s %2$s.");
         values.put("Choose how much HP missing starts healing.", "Выберите, сколько HP должно не хватать для начала лечения.");
         values.put("Choose species", "Выбрать виды");
         values.put("Choose the berry order for automatic catching.", "Выбрать порядок ягод для автоматической ловли.");
-    }
-    private static void fill2(Map<String, String> values) {
         values.put("Choose the berry order used by the buddy engine.", "Выбрать порядок ягод для управления напарником.");
         values.put("Choose the species to evolve before transferring.", "Выбрать виды для эволюции перед передачей.");
         values.put("Choose up to 3. The next choice starts a new list.", "Выберите до 3. Следующий выбор начнёт новый список.");
@@ -298,6 +314,7 @@ final class I18nCatalog_ru {
         values.put("Close", "Закрыть");
         values.put("Close PGS settings", "Закрыть настройки PGS");
         values.put("Cloudy", "Облачно");
+        values.put("Collect Max Particles", "Собирать Макс-частицы");
         values.put("Collecting…", "Сбор…");
         values.put("Completing the Route", "Завершение маршрута");
         values.put("Confirm the update in the Android prompt", "Подтвердите обновление в диалоге Android");
@@ -323,14 +340,17 @@ final class I18nCatalog_ru {
         values.put("Could not export that route.", "Не удалось экспортировать этот маршрут.");
         values.put("Could not open saved routes.", "Не удалось открыть сохранённые маршруты.");
         values.put("Could not open that route.", "Не удалось открыть этот маршрут.");
+        values.put("Could not open the selected file.", "Could not open the selected file.");
         values.put("Could not read that GPX file.", "Не удалось прочитать этот файл GPX.");
         values.put("Could not rename this place.", "Не удалось переименовать это место.");
         values.put("Could not save the language. Please try again.", "Не удалось сохранить язык. Повторите попытку.");
         values.put("Could not save the route.", "Не удалось сохранить маршрут.");
         values.put("Could not save this place.", "Не удалось сохранить это место.");
         values.put("Could not start.", "Не удалось запустить.");
+        values.put("Could not update Auto Max.", "Не удалось обновить Авто Макс.");
         values.put("Could not update Auto Rocket.", "Не удалось обновить Авто-Rocket.");
         values.put("Could not update Auto-Raid.", "Не удалось обновить авторейды.");
+        values.put("Could not update PokéStop Tour.", "Не удалось обновить тур по покестопам.");
         values.put("Couldn't finish switching accounts.\nYour saved sessions have been kept. Tap Retry to continue.", "Не удалось завершить смену аккаунта.\nСохранённые сессии не удалены. Нажмите «Повторить», чтобы продолжить.");
         values.put("Couldn't load %1$s (%2$s). Check the connection, then long-press 'Continue to Feed' to reload.", "Не удалось загрузить %1$s (%2$s). Проверьте подключение, затем удерживайте «Перейти к ленте» для перезагрузки.");
         values.put("Couldn't load the Power Spot bosses. Any boss is searched.", "Не удалось загрузить боссов энерготочек. Поиск будет выполняться по любому боссу.");
@@ -345,6 +365,7 @@ final class I18nCatalog_ru {
         values.put("Couldn't save that change. Please try again.", "Не удалось сохранить изменение. Повторите попытку.");
         values.put("Couldn't save that preset.", "Не удалось сохранить этот набор.");
         values.put("Couldn't save the token.", "Не удалось сохранить токен.");
+        values.put("Count", "Счётчик");
         values.put("Count encounters", "Считать встречи");
         values.put("Count wild encounters for this account in a rolling 24 hours.", "Считать дикие встречи этого аккаунта за скользящие 24 часа.");
         values.put("Create a separate profile, then sign in with Google or PTC.", "Создайте отдельный профиль, затем войдите через Google или PTC.");
@@ -365,6 +386,7 @@ final class I18nCatalog_ru {
         values.put("Delete favorite?", "Удалить из избранного?");
         values.put("Delete saved account", "Удалить сохранённый аккаунт");
         values.put("Delete saved route?", "Удалить сохранённый маршрут?");
+        values.put("Delete tour?", "Удалить тур?");
         values.put("Deleted %1$s", "Удалено: %1$s");
         values.put("Deleted “%1$s”.", "Удалено «%1$s».");
         values.put("Deletes unfinished field research whose task is ticked below. Gym bonus tasks are never deleted.", "Удаляет незавершённые полевые исследования с отмеченными ниже заданиями. Бонусные задания Арен никогда не удаляются.");
@@ -388,6 +410,8 @@ final class I18nCatalog_ru {
         values.put("EP: waiting", "EP: ожидание");
         values.put("EX only", "Только EX");
         values.put("Each account keeps its settings, location and saved sign-in. Switching restarts the game. Sign in once per account; expired sessions may require sign-in again.", "Каждый аккаунт хранит свои настройки, местоположение и сессию входа. Смена аккаунта перезапускает игру. Войдите один раз для каждого аккаунта; после истечения сессии может понадобиться повторный вход.");
+    }
+    private static void fill3(Map<String, String> values) {
         values.put("Each task runs when you start it.", "Каждая задача выполняется после вашего запуска.");
         values.put("Edit", "Изменить");
         values.put("Editing \"%1$s\": change the filters below, then save.", "Редактирование «%1$s»: измените фильтры ниже, затем сохраните.");
@@ -401,6 +425,7 @@ final class I18nCatalog_ru {
         values.put("Encounter limit", "Лимит встреч");
         values.put("Encounter limit: %1$s", "Лимит встреч: %1$s");
         values.put("Encounter: %1$s", "Встреча: %1$s");
+        values.put("Encounters", "Встречи");
         values.put("Enter 0 to 100000", "Введите значение от 0 до 100000");
         values.put("Enter 1–%1$s", "Введите 1–%1$s");
         values.put("Enter 1–%1$s, or leave blank for all", "Введите 1–%1$s или оставьте пустым для всех");
@@ -410,8 +435,6 @@ final class I18nCatalog_ru {
         values.put("Enter a whole number from 0 to 1000.", "Введите целое число от 0 до 1000.");
         values.put("Enter at least two characters to search.", "Введите хотя бы два символа для поиска.");
         values.put("Enter valid coordinates", "Введите допустимые координаты");
-    }
-    private static void fill3(Map<String, String> values) {
         values.put("Enter valid coordinates and speed (0.5–30).", "Введите допустимые координаты и скорость (0,5–30).");
         values.put("Enter your username and password.", "Введите имя пользователя и пароль.");
         values.put("Est. 0:00:00", "Прим. 0:00:00");
@@ -432,11 +455,15 @@ final class I18nCatalog_ru {
         values.put("Evolve stages", "Стадии эволюции");
         values.put("Evolve: %1$s", "Эволюция: %1$s");
         values.put("Evolve: once", "Эволюция: один раз");
+        values.put("Evolves a tagged group of Pokémon", "Evolves a tagged group of Pokémon");
         values.put("Excellent", "Превосходно");
         values.put("Excellent & Great", "Превосходно и Отлично");
         values.put("Excellent, Great & Nice", "Превосходно, Отлично и Хорошо");
         values.put("Exchange gifts with Mateo", "Обмениваться подарками с Mateo");
+        values.put("Experimental · checks wild Pokémon within 80 m for shinies", "Experimental · checks wild Pokémon within 80 m for shinies");
+        values.put("Experimental · teleports to 100% IV spawns and catches the shiny ones", "Experimental · teleports to 100% IV spawns and catches the shiny ones");
         values.put("Experimental. Constant teleporting and remote catching raise the risk of an account warning or ban. Use an alt account, not your main.", "Экспериментальная функция. Постоянные телепортации и удалённая ловля повышают риск предупреждения или блокировки аккаунта. Используйте дополнительный аккаунт, а не основной.");
+        values.put("Exploring", "Исследование");
         values.put("Export / import settings", "Экспорт / импорт настроек");
         values.put("Export failed: %1$s", "Ошибка экспорта: %1$s");
         values.put("Export route", "Экспортировать маршрут");
@@ -461,6 +488,7 @@ final class I18nCatalog_ru {
         values.put("Feeds", "Ленты");
         values.put("Feeds the first selected berry with stock above its reserve. The reserve applies separately to every berry. Golden Razz and Silver Pinap are optional premium choices; none are selected by default. Clear the list to disable feeding.", "Использует первую выбранную ягоду, запас которой превышает резерв. Резерв применяется к каждому виду ягод отдельно. Golden Razz и Silver Pinap — необязательные премиальные варианты; по умолчанию они не выбраны. Очистите список, чтобы отключить кормление.");
         values.put("Feeds the gyms you currently defend once, using surplus berries. Nanab is fed down to its reserve, then surplus Razz. Pinap is optional and off by default. A single batch runs now — there is no recurring schedule. The game's own server limits still apply, so some feeds may be declined. No dust or candy payout is promised.", "Один раз кормит защитников Арен, которые вы сейчас защищаете, используя лишние ягоды. Сначала расходует Nanab до резерва, затем лишние Razz. Pinap необязательны и по умолчанию выключены. Запускается один цикл сейчас, без повторяющегося расписания. Ограничения сервера игры сохраняются, поэтому часть кормлений может быть отклонена. Получение пыли или конфет не гарантируется.");
+        values.put("Feeds the gyms you defend with surplus berries", "Feeds the gyms you defend with surplus berries");
         values.put("Field research", "Полевые исследования");
         values.put("Fill teams with counters and swap to the best counter.", "Собирать команды из эффективных бойцов и переключаться на лучшего.");
         values.put("Filter by", "Фильтр по");
@@ -487,6 +515,7 @@ final class I18nCatalog_ru {
         values.put("General", "Общие");
         values.put("Get coords", "Получить координаты");
         values.put("Getting coords…", "Получение координат…");
+        values.put("Gigantamax (6-star)", "Гигантамакс (6 звёзд)");
         values.put("Global", "Общие");
         values.put("Global settings", "Общие настройки");
         values.put("Go Plus overlay", "Индикатор Go Plus");
@@ -511,11 +540,14 @@ final class I18nCatalog_ru {
         values.put("Gym", "Арена");
         values.put("Gym Slotter & Berry Feeder", "Размещение и кормление на Аренах");
         values.put("Gym Slotter and Berry Feeder %1$s. Drag to reposition. %2$s", "Размещение и кормление на Аренах: %1$s. Перетащите для перемещения. %2$s");
+    }
+    private static void fill4(Map<String, String> values) {
         values.put("Gym battle", "Бой на Арене");
         values.put("Gym full", "Арена заполнена");
         values.put("Gym placement / feeding", "Размещение / кормление на Арене");
         values.put("Gym repeat", "Повторять бои на Арене");
         values.put("Gyms", "Арены");
+        values.put("Gyms, Friends & Pokémon", "Арены, друзья и покемоны");
         values.put("Halloween 2026", "Halloween 2026");
         values.put("Halloween · Go Wild", "Halloween · Go Wild");
         values.put("Hatch eggs with the unlimited incubator.", "Выводить яйца в бесконечном инкубаторе.");
@@ -540,8 +572,6 @@ final class I18nCatalog_ru {
         values.put("Hotspots", "Популярные места");
         values.put("How long VGP+ waits before each throw and before looking for the next Pokémon. Faster catching is less like normal play.", "Сколько VGP+ ждёт перед каждым броском и перед поиском следующего Pokémon. Более быстрая ловля меньше похожа на обычную игру.");
         values.put("How long VGP+ waits before each throw and scan.", "Сколько VGP+ ждёт перед каждым броском и поиском.");
-    }
-    private static void fill4(Map<String, String> values) {
         values.put("IV & level", "IV и уровень");
         values.put("IV cutoff for auto transfer: catches at or above it are kept. Slider or typed value, 0 to 100.", "Порог IV для автопередачи: поимки не ниже него сохраняются. Используйте ползунок или введите значение от 0 до 100.");
         values.put("IV display", "Отображение IV");
@@ -551,6 +581,7 @@ final class I18nCatalog_ru {
         values.put("Idle walking", "Ходьба при бездействии");
         values.put("Import GPX", "Импортировать GPX");
         values.put("Import settings", "Импортировать настройки");
+        values.put("Imported %1$s (%2$s locations)", "Импортировано %1$s (%2$s мест)");
         values.put("Imported route", "Импортированный маршрут");
         values.put("Imported “%s” (%d %s). Ready in %s.", "Импортировано «%s» (%d %s). Доступно в %s.");
         values.put("In-game Routes", "Маршруты игры");
@@ -568,6 +599,8 @@ final class I18nCatalog_ru {
         values.put("Items: Smart (saves big potions)", "Предметы: умный выбор (экономит большие зелья)");
         values.put("Join our Discord", "Присоединиться к нашему Discord");
         values.put("Join the PGS Discord community", "Присоединиться к сообществу PGS в Discord");
+        values.put("Joins Max Battles at nearby Power Spots", "Joins Max Battles at nearby Power Spots");
+        values.put("Joins nearby raids of the tiers and bosses you pick", "Joins nearby raids of the tiers and bosses you pick");
         values.put("Joystick", "Джойстик");
         values.put("Joystick and coordinate controls, drawn with the same tokens as the in-game panel.\nThis preview does not change device GPS or connect to Pokémon GO. Movement pauses when you leave the app.", "Джойстик и управление координатами с тем же оформлением, что и панель в игре.\nЭтот предпросмотр не меняет GPS устройства и не подключается к Pokémon GO. При выходе из приложения движение приостанавливается.");
         values.put("Joystick follows the camera", "Джойстик следует за камерой");
@@ -637,6 +670,8 @@ final class I18nCatalog_ru {
         values.put("Location joystick: drag to move, release to stop. Hold the centre, then drag and release to lock direction.", "Джойстик местоположения: тяните для движения, отпустите для остановки. Удерживайте центр, затем потяните и отпустите, чтобы зафиксировать направление.");
         values.put("Location joystick: locked, long-press lock icon to unlock", "Джойстик местоположения зафиксирован: удерживайте замок для разблокировки");
         values.put("Location spoofing", "Подмена местоположения");
+    }
+    private static void fill5(Map<String, String> values) {
         values.put("Log and settings saved", "Журнал и настройки сохранены");
         values.put("Log exported", "Журнал экспортирован");
         values.put("Log in", "Войти");
@@ -649,6 +684,7 @@ final class I18nCatalog_ru {
         values.put("Lower graphics to save battery and keep the phone cooler. Each turns back to the game's own setting when switched off.", "Снижает графику, чтобы экономить батарею и уменьшить нагрев телефона. При выключении каждой опции возвращается соответствующая настройка игры.");
         values.put("Lower resolution", "Пониженное разрешение");
         values.put("Lucky Egg", "Счастливое яйцо");
+        values.put("Lucky Egg on Ultra and Best Friends", "Счастливое яйцо для ультра- и лучших друзей");
         values.put("Lv · 15/14/12", "Ур · 15/14/12");
         values.put("Lv · IV", "Ур · IV");
         values.put("Lv · IV · 15/14/12", "Ур · IV · 15/14/12");
@@ -667,13 +703,14 @@ final class I18nCatalog_ru {
         values.put("Mass Evolve", "Массовая эволюция");
         values.put("Master League", "Мастер-лига");
         values.put("Max", "Макс.");
+        values.put("Max Battle bosses", "Боссы Макс-битв");
+        values.put("Max Battles", "Макс-битвы");
         values.put("Max IV", "Макс. IV");
         values.put("Max PvP rank", "Макс. ранг PvP");
         values.put("Max completions (1–%1$s):", "Максимум завершений (1–%1$s):");
-    }
-    private static void fill5(Map<String, String> values) {
         values.put("Max level", "Макс. уровень");
         values.put("Maximum %1$s to keep", "Максимум %1$s для сохранения");
+        values.put("Maximum battles", "Максимум битв");
         values.put("Maximum battles (%1$s-%2$s)", "Максимум боёв (%1$s-%2$s)");
         values.put("Maximum battles: %1$s", "Максимум боёв: %1$s");
         values.put("Maximum completed raids (%1$s-%2$s)", "Максимум завершённых рейдов (%1$s-%2$s)");
@@ -687,6 +724,8 @@ final class I18nCatalog_ru {
         values.put("Min level", "Мин. уровень");
         values.put("Minimum players in lobby (%1$s-%2$s)", "Минимум игроков в лобби (%1$s-%2$s)");
         values.put("Minimum players in lobby: %1$s", "Минимум игроков в лобби: %1$s");
+        values.put("Minimum trainers", "Минимум тренеров");
+        values.put("Minimum trainers in the lobby, including you (%1$s-%2$s)", "Minimum trainers in the lobby, including you (%1$s-%2$s)");
         values.put("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet.", "Движение и автоматизация остановятся. Игра перезапустится с сохранённой сессией входа и местоположением этого аккаунта. Войдите, если аккаунт ещё не был сохранён.");
         values.put("My Shinies filters", "Фильтры «Мои шайни»");
         values.put("Mythical", "Мифический");
@@ -728,9 +767,11 @@ final class I18nCatalog_ru {
         values.put("No field research seen yet. Tasks appear here as the game gives them to you while PGS runs.", "Полевые исследования ещё не обнаружены. Задания появятся здесь, когда игра выдаст их при работающем PGS.");
         values.put("No file picker is available.", "Выбор файлов недоступен.");
         values.put("No limit", "Без ограничений");
+        values.put("No limit\nGo to the nearest Power Spot wherever it is", "No limit\nGo to the nearest Power Spot wherever it is");
         values.put("No limit\nGo to the nearest Rocket stop wherever it is", "Без ограничений\nИдти к ближайшему покестопу Rocket, где бы он ни находился");
         values.put("No limit\nJoin the nearest raid wherever it is", "Без ограничений\nПрисоединяться к ближайшему рейду, где бы он ни находился");
         values.put("No live results in range.", "Нет актуальных результатов в радиусе.");
+        values.put("No locations were found in that GPX file.", "В файле GPX не найдено местоположений.");
         values.put("No log file is available yet. Android logcat may contain startup errors.", "Файл журнала ещё недоступен. Ошибки запуска могут находиться в Android logcat.");
         values.put("No log file is available. Android logcat may contain startup errors.", "Файл журнала недоступен. Ошибки запуска могут находиться в Android logcat.");
         values.put("No log file to save", "Нет журнала для сохранения");
@@ -745,16 +786,22 @@ final class I18nCatalog_ru {
         values.put("No saved routes yet. Import a GPX file, or save a route you build on the map.", "Сохранённых маршрутов пока нет. Импортируйте GPX или сохраните маршрут, созданный на карте.");
         values.put("No settings found", "Настройки не найдены");
         values.put("No species selected", "Виды не выбраны");
+        values.put("No tours yet.", "Пока нет туров.");
         values.put("None", "Нет");
         values.put("None (no candy species selected)", "Нет (виды для конфет не выбраны)");
         values.put("Normal", "Обычная");
         values.put("Normal (about 1.5 s)", "Обычно (около 1,5 с)");
         values.put("Normal only", "Только обычные");
         values.put("Normal transfer rules apply", "Действуют обычные правила передачи");
+        values.put("Not running", "Не запущено");
         values.put("Not saved.", "Не сохранено.");
         values.put("Not signed in — continuing as guest (fewer results).", "Вход не выполнен — продолжение в гостевом режиме (меньше результатов).");
         values.put("Notable size", "Особый размер");
         values.put("Notify when Virtual Go Plus acts.", "Уведомлять о действиях Virtual Go Plus.");
+        values.put("Now: %1$s.", "Сейчас: %1$s.");
+        values.put("Now: no Session stats reading yet.", "Сейчас: статистика сессии ещё недоступна.");
+    }
+    private static void fill6(Map<String, String> values) {
         values.put("Number of stops to visit; leave blank for all nearby locations", "Число точек для посещения; оставьте пустым для всех ближайших мест");
         values.put("OFF", "ВЫКЛ.");
         values.put("OK", "ОК");
@@ -778,11 +825,14 @@ final class I18nCatalog_ru {
         values.put("Open the run log and export it as text.", "Открыть журнал сеанса и экспортировать его в текстовый файл.");
         values.put("Open your Downloads to install %1$s", "Откройте «Загрузки», чтобы установить %1$s");
         values.put("Opens every visible map box and skips the encounter screen for any Pokemon result.", "Открывает все видимые коробки на карте и пропускает экран встречи, если наградой оказался Pokemon.");
+        values.put("Other special battles", "Другие особые битвы");
+        values.put("Over", "Период");
         values.put("Overlay scale", "Масштаб наложения");
         values.put("P", "P");
         values.put("PASS · ", "ПРОЙДЕНО · ");
         values.put("PGS VGP", "VGP от PGS");
         values.put("PGS feed", "Лента PGS");
+        values.put("PGS has readings for only %1$s h of that, so the real figure may be higher.", "PGS имеет показания только за %1$s ч, поэтому реальное значение может быть выше.");
         values.put("PGS language", "Язык PGS");
         values.put("PGS overlay shown", "Наложение PGS показано");
         values.put("PGS shiny found", "PGS: найден шайни");
@@ -800,8 +850,6 @@ final class I18nCatalog_ru {
         values.put("Pauses while VGP+, Shundo Sniper or Auto-Raid runs.", "Приостанавливается, пока работают VGP+, Shundo Sniper или авторейды.");
         values.put("Perfect (100% IV)", "Идеальный (IV 100%)");
         values.put("Periodically", "Периодически");
-    }
-    private static void fill6(Map<String, String> values) {
         values.put("Phone notification", "Уведомление на телефоне");
         values.put("Pick a ball by catch chance for VGP+.", "Выбирать шар для VGP+ по шансу поимки.");
         values.put("Pick a destination, walk route or nearby point on the map.", "Выберите на карте место назначения, пеший маршрут или точку поблизости.");
@@ -825,9 +873,12 @@ final class I18nCatalog_ru {
         values.put("PokéCoin", "Покемонета");
         values.put("PokéCoin amount", "Количество покемонет");
         values.put("PokéStop", "Покестоп");
+        values.put("PokéStop Tour", "Тур по покестопам");
+        values.put("PokéStop Tour running", "PokéStop Tour running");
         values.put("PokéStop spin", "Вращение покестопа");
         values.put("PokéStop spun", "Покестоп прокручен");
         values.put("PokéStops", "Покестопы");
+        values.put("PokéStops spun", "Прокрученные покестопы");
         values.put("Pokémon", "Покемон");
         values.put("Pokémon & Transfer", "Pokémon и передача");
         values.put("Pokémon (none = any)", "Pokémon (не выбран = любой)");
@@ -879,6 +930,8 @@ final class I18nCatalog_ru {
         values.put("Rainy", "Дождь");
         values.put("Rare species", "Редкие виды");
         values.put("Rate limited by LivePokeMap. %1$s%2$ss.", "Достигнут лимит запросов LivePokeMap. %1$s%2$sс.");
+    }
+    private static void fill7(Map<String, String> values) {
         values.put("Rate limited by PoGoCoordinates. Retrying in %1$ss.", "Достигнут лимит запросов PoGoCoordinates. Повтор через %1$sс.");
         values.put("Razz", "Razz");
         values.put("Razz Berry", "Ягода Razz");
@@ -907,6 +960,8 @@ final class I18nCatalog_ru {
         values.put("Reserve per berry (0-1000)", "Резерв для каждой ягоды (0-1000)");
         values.put("Reserve per berry: %1$s", "Запас каждого вида ягод: %1$s");
         values.put("Reset", "Сбросить");
+        values.put("Reset progress", "Сбросить прогресс");
+        values.put("Reset progress?", "Сбросить прогресс?");
         values.put("Reset sign-in choices", "Сбросить варианты входа");
         values.put("Reset sign-in choices?", "Сбросить варианты входа?");
         values.put("Resize the joystick and map overlays.", "Изменить размер джойстика и индикаторов на карте.");
@@ -919,6 +974,7 @@ final class I18nCatalog_ru {
         values.put("Results may be incomplete.", "Результаты могут быть неполными.");
         values.put("Retry", "Повторить");
         values.put("Retry map tiles", "Повторить загрузку карты");
+        values.put("Retry missed", "Повторить пропущенные");
         values.put("Retrying in ", "Повтор через ");
         values.put("Return to nearby PoI planning", "Вернуться к планированию ближайших точек интереса");
         values.put("Return to previous account", "Вернуться к предыдущему аккаунту");
@@ -930,8 +986,6 @@ final class I18nCatalog_ru {
         values.put("Right away", "Сразу");
         values.put("Rocket filters", "Фильтры Rocket");
         values.put("Route", "Маршрут");
-    }
-    private static void fill7(Map<String, String> values) {
         values.put("Route automation stopped.", "Автоматизация маршрута остановлена.");
         values.put("Route details are unavailable right now.", "Подробности маршрута сейчас недоступны.");
         values.put("Route name", "Название маршрута");
@@ -941,6 +995,7 @@ final class I18nCatalog_ru {
         values.put("Run Gym Slotter & Berry Feeder", "Запустить размещение и кормление на Аренах");
         values.put("Run log / export", "Журнал сеанса / экспорт");
         values.put("Run the Buddy Emotion Engine", "Запустить управление настроением напарника");
+        values.put("Running", "Выполняется");
         values.put("S", "Ю");
         values.put("SEEN · BY DISTANCE", "ВСТРЕЧЕНО · ПО РАССТОЯНИЮ");
         values.put("STOPPED", "ОСТАНОВЛЕНО");
@@ -998,12 +1053,15 @@ final class I18nCatalog_ru {
         values.put("Send & Open Gifts", "Отправить и открыть подарки");
         values.put("Send friend gifts automatically.", "Автоматически отправлять подарки друзьям.");
         values.put("Send gifts", "Отправлять подарки");
+        values.put("Sends gifts to friends, then opens the ones you received", "Sends gifts to friends, then opens the ones you received");
         values.put("Sends your available gifts to eligible friends, then opens the gifts you have received. Each friend is handled once. The game's own daily limits for sending and opening still apply, so some may be skipped. A single pass runs now — there is no recurring schedule.", "Отправляет доступные подарки подходящим друзьям, затем открывает полученные. Каждый друг обрабатывается один раз. Действуют дневные ограничения игры на отправку и открытие, поэтому некоторые друзья могут быть пропущены. Запускается один проход сейчас, без повторяющегося расписания.");
         values.put("Session expired. Please sign in again.", "Сеанс истёк. Войдите снова.");
         values.put("Session stats", "Статистика сеанса");
         values.put("Set", "Задать");
         values.put("Set the latitude, longitude and walking speed.", "Задать широту, долготу и скорость ходьбы.");
         values.put("Set the throw quality used for automatic throws.", "Задать качество автоматических бросков.");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Settings", "Настройки");
         values.put("Settings backup", "Резервная копия настроек");
         values.put("Settings exported.", "Настройки экспортированы.");
@@ -1060,8 +1118,6 @@ final class I18nCatalog_ru {
         values.put("Shundo Sniper species", "Виды для Shundo Sniper");
         values.put("Shundo, shiny scan, raids, Rocket, incense, gym feeding, gifts, evolve, research", "Shundo, поиск шайни, рейды, Rocket, ладан, кормление на аренах, подарки, эволюция, исследования");
         values.put("Sign in with Discord on PoGoCoordinates:", "Войдите через Discord на PoGoCoordinates:");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Sign in with a token", "Войти по токену");
         values.put("Sign in with your LivePokeMap account.", "Войдите в свой аккаунт LivePokeMap.");
         values.put("Signed in to Discord — now tap Authorize to finish.", "Вход в Discord выполнен — нажмите Authorize для завершения.");
@@ -1093,6 +1149,7 @@ final class I18nCatalog_ru {
         values.put("Speed is 0 km/h. Use the walking icon to resume travel.", "Скорость равна 0 км/ч. Нажмите значок ходьбы, чтобы продолжить движение.");
         values.put("Speed up or skip the catch summary after a throw.", "Ускорять или пропускать итоговый экран поимки после броска.");
         values.put("Speed: %1$s", "Скорость: %1$s");
+        values.put("Spin PokéStops (waits for cooldown)", "Вращать покестопы (ждать перезарядку)");
         values.put("Spin PokéStops automatically.", "Автоматически вращать покестопы.");
         values.put("Spin nearby Gym discs while VGP is running.", "Вращать диски арен поблизости во время работы VGP.");
         values.put("Spin unsuccessful", "Не удалось прокрутить");
@@ -1100,6 +1157,7 @@ final class I18nCatalog_ru {
         values.put("Stage 2 (e.g. Ivysaur)", "Стадия 2 (например, Ivysaur)");
         values.put("Stage 3 (e.g. Venusaur)", "Стадия 3 (например, Venusaur)");
         values.put("Stages count from the first species, including babies. Stage 2: evolved once; Stage 3: evolved twice.", "Стадии считаются от первого вида, включая малышей. Стадия 2: одна эволюция; стадия 3: две эволюции.");
+        values.put("Stamp PokéStops", "Ставить отметки на покестопах");
         values.put("Standard ball", "Стандартный шар");
         values.put("Standard berry", "Стандартная ягода");
         values.put("Star Piece", "Звёздный осколок");
@@ -1121,8 +1179,10 @@ final class I18nCatalog_ru {
         values.put("Stay within: %1$s", "Оставаться в пределах: %1$s");
         values.put("Stop", "Остановить");
         values.put("Stop (current evolution may finish)", "Остановить (текущая эволюция может завершиться)");
+        values.put("Stop Auto Max first.", "Stop Auto Max first.");
         values.put("Stop Auto Rocket first.", "Сначала остановите Авто-Rocket.");
         values.put("Stop Auto-Raid first.", "Сначала остановите авторейды.");
+        values.put("Stop PokéStop Tour first.", "Stop PokéStop Tour first.");
         values.put("Stop Shundo Sniper and hide this card", "Остановить Shundo Sniper и скрыть эту карточку");
         values.put("Stop Virtual Go Plus during the estimated action cooldown", "Останавливать Virtual Go Plus на предполагаемое время ожидания действий");
         values.put("Stop after catching a shiny (it still counts toward the maximum)", "Остановить после поимки шайни (он учитывается в лимите)");
@@ -1130,6 +1190,8 @@ final class I18nCatalog_ru {
         values.put("Stop capture", "Остановить захват");
         values.put("Stop editing", "Завершить редактирование");
         values.put("Stop feed", "Остановить кормление");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Stop on cooldown (estimated)", "Останавливать на время ожидания (оценка)");
         values.put("Stop route", "Остановить маршрут");
         values.put("Stop route?", "Остановить маршрут?");
@@ -1169,6 +1231,7 @@ final class I18nCatalog_ru {
         values.put("Team Rocket", "Team Rocket");
         values.put("Teleport", "Телепортироваться");
         values.put("Teleport\nCooldown when you arrive: %1$s", "Телепортация\nВремя ожидания по прибытии: %1$s");
+        values.put("Teleport\nJump straight to the Power Spot (waits for cooldown before battling)", "Teleport\nJump straight to the Power Spot (waits for cooldown before battling)");
         values.put("Teleport\nJump straight to the raid", "Телепортация\nМгновенно переместиться к рейду");
         values.put("Teleport\nJump straight to the stop (waits for cooldown before battling)", "Телепортация\nМгновенно переместиться к точке (с ожиданием перед боем)");
         values.put("Teleport confirmation off. Turn it back on in Settings, Location & Map.", "Подтверждение телепортации выключено. Включить его можно в настройках, в разделе «Местоположение и карта».");
@@ -1190,8 +1253,6 @@ final class I18nCatalog_ru {
         values.put("This session: checked %1$s · shiny %2$s · caught %3$s", "За сеанс: проверено %1$s · шайни %2$s · поймано %3$s");
         values.put("Throw automatically using your ball, berry and throw settings.", "Бросать автоматически с выбранными настройками шара, ягоды и броска.");
         values.put("Throw rating", "Качество броска");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Throw rating: %1$s", "Качество броска: %1$s");
         values.put("Throw rating: OFF", "Качество броска: ВЫКЛ.");
         values.put("Throw variety", "Разнообразие бросков");
@@ -1209,9 +1270,12 @@ final class I18nCatalog_ru {
         values.put("Time between teleports: %1$s", "Время между телепортациями: %1$s");
         values.put("Tools", "Инструменты");
         values.put("Top %1$s", "Лучшие %1$s");
+        values.put("Tours (%1$s)", "Туры (%1$s)");
         values.put("Transfer new catches", "Передавать новые поимки");
         values.put("Transfer new catches below the IV cutoff after the catch summary.", "Передавать новые поимки с IV ниже порога после итогового экрана.");
         values.put("Transfer on catch", "Передавать при поимке");
+        values.put("Travel", "Travel");
+        values.put("Travel to Power Spots", "Перемещение к точкам силы");
         values.put("Travel to raids", "Идти к рейдам");
         values.put("Travel to raids: %1$s", "Перемещение к рейдам: %1$s");
         values.put("Travel to stops", "Перемещение к точкам");
@@ -1220,7 +1284,12 @@ final class I18nCatalog_ru {
         values.put("Try a feature or keyword, for example auto ball, cooldown or IV.", "Введите функцию или ключевое слово, например автовыбор шара, ожидание или IV.");
         values.put("Try again in ", "Попробуйте через ");
         values.put("Try one or all available evolution stages.", "Проверять одну или все доступные стадии эволюции.");
+        values.put("Turn back on below", "Включить ниже");
+        values.put("Turn back on below (0 to the off value)", "Turn back on below (0 to the off value)");
+        values.put("Turn off at", "Выключить при");
+        values.put("Turn off at (1–%1$s)", "Turn off at (1–%1$s)");
         values.put("Turn off shadows, fog, reflections and other heavy effects.", "Отключать тени, туман, отражения и другие тяжёлые эффекты.");
+        values.put("Turns VGP off once the count below reaches the off value, and back on once it falls below the on value. The counts are the game's own, the same as Session stats, so they include raids, research, Rocket battles and play on other devices. The counts update about once a minute, so VGP can go slightly past the off value. An on value of 0 keeps VGP off until you change the trigger. You choose the limits; PGS does not know the game's caps.", "Turns VGP off once the count below reaches the off value, and back on once it falls below the on value. The counts are the game's own, the same as Session stats, so they include raids, research, Rocket battles and play on other devices. The counts update about once a minute, so VGP can go slightly past the off value. An on value of 0 keeps VGP off until you change the trigger. You choose the limits; PGS does not know the game's caps.");
         values.put("Turns off shadows, fog, water reflections, grass in encounters, HDR and anti-aliasing, and shows less far detail.", "Отключает тени, туман, отражения воды, траву во встречах, HDR и сглаживание, а также уменьшает детализацию вдали.");
         values.put("Type", "Тип");
         values.put("Type a place or coordinates and tap Search.", "Введите место или координаты и нажмите «Поиск».");
@@ -1251,6 +1320,8 @@ final class I18nCatalog_ru {
         values.put("Use a Razz Berry on bonus catches", "Использовать ягоду Razz в бонусной ловле");
         values.put("Use a Star Piece whenever none is active.", "Использовать Звёздный осколок, когда ни один не активен.");
         values.put("Use a preset name of 1 to 40 characters.", "Используйте имя предустановки длиной от 1 до 40 символов.");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Use berries automatically and show the berry picker overlay.", "Автоматически использовать ягоды и показывать панель их выбора.");
         values.put("Use charged attacks automatically in battles.", "Автоматически использовать заряженные атаки в боях.");
         values.put("Use fast attacks automatically in battles.", "Автоматически использовать быстрые атаки в боях.");
@@ -1283,6 +1354,7 @@ final class I18nCatalog_ru {
         values.put("Virtual Go Plus", "Virtual Go Plus");
         values.put("Virtual Go Plus %1$s. %2$s", "Virtual Go Plus %1$s. %2$s");
         values.put("Visit nearby PokéStops and Gyms, nearest first.", "Посетить ближайшие Покестопы и Арены, начиная с самых близких.");
+        values.put("Visits a GPX list of PokéStops to stamp or spin them", "Visits a GPX list of PokéStops to stamp or spin them");
         values.put("WAITING FOR ADAPTER", "ОЖИДАНИЕ АДАПТЕРА");
         values.put("Waiting for Android to install it", "Ожидание установки через Android");
         values.put("Waiting for GPS", "Ожидание GPS");
@@ -1312,6 +1384,7 @@ final class I18nCatalog_ru {
         values.put("Walking to the selected result.", "Идём к выбранному результату.");
         values.put("Walking to the start", "Идём к началу");
         values.put("Walking “%1$s”%2$s: %3$s%4$s%5$s", "Движение по «%1$s»%2$s: %3$s%4$s%5$s");
+        values.put("Walks a straight line while Daily Adventure Incense is active", "Walks a straight line while Daily Adventure Incense is active");
         values.put("Weather", "Погода");
         values.put("Weather filters", "Фильтры погоды");
         values.put("When Mateo offers a gift exchange on a Route, goes through it for you: taps him once you are in range, accepts, sends the suggested gift without a sticker and opens his gift. Pokémon trades are left to you.", "Когда Mateo предлагает обмен подарками на маршруте, выполняет его за вас: нажимает на него в пределах досягаемости, соглашается, отправляет предложенный подарок без наклейки и открывает его подарок. Обмен Pokémon остаётся ручным.");
@@ -1320,8 +1393,6 @@ final class I18nCatalog_ru {
         values.put("While VGP is running on the map, spin nearby Gym discs of any team within 80 m when the item bag has room.", "Пока VGP работает на карте, крутит диски Арен любой команды в пределах 80 м, если в сумке есть место.");
         values.put("While any of these is on, the next Pokémon is picked automatically when one faints.", "Пока включена любая из этих опций, следующий Pokémon выбирается автоматически после потери сознания текущим.");
         values.put("Wild Pokémon this account has encountered in the last 24 hours on this device while PGS was running, shown next to the PGS title. Encounters made elsewhere, and lure, incense, raid and research encounters, are not counted.", "Дикие Pokémon, встреченные этим аккаунтом за последние 24 часа на этом устройстве при работающем PGS. Число показано рядом с заголовком PGS. Встречи в других местах, а также от приманок, ладана, рейдов и исследований не учитываются.");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Wild encounters. Combines with throw rating and curveball.", "Дикие встречи. Сочетается с качеством и подкруткой броска.");
         values.put("Windy", "Ветрено");
         values.put("With a league ticked, each refresh searches one by one, 10 s apart: first by IV, then Great League, then Ultra League. All results are added to the feed.", "Если отмечена лига, при каждом обновлении поиск идёт по очереди с интервалом 10 с: сначала по IV, затем по Суперлиге, потом по Ультралиге. Все результаты добавляются в ленту.");

@@ -84,6 +84,37 @@ public final class SessionStatsHistoryTest {
         check(d.size() <= 25 * 12 + 2, "pruned to about 25 hours: " + d.size());
         d.load("garbage|12:1;2|" + saved.substring(0, 20), T0);
         check(d.change(SessionStatsHistory.HOUR_MS) == null, "malformed storage is ignored");
+        // Persisted data integrity: malformed rows never wipe previously accepted samples.
+        SessionStatsHistory local = new SessionStatsHistory();
+        check(!local.record(T0, v(100,0,0,0,0,0,-0.5)), "fractional negative balance rejected");
+        check(!local.record(T0, v(100,0,0,0,Double.POSITIVE_INFINITY,0,0)), "non-finite reading rejected");
+        check(local.record(T0, v(100,0,0,0,0,0,10)), "valid reading");
+        check(!local.save().contains("|"), "identical newest sample serialized once");
+        check(local.record(T0, v(200,0,0,0,0,0,20)), "same timestamp may have newer counters");
+        String sameInstant = local.save();
+        check(sameInstant.contains("|"), "distinct same-time sample retained");
+        local.load(sameInstant, T0);
+        near(100, local.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.XP), "same-time change survives round trip");
+        check(sameInstant.equals(local.save()), "same-time round trip stable");
+        local.load(T0 + ":100;0;0;0;0;0;10;4;20|" +
+                (T0 + MIN) + ":200;0;0;0;0;0;9;4;25|" +
+                (T0 + 2 * MIN) + ":300;0;0;0;0;0;15;6;25", T0 + 2 * MIN);
+        near(5, local.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.DUST), "decreasing dust total skipped");
+        near(2, local.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.DUST_SPENT), "spent total preserved");
+        local.load(T0 + ":100;0;0;0;0;0;10;4;20|" +
+                (T0 + MIN) + ":200;0;0;0;0;0|" +
+                (T0 + 2 * MIN) + ":300;0;0;0;0;0;15;6;25", T0 + 2 * MIN);
+        near(5, local.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.DUST), "legacy row cannot erase modern dust");
+        local.load(T0 + ":100;0;0;0;0;0;0;0;10|" +
+                (T0 + MIN) + ":10;0;0;0;0;0;0;0;10|" +
+                (T0 + 2 * MIN) + ":300;0;0;0;0;0;0;0;10", T0 + 2 * MIN);
+        near(200, local.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.XP), "corrupt decreasing counter cannot reset stored history");
+        local.load(T0 + ":100;0;0;0;0;0;0;0;-0.5", T0);
+        check(local.change(SessionStatsHistory.HOUR_MS) == null, "invalid persisted balance rejected");
+        local.load(sameInstant, T0 + SessionStatsHistory.KEEP_MS + 2 * MIN);
+        check(local.change(SessionStatsHistory.HOUR_MS) == null, "expired history not displayed");
+        local.load("x".repeat(80_001), T0);
+        check(local.change(SessionStatsHistory.HOUR_MS) == null, "oversized history rejected");
         System.out.println("SessionStatsHistory: " + checks + " checks passed");
     }
 }

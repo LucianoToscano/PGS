@@ -3,17 +3,17 @@
   "tracked_files": 2159,
   "text_files": 1076,
   "remaining_files": 1006,
-  "remaining_occurrences": 31893,
+  "remaining_occurrences": 31898,
   "remaining_by_category": {
     "documentation": 1439,
     "java": 134,
     "javascript": 9,
     "legal": 6,
     "native": 26002,
-    "other": 2541,
+    "other": 2544,
     "release_history": 61,
-    "tests": 1129,
-    "workflows": 572
+    "tests": 1130,
+    "workflows": 573
   },
   "tracked_name_matches": [],
   "files": [
@@ -60,7 +60,7 @@
     {
       "path": ".github/workflows/pgs-build.yml",
       "category": "workflows",
-      "occurrences": 101
+      "occurrences": 102
     },
     {
       "path": ".github/workflows/pgs-release-notes-sync.yml",
@@ -4575,7 +4575,7 @@
     {
       "path": "pgs/test/test_pgs_release_policy.py",
       "category": "tests",
-      "occurrences": 18
+      "occurrences": 19
     },
     {
       "path": "pgs/test/test_pgs_runtime_identity.py",
@@ -4835,7 +4835,7 @@
     {
       "path": "tools/pgs_candidate_draft.py",
       "category": "other",
-      "occurrences": 29
+      "occurrences": 31
     },
     {
       "path": "tools/pgs_reference_inventory.py",
@@ -4895,7 +4895,7 @@
     {
       "path": "tools/test_pgs_candidate_draft.py",
       "category": "other",
-      "occurrences": 17
+      "occurrences": 18
     },
     {
       "path": "tools/test_pgs_release_notes.py",
@@ -5050,11 +5050,11 @@
   ],
   "abbreviations": {
     "remaining_files": 546,
-    "remaining_occurrences": 25943,
+    "remaining_occurrences": 25946,
     "by_form": {
       "camelcase": 5688,
-      "lowercase": 3961,
-      "uppercase": 16294
+      "lowercase": 3963,
+      "uppercase": 16295
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5137,10 +5137,10 @@
       },
       {
         "path": ".github/workflows/pgs-build.yml",
-        "occurrences": 60,
+        "occurrences": 61,
         "by_form": {
           "lowercase": 6,
-          "uppercase": 54
+          "uppercase": 55
         }
       },
       {
@@ -9491,9 +9491,9 @@
       },
       {
         "path": "tools/pgs_candidate_draft.py",
-        "occurrences": 9,
+        "occurrences": 10,
         "by_form": {
-          "lowercase": 6,
+          "lowercase": 7,
           "uppercase": 3
         }
       },
@@ -9542,9 +9542,9 @@
       },
       {
         "path": "tools/test_pgs_candidate_draft.py",
-        "occurrences": 9,
+        "occurrences": 10,
         "by_form": {
-          "lowercase": 3,
+          "lowercase": 4,
           "uppercase": 6
         }
       },

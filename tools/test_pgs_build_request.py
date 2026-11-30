@@ -38,6 +38,21 @@ class BuildRequestTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 self.parse(dict(self.data, retry_attempt=value))
 
+    def test_supersession_increases_code_without_changing_public_ledger(self):
+        old = {"release_id": 123, "source": "e" * 40, "sha256": "f" * 64,
+               "version_code": self.previous + 1}
+        request = self.parse(dict(self.data, supersede_draft=old))
+        self.assertEqual(request.previous_code, self.previous)
+        self.assertEqual(request.build_floor, self.previous + 1)
+        self.assertEqual(request.expected_code, self.previous + 2)
+        self.assertEqual(request.archive_tag, "archive/v0.0.5-code-2026111608")
+        for invalid in (dict(old, release_id=True), dict(old, source="bad"),
+                        dict(old, sha256="bad"), dict(old, version_code=self.previous)):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                self.parse(dict(self.data, supersede_draft=invalid))
+        with self.assertRaises(ValueError):
+            self.parse(dict(self.data, supersede_draft=old, retain_authorized_candidate=False))
+
     def test_invalid_requests_fail_closed(self):
         for override in ({"enabled": False}, {"schema": True}, {"authorized_input": False},
                          {"retain_authorized_candidate": "true"}, {"version": "v0.0.4"},

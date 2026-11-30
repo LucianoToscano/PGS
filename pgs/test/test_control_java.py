@@ -162,6 +162,7 @@ public final class CatchChance {
     'dev/pgs/SessionStats.java': '''package dev.pgs;
 public final class SessionStats {
  public static void publish(String detail){}
+ public static void flushAccountWrites() throws java.io.IOException {}
 }''',
     'dev/pgs/ResearchSettings.java': '''package dev.pgs;
 public final class ResearchSettings {

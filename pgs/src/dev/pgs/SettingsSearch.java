@@ -42,7 +42,8 @@ final class SettingsSearch {
     }
 
     private final List<Entry> entries = new ArrayList<>();
-    private static final Pattern SPACES = Pattern.compile("[\\s\\p{Z}]+");
+    // Explicit Unicode White_Space set, without JVM-only Pattern flags rejected on Android.
+    private static final Pattern SPACES = Pattern.compile("[\\p{Z}\\x{0009}-\\x{000D}\\x{0085}]+");
     private static final Pattern COUNT = Pattern.compile("\\s*\\(\\d+\\)$");
 
     /** Register canonical English labels; translation affects display/search, never identity or page. */
@@ -123,7 +124,7 @@ final class SettingsSearch {
     /** The setting name without its current value: {@code "Throw rating: Great"} becomes {@code "Throw rating"}. */
     static String cleanName(String raw) {
         if (raw == null) return "";
-        String name = SPACES.matcher(raw.trim()).replaceAll(" ");
+        String name = SPACES.matcher(raw.trim()).replaceAll(" ").trim();
         int split = name.indexOf(": ");
         if (split > 0) name = name.substring(0, split);
         name = COUNT.matcher(name).replaceAll("");

@@ -18,6 +18,9 @@ public final class SettingsSearchTest {
 
     private static void normalization() {
         eq("pokemon go", SettingsSearch.normalize("  Pokémon GO  "));
+        eq("pokemon go", SettingsSearch.normalize("Pokémon\u0085\u000bGO"));
+        eq("pokemon go", SettingsSearch.normalize("Pokémon\u2028\u2029GO"));
+        eq("pokemon go", SettingsSearch.normalize("Pokémon\t\n\r\fGO"));
         eq("pokemon", SettingsSearch.normalize("POKÉMON"));
         eq("favorites", SettingsSearch.normalize("Favorites"));
         eq("", SettingsSearch.normalize(null));
@@ -53,6 +56,8 @@ public final class SettingsSearchTest {
         eq("Evolve species", SettingsSearch.cleanName("Selected species (3)"));
         eq("Auto ball target", SettingsSearch.cleanName("  Auto ball target: 90%  "));
         eq("", SettingsSearch.cleanName(null));
+        eq("Auto ball target", SettingsSearch.cleanName("\u3000Auto\u0085ball target\u202f"));
+        eq("", SettingsSearch.cleanName("\u0085\u202f"));
     }
 
     private static void ranking() {

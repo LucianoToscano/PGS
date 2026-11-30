@@ -485,5 +485,9 @@ test("PokeSearch PokeList v2 rejects conflicting IV, approximate and expired coo
     await worker.scheduled({},env);
     const entry=JSON.parse(data.get("pgs-feed-v1")).entries[0];
     assert.equal(entry.received,4); assert.equal(entry.spots.length,1); assert.equal(entry.discarded,3);
+    assert.deepEqual(entry.discard_reasons,{invalid_record:0,iv_not_verified_100:0,approximate_coordinates:1,
+      conflicting_attributes:1,invalid_expiry:0,expiry_outside_window:1,normalization_or_duplicate:0,input_limit:0});
+    const status=await (await worker.fetch(new Request("https://example.org/status.json"),env)).json();
+    assert.deepEqual(status.connections[0].discard_reasons,entry.discard_reasons);
   } finally {globalThis.fetch=original;}
 });

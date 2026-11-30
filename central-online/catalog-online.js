@@ -118,7 +118,7 @@ async function syncNow() {
     } else if (error.status === 409) {
       scheduleSync();
     } else {
-      markStorage(error.status === 401 ? 'Sessão expirada · alterações locais preservadas' :
+      markStorage(error.status === 401 ? 'Edição indisponível · alterações locais preservadas' :
         error.status && error.status < 500 ? error.message : 'Offline · alterações locais preservadas');
     }
   } finally {
@@ -181,30 +181,6 @@ $('resolveSync').onclick = async () => {
 };
 $('syncNow').hidden = false;
 $('syncNow').onclick = () => syncNow();
-$('logout').hidden = false;
-$('logout').onclick = async () => {
-  const pending = differences(baseRemote, tasks).length;
-  if (pending && !confirm('Exportar as alterações locais pendentes e sair?')) return;
-  if (pending) autoBackup();
-  try {
-    await remoteJson('/api/logout', { method: 'POST' });
-    localStorage.removeItem(KEY2);
-    location.replace('/');
-  } catch (error) { show(error.message); }
-};
-$('inviteDevice').onclick = async () => {
-  try {
-    const { code } = await remoteJson('/api/invites', { method: 'POST' });
-    const link = location.origin + '/parear#' + code;
-    try {
-      await navigator.clipboard.writeText(link);
-      show('Convite copiado. Válido por 10 minutos.');
-    } catch {
-      prompt('Convite de uso único, válido por 10 minutos.', link);
-    }
-    $('menu').open = false;
-  } catch (error) { show(error.message); }
-};
 window.addEventListener('online', syncNow);
 window.addEventListener('focus', syncNow);
 window.addEventListener('beforeunload', event => {

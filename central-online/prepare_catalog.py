@@ -67,7 +67,7 @@ def prepare(source, output):
     html = replace_once(html, r'<style>.*?</style>', '<link rel="stylesheet" href="/central/catalog.css"><link rel="manifest" href="/manifest.webmanifest">')
     html = replace_once(html, r'<script>.*?</script>', '<script src="/central/catalog.js" type="module"></script>')
     html = replace_once(html, r'<title>.*?</title>', '<title>Central PGS · V33</title>')
-    html = replace_once(html, r'<button id="logout" hidden>', '<button id="inviteDevice" type="button">Conectar outro dispositivo</button><button id="logout" hidden>')
+    html = replace_once(html, r'<button id="logout" hidden>Sair</button>', '')
     html = replace_once(html, r'aria-live="polite"></div></header>', 'aria-live="polite">Conectando…</div></header>')
 
     bundle = Path(__file__).parent

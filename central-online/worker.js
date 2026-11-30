@@ -30,6 +30,7 @@ const security = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
+  'X-Robots-Tag': 'noindex, nofollow',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 };
 const api = (status, data, headers) => reply(status, data === null ? null : JSON.stringify(data), 'application/json; charset=utf-8', headers);
@@ -412,14 +413,14 @@ export default {
       if (request.method === 'GET' && path === '/health') return api(200, { service: 'pgs-central' });
       if (request.method === 'GET' && (path === '/' || path === '/parear')) {
         const actor = await authenticate(request, env.DB);
-        if (actor && path === '/' && catalog) {
+        if (path === '/' && catalog) {
           const head = await env.DB.prepare('SELECT revision FROM central_state WHERE id = 1').first();
           if (head) return reply(200, catalog.html, 'text/html; charset=utf-8');
         }
         return reply(200, landing(Boolean(actor) && path !== '/parear'), 'text/html; charset=utf-8');
       }
       if (request.method === 'GET' && path.startsWith('/central/')) {
-        if (!catalog || !await authenticate(request, env.DB)) fail(404, 'Endereço inexistente.');
+        if (!catalog) fail(404, 'Endereço inexistente.');
         if (path === '/central/catalog.css') return reply(200, catalog.css, 'text/css; charset=utf-8');
         if (path === '/central/catalog.js') return reply(200, catalog.js, 'text/javascript; charset=utf-8');
         fail(404, 'Endereço inexistente.');
@@ -428,7 +429,12 @@ export default {
       if (browserWrite && request.headers.get('Origin') !== origin) fail(403, 'Origem não autorizada.');
       if (request.method === 'POST' && path === '/api/pair') return await pair(request, env.DB);
       if (!path.startsWith('/api/')) fail(404, 'Endereço inexistente.');
-      const actor = await authenticate(request, env.DB);
+      let actor = await authenticate(request, env.DB);
+      if (!actor && catalog && !request.headers.has('Authorization')) {
+        const openRead = request.method === 'GET' && (['/api/state', '/api/baseline', '/api/export'].includes(path) || /^\/api\/tasks\/[1-9][0-9]{0,5}\/history$/.test(path));
+        const openEdit = request.method === 'PATCH' && path === '/api/state' && request.headers.get('Origin') === origin;
+        if (openRead || openEdit) actor = { role: 'link' };
+      }
       if (!actor) fail(401, 'Sessão necessária.');
       if (path === '/api/session' && request.method === 'GET') return api(200, { role: actor.role });
       if (path === '/api/invites' && request.method === 'POST') {

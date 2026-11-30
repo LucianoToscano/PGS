@@ -6,8 +6,77 @@ import java.util.Locale;
 final class UpdateRules {
     private UpdateRules() {}
 
-    /** Looks for a new release at most this often; the unauthenticated GitHub API allows 60 requests an hour per address. */
-    static final long CHECK_MS = 6 * 60 * 60_000L, RETRY_MS = 30 * 60_000L;
+    /** Automatic foreground checks and retries; manual checks bypass only the local cadence. */
+    static final long CHECK_MS = 60 * 60_000L, RETRY_MS = 30 * 60_000L;
+
+    /** Monotonic-clock scheduling; access under the caller's lock. No overlapping requests. */
+    static final class CheckSchedule {
+        private long nextAuto, nextAllowed;
+        private boolean inFlight;
+        void restore(long now, long autoDelay, long serverDelay) {
+            if (inFlight) throw new IllegalStateException("Check in progress");
+            nextAuto = deadline(now, Math.max(0, autoDelay));
+            nextAllowed = deadline(now, Math.max(0, serverDelay));
+        }
+        boolean begin(long now, boolean manualOrStartup) {
+            if (inFlight || now < nextAllowed || (!manualOrStartup && now < nextAuto)) return false;
+            inFlight = true;
+            return true;
+        }
+        boolean beginAutomatic(long now, boolean startup, boolean retryPending) {
+            return begin(now, startup && !retryPending);
+        }
+        long automaticWait(long now, boolean startup, boolean retryPending) {
+            return startup && !retryPending ? manualWait(now) : autoWait(now);
+        }
+        void finish(long now, boolean success, long serverDelay) {
+            if (!inFlight) throw new IllegalStateException("No check in progress");
+            inFlight = false;
+            nextAllowed = deadline(now, Math.max(0, serverDelay));
+            nextAuto = deadline(now, Math.max(success ? CHECK_MS : RETRY_MS, Math.max(0, serverDelay)));
+        }
+        long manualWait(long now) { return Math.max(0, nextAllowed - now); }
+        long autoWait(long now) { return Math.max(manualWait(now), Math.max(0, nextAuto - now)); }
+    }
+
+    static long remaining(long savedWall, long delay, long wallNow) {
+        if (savedWall <= 0 || delay <= 0) return 0;
+        // A backwards wall-clock adjustment must not extend a delay beyond the original duration.
+        if (wallNow <= savedWall) return delay;
+        return Math.max(0, delay - (wallNow - savedWall));
+    }
+
+    private static long deadline(long now, long delay) {
+        return delay > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + delay;
+    }
+
+    private static long secondsMillis(String value) {
+        if (value == null || !value.trim().matches("[0-9]+")) return -1;
+        try {
+            long seconds = Long.parseLong(value.trim());
+            return seconds > Long.MAX_VALUE / 1000L ? Long.MAX_VALUE : seconds * 1000L;
+        } catch (NumberFormatException tooLarge) { return Long.MAX_VALUE; }
+    }
+
+    /** Retry-After supports seconds or an HTTP date; exhausted API quota supplies an epoch reset. */
+    static long serverDelayMillis(String retryAfter, String remaining, String reset, long wallNow) {
+        long parsedSeconds = secondsMillis(retryAfter);
+        long wait = Math.max(0, parsedSeconds);
+        if (retryAfter != null && parsedSeconds < 0) {
+            java.text.SimpleDateFormat parser = new java.text.SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US);
+            parser.setLenient(false);
+            java.text.ParsePosition position = new java.text.ParsePosition(0);
+            String value = retryAfter.trim();
+            java.util.Date parsed = parser.parse(value, position);
+            if (parsed != null && position.getIndex() == value.length() && parsed.getTime() > wallNow)
+                wait = Math.max(wait, parsed.getTime() - wallNow);
+        }
+        if (remaining != null && "0".equals(remaining.trim())) {
+            long resetMs = secondsMillis(reset);
+            if (resetMs > wallNow) wait = Math.max(wait, resetMs - wallNow);
+        }
+        return wait;
+    }
     /** The largest update accepted, and the free space kept beyond the download itself. */
     static final long MAX_BYTES = 600L * 1024 * 1024, SPARE_BYTES = 64L * 1024 * 1024;
 

@@ -65,7 +65,14 @@ final class Updater {
     private static volatile long size, received;
     // Whether this build can install the update itself; set by the first check.
     private static volatile boolean installsHere;
-    private static long nextCheck;
+    private static final UpdateRules.CheckSchedule checks = new UpdateRules.CheckSchedule();
+    private static final int CHECK_NEVER=0, CHECKING=1, CHECK_CURRENT=2, CHECK_AVAILABLE=3, CHECK_ERROR=4, CHECK_INCOMPLETE=5;
+    private static volatile int checkResult = CHECK_NEVER;
+    private static long lastCheckTime;
+    private static int lastCheckResult = CHECK_NEVER, lastCheckHttp;
+    private static String lastCheckTag = "", lastCheckReason = "";
+    private static android.content.SharedPreferences preferences;
+    private static boolean startupEnabled = true, automaticEnabled = true, startupPending;
     private static boolean busy, receiverRegistered;
     private static volatile Runnable listener;
 
@@ -112,21 +119,159 @@ final class Updater {
         changed();
     }
 
-    /** Looks for a newer release in the background, at most every few hours. Safe to call often. */
-    static void check(Context context) {
-        final Context app = context.getApplicationContext();
-        long now = System.currentTimeMillis();
+    private static boolean updateActive() {
+        return state == DOWNLOADING || state == INSTALLING || state == DOWNLOADED;
+    }
+
+    private static void initialize(Context context) {
+        // Called under LOCK. Store only updater metadata, separate from game settings.
+        if (preferences != null) return;
+        preferences = context.getApplicationContext().getSharedPreferences("pgs_update_preferences", Context.MODE_PRIVATE);
+        startupEnabled = preferences.getBoolean("startup", true);
+        automaticEnabled = preferences.getBoolean("automatic", true);
+        startupPending = startupEnabled;
+        lastCheckTime = preferences.getLong("last_time", 0);
+        lastCheckResult = preferences.getInt("last_result", CHECK_NEVER);
+        lastCheckTag = preferences.getString("last_tag", "");
+        lastCheckReason = preferences.getString("last_reason", "");
+        lastCheckHttp = preferences.getInt("last_http", 0);
+        long wall = System.currentTimeMillis(), now = android.os.SystemClock.elapsedRealtime();
+        long autoDelay = lastCheckTime == 0 ? UpdateRules.CHECK_MS :
+            UpdateRules.remaining(lastCheckTime, preferences.getLong("auto_delay", UpdateRules.CHECK_MS), wall);
+        long serverDelay = UpdateRules.remaining(lastCheckTime, preferences.getLong("server_delay", 0), wall);
+        checks.restore(now, autoDelay, serverDelay);
+        // Never display an available download from an old session until its assets are checked again.
+        if (BuildVersion.NAME.equals(preferences.getString("checked_build", "")) && lastCheckResult != CHECK_AVAILABLE)
+            checkResult = lastCheckResult;
+    }
+
+    static boolean startupEnabled(Context context) {
+        synchronized (LOCK) { initialize(context); return startupEnabled; }
+    }
+
+    static boolean automaticEnabled(Context context) {
+        synchronized (LOCK) { initialize(context); return automaticEnabled; }
+    }
+
+    static void setStartupEnabled(Context context, boolean enabled) {
         synchronized (LOCK) {
-            if (busy || now < nextCheck || state == DOWNLOADING || state == INSTALLING || state == DOWNLOADED) return;
-            busy = true; nextCheck = now + UpdateRules.RETRY_MS;
+            initialize(context);
+            startupEnabled = enabled;
+            if (!enabled) startupPending = false;
+            preferences.edit().putBoolean("startup", enabled).apply();
         }
+        changed();
+    }
+
+    static void setAutomaticEnabled(Context context, boolean enabled) {
+        synchronized (LOCK) {
+            initialize(context);
+            automaticEnabled = enabled;
+            preferences.edit().putBoolean("automatic", enabled).apply();
+        }
+        changed();
+    }
+
+    static boolean canCheckNow() {
+        synchronized (LOCK) {
+            return !busy && !updateActive() && checks.manualWait(android.os.SystemClock.elapsedRealtime()) == 0;
+        }
+    }
+
+    private static boolean retryPending() {
+        return lastCheckResult == CHECK_ERROR || lastCheckResult == CHECK_INCOMPLETE;
+    }
+
+    private static String dateTime(long millis) {
+        return java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,
+            java.text.DateFormat.MEDIUM, Locale.forLanguageTag(I18n.language())).format(new java.util.Date(millis));
+    }
+
+    private static String outcomeText(int result, String found, String reason, int http) {
+        switch (result) {
+            case CHECKING: return I18n.t("Checking for updates…");
+            case CHECK_CURRENT: return I18n.t("You have the latest version.");
+            case CHECK_AVAILABLE: return I18n.format("Update available: %1$s", found);
+            case CHECK_ERROR:
+                if (http > 0) return I18n.format("Update check failed (HTTP %1$d).", http);
+                return I18n.t(reason.isEmpty() ? "Could not check for updates. Check your connection and try again." : reason);
+            case CHECK_INCOMPLETE: return I18n.t("Release files are not ready yet.");
+            default: return I18n.t("Not checked yet");
+        }
+    }
+
+    /** Display sanitized status, never raw provider responses or paths. */
+    static String checkDetail(Context context) {
+        synchronized (LOCK) {
+            initialize(context);
+            String detail = outcomeText(checkResult, lastCheckTag, lastCheckReason, lastCheckHttp);
+            if (lastCheckTime > 0) detail += "\n" + I18n.format("Last check: %1$s", dateTime(lastCheckTime))
+                + "\n" + I18n.format("Last result: %1$s", outcomeText(lastCheckResult, lastCheckTag, lastCheckReason, lastCheckHttp));
+            long now = android.os.SystemClock.elapsedRealtime(), wait = checks.manualWait(now);
+            if (updateActive()) detail += "\n" + I18n.t("Finish the current update before checking again.");
+            else if (wait > 0 && checkResult != CHECKING)
+                detail += "\n" + I18n.format("Check available in %1$d s", wait / 1000L + (wait % 1000L == 0 ? 0 : 1));
+            if (!automaticEnabled && !startupPending) detail += "\n" + I18n.t("Automatic checks are disabled.");
+            else if (checkResult != CHECKING && !updateActive()) {
+                long remaining = checks.automaticWait(now, startupPending, retryPending());
+                long wall = System.currentTimeMillis();
+                detail += "\n" + I18n.format("Next check (estimated): %1$s",
+                    dateTime(wall + Math.min(remaining, Long.MAX_VALUE - wall)));
+            }
+            return detail;
+        }
+    }
+
+    /** One foreground scheduling entry point, called by Pad. */
+    static void check(Context context) { requestCheck(context, false); }
+    /** Manual checks never install anything and cannot bypass server limits or another operation. */
+    static void checkNow(Context context) { requestCheck(context, true); }
+
+    private static void requestCheck(Context context, boolean manual) {
+        final Context app = context.getApplicationContext();
+        synchronized (LOCK) {
+            initialize(app);
+            if (!manual && !startupPending && !automaticEnabled) return;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (busy || updateActive()) return;
+            if (!(manual ? checks.begin(now, true) : checks.beginAutomatic(now, startupPending, retryPending()))) return;
+            startupPending = false;
+            busy = true;
+            checkResult = CHECKING;
+        }
+        changed();
         new Thread(() -> {
+            boolean success = false;
+            int outcome = CHECK_ERROR;
+            long serverDelay = 0;
+            String found = "", reason = "";
+            int failureHttp = 0;
             try {
                 installsHere = !PgAssets.rooted() && declaresInstallPermission(app);
-                JSONObject release = new JSONObject(new String(read(LATEST, 512 * 1024), "UTF-8"));
+                HttpURLConnection http = open(LATEST);
+                JSONObject release;
+                try {
+                    int status = http.getResponseCode();
+                    serverDelay = UpdateRules.serverDelayMillis(http.getHeaderField("Retry-After"),
+                        http.getHeaderField("X-RateLimit-Remaining"), http.getHeaderField("X-RateLimit-Reset"),
+                        System.currentTimeMillis());
+                    if (status != 200) {
+                        failureHttp = status;
+                        if (status == 403 || status == 429) serverDelay = Math.max(serverDelay, UpdateRules.RETRY_MS);
+                        throw new IOException("HTTP " + status);
+                    }
+                    release = new JSONObject(new String(readBody(http, 512 * 1024), "UTF-8"));
+                } finally { http.disconnect(); }
                 String latest = release.optString("tag_name", "");
-                synchronized (LOCK) { nextCheck = System.currentTimeMillis() + UpdateRules.CHECK_MS; }
-                if (release.optBoolean("draft") || release.optBoolean("prerelease") || !UpdateRules.newer(latest, BuildVersion.NAME)) return;
+                if (UpdateRules.parse(latest) == null || UpdateRules.parse(BuildVersion.NAME) == null)
+                    throw new IOException("Invalid release version");
+                if (release.optBoolean("draft") || release.optBoolean("prerelease")) {
+                    outcome = CHECK_INCOMPLETE; return;
+                }
+                if (!UpdateRules.newer(latest, BuildVersion.NAME)) {
+                    if (state == AVAILABLE || state == FAILED) state = NONE;
+                    outcome = CHECK_CURRENT; success = true; return;
+                }
                 String wanted = UpdateRules.assetName(PgAssets.rooted(), latest), apk = "", sums = ""; long bytes = 0;
                 JSONArray assets = release.optJSONArray("assets");
                 for (int i = 0; assets != null && i < assets.length(); i++) {
@@ -139,16 +284,41 @@ final class Updater {
                 }
                 String page = release.optString("html_url", "");
                 if (!page.startsWith("https://github.com/LucianoToscano/PGS/")) page = RELEASES;
-                // A release still uploading its files is offered on a later check.
-                if (apk.isEmpty()) return;
+                // Don't offer a partial release without its checksum list and valid APK size.
+                if (apk.isEmpty() || sums.isEmpty() || !UpdateRules.sizeAllowed(bytes)) {
+                    outcome = CHECK_INCOMPLETE; return;
+                }
                 tag = latest; pageUrl = page; apkUrl = apk; sumsUrl = sums; size = bytes; note = ""; asset = wanted;
                 if (state == NONE || state == AVAILABLE || state == FAILED) state = AVAILABLE;
                 Control.event("update", "available " + latest + " installed=" + BuildVersion.NAME + " file=" + wanted + " inApp=" + installsHere);
-                changed();
+                found = latest; outcome = CHECK_AVAILABLE; success = true;
             } catch (Exception e) {
-                Control.event("update", "check failed: " + e);
+                if (e instanceof java.net.SocketTimeoutException) reason = "Update check timed out.";
+                else if (e instanceof org.json.JSONException || "Invalid release version".equals(e.getMessage()))
+                    reason = "Invalid update server response.";
+                else if (e instanceof javax.net.ssl.SSLException) reason = "Secure connection failed.";
+                else if (e instanceof IOException) reason = "Could not check for updates. Check your connection and try again.";
+                else reason = "Unexpected update check error.";
+                Control.event("update", "check failed: " + e.getClass().getSimpleName());
             } finally {
-                synchronized (LOCK) { busy = false; }
+                synchronized (LOCK) {
+                    try {
+                        lastCheckTime = System.currentTimeMillis();
+                        lastCheckTag = found;
+                        lastCheckReason = reason;
+                        lastCheckHttp = failureHttp;
+                        lastCheckResult = checkResult = outcome;
+                        long now = android.os.SystemClock.elapsedRealtime();
+                        checks.finish(now, success, serverDelay);
+                        preferences.edit().putLong("last_time", lastCheckTime)
+                            .putString("last_tag", found).putString("last_reason", reason)
+                            .putInt("last_result", outcome).putInt("last_http", failureHttp)
+                            .putString("checked_build", BuildVersion.NAME)
+                            .putLong("auto_delay", checks.autoWait(now))
+                            .putLong("server_delay", checks.manualWait(now)).apply();
+                    } finally { busy = false; }
+                }
+                changed();
             }
         }, "pgs-update-check").start();
     }
@@ -378,15 +548,24 @@ final class Updater {
         HttpURLConnection http = open(url);
         try {
             if (http.getResponseCode() != 200) throw new IOException("HTTP " + http.getResponseCode());
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            try (InputStream in = http.getInputStream()) {
-                byte[] buffer = new byte[16 * 1024]; int count;
-                while ((count = in.read(buffer)) != -1) {
-                    if (bytes.size() + count > limit) throw new IOException("Response too large");
-                    bytes.write(buffer, 0, count);
-                }
-            }
-            return bytes.toByteArray();
+            return readBody(http, limit);
         } finally { http.disconnect(); }
+    }
+
+    private static byte[] readBody(HttpURLConnection http, int limit) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (InputStream in = http.getInputStream()) {
+            byte[] buffer = new byte[16 * 1024]; int count;
+            while ((count = in.read(buffer)) != -1) {
+                if (bytes.size() + count > limit) throw new IOException("Response too large");
+                if (count == 0) {
+                    int one = in.read();
+                    if (one == -1) break;
+                    if (bytes.size() == limit) throw new IOException("Response too large");
+                    bytes.write(one);
+                } else bytes.write(buffer, 0, count);
+            }
+        }
+        return bytes.toByteArray();
     }
 }

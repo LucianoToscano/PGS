@@ -178,6 +178,10 @@ final class Updater {
         }
     }
 
+    private static boolean retryPending() {
+        return lastCheckResult == CHECK_ERROR || lastCheckResult == CHECK_INCOMPLETE;
+    }
+
     private static String dateTime(long millis) {
         return java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,
             java.text.DateFormat.MEDIUM, Locale.forLanguageTag(I18n.language())).format(new java.util.Date(millis));
@@ -209,7 +213,7 @@ final class Updater {
                 detail += "\n" + I18n.format("Check available in %1$d s", wait / 1000L + (wait % 1000L == 0 ? 0 : 1));
             if (!automaticEnabled && !startupPending) detail += "\n" + I18n.t("Automatic checks are disabled.");
             else if (checkResult != CHECKING && !updateActive()) {
-                long remaining = startupPending ? wait : checks.autoWait(now);
+                long remaining = checks.automaticWait(now, startupPending, retryPending());
                 long wall = System.currentTimeMillis();
                 detail += "\n" + I18n.format("Next check (estimated): %1$s",
                     dateTime(wall + Math.min(remaining, Long.MAX_VALUE - wall)));
@@ -228,7 +232,9 @@ final class Updater {
         synchronized (LOCK) {
             initialize(app);
             if (!manual && !startupPending && !automaticEnabled) return;
-            if (busy || updateActive() || !checks.begin(android.os.SystemClock.elapsedRealtime(), manual || startupPending)) return;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (busy || updateActive()) return;
+            if (!(manual ? checks.begin(now, true) : checks.beginAutomatic(now, startupPending, retryPending()))) return;
             startupPending = false;
             busy = true;
             checkResult = CHECKING;

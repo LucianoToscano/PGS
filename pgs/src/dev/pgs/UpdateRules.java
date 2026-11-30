@@ -23,6 +23,12 @@ final class UpdateRules {
             inFlight = true;
             return true;
         }
+        boolean beginAutomatic(long now, boolean startup, boolean retryPending) {
+            return begin(now, startup && !retryPending);
+        }
+        long automaticWait(long now, boolean startup, boolean retryPending) {
+            return startup && !retryPending ? manualWait(now) : autoWait(now);
+        }
         void finish(long now, boolean success, long serverDelay) {
             if (!inFlight) throw new IllegalStateException("No check in progress");
             inFlight = false;

@@ -64,6 +64,13 @@ public final class UpdateRulesTest {
         check(UpdateRules.remaining(1_000, 1_800_000, 61_000) == 1_740_000, "persisted retry across restarts");
         check(UpdateRules.remaining(1_000, 1_800_000, 2_000_000) == 0, "expired persisted delay");
         check(UpdateRules.remaining(1_000, 1_800_000, 500) == 1_800_000, "clock moved backwards");
+        schedule.restore(10_000, 1_740_000, 0);
+        check(schedule.automaticWait(10_000, true, true) == 1_740_000, "startup shows preserved retry deadline");
+        check(!schedule.beginAutomatic(10_000, true, true), "reopening does not bypass automatic failure retry");
+        check(schedule.beginAutomatic(1_750_000, true, true), "startup retry runs once due");
+        schedule.finish(1_750_001, true, 0);
+        check(schedule.beginAutomatic(1_750_002, true, false), "fresh startup after success may check immediately");
+        schedule.finish(1_750_003, true, 0);
         schedule.restore(10_000, 1_740_000, 600_000);
         check(!schedule.begin(609_999, true) && schedule.begin(610_000, true), "restored server delay blocks even startup");
         check(UpdateRules.serverDelayMillis("120", null, null, 0) == 120_000, "numeric Retry-After");

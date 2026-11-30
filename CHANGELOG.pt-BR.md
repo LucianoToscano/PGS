@@ -11,6 +11,13 @@ Este registro acompanha **somente** as versões do PGS. Os documentos histórico
 - Limita consultas de prontidão do mapa à cadência de descoberta; um novo bloqueio tem seu próprio prazo, sem herdar o tempo de busca anterior.
 - Skip Cutscenes restaura a tela de recompensas quando outra janela assume a entrada. Fixtures de regressão cobrem essas situações; não há alegação de teste físico ou medição de FPS.
 
+## v0.0.7 — 30/11/2026
+
+- Integração da origem v0.3.9, Auto Max, Tour de Poképaradas, gatilhos VGP+, trava direcional, Ovo da Sorte de amizade, contador de encontros, fundo IV, recuperação, cooldown e categorias de automação.
+- PRs #97 e #98 incluídas: 11 catálogos de 1428 mensagens. Build completo assinado Root e sem Root aprovado; versionCode não-root 2026111611. Candidata anterior 2026111610 arquivada intacta.
+- Capturas e confirmação do responsável em 30/11/2026 demonstram o download pelo atualizador da v0.0.6 e a abertura do PGS v0.0.7. Homologação da atualização interna concluída. Login separado, funcionamento individual das ferramentas, revisão visual de idiomas e testes Root em aparelho não foram verificados independentemente. Os recibos originais permanecem intactos.
+- [Notas bilíngues completas](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7).
+
 ## v0.0.6 — 28/11/2026
 
 - Atualização do feed de Hundos a cada 60 segundos, referências externas corrigidas e testes de regressão do Worker.

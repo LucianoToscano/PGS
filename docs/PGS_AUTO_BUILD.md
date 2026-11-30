@@ -69,3 +69,9 @@ On 2026-11-30 the owner expressly authorized release through the in-app updater 
 ## Publication record / Registro de publicação v0.0.7
 
 Owner-authorized updater test, release ID 463597891, build 46454169215, source 20828be28ed8b6b2854f67742aaa559001f0823c, Android code 2026111611; physical acceptance remains pending. Original draft and receipts unchanged. Pedido de build encerrado.
+
+## Closure / Encerramento v0.0.7
+
+Signed build 46454169215, publication workflow 46455950245, release ID 463597891, code 2026111611 and all seven unchanged assets verified. Build request disabled; the one-version publisher is archived and the permanent signed build workflow remains available. The acceptance-notes workflow updates only the exact published release body without touching files or receipts. Owner screenshots and confirmation on 2026-11-30 demonstrate the in-app download from v0.0.6 and successful opening of PGS v0.0.7. Updater acceptance is complete. Separate login, individual gameplay features, native-language visual review and Root device tests are not independently verified. Original signed-build receipts remain unchanged.
+
+Capturas e confirmação do responsável em 30/11/2026 demonstram o download pelo atualizador da v0.0.6 e a abertura do PGS v0.0.7. Homologação da atualização interna concluída. Login separado, funcionamento individual das ferramentas, revisão visual de idiomas e testes Root em aparelho não foram verificados independentemente. Os recibos originais permanecem intactos.

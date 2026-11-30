@@ -1,10 +1,12 @@
 # Changelog
 
-## PGS v0.0.7 — signed candidate (not published), 2026-11-30
+## PGS v0.0.7 — published, 2026-11-30
 
 - Upstream v0.3.9 integrated: Auto Max, PokéStop Tour, VGP+ count triggers, joystick lock, friendship Lucky Egg, IV background, encounter counter, recovery and grouped automation updates.
-- Source checks and complete signed Root/non-root build passed; immutable draft retained with Android code 2026111610. Public release and device validation pending.
-- [Candidate notes](docs/releases/v0.0.7.md). Later localization PR #97 is integrated in source but is not included in the retained candidate.
+- Source checks and complete signed Root/non-root build passed; final public Android code 2026111611, original draft 2026111610 archived unchanged.
+- Localization PRs #97/#98 included in the published APK; 11 catalogs, 1428 messages each.
+- Owner screenshots and confirmation on 2026-11-30 demonstrate the in-app download from v0.0.6 and successful opening of PGS v0.0.7. Updater acceptance is complete. Separate login, individual gameplay features, native-language visual review and Root device tests are not independently verified. Original signed-build receipts remain unchanged.
+- [Release notes](docs/releases/v0.0.7.md).
 
 ## Unreleased — second audit
 

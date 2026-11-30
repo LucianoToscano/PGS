@@ -10,7 +10,7 @@ Este certificado deve permanecer constante. Os segredos de assinatura estão no 
 
 ## Referência pública atual — v0.0.7
 
-[PGS v0.0.7](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7) — jogo 0.439.0, Android sem Root 2026111611. Publicação autorizada para homologação pelo atualizador; teste físico pendente. Próximo código mínimo: 2026111612.
+[PGS v0.0.7](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7) — jogo 0.439.0, Android sem Root 2026111611. Atualização interna da v0.0.6 e abertura da v0.0.7 confirmadas pelo responsável; testes individuais e Root permanecem não verificados. Próximo código mínimo: 2026111612.
 
 ## Versões Android
 

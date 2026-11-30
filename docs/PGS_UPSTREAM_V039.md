@@ -7,7 +7,7 @@
 - Candidate upstream release: `1eb02ebb6a765e5c0a494d1b2fe6d37acb91553f` (v0.3.9, 2026-11-29).
 - Upstream comparison: 12 commits, 100 changed paths.
 - PGS engineering baseline: `268b9d5256bca29e2a6a6151dcd3a1758e2b2c16`, from the approved engineering QA pull request.
-- PGS public version remains v0.0.6; neither a signed candidate nor public release is created by this source integration.
+- At the initial source integration the public version was v0.0.6; see final publication record below.
 
 ## Source mapping and merge rules
 
@@ -34,4 +34,10 @@ A candidata incorpora o delta da versão oficial de origem sem substituir a estr
 
 ## Source integration and signed candidate — 2026-11-30
 
-PR #95 merged into main at `82d94836837b80a3f1ad6e52eb881d0df3963248`; all Windows/Linux checks passed. The permanent build workflow completed at `81729bbcf976ec61800ad7d7d8f2801a4c63c346` with verified non-root and Root candidates retained in draft 463524566. The reviewed upstream baseline in NOTICE now records v0.3.9 for source monitoring. This does not certify runtime/device acceptance. The subsequent localization PR #97 merged at `cdfae21233875c4f68315c3ddf22935ce574f65b`, separately from the signed binary. See [candidate release notes](releases/v0.0.7.md) and [localization status](PGS_V039_LOCALIZATION.md). Public version remains v0.0.6 pending the separate publication gate.
+PR #95 merged into main at `82d94836837b80a3f1ad6e52eb881d0df3963248`; all Windows/Linux checks passed. The permanent build workflow completed at `81729bbcf976ec61800ad7d7d8f2801a4c63c346` with verified non-root and Root candidates retained in draft 463524566. The reviewed upstream baseline in NOTICE now records v0.3.9 for source monitoring. This does not certify runtime/device acceptance. The subsequent localization PR #97 merged at `cdfae21233875c4f68315c3ddf22935ce574f65b`, separately from the signed binary. See [candidate release notes](releases/v0.0.7.md) and [localization status](PGS_V039_LOCALIZATION.md). At that stage public version was still v0.0.6.
+
+## Final public integration / Integração pública final
+
+The latest official upstream release checked on 2026-11-30 remains v0.3.9 (`1eb02ebb6a765e5c0a494d1b2fe6d37acb91553f`). The reviewed delta is in public v0.0.7, with PRs #95, #97 and #98 and signed build 46454169215, source 20828be28ed8b6b2854f67742aaa559001f0823c, Android code 2026111611. Both variants passed automated packaging checks. Owner screenshots and confirmation on 2026-11-30 demonstrate the in-app download from v0.0.6 and successful opening of PGS v0.0.7. Updater acceptance is complete. Separate login, individual gameplay features, native-language visual review and Root device tests are not independently verified. Original signed-build receipts remain unchanged.
+
+Capturas e confirmação do responsável em 30/11/2026 demonstram o download pelo atualizador da v0.0.6 e a abertura do PGS v0.0.7. Homologação da atualização interna concluída. Login separado, funcionamento individual das ferramentas, revisão visual de idiomas e testes Root em aparelho não foram verificados independentemente. Os recibos originais permanecem intactos.

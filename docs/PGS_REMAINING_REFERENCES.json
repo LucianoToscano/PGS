@@ -1,19 +1,19 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2163,
-  "text_files": 1080,
-  "remaining_files": 1011,
-  "remaining_occurrences": 31993,
+  "tracked_files": 2165,
+  "text_files": 1082,
+  "remaining_files": 1013,
+  "remaining_occurrences": 32055,
   "remaining_by_category": {
     "documentation": 1457,
     "java": 134,
     "javascript": 9,
     "legal": 6,
     "native": 26003,
-    "other": 2591,
+    "other": 2642,
     "release_history": 61,
     "tests": 1142,
-    "workflows": 590
+    "workflows": 601
   },
   "tracked_name_matches": [],
   "files": [
@@ -116,6 +116,11 @@
       "path": ".github/workflows/pgs-v007-acceptance-notes.yml",
       "category": "workflows",
       "occurrences": 10
+    },
+    {
+      "path": ".github/workflows/pgs-v008-updater-acceptance.yml",
+      "category": "workflows",
+      "occurrences": 11
     },
     {
       "path": ".github/workflows/release.yml",
@@ -4878,6 +4883,11 @@
       "occurrences": 2
     },
     {
+      "path": "tools/pgs_v008_updater_publish.py",
+      "category": "other",
+      "occurrences": 51
+    },
+    {
       "path": "tools/pgs_version_monitor.py",
       "category": "other",
       "occurrences": 3
@@ -5074,12 +5084,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 549,
-    "remaining_occurrences": 25963,
+    "remaining_files": 551,
+    "remaining_occurrences": 25983,
     "by_form": {
       "camelcase": 5688,
-      "lowercase": 3969,
-      "uppercase": 16306
+      "lowercase": 3977,
+      "uppercase": 16318
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5120,6 +5130,7 @@
       "tools/pgs_reference_inventory.py",
       "tools/pgs_release_notes.py",
       "tools/pgs_upstream_monitor.py",
+      "tools/pgs_v008_updater_publish.py",
       "tools/pgs_version_monitor.py"
     ],
     "files": [
@@ -5252,6 +5263,14 @@
         "occurrences": 2,
         "by_form": {
           "lowercase": 1,
+          "uppercase": 1
+        }
+      },
+      {
+        "path": ".github/workflows/pgs-v008-updater-acceptance.yml",
+        "occurrences": 5,
+        "by_form": {
+          "lowercase": 4,
           "uppercase": 1
         }
       },
@@ -9552,6 +9571,14 @@
         "occurrences": 1,
         "by_form": {
           "uppercase": 1
+        }
+      },
+      {
+        "path": "tools/pgs_v008_updater_publish.py",
+        "occurrences": 15,
+        "by_form": {
+          "lowercase": 4,
+          "uppercase": 11
         }
       },
       {

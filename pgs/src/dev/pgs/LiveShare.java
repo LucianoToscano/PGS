@@ -29,7 +29,7 @@ import org.json.JSONObject;
  * Live map sharing (on by default; the player can turn it off): while it is on AND PGS's location
  * override is on, the
  * spoofed position (about every 15 s) and each catch go to the temporary external Live server at live.faustusfoundry.com. With the override off nothing is sent, because the position would then be the
- * player's real one. Nothing is sent until a one-time, non-blocking message on the map has said that
+ * player's real one. Nothing is sent until a one-time notice on the map has said that
  * sharing is on and where to turn it off; a player who turned it off stays off. No account, trainer name or device
  * identifier is sent: the server issues a random
  * install id and secret, kept in an app-private preferences file and left out of settings backups (a
@@ -89,7 +89,7 @@ final class LiveShare {
 
     /**
      * The one-time notice on the map: a non-blocking message that sharing is on and where to turn it off
-     * (the settings page lists exactly what is sent). Sharing starts once it has been shown.
+     * (the settings page lists exactly what is sent). Sharing starts only after the player continues.
      */
     private static void showNotice(Activity activity) {
         if (activity.isFinishing() || activity.isDestroyed()) { noticePosted = false; return; }
@@ -99,8 +99,7 @@ final class LiveShare {
             .setMessage(I18n.t(CONSENT))
             .setPositiveButton(I18n.t("Continue"), (d,w) -> answerNotice(true))
             .setNegativeButton(I18n.t("Turn off"), (d,w) -> answerNotice(false)).create();
-        DialogLifecycle.bind(activity, notice, null);
-        notice.setOnDismissListener(d -> { if (!noticed) noticePosted = false; });
+        DialogLifecycle.bind(activity, notice, () -> { if (!noticed) noticePosted = false; });
         notice.setOnShowListener(d -> MapTheme.styleButtons(notice));
         notice.show();
     }
@@ -114,6 +113,7 @@ final class LiveShare {
     }
 
     static boolean enabled() { return enabled; }
+    static boolean needsMapNotice() { return started && enabled && !noticed; }
 
     // --- Catch records ------------------------------------------------------------------------------
 
@@ -270,7 +270,7 @@ final class LiveShare {
         if (!on) {
             status = !enabled ? "Off" : !noticed ? "Starts on the map, after a one-time notice"
                 : "Stopped by the server" + (serverMessage == null ? "" : ": " + serverMessage);
-            // Turned off: what was queued while on (ending with "bye") is still delivered, never anything new.
+            // Gameplay data is discarded when sharing stops; only marker removal may remain.
             if (empty || stoppedByServer || credentials() == null) return;
         } else if (empty) {
             if (!sharing) status = "Paused: the location override is off";

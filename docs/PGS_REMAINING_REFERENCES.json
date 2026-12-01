@@ -3,13 +3,13 @@
   "tracked_files": 2215,
   "text_files": 1131,
   "remaining_files": 1056,
-  "remaining_occurrences": 32507,
+  "remaining_occurrences": 32509,
   "remaining_by_category": {
     "documentation": 1543,
     "java": 135,
     "javascript": 9,
     "legal": 6,
-    "native": 26084,
+    "native": 26086,
     "other": 2860,
     "release_history": 61,
     "tests": 1175,
@@ -1875,7 +1875,7 @@
     {
       "path": "pgs/native/research.cpp",
       "category": "native",
-      "occurrences": 67
+      "occurrences": 69
     },
     {
       "path": "pgs/native/research.h",
@@ -5300,10 +5300,10 @@
   ],
   "abbreviations": {
     "remaining_files": 566,
-    "remaining_occurrences": 26107,
+    "remaining_occurrences": 26109,
     "by_form": {
-      "camelcase": 5711,
-      "lowercase": 4043,
+      "camelcase": 5712,
+      "lowercase": 4044,
       "uppercase": 16353
     },
     "tracked_name_matches": [
@@ -7815,10 +7815,10 @@
       },
       {
         "path": "pgs/native/research.cpp",
-        "occurrences": 63,
+        "occurrences": 65,
         "by_form": {
-          "camelcase": 13,
-          "lowercase": 43,
+          "camelcase": 14,
+          "lowercase": 44,
           "uppercase": 7
         }
       },

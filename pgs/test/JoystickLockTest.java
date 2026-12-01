@@ -7,6 +7,7 @@ public final class JoystickLockTest {
         testUnlockLongPressOnPadlock();
         testCenterLongPressAndDragLock();
         testMultiTouchPointer();
+        testFinalLiftCoordinates();
         testPassiveReleasePreservesRoute();
         testReleaseStopsManualMotion();
         testLockedIdleWalkImmunity();
@@ -121,6 +122,26 @@ public final class JoystickLockTest {
         cancelDeadzone.onMove(0.05, 0.0);
         check(!cancelDeadzone.centerDragged, "returning to deadzone clears drag direction");
         check(!cancelDeadzone.onPointerUp(0) && !cancelDeadzone.isLocked, "releasing in deadzone does not lock");
+    }
+
+    private static void testFinalLiftCoordinates() {
+        JoystickLock.State s = new JoystickLock.State();
+        s.onDown(7, 0, 0);
+        check(s.onCenterTimerFired(), "center armed");
+        check(!s.onPointerUp(8, 1, 0), "secondary finger cannot set direction");
+        check(s.onPointerUp(7, 0, -0.8), "final lift can supply the direction");
+        check(s.isLocked && Math.abs(s.lockAngle + Math.PI/2) < 1e-9, "final angle recorded");
+
+        s.release();
+        s.onDown(7, 0, 0);
+        check(s.onCenterTimerFired(), "second center hold");
+        s.onMove(0.7, 0);
+        check(!s.onPointerUp(7, 0.01, 0), "lift at centre cancels earlier drag");
+        check(!s.isHeld(), "cancelled gesture cannot remain held");
+
+        s.onDown(7, 0, 0);
+        check(!s.onPointerUp(7, 0.8, 0), "unarmed lift cannot lock");
+        check(!s.isHeld(), "normal lift stops");
     }
 
     private static void testMultiTouchPointer() {

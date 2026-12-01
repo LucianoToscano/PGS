@@ -86,7 +86,7 @@ public final class Pad {
     private void applyTheme(){
         settings.applyTheme();
         if(launcher!=null)launcher.invalidate();
-        if(joystickOverlay!=null){joystickOverlay.setBackground(null);stick.setAlpha(0.78f);styleTree(joystickOverlay);stick.invalidate();}
+        if(joystickOverlay!=null){joystickOverlay.setBackground(null);stick.setAlpha(0.78f);styleTree(joystickOverlay);joystickOverlay.getChildAt(0).invalidate();stick.invalidate();}
         if(encounterBerry!=null)encounterBerry.invalidate();
         if(cooldownTimer!=null)cooldownTimer.setBackground(SettingsUi.pillBackground(activity));
         if(localTime!=null)localTime.applyTheme();
@@ -180,7 +180,18 @@ public final class Pad {
         stick = new Stick(host);
         joystickOverlay = new LinearLayout(host); joystickOverlay.setOrientation(LinearLayout.VERTICAL);
         joystickOverlay.setClipChildren(false); joystickOverlay.setClipToPadding(false);
-        TextView grip = text("•••", 10, SettingsUi.faint()); grip.setGravity(Gravity.CENTER); grip.setLetterSpacing(0.18f); joystickOverlay.addView(grip, new LinearLayout.LayoutParams(-1, dp(28)));
+        View grip = new View(host) {
+            private final Paint gripPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                float cx = getWidth() / 2f, cy = getHeight() / 2f;
+                float halfWidth = Math.min(dp(19), getWidth() * .25f);
+                gripPaint.setColor(Control.darkTheme() ? 0xb3b9bec4 : 0xb36b727a);
+                canvas.drawRoundRect(cx-halfWidth, cy-dp(2), cx+halfWidth, cy+dp(2), dp(2), dp(2), gripPaint);
+            }
+        };
+        grip.setContentDescription(I18n.t("Drag to reposition"));
+        joystickOverlay.addView(grip, new LinearLayout.LayoutParams(-1, dp(28)));
         joystickOverlay.addView(stick, new LinearLayout.LayoutParams(dp(136), dp(136))); draggable(grip, joystickOverlay, false);
 
         // The settings panel is a full-screen modal; it consumes taps so the game behind it stays inert.
@@ -692,6 +703,9 @@ public final class Pad {
         Stick(Context c) {
             super(c);
             setHapticFeedbackEnabled(true);
+            baseSprite = loadJoystickSprite("ui_pic_joystick_right_pad.png");
+            knobSprite = loadJoystickSprite("ui_pic_joystick_control_ball_mini.png");
+            arrowSprite = loadJoystickSprite("ui_pic_joystick_arrow.png");
             updateDescription();
         }
 
@@ -751,6 +765,7 @@ public final class Pad {
             } else Control.engine.input(x, -y);
             if (wasWalking) Control.event("walk-cancelled", "Manual joystick input");
         }
+        private final RectF lockShackleRect = new RectF(), lockBodyRect = new RectF();
         private void drawLockIcon(Canvas canvas, float lx, float ly, float size, int color, int holeColor, boolean locked) {
             paint.setColor(color);
             float prevWidth = paint.getStrokeWidth();
@@ -764,7 +779,8 @@ public final class Pad {
             float shackleH = size * 0.44f;
             float shackleTop = ly - size * 0.50f;
             float bodyTop = ly - size * 0.08f;
-            RectF shackleRect = new RectF(lx - shackleW / 2f, shackleTop, lx + shackleW / 2f, shackleTop + shackleH);
+            RectF shackleRect = lockShackleRect;
+            shackleRect.set(lx - shackleW / 2f, shackleTop, lx + shackleW / 2f, shackleTop + shackleH);
             canvas.drawArc(shackleRect, 180, 180, false, paint);
             canvas.drawLine(shackleRect.left, shackleTop + shackleH / 2f, shackleRect.left, bodyTop, paint);
             canvas.drawLine(shackleRect.right, shackleTop + shackleH / 2f, shackleRect.right, bodyTop - (locked ? 0 : size * 0.14f), paint);
@@ -772,7 +788,8 @@ public final class Pad {
             paint.setStyle(Paint.Style.FILL);
             float bodyW = size * 0.62f;
             float bodyH = size * 0.44f;
-            RectF body = new RectF(lx - bodyW / 2f, bodyTop, lx + bodyW / 2f, bodyTop + bodyH);
+            RectF body = lockBodyRect;
+            body.set(lx - bodyW / 2f, bodyTop, lx + bodyW / 2f, bodyTop + bodyH);
             canvas.drawRoundRect(body, dp(2.5f), dp(2.5f), paint);
 
             paint.setColor(holeColor);
@@ -785,35 +802,116 @@ public final class Pad {
             paint.setStrokeWidth(prevWidth);
             paint.setStrokeCap(prevCap);
         }
+        // Original supplied PNGs; keep a vector fallback for unreadable runtime assets.
+        private final Bitmap baseSprite, knobSprite, arrowSprite;
+        private final Paint spritePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final RectF spriteBounds = new RectF();
+
+        private Bitmap loadJoystickSprite(String name) {
+            try (java.io.InputStream in = PgAssets.open(getContext(), "pgs/joystick/" + name)) {
+                return BitmapFactory.decodeStream(in);
+            } catch (java.io.IOException | RuntimeException ignored) { return null; }
+        }
+        private void drawSprite(Canvas canvas, Bitmap image, float cx, float cy, float radius) {
+            spriteBounds.set(cx-radius, cy-radius, cx+radius, cy+radius);
+            canvas.drawBitmap(image, null, spriteBounds, spritePaint);
+        }
+        // Preserve the existing gesture/lock coordinate system.
+        private final Path directionChevron = new Path();
+        private final RectF directionArc = new RectF();
         protected void onDraw(Canvas canvas) {
-            float cx=getWidth()/2f, cy=getHeight()/2f, radius=discRadius(cx, cy);
-            // A translucent instrument disc: the game stays visible through it, the chrome stays legible.
-            paint.setStyle(Paint.Style.FILL);paint.setColor((surface()&0x00ffffff)|0xcc000000);canvas.drawCircle(cx,cy,radius,paint);
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,dp(1)));paint.setColor(SettingsUi.border());canvas.drawCircle(cx,cy,radius,paint);
-            paint.setColor((muted()&0x00ffffff)|0x99000000);
-            canvas.drawLine(cx-radius+dp(10),cy,cx+radius-dp(10),cy,paint); canvas.drawLine(cx,cy-radius+dp(10),cx,cy+radius-dp(10),paint);
-            int knobColor = Control.engine.enabled ? accent() : SettingsUi.faint();
-            paint.setStyle(Paint.Style.FILL);paint.setColor(knobColor);
-            float kx=cx+x*radius*.65f, ky=cy+y*radius*.65f;
-            canvas.drawCircle(kx,ky,dp(20),paint);
-            int contrast = Control.darkTheme() ? 0xff141b25 : 0xffffffff;
-            if (lockState.isLocked) {
-                drawLockIcon(canvas, kx, ky, dp(15), contrast, knobColor, true);
-                if (lockState.unlockHolding) {
-                    paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth(dp(2.5f));
-                    paint.setColor(ink());
-                    canvas.drawCircle(kx, ky, dp(24), paint);
-                    paint.setStyle(Paint.Style.FILL);
+            super.onDraw(canvas);
+            float cx = getWidth()/2f, cy = getHeight()/2f, radius = discRadius(cx, cy);
+            if (radius <= 0f) return;
+            boolean dark = Control.darkTheme();
+            boolean enabled = Control.engine.enabled;
+            int base = dark ? 0xc43b3e43 : 0xc495999e;
+            int rim = dark ? 0xe59ca0a5 : 0xe5e8eaed;
+            int white = enabled ? 0xffffffff : 0xffd6d9dd;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(base);
+            canvas.drawCircle(cx, cy, radius, paint);
+            boolean originals = baseSprite != null && knobSprite != null && arrowSprite != null;
+            float magnitude = (float)Math.hypot(x, y);
+            float kx = cx+x*radius*(float)JoystickLock.PADLOCK_OFFSET;
+            float ky = cy+y*radius*(float)JoystickLock.PADLOCK_OFFSET;
+            float knobRadius = originals ? radius * (50f/300f) : radius * .27f;
+            int knobColor = dark ? 0xff55595e : 0xff8b9095;
+            if (originals) {
+                spritePaint.setAlpha(enabled ? 255 : 180);
+                drawSprite(canvas, baseSprite, cx, cy, radius);
+                if (magnitude > 0f && enabled) {
+                    // The source arrow is left-facing in its 588px square.
+                    // Rotate the complete image around its original centre, preserving the trace.
+                    float angle = (float)Math.toDegrees(Math.atan2(y,x)) + 180f;
+                    float arrowRadius = Math.min(Math.min(cx,cy), radius*1.16f);
+                    canvas.save();
+                    canvas.rotate(angle,cx,cy);
+                    drawSprite(canvas,arrowSprite,cx,cy,arrowRadius);
+                    canvas.restore();
                 }
-            } else if (lockState.centerArmed) {
-                drawLockIcon(canvas, kx, ky, dp(15), contrast, knobColor, false);
+                if (lockState.isLocked || lockState.centerArmed) {
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(knobColor);
+                    canvas.drawCircle(kx,ky,knobRadius,paint);
+                }
+                drawSprite(canvas,knobSprite,kx,ky,knobRadius);
+            } else {
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(dp(2f));
-                paint.setColor(contrast);
-                canvas.drawCircle(kx, ky, dp(23), paint);
+                paint.setColor(rim);
+                paint.setStrokeWidth(radius * .035f);
+                canvas.drawCircle(cx, cy, radius * .94f, paint);
+                // Four white chevrons remain fixed while the centre follows the input.
+                float tip = radius * .80f;
+                float tail = radius * .63f;
+                float side = radius * .105f;
+                directionChevron.reset();
+                directionChevron.moveTo(-side, -tail);
+                directionChevron.lineTo(0f, -tip);
+                directionChevron.lineTo(side, -tail);
+                paint.setColor(white);
+                paint.setStrokeWidth(radius * .045f);
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setStrokeJoin(Paint.Join.ROUND);
+                for (int angle=0; angle<360; angle+=90) {
+                    canvas.save();
+                    canvas.translate(cx, cy);
+                    canvas.rotate(angle);
+                    canvas.drawPath(directionChevron, paint);
+                    canvas.restore();
+                }
+
+                // Direction highlight is painted only while the input is displaced.
+                if (magnitude > 0f && enabled) {
+                    float a = (float)Math.toDegrees(Math.atan2(y, x));
+                    float arcRadius = radius * .97f;
+                    directionArc.set(cx-arcRadius, cy-arcRadius, cx+arcRadius, cy+arcRadius);
+                    paint.setColor(0xffff9c31);
+                    paint.setStrokeWidth(radius * .085f);
+                    canvas.drawArc(directionArc, a-15f, 30f, false, paint);
+                }
+                // Keep the knob centre identical to the lock hit target (PADLOCK_OFFSET).
                 paint.setStyle(Paint.Style.FILL);
+                paint.setColor(knobColor);
+                canvas.drawCircle(kx, ky, knobRadius, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(radius * .055f);
+                paint.setColor(white);
+                canvas.drawCircle(kx, ky, knobRadius, paint);
             }
+
+            if (lockState.isLocked || lockState.centerArmed) {
+                drawLockIcon(canvas, kx, ky, originals ? radius*.22f : radius*.27f, Color.WHITE, knobColor, lockState.isLocked);
+                if (lockState.unlockHolding || lockState.centerArmed) {
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setColor(0xffff9c31);
+                    paint.setStrokeWidth(radius*.045f);
+                    canvas.drawCircle(kx, ky, knobRadius+radius*.09f, paint);
+                }
+            }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setStrokeCap(Paint.Cap.BUTT);
+            paint.setStrokeJoin(Paint.Join.MITER);
         }
 
         public boolean onTouchEvent(MotionEvent e) {
@@ -870,7 +968,11 @@ public final class Pad {
                     invalidate();
                     return true;
                 }
-                if (lockState.onPointerUp(upId)) {
+                // Android may deliver the final finger position only in the lift event.
+                int upIndex = e.getActionIndex();
+                float upX = (e.getX(upIndex) - cx) / radius;
+                float upY = (e.getY(upIndex) - cy) / radius;
+                if (lockState.onPointerUp(upId, upX, upY)) {
                     finishLock();
                 } else {
                     release(false);

@@ -169,6 +169,7 @@ def payload_assets(download=False):
     assets[build.LAUNCHER_BRANDING_ASSET] = build.launcher_branding_asset()
     for name, path in build.map_icon_assets().items(): assets['pgs/map-icons/' + name] = Path(path)
     for name, path in build.feed_icon_assets().items(): assets['pgs/feed-icons/pokemon/' + name] = Path(path)
+    for name, path in build.joystick_assets().items(): assets[name] = Path(path)
     return assets
 
 

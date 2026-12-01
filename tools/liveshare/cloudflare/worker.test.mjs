@@ -117,3 +117,52 @@ test("administrator issues a ten-minute single-use mobile invitation", async () 
   assert.equal((await pair(second.code)).status,403);
   assert.equal(f.raw.prepare("SELECT count(*) n FROM installs").get().n,0);
 });
+
+test("position revocation is permanent for the installation and purges coordinates", async () => {
+  const f=fixture();const u=await (await f.reg()).json();
+  await f.send(u.secret,[f.pos,f.cat]);
+  assert.equal((await f.call("/v1/me/position","DELETE")).status,401);
+  assert.equal((await f.call("/v1/me/position","POST",{},u.secret)).status,405);
+  f.env.LIVE_ENABLED="false";
+  f.env.EVENT_LIMIT={limit:async()=>({success:false})};
+  assert.equal((await f.call("/v1/me/position","DELETE",undefined,u.secret)).status,200);
+  assert.equal((await f.call("/v1/me/position","DELETE",undefined,u.secret)).status,200);
+  f.env.LIVE_ENABLED="true";f.env.EVENT_LIMIT={limit:async()=>({success:true})};
+  const history=await (await f.call("/v1/me","GET",undefined,u.secret)).json();
+  assert.equal(history.position,null);assert.equal(history.consent.position,false);
+  assert.equal(history.consent.catches,true);assert.equal(history.catches.length,1);
+  assert.equal(history.catches[0].lat,undefined);assert.equal(history.catches[0].lon,undefined);
+  const receipt=await (await f.send(u.secret,[f.pos,{...f.cat,eid:"1000000000000002"}])).json();
+  assert.equal(receipt.accepted,1);
+  const rows=f.raw.prepare("SELECT data FROM catches").all();
+  assert.equal(rows.length,2);for(const row of rows){assert.equal(JSON.parse(row.data).lat,undefined);assert.equal(JSON.parse(row.data).lon,undefined);}
+});
+
+test("catch revocation deletes history without deleting position or another installation",async()=>{
+  const f=fixture();const u=await (await f.reg()).json();const other=await (await f.reg()).json();
+  await f.send(u.secret,[f.pos,f.cat]);await f.send(other.secret,[f.cat]);
+  assert.equal((await f.call("/v1/me/catches","DELETE",undefined,u.secret)).status,200);
+  const history=await (await f.call("/v1/me","GET",undefined,u.secret)).json();
+  assert.equal(history.consent.catches,false);assert.equal(history.consent.position,true);
+  assert.equal(history.catches.length,0);assert.equal(history.position.lat,f.pos.lat);
+  assert.equal((await (await f.send(u.secret,[{...f.cat,eid:"1000000000000002"}])).json()).accepted,0);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM catches WHERE install_id=?").get(other.id).n,1);
+});
+
+test("stale authorization snapshot cannot persist coordinates after revocation",async()=>{
+  const f=fixture();const u=await (await f.reg()).json();
+  const batch=f.DB.batch.bind(f.DB);
+  f.DB.batch=async(stmts)=>{
+    f.raw.prepare("UPDATE installs SET share_position=0 WHERE id=?").run(u.id);
+    return batch(stmts);
+  };
+  await f.send(u.secret,[f.cat]);
+  const data=JSON.parse(f.raw.prepare("SELECT data FROM catches").get().data);
+  assert.equal(data.lat,undefined);assert.equal(data.lon,undefined);
+});
+
+test("admin map requires explicit bearer authentication",async()=>{
+  const f=fixture();
+  assert.equal((await f.call("/v1/admin/map","GET",undefined,null,{authorization:f.env.ADMIN_SECRET})).status,401);
+  assert.equal((await f.call("/v1/admin/map","GET",undefined,f.env.ADMIN_SECRET)).status,200);
+});

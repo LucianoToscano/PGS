@@ -96,7 +96,7 @@ async function events(req,env,user,now){
   // Newest marker only; a bye wins ties, preventing delayed position replay after revocation.
   const marker=valid.filter(e=>e.type!=="catch").sort((a,b)=>b.ts-a.ts||(b.type==="bye")-(a.type==="bye"))[0];
   const statements=[q(env.DB,"UPDATE installs SET last_seen=? WHERE id=? AND secret_hash=?",now,user.id,user.secret_hash)];
-  if(catches.length)statements.push(q(env.DB,"INSERT OR IGNORE INTO catches(install_id,eid,ts,data) SELECT i.id,json_extract(j.value,'$.eid'),json_extract(j.value,'$.ts'),j.value FROM installs i,json_each(?) j WHERE i.id=? AND i.secret_hash=? AND i.share_catches=1",JSON.stringify(catches),user.id,user.secret_hash));
+  if(catches.length)statements.push(q(env.DB,"INSERT OR IGNORE INTO catches(install_id,eid,ts,data) SELECT i.id,json_extract(j.value,'$.eid'),json_extract(j.value,'$.ts'),CASE WHEN i.share_position=1 THEN j.value ELSE json_remove(j.value,'$.lat','$.lon') END FROM installs i,json_each(?) j WHERE i.id=? AND i.secret_hash=? AND i.share_catches=1",JSON.stringify(catches),user.id,user.secret_hash));
   if(marker){
     if(marker.type==="bye")statements.push(q(env.DB,"UPDATE installs SET marker_ts=?,lat=NULL,lon=NULL,activity=NULL WHERE id=? AND secret_hash=? AND marker_ts<=?",marker.ts,user.id,user.secret_hash,marker.ts));
     else statements.push(q(env.DB,"UPDATE installs SET marker_ts=?,lat=?,lon=?,activity=? WHERE id=? AND secret_hash=? AND share_position=1 AND marker_ts<?",marker.ts,marker.lat,marker.lon,marker.activity,user.id,user.secret_hash,marker.ts));
@@ -124,8 +124,24 @@ async function me(req,env,user,now){
   }
   return fail(405,"method_not_allowed");
 }
+// Scope revocation is monotonic: enabling a scope again requires a new consented registration.
+// Re-check current scopes in SQL, not merely the authentication snapshot.
+async function revokeScope(env,user,scope,now){
+  const db=env.DB;
+  const auth=[user.id,user.secret_hash];
+  const position=scope==="position";
+  const change=position
+    ? "UPDATE installs SET share_position=0,lat=NULL,lon=NULL,activity=NULL,last_seen=? WHERE id=? AND secret_hash=?"
+    : "UPDATE installs SET share_catches=0,last_seen=? WHERE id=? AND secret_hash=?";
+  const purge=position
+    ? "UPDATE catches SET data=json_remove(data,'$.lat','$.lon') WHERE install_id IN (SELECT id FROM installs WHERE id=? AND secret_hash=?)"
+    : "DELETE FROM catches WHERE install_id IN (SELECT id FROM installs WHERE id=? AND secret_hash=?)";
+  const result=await db.batch([q(db,change,now,...auth),q(db,purge,...auth)]);
+  return result[0].meta.changes?json({revoked:scope}):fail(401,"unknown_installation");
+}
 async function admin(req,env,now){
-  if(!await matches((req.headers.get("authorization")||"").replace(/^Bearer /,""),env.ADMIN_SECRET))return fail(401,"unauthorized");
+  const bearer=(req.headers.get("authorization")||"").match(/^Bearer (.+)$/);
+  if(!bearer||!await matches(bearer[1],env.ADMIN_SECRET))return fail(401,"unauthorized");
   if(await limited(env.EVENT_LIMIT,"admin"))return fail(429,"rate_limit",{"Retry-After":"60"});
   const positions=await q(env.DB,"SELECT alias,lat,lon,activity,marker_ts AS ts FROM installs WHERE share_position=1 AND lat IS NOT NULL AND marker_ts>? ORDER BY marker_ts DESC LIMIT 500",now-POSITION_TTL).all();
   const catches=await q(env.DB,"SELECT c.data FROM catches c JOIN installs i ON i.id=c.install_id WHERE i.share_catches=1 AND c.ts>? ORDER BY c.ts DESC LIMIT 500",now-CATCH_TTL).all();
@@ -147,10 +163,12 @@ export default {
       if(path==="/v1/admin/invites"&&req.method==="POST")return await invite(req,env,now);
       if(path==="/v1/register"&&req.method==="POST")return await register(req,env,now);
       if(path==="/v1/admin/map"&&req.method==="GET")return await admin(req,env,now);
-      if(path!=="/v1/events"&&path!=="/v1/me")return fail(404,"not_found");
+      const scope=path==="/v1/me/position"?"position":path==="/v1/me/catches"?"catches":null;
+      if(path!=="/v1/events"&&path!=="/v1/me"&&!scope)return fail(404,"not_found");
       const user=await authenticate(req,env.DB);
       if(!user)return fail(401,"unknown_installation");
-      // Deletion must remain available even when sharing is disabled or rate limited.
+      // Deletion and scope revocation remain available even when sharing is disabled or rate limited.
+      if(scope)return req.method==="DELETE"?await revokeScope(env,user,scope,now):fail(405,"method_not_allowed");
       if(!(path==="/v1/me"&&req.method==="DELETE")&&await limited(env.EVENT_LIMIT,user.secret_hash))return fail(429,"rate_limit",{"Retry-After":"60"});
       if(path==="/v1/events")return req.method==="POST"?await events(req,env,user,now):fail(405,"method_not_allowed");
       return await me(req,env,user,now);

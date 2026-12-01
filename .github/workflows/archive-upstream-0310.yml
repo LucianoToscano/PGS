@@ -12,14 +12,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Inspect consolidated 2026111616 candidate and build run state without mutations
+      - name: Inspect completed consolidated 2026111616 candidate and merged-source CI without mutations
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.0.9" or .tag_name == "v0.0.8") | {id,tag_name,draft,target_commitish,assets:[.assets[] | {id,name,size,digest}]}' 
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.0.9" or .tag_name == "v0.0.8" or .tag_name == "archive/v0.0.9-code-2026111615") | {id,tag_name,draft,target_commitish,assets:[.assets[] | {id,name,size,digest}]}' 
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pgs-build.yml/runs?per_page=10" --jq '.workflow_runs[] | {id,head_sha,status,conclusion,event,html_url}'
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=1dee4265736585367795b75bc47af1f7d0b994a5&branch=main&event=push&per_page=100" --jq '.workflow_runs[] | {id,head_sha,status,conclusion,event,html_url,path}'
           # If a retained v0.0.9 draft exists, fetch only its small signed candidate receipt.
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.0.9" and .draft == true) | .assets[] | select(.name == "PGS.json") | .id' | while read -r asset; do
             gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" | jq '{pgs_version,version_code,sha256,signing_certificate_sha256,publish_ready,device_tested}'

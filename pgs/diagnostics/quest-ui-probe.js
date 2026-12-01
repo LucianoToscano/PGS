@@ -105,12 +105,14 @@
     }
 
     function relevantImage(imageName) {
-        return imageName.indexOf('Assembly-CSharp') === 0 ||
-            imageName.indexOf('Holoholo') === 0 ||
-            imageName.indexOf('Niantic') === 0;
+        const lower = String(imageName || '').toLowerCase();
+        return lower.indexOf('holo-game') === 0 ||
+            lower.indexOf('assembly-csharp') === 0 ||
+            lower.indexOf('holoholo') === 0 ||
+            lower.indexOf('niantic') === 0;
     }
 
-    function survey(module, api, domain) {
+    function survey(module, api, domain, startIndex) {
         let attached = null;
         try {
             if (api.thread_current().isNull()) {
@@ -143,13 +145,18 @@
                 if (!relevantImage(imageName)) continue;
                 summary.assembliesScanned++;
                 const rawClassCount = api.image_get_class_count(image);
-                const classCap = typeof rawClassCount === 'number'
-                    ? Math.min(rawClassCount, LIMITS.maxClassesPerImage)
-                    : (rawClassCount.compare(LIMITS.maxClassesPerImage) > 0 ? LIMITS.maxClassesPerImage : rawClassCount.toNumber());
-                for (let c = 0; c < classCap; c++) {
+                const totalInImage = typeof rawClassCount === 'number'
+                    ? rawClassCount
+                    : rawClassCount.toNumber();
+                const beginIndex = Math.max(0, Number(startIndex) || 0);
+                const endIndex = Math.min(totalInImage, beginIndex + LIMITS.maxClassesPerImage);
+                if (endIndex < totalInImage) summary.nextIndex = endIndex;
+                for (let c = beginIndex; c < endIndex; c++) {
                     if (Date.now() >= deadline || summary.matchedClasses >= LIMITS.matchedClasses ||
                         summary.membersEmitted >= LIMITS.totalMembers) {
-                        summary.truncated = true; break outer;
+                        summary.truncated = true;
+                        summary.nextIndex = c;
+                        break outer;
                     }
                     const klass = api.image_get_class(image, c);
                     if (klass.isNull()) continue;
@@ -244,7 +251,9 @@
                     } else {
                         const api = bind(module);
                         const domain = api.domain_get();
-                        result = domain.isNull() ? { retry: 'domain-not-ready' } : survey(module, api, domain);
+                        result = domain.isNull()
+                            ? { retry: 'domain-not-ready' }
+                            : survey(module, api, domain, options.startIndex);
                     }
                     if (!result.retry) { state.finish(result); return; }
                     if (state.attempts >= LIMITS.attempts || Date.now() + LIMITS.retryMs > state.deadline) {

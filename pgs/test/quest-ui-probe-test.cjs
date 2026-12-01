@@ -92,7 +92,7 @@ function createHarness(opts = {}) {
             outCount.writeU64(1);
             return new Ptr('assemblies');
         },
-        il2cpp_assembly_get_image: () => new Ptr('img:Assembly-CSharp.dll'),
+        il2cpp_assembly_get_image: () => new Ptr('img:holo-game.dll'),
         il2cpp_image_get_name: (img) => new Ptr(String(img.val).slice(4)),
         il2cpp_image_get_class_count: () => new U64(classes.length),
         il2cpp_image_get_class: (_img, idx) => {

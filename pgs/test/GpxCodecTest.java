@@ -30,6 +30,20 @@ public final class GpxCodecTest {
         try { GpxCodec.read(new ByteArrayInputStream(utf16.getBytes(StandardCharsets.UTF_16)),"bad");throw new AssertionError("UTF16 DTD accepted"); }
         catch(IOException expected) {}
 
+        rejects("foreign namespace", "<gpx xmlns='urn:foreign'><wpt lat='1' lon='2'/></gpx>");
+        Thread.currentThread().interrupt();
+        try {
+            GpxCodec.read(new InputStream(){public int read(){throw new AssertionError("Read after cancellation");}}, "Cancel");
+            throw new AssertionError("Cancellation ignored");
+        } catch (java.io.InterruptedIOException expected) {} finally { Thread.interrupted(); }
+        try {
+            GpxCodec.read(new InputStream(){public int read(){Thread.currentThread().interrupt();return -1;}}, "Cancel");
+            throw new AssertionError("EOF cancellation ignored");
+        } catch (java.io.InterruptedIOException expected) {} finally { Thread.interrupted(); }
+        check(read("<gpx><rte><name>\u00a0\u2003\u200b</name><rtept lat='1' lon='2'/></rte></gpx>").get(0).name.equals("Fallback"), "Invisible name uses fallback");
+        String longName = "a".repeat(GpxRoute.NAME_LIMIT - 1) + "\uD83D\uDE80";
+        check(read("<gpx><rte><name>" + longName + "</name><rtept lat='1' lon='2'/></rte></gpx>").get(0).name.equals("a".repeat(GpxRoute.NAME_LIMIT - 1)), "Name limit never splits surrogate pair");
+
         // --- Waypoint fallback, non-namespaced, order preserved (shape of the user sample) ---
         List<GpxRoute> wpt = read("<gpx version=\"1.1\"><wpt lat=\"41.1\" lon=\"2.1\"/>"
             + "<wpt lat=\"41.2\" lon=\"2.2\"/><wpt lat=\"41.3\" lon=\"2.3\"/></gpx>");

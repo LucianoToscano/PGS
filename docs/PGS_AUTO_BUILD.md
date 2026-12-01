@@ -79,3 +79,7 @@ Capturas e confirmação do responsável em 30/11/2026 demonstram o download pel
 ## Publication record / Registro de publicação v0.0.8
 
 Owner-authorized updater acceptance candidate, release ID 463816700, build 46490361186, source 02abbc29db65f3971138daba7cee9b84ddd8f5a0, Android code 2026111614; E5 remains pending. Historical drafts and receipts unchanged. Build request disabled.
+
+## Publication record / Registro de publicação v0.0.9
+
+Owner-authorized updater acceptance candidate, release ID 464227624, build 46565662816, source 1dee4265736585367795b75bc47af1f7d0b994a5, Android code 2026111616; E5 remains pending. Historical drafts and receipts unchanged. Build request disabled.

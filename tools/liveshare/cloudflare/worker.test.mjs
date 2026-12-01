@@ -5,6 +5,7 @@ import {readFileSync} from "node:fs";
 import worker,{cleanup} from "./worker.mjs";
 function fixture(){
  const raw=new DatabaseSync(":memory:");raw.exec("PRAGMA foreign_keys=ON");raw.exec(readFileSync(new URL("./migrations/0001.sql",import.meta.url),"utf8"));
+ raw.exec(readFileSync(new URL("./migrations/0003.sql",import.meta.url),"utf8"));
  const DB={prepare(sql){return {bind(...args){return {async first(){return raw.prepare(sql).get(...args)||null},async all(){return {results:raw.prepare(sql).all(...args)}},async run(){return {meta:{changes:Number(raw.prepare(sql).run(...args).changes)}}}}}}},async batch(stmts){raw.exec("BEGIN");try{const results=[];for(const s of stmts)results.push(await s.run());raw.exec("COMMIT");return results;}catch(e){raw.exec("ROLLBACK");throw e;}}};
  const ok={limit:async()=>({success:true})};
  const env={DB,LIVE_ENABLED:"true",ENROLLMENT_SECRET:"e".repeat(40),ADMIN_SECRET:"a".repeat(40),REGISTER_LIMIT:ok,EVENT_LIMIT:ok};
@@ -93,4 +94,26 @@ test("migration removes old capture coordinates for catches-only installations",
     assert.equal(lon, row.share_position ? f.cat.lon : undefined);
     assert.equal(rest.eid, f.cat.eid);
   }
+});
+
+test("administrator issues a ten-minute single-use mobile invitation", async () => {
+  const f = fixture();
+  const issue = token => f.call("/v1/admin/invites","POST",undefined,token);
+  const pair = (code, position = true) => f.call("/v1/register","POST",
+    {consent:{version:1,position,catches:false}},null,{"x-pgs-invite":code});
+  assert.equal((await issue()).status,401);
+  const invitation = await (await issue(f.env.ADMIN_SECRET)).json();
+  assert.match(invitation.code,/^[a-f0-9]{64}$/);
+  assert.notEqual(f.raw.prepare("SELECT code_hash FROM enrollment_invites").get().code_hash,invitation.code);
+  assert.equal((await pair(invitation.code,false)).status,400);
+  const first = await pair(invitation.code);
+  assert.equal(first.status,201);
+  const user = await first.json();
+  assert.equal((await pair(invitation.code)).status,403);
+  assert.equal((await f.send(user.secret,[f.pos])).status,202);
+  assert.equal((await f.call("/v1/me","DELETE",undefined,user.secret)).status,200);
+  const second = await (await issue(f.env.ADMIN_SECRET)).json();
+  f.raw.exec("UPDATE enrollment_invites SET expires_at=0");
+  assert.equal((await pair(second.code)).status,403);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM installs").get().n,0);
 });

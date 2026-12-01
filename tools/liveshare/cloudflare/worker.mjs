@@ -54,15 +54,37 @@ async function authenticate(req,db){
   return q(db,"SELECT id,secret_hash,alias,share_position,share_catches FROM installs WHERE secret_hash=?",await digest(token)).first();
 }
 const limited=async (binding,key)=>!binding||!(await binding.limit({key})).success;
+async function invite(req,env,now) {
+  if (env.LIVE_ENABLED !== "true") return fail(503,"sharing_disabled");
+  const bearer = (req.headers.get("authorization") || "").match(/^Bearer (.+)$/);
+  if (!bearer || !await matches(bearer[1],env.ADMIN_SECRET)) return fail(401,"unauthorized");
+  if (await limited(env.REGISTER_LIMIT,"issue-invite")) return fail(429,"rate_limit");
+  const code = newSecret();
+  const expiresAt = now + 600;
+  await q(env.DB,"INSERT INTO enrollment_invites(code_hash,expires_at) VALUES(?,?)",await digest(code),expiresAt).run();
+  return json({code,expires_at:expiresAt},201);
+}
 async function register(req,env,now){
   if(env.LIVE_ENABLED!=="true")return fail(503,"sharing_disabled");
-  if(!await matches(req.headers.get("x-pgs-enrollment"),env.ENROLLMENT_SECRET))return fail(403,"enrollment_required");
+  const code = req.headers.get("x-pgs-invite");
+  if (code ? !/^[0-9a-f]{64}$/.test(code) : !await matches(req.headers.get("x-pgs-enrollment"),env.ENROLLMENT_SECRET)) return fail(403,"enrollment_required");
   // Cloudflare's rate limiter uses the address transiently; no IP is persisted by this Worker.
   if(await limited(env.REGISTER_LIMIT,req.headers.get("cf-connecting-ip")||"unknown"))return fail(429,"rate_limit",{"Retry-After":"60"});
   const b=await readBody(req);
   if(!keys(b,["app_version","build","consent"])||!keys(b.consent,["version","position","catches"])||b.consent.version!==1||typeof b.consent.position!=="boolean"||typeof b.consent.catches!=="boolean"||!(b.consent.position||b.consent.catches))return fail(400,"explicit_consent_required");
   const id=crypto.randomUUID(),secret=newSecret(),alias="PGS-"+id.slice(0,8);
-  await q(env.DB,"INSERT INTO installs(id,secret_hash,alias,share_position,share_catches,last_seen) VALUES(?,?,?,?,?,?)",id,await digest(secret),alias,+b.consent.position,+b.consent.catches,now).run();
+  const args = [id,await digest(secret),alias,+b.consent.position,+b.consent.catches,now];
+  const insert = "INSERT INTO installs(id,secret_hash,alias,share_position,share_catches,last_seen)";
+  if (code) {
+    const hash = await digest(code);
+    const result = await env.DB.batch([
+      q(env.DB,insert+" SELECT ?,?,?,?,?,? FROM enrollment_invites WHERE code_hash=? AND expires_at>?",...args,hash,now),
+      q(env.DB,"DELETE FROM enrollment_invites WHERE code_hash=?",hash)
+    ]);
+    if (!result[0].meta.changes) return fail(403,"expired_or_used_invite");
+  } else {
+    await q(env.DB,insert+" VALUES(?,?,?,?,?,?)",...args).run();
+  }
   return json({id,secret,display_name:alias,interval_s:INTERVAL},201);
 }
 async function events(req,env,user,now){
@@ -111,6 +133,7 @@ async function admin(req,env,now){
 }
 export async function cleanup(db,now=nowS()){
   await db.batch([
+    q(db,"DELETE FROM enrollment_invites WHERE expires_at<=?",now),
     q(db,"DELETE FROM catches WHERE ts<=?",now-CATCH_TTL),
     q(db,"UPDATE installs SET lat=NULL,lon=NULL,activity=NULL WHERE lat IS NOT NULL AND marker_ts<=?",now-POSITION_TTL),
     q(db,"DELETE FROM installs WHERE last_seen<=?",now-IDLE_TTL)
@@ -121,6 +144,7 @@ export default {
     try{
       const path=new URL(req.url).pathname,now=nowS();
       if(path==="/healthz"&&req.method==="GET")return json({ok:true,protocol:1});
+      if(path==="/v1/admin/invites"&&req.method==="POST")return await invite(req,env,now);
       if(path==="/v1/register"&&req.method==="POST")return await register(req,env,now);
       if(path==="/v1/admin/map"&&req.method==="GET")return await admin(req,env,now);
       if(path!=="/v1/events"&&path!=="/v1/me")return fail(404,"not_found");

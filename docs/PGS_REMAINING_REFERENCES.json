@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2199,
-  "text_files": 1115,
-  "remaining_files": 1041,
-  "remaining_occurrences": 32216,
+  "tracked_files": 2201,
+  "text_files": 1117,
+  "remaining_files": 1042,
+  "remaining_occurrences": 32229,
   "remaining_by_category": {
     "documentation": 1491,
     "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26057,
-    "other": 2674,
+    "other": 2687,
     "release_history": 61,
     "tests": 1170,
     "workflows": 613
@@ -3393,6 +3393,11 @@
       "occurrences": 5
     },
     {
+      "path": "pgs/src/dev/pgs/LiveShareDialog.java",
+      "category": "other",
+      "occurrences": 7
+    },
+    {
       "path": "pgs/src/dev/pgs/LocalTimeClock.java",
       "category": "other",
       "occurrences": 1
@@ -3715,7 +3720,7 @@
     {
       "path": "pgs/src/dev/pgs/SettingsPanel.java",
       "category": "other",
-      "occurrences": 18
+      "occurrences": 19
     },
     {
       "path": "pgs/src/dev/pgs/SettingsSearch.java",
@@ -4960,17 +4965,17 @@
     {
       "path": "tools/liveshare/cloudflare/README.md",
       "category": "other",
-      "occurrences": 6
+      "occurrences": 9
     },
     {
       "path": "tools/liveshare/cloudflare/worker.mjs",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 5
     },
     {
       "path": "tools/liveshare/cloudflare/worker.test.mjs",
       "category": "other",
-      "occurrences": 3
+      "occurrences": 4
     },
     {
       "path": "tools/liveshare/cloudflare/wrangler.example.json",

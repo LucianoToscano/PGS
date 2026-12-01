@@ -3,17 +3,17 @@
   "tracked_files": 2215,
   "text_files": 1131,
   "remaining_files": 1056,
-  "remaining_occurrences": 32507,
+  "remaining_occurrences": 32502,
   "remaining_by_category": {
     "documentation": 1543,
     "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26084,
-    "other": 2860,
+    "other": 2862,
     "release_history": 61,
     "tests": 1175,
-    "workflows": 634
+    "workflows": 627
   },
   "tracked_name_matches": [],
   "files": [
@@ -140,7 +140,7 @@
     {
       "path": ".github/workflows/pgs-v010-updater-acceptance.yml",
       "category": "workflows",
-      "occurrences": 8
+      "occurrences": 1
     },
     {
       "path": ".github/workflows/release.yml",
@@ -5010,7 +5010,7 @@
     {
       "path": "tools/liveshare/cloudflare/README.md",
       "category": "other",
-      "occurrences": 15
+      "occurrences": 17
     },
     {
       "path": "tools/liveshare/cloudflare/homolog-smoke.mjs",
@@ -5299,12 +5299,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 566,
-    "remaining_occurrences": 26107,
+    "remaining_files": 565,
+    "remaining_occurrences": 26105,
     "by_form": {
       "camelcase": 5711,
-      "lowercase": 4043,
-      "uppercase": 16353
+      "lowercase": 4042,
+      "uppercase": 16352
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5507,14 +5507,6 @@
         "occurrences": 5,
         "by_form": {
           "lowercase": 4,
-          "uppercase": 1
-        }
-      },
-      {
-        "path": ".github/workflows/pgs-v010-updater-acceptance.yml",
-        "occurrences": 2,
-        "by_form": {
-          "lowercase": 1,
           "uppercase": 1
         }
       },

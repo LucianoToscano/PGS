@@ -166,3 +166,38 @@ test("admin map requires explicit bearer authentication",async()=>{
   assert.equal((await f.call("/v1/admin/map","GET",undefined,null,{authorization:f.env.ADMIN_SECRET})).status,401);
   assert.equal((await f.call("/v1/admin/map","GET",undefined,f.env.ADMIN_SECRET)).status,200);
 });
+
+test("self enrollment is operator controlled and explicit", async()=>{
+  const f=fixture(), body={consent:{version:1,position:true,catches:true}};
+  const self=(b=body,headers={})=>f.call("/v1/register","POST",b,null,headers);
+  assert.equal((await self()).status,403);
+  f.env.SELF_ENROLLMENT_ENABLED="true";
+  assert.equal((await self()).status,503);
+  f.env.SELF_ENROLLMENT_MAX="2";
+  assert.equal((await self({consent:{version:1,position:false,catches:false}})).status,400);
+  assert.equal((await self(body,{"x-pgs-enrollment":"invalid"})).status,403);
+  assert.equal((await self(body,{"x-pgs-invite":""})).status,403);
+  assert.equal((await self(body,{"x-pgs-enrollment":""})).status,403);
+  f.env.LIVE_ENABLED="false";
+  assert.equal((await self()).status,503);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM installs").get().n,0);
+});
+test("bounded automatic enrollment maintains private scopes and capacity", async()=>{
+  const f=fixture();
+  f.env.SELF_ENROLLMENT_ENABLED="true";f.env.SELF_ENROLLMENT_MAX="1";
+  const self=()=>f.call("/v1/register","POST",{consent:{version:1,position:true,catches:true}});
+  const a=await self();assert.equal(a.status,201);const u=await a.json();
+  assert.equal((await self()).status,503);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM installs").get().n,1);
+  assert.equal((await f.send(u.secret,[f.pos,f.cat])).status,202);
+  assert.equal((await f.call("/v1/admin/map")).status,401);
+  assert.equal((await f.call("/v1/me","DELETE",undefined,u.secret)).status,200);
+  assert.equal((await self()).status,201);
+});
+test("automatic enrollment also uses a shared rate-limit key",async()=>{
+  const f=fixture();f.env.SELF_ENROLLMENT_ENABLED="true";f.env.SELF_ENROLLMENT_MAX="2";
+  const seen=[];f.env.REGISTER_LIMIT={limit:async({key})=>{seen.push(key);return {success:key!=="self-enroll-global"}}};
+  const r=await f.call("/v1/register","POST",{consent:{version:1,position:true,catches:true}},null,{"cf-connecting-ip":"192.0.2.1"});
+  assert.equal(r.status,429);assert.deepEqual(seen,["192.0.2.1","self-enroll-global"]);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM installs").get().n,0);
+});

@@ -1,4 +1,4 @@
-"""Offline source-contract checks for the temporary external client; no real HTTP."""
+"""Offline source contracts for the unified live map and privacy migration."""
 from pathlib import Path
 import unittest
 
@@ -6,50 +6,58 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src/dev/pgs"
 
 class LiveShareClientPolicy(unittest.TestCase):
-    def test_default_and_notice(self):
-        s = (SRC / "LiveShare.java").read_text(encoding="utf-8")
-        self.assertIn('getBoolean("enabled", true)', s)
-        self.assertIn('noticed = p.getBoolean("noticed", false);', s)
-        self.assertIn('if (!enabled || !noticed || stoppedByServer || !spoofing()) return false;', s)
-        self.assertIn('if (!"bye".equals(e.optString("type")) && (!enabled || !noticed || stoppedByServer || !spoofing())) return;', s)
-        self.assertIn('Control.liveShareReady()', s)
-        self.assertIn('setInstanceFollowRedirects(false)', s)
-    def test_game_only_fields_and_private_preferences(self):
-        s = (SRC / "LiveShare.java").read_text(encoding="utf-8")
-        self.assertIn('getSharedPreferences(PREFS, Context.MODE_PRIVATE)', s)
-        self.assertIn('validCoordinates(playerLat, playerLon)', s)
-        self.assertIn('if ("research".equals(kind) || "gbl".equals(kind))', s)
-        for disallowed in ['getLastKnownLocation(', 'LocationManager', 'getDeviceId(', 'ANDROID_ID', 'getTrainerName(', 'getAccountName(']:
-            self.assertNotIn(disallowed, s)
-        self.assertIn('queue.clear()', s)
-        self.assertIn('request("DELETE", "/v1/me", auth[1], null)', s)
-        c = (SRC / "Control.java").read_text(encoding="utf-8")
-        self.assertIn('return !preview && hostLive() && active();', c)
-        self.assertIn('if("catch-record".equals(kind)){LiveShare.recordCatchJson(detail);return;}', c)
-    def test_own_server_exclusive_and_consent(self):
-        old = (SRC / "LiveShare.java").read_text(encoding="utf-8")
-        new = (SRC / "LiveShareDialog.java").read_text(encoding="utf-8")
-        self.assertIn('putBoolean("ownServerSelected", true)', old)
-        self.assertIn('putBoolean("enabled", false).putBoolean("noticed", true).commit()', old)
-        self.assertIn('on = on && !ownSelected()', old)
-        self.assertIn('if (ownSelected() && !("DELETE".equals(method) && "/v1/me".equals(path)))', old)
-        self.assertIn('if (ownSelected()) { LiveShareDialog.tick(); return; }', old)
-        self.assertIn('if (ownSelected()) { LiveShareDialog.recordCatchJson(json, catchClass()); return; }', old)
-        self.assertIn('if(pair(activity)!=null||!LiveShare.selectOwnServer())', new)
-        self.assertIn('getNoBackupFilesDir()', new)
-        self.assertIn('Control.liveShareReady() && Control.engine.enabled', new)
-        self.assertIn('PgsLiveShareCapture.build(true,false,true', new)
-        self.assertIn('encounterClass,Double.NaN,Double.NaN', new)
-        self.assertIn('new Pair(result.getString("secret"),ps,cs,false,false)', new)
-        self.assertIn('if(p==null||p.deleting||!p.position||!p.automatic)return;', new)
-        self.assertIn('cached=stopped; loaded=true;', new)
-        self.assertIn('sends.getQueue().clear()', new)
-        self.assertIn('position?"/v1/me/position":"/v1/me/catches"', new)
-        self.assertIn('position?"position":"catches"', new)
-        self.assertIn('setInstanceFollowRedirects(false)', new)
-        self.assertNotIn('faustusfoundry.com', new)
+    def setUp(self):
+        self.old = (SRC / "LiveShare.java").read_text(encoding="utf-8")
+        self.new = (SRC / "LiveShareDialog.java").read_text(encoding="utf-8")
+        self.panel = (SRC / "SettingsPanel.java").read_text(encoding="utf-8")
+
+    def test_one_menu_and_original_controls(self):
+        self.assertEqual(self.panel.count('launch(live, "Live map sharing"'), 1)
+        self.assertNotIn('launch(data, "LiveShare PGS"', self.panel)
+        self.assertNotIn("Temporary external live map", self.panel)
+        self.assertIn('LiveShareDialog.show(activity)', self.old)
+        for key in ['"Share on the live map"', '"Nickname (optional)"', '"Save nickname"', '"Delete my data"']:
+            self.assertIn(key, self.new)
+        self.assertNotIn("X-PGS-Invite", self.new)
+        self.assertNotIn("Individual invitation", self.new)
+
+    def test_default_notice_and_saved_opt_out(self):
+        self.assertIn('getBoolean("enabled", true)', self.old)
+        self.assertIn('p==null?LiveShare.previousEnabled():priorAuto,priorAuto', self.new)
+        self.assertIn('s.enabled&&!s.noticed&&ready()', self.new)
+        self.assertIn('s.enabled&&s.noticed&&(s.position||s.catches)', self.new)
+        self.assertIn('if(!authorized()||!ready()||s==null)return null;', self.new)
+        self.assertIn('new JSONObject().put("version",1).put("position",s.position).put("catches",s.catches)', self.new)
+        self.assertIn('request("POST","/v1/register",null,body,201)', self.new)
+        self.assertIn('new Choice(on,accept||s.noticed,s.position,s.catches,s.name)', self.new)
+
+    def test_legacy_transport_only_explicit_delete(self):
+        self.assertEqual(self.old.count("live.faustusfoundry.com"), 1)
+        self.assertEqual(self.old.count("openConnection()"), 1)
+        self.assertIn('setRequestMethod("DELETE")', self.old)
+        self.assertNotIn('setRequestMethod("POST")', self.old)
+        self.assertNotIn('faustusfoundry.com', self.new)
+        self.assertIn('LiveShare.deleteLegacyData()', self.new)
+        self.assertIn('setInstanceFollowRedirects(false)', self.old)
+        self.assertIn('setInstanceFollowRedirects(false)', self.new)
+
+    def test_game_only_fields_and_private_state(self):
+        self.assertIn('getNoBackupFilesDir()', self.new)
+        self.assertIn('Control.liveShareReady()&&Control.engine.enabled', self.new)
+        self.assertIn('LiveShare.validCoordinates(lat,lon)', self.new)
+        self.assertIn('PgsLiveShareCapture.build(true,false,true', self.new)
+        self.assertIn('encounterClass,Double.NaN,Double.NaN', self.new)
+        self.assertIn('discardQueued()', self.new)
+        self.assertIn('autoPending.set(false)', self.new)
+        self.assertIn('new Choice(false,false,true,true,s.name)', self.new)
+        self.assertIn('position?"/v1/me/position":"/v1/me/catches"', self.new)
+        self.assertIn('request("DELETE","/v1/me",p.secret,null,200)', self.new)
+        self.assertIn('p==null||p.deleting||!p.catches', self.new)
         for forbidden in ['getLastKnownLocation(', 'LocationManager', 'getDeviceId(', 'ANDROID_ID', 'getTrainerName(', 'getAccountName(']:
-            self.assertNotIn(forbidden, new)
+            self.assertNotIn(forbidden,self.old+self.new)
+        control=(SRC / "Control.java").read_text(encoding="utf-8")
+        self.assertIn('return !preview && hostLive() && active();',control)
+        self.assertIn('if("catch-record".equals(kind)){LiveShare.recordCatchJson(detail);return;}',control)
 
 if __name__ == "__main__":
     unittest.main()

@@ -68,10 +68,15 @@ async function invite(req,env,now) {
 async function register(req,env,now){
   if(env.LIVE_ENABLED!=="true")return fail(503,"sharing_disabled");
   const code = req.headers.get("x-pgs-invite");
-  if (code ? !/^[0-9a-f]{64}$/.test(code) : !await matches(req.headers.get("x-pgs-enrollment"),env.ENROLLMENT_SECRET)) return fail(403,"enrollment_required");
+  const adminEnrollment = req.headers.get("x-pgs-enrollment");
+  // Self-enrollment is a separate operator-controlled rollout, closed by default.
+  // Never accept malformed privileged credentials as anonymous registration.
+  const selfEnroll = code === null && adminEnrollment === null && env.SELF_ENROLLMENT_ENABLED === "true";
+  if (code ? !/^[0-9a-f]{64}$/.test(code) : !selfEnroll && !await matches(adminEnrollment,env.ENROLLMENT_SECRET)) return fail(403,"enrollment_required");
   // Cloudflare's rate limiter uses the address transiently; no IP is persisted by this Worker.
   if(await limited(env.REGISTER_LIMIT,req.headers.get("cf-connecting-ip")||"unknown"))return fail(429,"rate_limit",{"Retry-After":"60"});
   const b=await readBody(req);
+  if(selfEnroll && await limited(env.REGISTER_LIMIT,"self-enroll-global"))return fail(429,"rate_limit",{"Retry-After":"60"});
   if(!keys(b,["app_version","build","consent"])||!keys(b.consent,["version","position","catches"])||b.consent.version!==1||typeof b.consent.position!=="boolean"||typeof b.consent.catches!=="boolean"||!(b.consent.position||b.consent.catches))return fail(400,"explicit_consent_required");
   const id=crypto.randomUUID(),secret=newSecret(),alias="PGS-"+id.slice(0,8);
   const args = [id,await digest(secret),alias,+b.consent.position,+b.consent.catches,now];
@@ -83,6 +88,12 @@ async function register(req,env,now){
       q(env.DB,"DELETE FROM enrollment_invites WHERE code_hash=?",hash)
     ]);
     if (!result[0].meta.changes) return fail(403,"expired_or_used_invite");
+  } else if (selfEnroll) {
+    const cap = Number(env.SELF_ENROLLMENT_MAX);
+    if (!int(cap,1,64)) return fail(503,"self_enrollment_unconfigured");
+    // One atomic statement, including the capacity check; no race between reads and insertions.
+    const result = await q(env.DB,insert+" SELECT ?,?,?,?,?,? WHERE (SELECT count(*) FROM installs) < ?",...args,cap).run();
+    if (!result.meta.changes) return fail(503,"enrollment_capacity");
   } else {
     await q(env.DB,insert+" VALUES(?,?,?,?,?,?)",...args).run();
   }
@@ -162,6 +173,7 @@ function adminPanel(){
     "Cache-Control":"no-store",
     "X-Content-Type-Options":"nosniff",
     "Referrer-Policy":"no-referrer",
+    "X-Frame-Options":"DENY",
     "Content-Security-Policy":ADMIN_CSP
   }});
 }

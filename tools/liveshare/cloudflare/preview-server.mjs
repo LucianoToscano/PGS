@@ -87,7 +87,7 @@ export async function seedSyntheticDemo(env) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const port = Number(process.env.PORT || 8788);
-  const host = process.env.HOST || "0.0.0.0";
+  const host = process.env.HOST || "127.0.0.1";
   const {env} = createMemoryEnv({
     liveEnabled: process.env.LIVE_ENABLED || "true",
     adminSecret: process.env.PGS_PREVIEW_ADMIN_SECRET

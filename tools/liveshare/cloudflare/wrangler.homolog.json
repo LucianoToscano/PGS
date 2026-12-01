@@ -7,7 +7,9 @@
     "enabled": false
   },
   "vars": {
-    "LIVE_ENABLED": "false"
+    "LIVE_ENABLED": "false",
+    "SELF_ENROLLMENT_ENABLED": "false",
+    "SELF_ENROLLMENT_MAX": "4"
   },
   "d1_databases": [
     {

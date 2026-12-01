@@ -167,6 +167,41 @@ test("admin map requires explicit bearer authentication",async()=>{
   assert.equal((await f.call("/v1/admin/map","GET",undefined,f.env.ADMIN_SECRET)).status,200);
 });
 
+test("self enrollment is operator controlled and explicit", async()=>{
+  const f=fixture(), body={consent:{version:1,position:true,catches:true}};
+  const self=(b=body,headers={})=>f.call("/v1/register","POST",b,null,headers);
+  assert.equal((await self()).status,403);
+  f.env.SELF_ENROLLMENT_ENABLED="true";
+  assert.equal((await self()).status,503);
+  f.env.SELF_ENROLLMENT_MAX="2";
+  assert.equal((await self({consent:{version:1,position:false,catches:false}})).status,400);
+  assert.equal((await self(body,{"x-pgs-enrollment":"invalid"})).status,403);
+  assert.equal((await self(body,{"x-pgs-invite":""})).status,403);
+  assert.equal((await self(body,{"x-pgs-enrollment":""})).status,403);
+  f.env.LIVE_ENABLED="false";
+  assert.equal((await self()).status,503);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM installs").get().n,0);
+});
+test("bounded automatic enrollment maintains private scopes and capacity", async()=>{
+  const f=fixture();
+  f.env.SELF_ENROLLMENT_ENABLED="true";f.env.SELF_ENROLLMENT_MAX="1";
+  const self=()=>f.call("/v1/register","POST",{consent:{version:1,position:true,catches:true}});
+  const a=await self();assert.equal(a.status,201);const u=await a.json();
+  assert.equal((await self()).status,503);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM installs").get().n,1);
+  assert.equal((await f.send(u.secret,[f.pos,f.cat])).status,202);
+  assert.equal((await f.call("/v1/admin/map")).status,401);
+  assert.equal((await f.call("/v1/me","DELETE",undefined,u.secret)).status,200);
+  assert.equal((await self()).status,201);
+});
+test("automatic enrollment also uses a shared rate-limit key",async()=>{
+  const f=fixture();f.env.SELF_ENROLLMENT_ENABLED="true";f.env.SELF_ENROLLMENT_MAX="2";
+  const seen=[];f.env.REGISTER_LIMIT={limit:async({key})=>{seen.push(key);return {success:key!=="self-enroll-global"}}};
+  const r=await f.call("/v1/register","POST",{consent:{version:1,position:true,catches:true}},null,{"cf-connecting-ip":"192.0.2.1"});
+  assert.equal(r.status,429);assert.deepEqual(seen,["192.0.2.1","self-enroll-global"]);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM installs").get().n,0);
+});
+
 test("private admin visual panel serves static isolated shell without exposing data or secrets", async () => {
   const f = fixture();
   const u = await (await f.reg()).json();
@@ -184,6 +219,8 @@ test("private admin visual panel serves static isolated shell without exposing d
   const csp = panel.headers.get("content-security-policy") || "";
   assert.match(csp, /default-src 'none'/);
   assert.match(csp, /connect-src 'self'/);
+  assert.match(csp, /frame-ancestors 'none'/);
+  assert.equal(panel.headers.get("x-frame-options"),"DENY");
   const html = await panel.text();
   assert.ok(html.includes("PGS LiveShare"));
   assert.ok(!html.includes("Operador1"));
@@ -200,3 +237,19 @@ test("private admin visual panel serves static isolated shell without exposing d
   });
 });
 
+
+test("operator session invalidates delayed responses and cancels old requests", async () => {
+  const {createAdminRequestGate, adminPanelHtml}=await import("./admin-panel.mjs");
+  const gate=createAdminRequestGate(), pending=gate.snapshot();
+  assert.equal(gate.valid(pending),true);
+  gate.reset();
+  assert.equal(pending.signal.aborted,true);
+  assert.equal(gate.valid(pending),false);
+  const current=gate.snapshot();
+  assert.equal(gate.valid(current),true);
+  assert.equal(current.signal.aborted,false);
+  const html=adminPanelHtml();
+  assert.ok(html.includes("requestGate.reset()"));
+  assert.ok(html.includes("if (!requestGate.valid(request)) return;"));
+  assert.ok(html.includes('selectPoint(t("selectHint"), null, null)'));
+});

@@ -107,8 +107,9 @@ export function fromPokeListPayload(payload, {source, now, approvedSources} = {}
       candidates.push(rec);
     } else if (kind === 'raid') {
       const bossDex = safeInt(row.number);
-      const tier = safeInt(row.level) ?? 5;
-      const startsAt = startSec ?? (now - 60);
+      const tier = safeInt(row.level);
+      const startsAt = startSec;
+      if (tier === null || startsAt === null) continue;
       const phase = startsAt > now ? 'egg' : 'boss';
       candidates.push({
         kind: 'raid',
@@ -202,7 +203,7 @@ export function fromRdmGolbatPayload(payload, {source, now, approvedSources} = {
         lat: num(p.lat),
         lon: num(p.lon),
         dex,
-        precision: enc && p.expire_timestamp_verified !== false ? 'encounter' : 'spot'
+        precision: enc && p.expire_timestamp_verified === true ? 'encounter' : 'spot'
       };
       if (form !== null && form >= 0) rec.form = form;
       if (iv !== undefined) rec.iv = iv;
@@ -353,21 +354,23 @@ export function fromRdmGolbatPayload(payload, {source, now, approvedSources} = {
  * Strict conversion boundary from normalized radar records into compact `/hundos.json` rows.
  * Only `spawn` records with verified `[15, 15, 15]` IVs and >= 60 s remaining are admitted.
  */
-export async function toVerifiedHundoRows(records, {nowMs} = {}) {
-  if (!Array.isArray(records) || !Number.isSafeInteger(nowMs) || nowMs <= 0) {
+export async function toVerifiedHundoRows(records, {nowMs, approvedSources} = {}) {
+  if (!Array.isArray(records) || !Number.isSafeInteger(nowMs) || nowMs <= 0 || !(approvedSources instanceof Set)) {
     throw new Error('invalid_hundo_conversion_input');
   }
   const hundos = [];
   const spots = [];
   const seen = new Set();
-  for (const r of records) {
-    if (!r || r.kind !== 'spawn') continue;
+  // Revalidate the entire record at the export boundary; upstream normalization is not proof of authorization.
+  for (const r of mergeRadar(records, {now: Math.floor(nowMs / 1000), approvedSources})) {
+    if (r.kind !== 'spawn') continue;
     if (!Array.isArray(r.iv) || r.iv.length !== 3 || r.iv[0] !== 15 || r.iv[1] !== 15 || r.iv[2] !== 15) continue;
     const expiresMs = r.expiresAt * 1000;
     if (!Number.isSafeInteger(expiresMs) || expiresMs < nowMs + 60_000) continue;
     const form = Number.isSafeInteger(r.form) && r.form >= 0 ? r.form : 0;
-    const cp = Number.isSafeInteger(r.cp) && r.cp >= 0 ? r.cp : 0;
-    const level = typeof r.level === 'number' && Number.isFinite(r.level) && r.level >= 0 && r.level <= 55 ? r.level : 0;
+    if (!Number.isSafeInteger(r.cp) || r.cp < 10 || r.cp > 10000) continue;
+    if (typeof r.level !== 'number' || !Number.isFinite(r.level) || r.level < 1 || r.level > 35 || !Number.isInteger(r.level * 2)) continue;
+    const cp = r.cp, level = r.level;
     if (r.precision === 'encounter') {
       const enc = gameEncounterId(r.id);
       if (!enc || seen.has(enc)) continue;

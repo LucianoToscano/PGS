@@ -200,6 +200,13 @@ public final class MapSearchDialog {
                     "Link curto não contém coordenadas offline. Cole a URL completa do mapa ou lat, lon."));
                 return;
             }
+            if (CoordinateInput.containsLink(query)) {
+                ++generation;
+                resultList.removeAllViews();
+                status.setText(tr("Map link has no supported explicit coordinates. No online lookup was made.",
+                    "Link sem coordenadas explícitas compatíveis. Nenhuma consulta online foi feita."));
+                return;
+            }
             if (client == null || !searchButton.isEnabled()) return;
             if (query.length() < 2) { status.setText(I18n.t("Enter at least two characters to search.")); return; }
             InputMethodManager keyboard=(InputMethodManager)activity.getSystemService(Context.INPUT_METHOD_SERVICE);

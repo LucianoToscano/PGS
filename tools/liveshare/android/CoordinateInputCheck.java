@@ -28,6 +28,12 @@ public class CoordinateInputCheck {
 
         assert CoordinateInput.shortLink("https://maps.app.goo.gl/AbCdEf12345");
         assert CoordinateInput.find("https://maps.app.goo.gl/AbCdEf12345") == null;
+        assert CoordinateInput.find("https://example.invalid/?q=10,20") == null;
+        assert CoordinateInput.find("https://www.google.com.example.invalid/maps?q=10,20") == null;
+        assert CoordinateInput.find("https://www.google.com@evil.invalid/maps?q=10,20") == null;
+        assert CoordinateInput.containsLink("https://example.invalid/?private=abc");
+        assert CoordinateInput.containsLink("geo:bad");
+        assert CoordinateInput.shortLink("https://www.waze.com/ul/abc");
         assert CoordinateInput.find("Central Park") == null;
         assert CoordinateInput.find("10 Downing Street, London") == null;
     }

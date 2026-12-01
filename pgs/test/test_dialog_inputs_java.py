@@ -54,6 +54,9 @@ class DialogInputTests(unittest.TestCase):
                         check("osm".equals(CoordinateInput.sourceKind("https://www.openstreetmap.org/?mlat=10&mlon=20")));
                         check(CoordinateInput.shortLink("https://maps.app.goo.gl/AbCdEf12345"));
                         check(CoordinateInput.find("https://maps.app.goo.gl/AbCdEf12345")==null);
+                        check(CoordinateInput.find("https://example.invalid/?q=10,20")==null);
+                        check(CoordinateInput.find("https://www.google.com.example.invalid/maps?q=10,20")==null);
+                        check(CoordinateInput.containsLink("https://example.invalid/?private=abc"));
                         for(String text:new String[]{"Central Park","1 Main Street","10 Downing Street, London","91 0","",null})check(CoordinateInput.find(text)==null);
                         for(String text:new String[]{"","1","1,2,3","1 2 3","1, 2 3","NaN,2","1,Infinity","91,0","0,-181","1,","0x1,2"}){
                             boolean rejected=false;try{CoordinateInput.parse(text);}catch(IllegalArgumentException e){rejected=true;}check(rejected);

@@ -21,6 +21,7 @@ public class PgsCaptureCheck {
         assert PgsLiveShareCapture.verifiedEncounterCoordinates(0.0, 0.0, 0.001, 0.001) == null;
 
         assert "snipe".equals(PgsLiveShareCapture.activityOf(false,false,false,true,true,true,true,true));
+        assert "snipe".equals(PgsLiveShareCapture.activityOf(true,true,true,true,true,true,true,true));
         assert "teleport".equals(PgsLiveShareCapture.activityOf(false,false,false,false,false,false,true,false));
         assert "walk".equals(PgsLiveShareCapture.activityOf(false,false,false,false,false,false,false,true));
         assert "idle".equals(PgsLiveShareCapture.activityOf(false,false,false,false,false,false,false,false));

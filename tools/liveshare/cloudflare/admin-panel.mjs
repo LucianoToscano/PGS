@@ -10,8 +10,19 @@ export const ADMIN_CSP = [
   "img-src 'self' data:",
   "connect-src 'self'",
   "base-uri 'none'",
-  "form-action 'none'"
+  "form-action 'none'",
+  "frame-ancestors 'none'"
 ].join("; ");
+
+// Exported for offline tests and embedded in the static browser shell.
+export function createAdminRequestGate() {
+  let generation = 0, controller = new AbortController();
+  return {
+    snapshot: () => ({generation, signal: controller.signal}),
+    valid: snapshot => snapshot.generation === generation && !snapshot.signal.aborted,
+    reset() { controller.abort(); generation++; controller = new AbortController(); }
+  };
+}
 
 export function adminPanelHtml() {
   return `<!doctype html>
@@ -132,7 +143,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
     </div>
     <div class="invite-box">
       <button class="success" id="btnInvite" data-i18n="issueInvite">Emitir convite único (10 min)</button>
-      <code class="secret-code" id="inviteOut" data-i18n="inviteHint">Convite individual descartável para vincular no Android (Contas e backup → LiveShare PGS).</code>
+      <code class="secret-code" id="inviteOut" data-i18n="inviteHint">Convite administrativo descartável para clientes antigos. O aplicativo atual usa cadastro automático após aceite.</code>
       <button id="btnCopyInvite" disabled data-i18n="copy">Copiar</button>
     </div>
   </section>
@@ -195,7 +206,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
       legPrivacy: "Nenhum tile externo é requisitado (CSP isolada).",
       selectHint: "Toque em um marcador ou linha para inspecionar e copiar coordenadas.",
       copyCoords: "Copiar lat, lon", issueInvite: "Emitir convite único (10 min)",
-      inviteHint: "Convite individual descartável para vincular no Android (Contas e backup → LiveShare PGS).",
+      inviteHint: "Convite administrativo descartável para clientes antigos. O aplicativo atual usa cadastro automático após aceite.",
       copy: "Copiar", filtersTitle: "Filtros, posições ativas e capturas consentidas",
       fDex: "Espécie (#Dex)", fMinIv: "IV mín (%)", fKind: "Origem", fAlias: "Apelido / instalação",
       onlyHundo: "Somente 100% IV (15/15/15)", onlyShiny: "Somente Shiny", onlyLocated: "Somente com coordenadas",
@@ -214,7 +225,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
       legPrivacy: "No third-party map tiles requested (isolated CSP).",
       selectHint: "Click any marker or table row to inspect and copy coordinates.",
       copyCoords: "Copy lat, lon", issueInvite: "Issue single-use invite (10 min)",
-      inviteHint: "Single-use 10-minute invitation for Android pairing (Accounts & Backup → LiveShare PGS).",
+      inviteHint: "Single-use administrative invitation for legacy clients. The current app registers automatically after consent.",
       copy: "Copy", filtersTitle: "Filters, active positions and consented catches",
       fDex: "Species (#Dex)", fMinIv: "Min IV (%)", fKind: "Kind", fAlias: "Nickname / install",
       onlyHundo: "100% IV only (15/15/15)", onlyShiny: "Shiny only", onlyLocated: "With coordinates only",
@@ -230,6 +241,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
 
   let lang = "pt";
   let secret = "";
+  const requestGate = ${createAdminRequestGate.toString()}();
   let state = { positions: [], catches: [], as_of: 0, stats: null };
   let selected = null;
   let lastInvite = "";
@@ -256,7 +268,10 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
   function readToken() {
     const typed = $("adminToken").value.trim();
     if (typed) {
-      secret = typed;
+      if (typed !== secret) {
+        clearSession();
+        secret = typed;
+      }
       $("adminToken").value = "";
     }
     return secret;
@@ -489,11 +504,15 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
   async function loadMap(fit = false) {
     const token = readToken();
     if (!token) { setStatus(t("enterSecret"), true); return; }
+    const request = requestGate.snapshot();
     try {
-      const res = await fetch("/v1/admin/map", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-      if (res.status === 401) { secret = ""; setStatus(t("unauthorized"), true); return; }
+      const res = await fetch("/v1/admin/map", { headers: { Authorization: "Bearer " + token }, cache: "no-store", signal: request.signal });
+      if (!requestGate.valid(request)) return;
+      if (res.status === 401) { clearSession(); setStatus(t("unauthorized"), true); return; }
       if (!res.ok) { setStatus("HTTP " + res.status, true); return; }
-      state = await res.json();
+      const data = await res.json();
+      if (!requestGate.valid(request)) return;
+      state = data;
       const liveOn = state.stats ? state.stats.live_enabled : true;
       const badge = $("srvState");
       badge.textContent = liveOn ? t("liveOn") : t("liveOff");
@@ -502,27 +521,32 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
       setStatus("OK");
       if (fit) fitBounds(); else render();
     } catch {
-      setStatus("Erro de conexão", true);
+      if (requestGate.valid(request)) setStatus("Erro de conexão", true);
     }
   }
 
   async function createInvite() {
     const token = readToken();
     if (!token) { setStatus(t("enterSecret"), true); return; }
+    const request = requestGate.snapshot();
     try {
       const res = await fetch("/v1/admin/invites", {
         method: "POST",
         headers: { Authorization: "Bearer " + token },
-        cache: "no-store"
+        cache: "no-store",
+        signal: request.signal
       });
+      if (!requestGate.valid(request)) return;
       if (res.status === 503) { setStatus(t("disabled503"), true); return; }
-      if (res.status === 401) { secret = ""; setStatus(t("unauthorized"), true); return; }
+      if (res.status === 401) { clearSession(); setStatus(t("unauthorized"), true); return; }
       if (!res.ok) { setStatus("HTTP " + res.status, true); return; }
       const body = await res.json();
+      if (!requestGate.valid(request)) return;
       lastInvite = body.code || "";
       $("btnCopyInvite").disabled = !lastInvite;
       clearInterval(inviteTimer);
       const tick = () => {
+        if (!requestGate.valid(request)) return;
         const left = Math.max(0, body.expires_at - Math.floor(Date.now() / 1000));
         $("inviteOut").textContent = left > 0 ? lastInvite + "  (" + left + " s)" : "Expirado";
         if (left <= 0) { clearInterval(inviteTimer); $("btnCopyInvite").disabled = true; }
@@ -530,7 +554,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
       tick();
       inviteTimer = setInterval(tick, 1000);
     } catch {
-      setStatus("Erro ao emitir convite", true);
+      if (requestGate.valid(request)) setStatus("Erro ao emitir convite", true);
     }
   }
 
@@ -545,8 +569,13 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
     if (selected) navigator.clipboard?.writeText("geo:" + selected.lat.toFixed(6) + "," + selected.lon.toFixed(6));
   });
   $("btnLang").addEventListener("click", () => { lang = lang === "pt" ? "en" : "pt"; applyLang(); });
-  $("btnLock").addEventListener("click", () => {
+  function clearSession() {
+    requestGate.reset();
     secret = ""; lastInvite = ""; selected = null;
+    selectPoint(t("selectHint"), null, null);
+    $("fAlias").value = "";
+    $("fDex").value = "";
+    view.centerLon = 0; view.centerLat = 15; view.zoom = 1.35; view.dragging = false;
     state = { positions: [], catches: [], as_of: 0, stats: null };
     clearInterval(inviteTimer); clearInterval(refreshTimer);
     $("autoRefresh").checked = false;
@@ -558,7 +587,8 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
     $("asOfBadge").textContent = "—";
     setStatus(t("locked"));
     render();
-  });
+  }
+  $("btnLock").addEventListener("click", clearSession);
   $("autoRefresh").addEventListener("change", e => {
     clearInterval(refreshTimer);
     if (e.target.checked) refreshTimer = setInterval(() => { if (secret) loadMap(false); }, 15000);

@@ -144,7 +144,7 @@ test('Hundo Sniper conversion boundary admits only verified 15/15/15 spawns and 
   const feedDoc = await toVerifiedHundoRows([
     ...normalized.items,
     {kind: 'raid', id: 'r1', source: 'pokelist-authorized', observedAt: now - 5, expiresAt: now + 600, lat: 10, lon: 20, gymId: 'g1', phase: 'boss', startsAt: now - 60, tier: 5, bossDex: 150}
-  ], {nowMs: now * 1000});
+  ], {nowMs: now * 1000, approvedSources});
 
   assert.equal(feedDoc.hundos.length, 1);
   assert.equal(feedDoc.spots.length, 1);
@@ -153,4 +153,23 @@ test('Hundo Sniper conversion boundary admits only verified 15/15/15 spawns and 
   assert.equal(validated.spots.length, 1);
   assert.equal(validated.hundos[0][0], '1234567890123456');
   assert.match(validated.spots[0][0], /^s[0-9a-f]{16}$/);
+});
+
+test('Hundo export rechecks authorized sources, coordinates, CP, level and expiry', async () => {
+  const good = {kind:'spawn', id:'1234567890123456', source:'pokelist-authorized', observedAt:now-20,
+    expiresAt:now+600, lat:10, lon:20, dex:25, form:0, iv:[15,15,15], cp:500, level:20, precision:'encounter'};
+  await assert.rejects(toVerifiedHundoRows([good], {nowMs:now*1000}), /invalid_hundo_conversion_input/);
+  const bad=[{source:'unapproved'}, {cp:0}, {cp:undefined}, {level:36}, {level:undefined},
+    {lat:0,lon:0}, {lat:91}, {expiresAt:now+10}, {iv:[15,15,14]}, {shiny:true}];
+  for (const x of bad) {
+    const result=await toVerifiedHundoRows([{...good,...x}],{nowMs:now*1000,approvedSources});
+    assert.equal(result.hundos.length+result.spots.length,0,JSON.stringify(x));
+  }
+  const result=await toVerifiedHundoRows([good],{nowMs:now*1000,approvedSources});
+  assert.equal(result.hundos.length,1);
+});
+test('raid without a verified time window or tier is not fabricated', () => {
+  const result=fromPokeListPayload({type:'raid',pokemons:[{id:'gym',number:150,latitude:10,longitude:20,endTime:now+600}]},
+    {source:'pokelist-authorized',now,approvedSources});
+  assert.equal(result.items.length,0);
 });

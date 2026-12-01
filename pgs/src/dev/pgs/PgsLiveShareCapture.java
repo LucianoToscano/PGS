@@ -58,10 +58,10 @@ final class PgsLiveShareCapture {
     /** Maps active virtual-mode automation and movement states to the 9 LiveShare protocol activity labels. */
     static String activityOf(boolean autoRaid, boolean autoRocket, boolean tour, boolean sniper,
             boolean route, boolean otherAutomation, boolean jumped, boolean walking) {
+        if (sniper) return "snipe";
         if (autoRaid) return "auto-raid";
         if (autoRocket) return "rocket";
         if (tour) return "tour";
-        if (sniper) return "snipe";
         if (route) return "route";
         if (otherAutomation) return "other";
         if (jumped) return "teleport";

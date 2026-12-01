@@ -1,6 +1,7 @@
 package dev.pgs;
 
 import java.net.URLDecoder;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -74,12 +75,7 @@ final class CoordinateInput {
         if (text.regionMatches(true, 0, "geo:", 0, 4) || GEO_IN_TEXT.matcher(text).find()) return "geo";
         Matcher m = URL_IN_TEXT.matcher(text);
         if (m.find()) {
-            String lower = m.group().toLowerCase(Locale.ROOT);
-            if (lower.contains("openstreetmap.org") || lower.contains("osm.org")) return "osm";
-            if (lower.contains("maps.apple.com")) return "apple_maps";
-            if (lower.contains("waze.com")) return "waze";
-            if (lower.contains("google.") || lower.contains("maps.google")) return "google_maps";
-            return "map_url";
+            return mapHostKind(trimTrailingPunctuation(m.group()));
         }
         return "coordinates";
     }
@@ -118,7 +114,29 @@ final class CoordinateInput {
         return tryValidated(coords[0].trim(), coords[1].trim());
     }
 
+    /** Recognize actual map-provider hosts; never infer a provider from arbitrary query text. */
+    private static String mapHostKind(String url) {
+        try {
+            URI u=URI.create(url);String host=u.getHost(), path=u.getPath();
+            if(host==null||u.getUserInfo()!=null)return null;
+            host=host.toLowerCase(Locale.ROOT);
+            if(host.equals("maps.apple.com"))return "apple_maps";
+            if(host.equals("openstreetmap.org")||host.equals("www.openstreetmap.org")||host.equals("osm.org")||host.equals("www.osm.org"))return "osm";
+            if(host.equals("waze.com")||host.equals("www.waze.com"))return "waze";
+            if(host.matches("(?:maps\\.)?google\\.(?:com|[a-z]{2}|com\\.[a-z]{2}|co\\.[a-z]{2})")&&
+                (host.startsWith("maps.")||path!=null&&path.startsWith("/maps")))return "google_maps";
+            if(host.matches("www\\.google\\.(?:com|[a-z]{2}|com\\.[a-z]{2}|co\\.[a-z]{2})")&&path!=null&&path.startsWith("/maps"))return "google_maps";
+        }catch(IllegalArgumentException ignored){}
+        return null;
+    }
+
+    /** Any pasted URL or geo URI that could contain private parameters stays local. */
+    static boolean containsLink(String input) {
+        return input!=null&&(URL_IN_TEXT.matcher(input).find()||GEO_IN_TEXT.matcher(input).find());
+    }
+
     private static double[] parseMapUrl(String url) {
+        if(mapHostKind(url)==null)return null;
         // 1. Google Maps explicit place pin (!3d<lat>!4d<lon>) takes priority over @ camera viewport.
         Matcher pin = GMAPS_PIN.matcher(url);
         double[] lastPin = null;
@@ -199,10 +217,15 @@ final class CoordinateInput {
     }
 
     private static boolean isShortenedMapUrl(String url) {
-        String lower = url.toLowerCase(Locale.ROOT);
-        return lower.startsWith("https://maps.app.goo.gl/") || lower.startsWith("http://maps.app.goo.gl/")
-            || lower.startsWith("https://goo.gl/maps/") || lower.startsWith("http://goo.gl/maps/")
-            || lower.contains("://waze.com/ul/");
+        try {
+            URI u=URI.create(url);
+            String host=u.getHost(),path=u.getPath();
+            if(host==null||u.getUserInfo()!=null)return false;
+            host=host.toLowerCase(Locale.ROOT);
+            return host.equals("maps.app.goo.gl")||
+                (host.equals("goo.gl")&&path!=null&&path.startsWith("/maps/"))||
+                ((host.equals("waze.com")||host.equals("www.waze.com"))&&path!=null&&(path.equals("/ul")||path.startsWith("/ul/")));
+        }catch(IllegalArgumentException ignored){return false;}
     }
 
     private static String trimTrailingPunctuation(String url) {

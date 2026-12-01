@@ -4,7 +4,7 @@ on:
     types: [synchronize]
     paths: ['.github/workflows/archive-upstream-0310.yml']
 permissions:
-  contents: read
+  contents: write # GitHub requires push-level visibility to list draft releases; commands remain read-only.
   actions: read
 jobs:
   probe:

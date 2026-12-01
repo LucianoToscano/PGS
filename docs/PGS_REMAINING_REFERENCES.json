@@ -3,10 +3,10 @@
   "tracked_files": 2179,
   "text_files": 1095,
   "remaining_files": 1025,
-  "remaining_occurrences": 32159,
+  "remaining_occurrences": 32160,
   "remaining_by_category": {
     "documentation": 1491,
-    "java": 134,
+    "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26057,
@@ -3715,7 +3715,7 @@
     {
       "path": "pgs/src/dev/pgs/ShinyScanner.java",
       "category": "java",
-      "occurrences": 5
+      "occurrences": 6
     },
     {
       "path": "pgs/src/dev/pgs/ShundoOverlay.java",
@@ -9364,18 +9364,18 @@
         "path": "pgs/src/dev/pgs/NativeRuntimeBootstrap.java"
       },
       {
+        "path": "pgs/src/dev/pgs/Pad.java",
+        "occurrences": 3,
         "by_form": {
           "camelcase": 3
-        },
-        "occurrences": 3,
-        "path": "pgs/src/dev/pgs/Pad.java"
+        }
       },
       {
+        "path": "pgs/src/dev/pgs/Updater.java",
+        "occurrences": 1,
         "by_form": {
           "lowercase": 1
-        },
-        "occurrences": 1,
-        "path": "pgs/src/dev/pgs/Updater.java"
+        }
       },
       {
         "by_form": {

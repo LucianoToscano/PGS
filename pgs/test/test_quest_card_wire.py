@@ -8,7 +8,7 @@ class QuestCardWire(unittest.TestCase):
         s=(NATIVE/"quest_card.cpp").read_text()
         for token in ('"AssociatedQuest"','"Reward"','"get_HasPokemonId"','"get_PokemonEncounter"','"get_PokemonId"','class_get_declaring_type','type_is_byref','orig(self,data,info)','PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_FINGERPRINT'):
             self.assertIn(token,s)
-        for token in ('reveal_by_species','QuestSeed','QuestDistributionTemplateId','hook_reset_data','get_Item','SetParent','new_object'):
+        for token in ('reveal_by_species','QuestSeed','QuestDistributionTemplateId','hook_reset_data','SetParent','new_object','BeginQuestEncounter','throw_ball'):
             self.assertNotIn(token,s)
     def test_stock_sprite_and_cleanup(self):
         s=(NATIVE/"quest_card.cpp").read_text()
@@ -36,4 +36,9 @@ class QuestCardWire(unittest.TestCase):
             self.assertIn(token,s)
         self.assertNotIn('set_ref(source,"set_text"',s)
         self.assertNotIn("reveal_by_species",s)
+    def test_reference_layout_and_exact_ivs(self):
+        s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
+        for token in ('"set_anchorMin",-0.16f,1.02f','"set_anchorMax",1.16f,1.62f','"QuestPokemonEncounter"','same_id(id.get(),entry_id.get())','count!=1||!matched','slot.get()==reward','matches==1&&valid_ivs(candidate)','species!=out.species','"individualAttack_"','"individualDefense_"','"individualStamina_"','iv_label(c.ivs)'):
+            self.assertIn(token,s)
+        self.assertNotIn("ivs_of(",s)
 if __name__=="__main__": unittest.main()

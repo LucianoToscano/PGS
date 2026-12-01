@@ -1156,7 +1156,7 @@ final class I18nCatalog_pt_BR {
         values.put("Show local time", "Mostrar hora local");
         values.put("Show my backgrounds", "Mostrar meus fundos especiais");
         values.put("Show on map\nPut the pin here", "Mostrar no mapa\nColocar o marcador aqui");
-        values.put("Show reward Pokemon on research cards", "Mostrar o Pokémon da recompensa nos cartões de pesquisa");
+        values.put("Show reward Pokemon on research cards", "Prévia das missões");
         values.put("Show the Pokémon and IVs each egg will hatch into.", "Mostra o Pokémon e os IVs previstos de cada ovo.");
         values.put("Show the Virtual Go Plus button and status on the map.", "Mostrar o botão e o estado do Virtual Go Plus no mapa.");
         values.put("Show the buddy excitement status overlay.", "Mostrar o painel flutuante de empolgação do companheiro.");

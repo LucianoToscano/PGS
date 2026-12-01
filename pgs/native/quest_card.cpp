@@ -139,7 +139,64 @@ std::string name_for(int dex){
  }
  return "#"+std::to_string(dex);
 }
-struct Reward {int species=0;void *display=nullptr;};
+struct Reward {int species=0;void *display=nullptr;IvTriplet ivs{};};
+bool same_id(void *a,void *b){
+ if(!exact(a,"System","String")||!exact(b,"System","String"))return false;
+ int n=fn<int(*)(void*)>(exp("string_length"))(a);
+ if(n<=0||n>512||n!=fn<int(*)(void*)>(exp("string_length"))(b))return false;
+ auto chars=fn<const uint16_t*(*)(void*)>(boot.runtime.string_chars);
+ const auto *x=chars(a),*y=chars(b);return x&&y&&std::memcmp(x,y,size_t(n)*sizeof(uint16_t))==0;
+}
+int list_count(void *list,int cap){
+ if(!list)return 0;
+ void *n=call(list,"get_Count");require(exact(n,"System","Int32"),"collection count");
+ int count=unbox<int>(n);require(count>=0&&count<=cap,"collection bound");return count;
+}
+void *list_item(void *list,int i){void *a[]={&i};return call(list,"get_Item",1,a);}
+// A full Pokemon in the game's existing encounter list is usable only for a unique,
+// exactly matched ChallengeQuest and unique reward slot. This never requests an encounter.
+void read_existing_encounter(void *quest,void *reward,Reward &out){
+ try{
+  Root list(reference_field(quest,"QuestRewards"));
+  int n=list_count(list.get(),16),count=0;bool matched=false;
+  for(int i=0;i<n;i++){
+   Root slot(list_item(list.get(),i));
+   if(!exact(slot.get(),"Holoholo.Rpc","QuestRewardProto"))return;
+   if(enum_is(slot.get(),"Type","Holoholo.Rpc.QuestRewardProto.Types.Type","PokemonEncounter")){
+    ++count;matched=matched||slot.get()==reward;
+   }
+  }
+  if(count!=1||!matched)return;
+  Root id(field<void*>(quest,"QuestId","System.String"));
+  if(!id.get())return;
+  Root svc(service("Niantic.Holoholo.Quests","IQuestService"));
+  if(!svc.get())return;
+  Root qp(call(svc.get(),"get_QuestsProto"));
+  if(!exact(qp.get(),"Holoholo.Rpc","QuestsProto"))return;
+  Root waiting(reference_field(qp.get(),"QuestPokemonEncounter"));
+  int wn=list_count(waiting.get(),128),matches=0;
+  IvTriplet candidate{};
+  for(int i=0;i<wn;i++){
+   Root entry(list_item(waiting.get(),i));
+   if(!exact(entry.get(),"Holoholo.Rpc","QuestPokemonEncounterProto"))return;
+   Root entry_id(field<void*>(entry.get(),"QuestId","System.String"));
+   if(!same_id(id.get(),entry_id.get()))continue;
+   if(++matches!=1)return;
+   if(!enum_is(entry.get(),"EncounterType","Holoholo.Rpc.EncounterType","ChallengeQuest"))return;
+   if(field<bool>(entry.get(),"IsHiddenDitto","System.Boolean"))return;
+   Root pokemon(typed_reference(entry.get(),"Pokemon","Holoholo.Rpc","PokemonProto"));
+   if(!pokemon.get())return;
+   int species=field<int>(pokemon.get(),"pokemonId_","System.Int32");
+   int cp=field<int>(pokemon.get(),"cp_","System.Int32");
+   if(species!=out.species||cp<=0)return;
+   candidate={field<int>(pokemon.get(),"individualAttack_","System.Int32"),
+              field<int>(pokemon.get(),"individualDefense_","System.Int32"),
+              field<int>(pokemon.get(),"individualStamina_","System.Int32")};
+  }
+  if(matches==1&&valid_ivs(candidate))out.ivs=candidate;
+ }catch(const Failure&){} // A missing or ambiguous full encounter is not a preview failure.
+}
+
 Reward read_reward(void *data){
  Reward out;
  if(!data||klass(data)!=data_class)return out;
@@ -157,6 +214,7 @@ Reward read_reward(void *data){
  out.species=species;
  // This proto has PokemonDisplay, not a whole PokemonProto. Never copy individual IVs from another quest.
  try { out.display=typed_reference(encounter.get(),"PokemonDisplay","Holoholo.Rpc","PokemonDisplayProto"); } catch(const Failure&) {}
+ read_existing_encounter(quest.get(),reward.get(),out);
  return out;
 }
 void *request_icon(int species,void *display){
@@ -182,6 +240,7 @@ void *loaded_icon(void *request){
 struct Card {
  uintptr_t cell=0,display=0,request=0,stock=0,shown=0,image=0,label=0;
  int species=0;
+ IvTriplet ivs{};
  bool preserve_before=false,preserve_changed=false;
 };
 void *instantiate_label=nullptr,*destroy_object=nullptr;
@@ -247,7 +306,7 @@ void show_label(void *cell,Card &c){
     else if(enum_is(display,"Gender",type_name.c_str(),"Female"))name+=" \u2640";
    }catch(const Failure&){}
   }
-  // No individual IV/CP is exposed by the inspected encounter proto.
+  name+=iv_label(c.ivs); // Same percentage and tier colors as the egg labels; empty when unavailable.
   void *args[]={source,parent};Root label(invoke(instantiate_label,nullptr,args));
   if(!label.get())return;
   c.label=strong(label.get());require(c.label,"label handle");
@@ -256,9 +315,14 @@ void show_label(void *cell,Card &c){
   set_ref(go,"set_name",managed_string("PGSQuestPreviewLabel"));
   bool no=false,yes=true;void *n[]={&no},*y[]={&yes};
   call(label.get(),"set_raycastTarget",1,n);call(label.get(),"set_supportRichText",1,y);
+  // Cloned decoration must not intercept taps or retain unrelated descendants.
+  void *clone_transform=call(label.get(),"get_transform");
+  int children=unbox<int>(call(clone_transform,"get_childCount"));require(children>=0&&children<=16,"label children");
+  for(int i=0;i<children;i++){void *idx[]={&i};set_active(call(call(clone_transform,"GetChild",1,idx),"get_gameObject"),false); }
   call(label.get(),"set_enabled",1,y);
   void *t=call(label.get(),"get_transform");
-  set_vec2(t,"set_anchorMin",0.03f,0.02f);set_vec2(t,"set_anchorMax",0.97f,0.32f);
+  // Reference layout: text centered ABOVE the original marker, sprite in front of the grass.
+  set_vec2(t,"set_anchorMin",-0.16f,1.02f);set_vec2(t,"set_anchorMax",1.16f,1.62f);
   set_vec2(t,"set_pivot",0.5f,0.5f);set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
   float one[3]={1,1,1};void *scale[]={one};call(t,"set_localScale",1,scale);
   int middle=4;void *align[]={&middle};call(label.get(),"set_alignment",1,align);
@@ -316,7 +380,7 @@ void hook_do_update(void *self,void *data,const void *info){
   Root data_root(data);
   Reward r=read_reward(data_root.get());if(!valid_species(r.species))return;
   if(cards.size()>=kCards){release(cards.front());cards.pop_front();}
-  cards.emplace_back();Card &c=cards.back();c.cell=weak(self);c.species=r.species;c.display=strong(r.display);
+  cards.emplace_back();Card &c=cards.back();c.cell=weak(self);c.species=r.species;c.ivs=r.ivs;c.display=strong(r.display);
   require(c.cell,"cell handle");draw(c);failures=0;
  }catch(const Failure &f){forget(self);fault(f.where);}
  catch(...){forget(self);fault("native failure");}

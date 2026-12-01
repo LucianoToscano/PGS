@@ -1469,7 +1469,7 @@
   "✨ Shiny %1$s": "✨ Shiny %1$s",
   "✨ Shiny caught": "✨ Shiny capturado",
   "✨ Shiny found": "✨ Shiny encontrado",
-  "Show reward Pokemon on research cards": "Mostrar o Pokémon da recompensa nos cartões de pesquisa",
+  "Show reward Pokemon on research cards": "Prévia das missões",
   "Read-only. Shows the Pokemon a current field research card will reward, with its sprite, before you claim it. Shows form, gender, shiny, IVs and CP only when the game sends them. Unknown or ambiguous rewards keep the game's question mark. It never claims, deletes, starts or catches anything.": "Somente leitura. Mostra o Pokémon que um cartão de pesquisa de campo atual vai recompensar, com o sprite, antes de você resgatar. Mostra forma, gênero, shiny, IVs e PC apenas quando o jogo envia esses dados. Recompensas desconhecidas ou ambíguas mantêm a interrogação do jogo. Nunca resgata, apaga, inicia ou captura nada.",
   "Other encounter": "Outro encontro",
   "Unknown Pokémon": "Pokémon desconhecido",

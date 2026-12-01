@@ -32,8 +32,8 @@ import org.json.JSONObject;
  * <p>The read-only card preview (PGS #525 / issue #124) lives here too. Native publishes a bounded
  * frame of the current quests' encounter rewards as the ephemeral "quest-preview" event; Control keeps
  * it out of the log and out of LiveShare, and this class applies it to {@link QuestPreviewData}, which
- * places the Pokemon sprite and name on the reward card. The preview shares no switch with
- * claim/remove/catch: with only the preview on, the native side publishes labels and takes no action.
+ * keeps the ephemeral data isolated. The native card renderer displays only the Pokemon sprite.
+ * The preview shares no switch with claim/remove/catch and takes no action on a reward.
  */
 public final class ResearchSettings {
     private ResearchSettings() {}
@@ -257,7 +257,7 @@ public final class ResearchSettings {
         toggle.setChecked(preferences.preview());
         box.addView(toggle);
         TextView help = new TextView(ui);
-        help.setText(I18n.t("Read-only. Shows the Pokemon a current field research card will reward, with its sprite, before you claim it. Shows form, gender, shiny, IVs and CP only when the game sends them. Unknown or ambiguous rewards keep the game's question mark. It never claims, deletes, starts or catches anything."));
+        help.setText(I18n.t("Some rewards could not be read; those cards keep the question mark."));
         help.setTextSize(12f);
         box.addView(help);
         TextView nativeStatus = new TextView(ui);

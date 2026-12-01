@@ -2,7 +2,15 @@
 #include <string>
 namespace pgs_quest_card {
 // Only the exact reward's known species and its active original encounter reward area qualify.
-constexpr float kSpriteScale=1.6f; // 60% larger in front of grass; label and grass keep their original scale.
+// Match the visible question-mark circle approximately, not the larger grass rectangle.
+// The icon's normalized bounds never exceed the stock marker area.
+// Center is shifted up by 9% of the marker height, leaving original text below untouched.
+struct IconBox {float left,bottom,right,top;};
+constexpr IconBox quest_icon_box(){return {0.11f,0.20f,0.89f,0.98f};}
+constexpr bool contained_icon(IconBox b){
+ return b.left>=0.f&&b.bottom>=0.f&&b.right<=1.f&&b.top<=1.f&&b.left<b.right&&b.bottom<b.top;
+}
+static_assert(contained_icon(quest_icon_box()),"icon must fit stock marker");
 struct IvTriplet {int attack=-1,defense=-1,stamina=-1;};
 inline bool valid_ivs(const IvTriplet &i){return i.attack>=0&&i.attack<=15&&i.defense>=0&&i.defense<=15&&i.stamina>=0&&i.stamina<=15;}
 inline std::string iv_label(const IvTriplet &i){

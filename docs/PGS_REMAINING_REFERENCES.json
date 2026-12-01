@@ -1,15 +1,15 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2277,
-  "text_files": 1190,
+  "tracked_files": 2278,
+  "text_files": 1191,
   "remaining_files": 1105,
-  "remaining_occurrences": 33470,
+  "remaining_occurrences": 33460,
   "remaining_by_category": {
     "documentation": 1794,
     "java": 135,
     "javascript": 9,
     "legal": 6,
-    "native": 26199,
+    "native": 26189,
     "other": 3357,
     "release_history": 61,
     "tests": 1207,
@@ -1920,7 +1920,7 @@
     {
       "path": "pgs/native/quest_card.cpp",
       "category": "native",
-      "occurrences": 45
+      "occurrences": 35
     },
     {
       "path": "pgs/native/quest_card.h",
@@ -5545,10 +5545,10 @@
   ],
   "abbreviations": {
     "remaining_files": 592,
-    "remaining_occurrences": 26377,
+    "remaining_occurrences": 26368,
     "by_form": {
       "camelcase": 5765,
-      "lowercase": 4155,
+      "lowercase": 4146,
       "uppercase": 16457
     },
     "tracked_name_matches": [
@@ -8000,10 +8000,10 @@
       },
       {
         "path": "pgs/native/quest_card.cpp",
-        "occurrences": 35,
+        "occurrences": 26,
         "by_form": {
           "camelcase": 8,
-          "lowercase": 23,
+          "lowercase": 14,
           "uppercase": 4
         }
       },

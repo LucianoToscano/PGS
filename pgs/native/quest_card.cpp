@@ -129,6 +129,20 @@ bool enum_is(void *o,const char *name,const char *type,const char *literal){
  fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(constant,&want);
  return value==want;
 }
+// PokemonProto.pokemonId_ is a managed enum in the inspected game. Like the shared reader,
+ // accept only Int32 or an actual Int32-backed enum, not an arbitrary object representation.
+int species_field(void *pokemon){
+ void *f=field_info(pokemon,"pokemonId_");
+ const void *type=fn<void*(*)(void*)>(boot.meta.field_get_type)(f);
+ if(typename_of(type)!="System.Int32"){
+  void *k=fn<void*(*)(const void*)>(boot.meta.class_from_type)(type);
+  require(k&&fn<bool(*)(void*)>(exp("class_is_enum"))(k),"PokemonId enum");
+  const void *under=fn<void*(*)(void*)>(boot.meta.class_enum_basetype)(k);
+  require(under&&typename_of(under)=="System.Int32","PokemonId underlying type");
+ }
+ int32_t value=0;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(pokemon,f,&value);
+ return value;
+}
 bool boolean(void *value){require(exact(value,"System","Boolean"),"boolean return");return unbox<uint8_t>(value)!=0;}
 std::string name_for(int dex){
  if(pgs_pvp::species_count&&pgs_pvp::species_dex&&pgs_pvp::species_name&&pgs_pvp::species_base){
@@ -184,7 +198,7 @@ void read_existing_encounter(void *quest,void *reward,Reward &out){
    if(field<bool>(entry.get(),"IsHiddenDitto","System.Boolean"))return;
    Root pokemon(typed_reference(entry.get(),"Pokemon","Holoholo.Rpc","PokemonProto"));
    if(!pokemon.get())return;
-   int species=field<int>(pokemon.get(),"pokemonId_","System.Int32");
+   int species=species_field(pokemon.get());
    int cp=field<int>(pokemon.get(),"cp_","System.Int32");
    if(!valid_species(species)||(out.species>0&&species!=out.species)||cp<=0)return;
    candidate_species=species;

@@ -41,6 +41,10 @@ class QuestCardWire(unittest.TestCase):
         for token in ('"set_anchorMin",-0.30f,-0.76f','"set_anchorMax",1.30f,-0.24f','"QuestPokemonEncounter"','same_id(id.get(),entry_id.get())','count!=1||!matched','slot.get()==reward','matches==1&&valid_species(candidate_species)','if(valid_ivs(candidate))out.ivs=candidate','species!=out.species','"individualAttack_"','"individualDefense_"','"individualStamina_"','iv_label(c.ivs)'):
             self.assertIn(token,s)
         self.assertNotIn("ivs_of(",s)
+        self.assertIn("int species=species_field(pokemon.get());",s)
+        self.assertIn('typename_of(under)=="System.Int32"',s)
+        self.assertIn('fn<bool(*)(void*)>(exp("class_is_enum"))(k)',s)
+        self.assertNotIn('field<int>(pokemon.get(),"pokemonId_","System.Int32")',s)
     def test_native_art_uses_egg_construction_without_stock_sprite_gate(self):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
         for token in ('assignable(marker,"UnityEngine.UI","Image")','new_preview_object(stock.transform)','"System.Type[]"','"SetParent"','"gc_wbarrier_set_field"','hidden.a=0.f','set_color(marker,c.marker_before)','remove_clone(c.art)','assignable(source,"UnityEngine.UI","Text")','reference_kind(kind,','Quest card: species not disclosed'):

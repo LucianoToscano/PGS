@@ -158,7 +158,7 @@ Modified:
 | Native regressions (Linux) | **pass** |
 | Tracked legacy identity inventory | **pass** |
 | Hundo Worker tests | **pass** |
-| `check` (`tools/check.py`, includes `javac` + `pgs/build.py`) | First runs **failed**; every cause was read from check-run annotations (the log endpoint is unreachable from the working environment) and each one was a real defect in this change: (1) the card/Limbo "waiting" labels were declared `LinearLayout` instead of `TextView`; (2) `test_quest_preview_java.py` resolved its sources as `pgs/pgs/src/...`; (3) the Java model test keyed quests by bare `QuestId` while the wire carries `"q:" + QuestId`. Fixed. `QuestPreviewDataTest` and `ResearchPreferencesTest` now **pass on CI**; the last run's only failure was the temporary diagnostic workflow, now removed. Final run in progress. |
+| `check` (`tools/check.py`, then `pgs/build.py`, on Windows with the Android SDK) | **pass** (4m13s). Earlier runs failed on three real defects in this change, all now fixed: (1) the card/Limbo "waiting" labels were declared `LinearLayout` instead of `TextView`, a compile error; (2) `test_quest_preview_java.py` resolved its sources as `pgs/pgs/src/...`; (3) the Java model test keyed quests by bare `QuestId` while the wire carries `"q:" + QuestId`. `QuestPreviewDataTest` and `ResearchPreferencesTest` now run and pass in that job. |
 
 **Not run here, because this sandbox has no `javac`, no Android SDK and no device:**
 
@@ -171,14 +171,14 @@ Modified:
 
 ## 6. How to finish the validation
 
-1. `python3 -B tools/check.py` (or the GitHub `Source checks` workflow) — compiles the Java, runs
-   `ResearchPreferencesTest`, `QuestPreviewDataTest` and the wire test for real.
-2. `native-host-fixtures` and `native-regressions` jobs: unchanged expectations, one new fixture.
-3. Authorized-device run: with the option on, open the in-game Research view; every card whose reward the
-   game exposes should appear with its sprite and name in the PGS dialog, and ambiguous ones must keep the
-   question mark. Confirm the game's own card, the orange button and claiming are unchanged with the
-   option both off and on.
-4. Confirm in the log that no `quest-preview` line exists and that LiveShare receives nothing.
+1. `tools/check.py` and the Android build — **done on CI**: the `check` job compiles the Java with the
+   Android SDK, runs every device-free suite (including the new `QuestPreviewDataTest` and the extended
+   `ResearchPreferencesTest`) and then builds the unsigned controls APK.
+2. Native host fixtures — **done**: 19/19, including the new `quest_preview_policy`.
+3. Still needed, and only possible on an authorized device: with the option on, open the in-game Research
+   view and confirm that every card whose reward the game exposes appears with its sprite and name in the
+   PGS dialog, that ambiguous ones keep the question mark, that the game's own card and orange button are
+   unchanged with the option off and on, and that no `quest-preview` line reaches the log or LiveShare.
 
 ## 7. Remaining problems (explicit)
 

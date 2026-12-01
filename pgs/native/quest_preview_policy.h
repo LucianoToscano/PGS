@@ -33,7 +33,7 @@ constexpr size_t kMaxLimboBytes = 4096;
 // The whole frame, including its header. Must equal QuestPreviewData.MAX_FRAME on the Java side; the
 // cross-language test (pgs/test/test_quest_preview_wire.py) fails when the two ever drift apart.
 constexpr size_t kMaxFrameBytes = 16384;
-static_assert(kMaxQuestBytes + kMaxLimboBytes + 64 <= kMaxFrameBytes, "the two groups must fit one frame");
+static_assert(kMaxQuestBytes + kMaxLimboBytes + 128 <= kMaxFrameBytes, "the two groups must fit one frame");
 // One row must always fit the row buffer: header + identity + name + task text + fixed numbers.
 static_assert(kMaxQuestId + 32 + kMaxName + kMaxTaskText + 160 <= kMaxRowBytes * 2, "a row must fit the row scratch buffer");
 constexpr int kMaxIvs = 15, kMinIvs = 0, kMaxCp = 20000;
@@ -86,7 +86,7 @@ struct Report {
   bool unreadable = false;          // the reward list could not be read at all
 };
 
-inline bool printable(char c) { return static_cast<unsigned char>(c) >= 0x20 && c != '\\' && c != '"'; }
+inline bool printable(char c) { return static_cast<unsigned char>(c) >= 0x20 && static_cast<unsigned char>(c) <= 0x7e && c != '\\' && c != '"'; }
 
 // A reward list that could not be read is not an empty list.
 inline Report analyze(const QuestInput &q) {
@@ -235,7 +235,7 @@ inline bool append_quest(Batch &b, const QuestInput &q, const Reward &w, const R
   put_lit(t, "{\"k\":\"quest\",\"id\":");
   const std::string key = identity(q, index);
   put_json(t, key.c_str(), kMaxQuestId + 32);
-  // Worst case a row is ~330 bytes (identity + name + 200-byte task text), always under the row budget.
+  // The scratch buffer holds the escaped row; oversized rows are refused whole below.
   put_lit(t, ",\"slot\":");
   put_int(t, w.slot);
   put_lit(t, ",\"species\":");
@@ -351,7 +351,7 @@ inline bool append_limbo(Batch &b, const Limbo &l) {
 }
 
 // ---- frame --------------------------------------------------------------------------------------
-// {"v":1,"rows":[...],"truncated":bool}. Callers pass a quest batch and a limbo batch whose bytes
+// {"v":2,"session":string,"at":number,"rows":[...],"truncated":bool}. The caller provides both batches.
 // they already own; this only wraps them so the Java reader has one versioned object.
 inline std::string frame(const char *quest_rows, size_t quest_bytes, const char *limbo_rows, size_t limbo_bytes,
                          bool truncated, const std::string &session="0123456789abcdef", uint64_t at=1) {

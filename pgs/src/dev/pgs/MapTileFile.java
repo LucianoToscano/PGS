@@ -9,7 +9,7 @@ import java.nio.file.StandardCopyOption;
 /** Optional disk cache: publish a complete tile atomically or leave the existing file alone. */
 final class MapTileFile {
     private MapTileFile() {}
-    static void replace(File target, byte[] bytes, int maxBytes) throws IOException {
+    static synchronized void replace(File target, byte[] bytes, int maxBytes) throws IOException {
         if (target == null || bytes == null || bytes.length == 0 || bytes.length > maxBytes)
             throw new IOException("Invalid tile data");
         File temporary = File.createTempFile("tile-", ".part", target.getAbsoluteFile().getParentFile());

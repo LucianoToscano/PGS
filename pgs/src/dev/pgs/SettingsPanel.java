@@ -66,10 +66,10 @@ final class SettingsPanel {
     private final java.util.List<MenuIcon> homeIcons=new java.util.ArrayList<>();
     private LinearLayout homeTarget;
     private int current=-1, homeScroll;
-    private Switch incubatorSwitch;
+    private Switch incubatorSwitch, eggPreviewSwitch;
     private Button incubatorPriority;
     private Button uiScale, languageChoice;
-    private TextView incubatorStatus;
+    private TextView incubatorStatus, eggPreviewStatus;
     // Primary action and cycle/dialog rows.
     private Button mapTap, throwGrade, throwVariety, storageIv, ivCatchMode, ivOwnedMode, itemSettings, cameraSample, interactionCapture, transferKeepList;
     // Evolve-before-transfer rows: enable switch, stages cycle, selection-mode cycle, selected-species picker.
@@ -783,6 +783,13 @@ final class SettingsPanel {
         incubatorPriority.setOnClickListener(v -> { Control.setIncubateLongest(!Control.incubateLongest()); host.refresh(); });
         caption(eggsC, "Unlimited incubator only");
         incubatorStatus = caption(eggsC, Control.incubatorStatus());
+        eggPreviewSwitch = switchRow(eggsC, "Egg Preview");
+        eggPreviewSwitch.setChecked(Control.eggPreview());
+        eggPreviewSwitch.setOnCheckedChangeListener((v, checked) -> {
+            if (checked != Control.eggPreview()) Control.setEggPreview(checked);
+        });
+        caption(eggsC, "Experimental. Shows what each egg will hatch into, with IVs from level 30.");
+        eggPreviewStatus = caption(eggsC, "");
 
         LinearLayout giftC = group(page, "Friend gifts"); summaryGated.add((View)giftC.getParent());
         String[] giftLabels={"Auto open gifts","Auto send gifts","Add an owned sticker"};
@@ -976,7 +983,7 @@ final class SettingsPanel {
         summary(2,active("Auto-transfer",Control.autoTransferEnabled(),"Evolve first",Control.autoTransferEnabled()&&Control.evolveTransferEnabled(),"IVs shown",Control.ivCatchMode()!=0||Control.ivOwnedMode()!=0||Control.storageIvMode()!=0));
         summary(3,active("Go Plus overlay",Control.vgpOverlay(),"Quick spin",Control.quickSpinEnabled(),"Item cleanup",Control.itemTransferEnabled(),"Lucky Egg",Control.autoLuckyEgg(),"Star Piece",Control.autoStarPiece()));
         summary(4,active("Smart battling",Control.smartBattle(),"Smart healing",Control.healEnabled(),"Auto attacks",Control.battleOptionsSetting()!=0||Control.rocketOptions()!=0,"Gym repeat",Control.gymRepeatEnabled()));
-        summary(5,active("Buddy engine",BuddyEmotionSettings.enabled(),"Auto incubate",Control.autoIncubate(),"Open gifts",(Control.giftOptions()&1)!=0,"Send gifts",(Control.giftOptions()&2)!=0));
+        summary(5,active("Buddy engine",BuddyEmotionSettings.enabled(),"Auto incubate",Control.autoIncubate(),"Egg Preview",Control.eggPreview(),"Open gifts",(Control.giftOptions()&1)!=0,"Send gifts",(Control.giftOptions()&2)!=0));
         summary(6,AutoRaid.running()?"Auto-Raid running":AutoRocket.running()?"Auto Rocket running":AutoMax.running()?"Auto Max running":StampRally.running()?"PokéStop Tour running":ShundoSniper.active()?"Shundo Sniper running":ShinyScanner.enabled()?"Shiny Scanner on":"Shundo, shiny scan, raids, Rocket, Max Battles, PokéStop tours, incense, gym feeding, gifts, evolve, research");
         summary(7,"Halloween · Go Wild");
         summary(8,I18n.format("UI %1$s%% · %2$s theme%3$s",Control.uiScalePercent(),I18n.t(Control.darkTheme()?"Dark":"Light"),Control.skipCutscenes()?I18n.t(" · Skip cutscenes"):""));
@@ -1393,6 +1400,8 @@ final class SettingsPanel {
         incubatorSwitch.setEnabled(Control.incubatorAvailable());
         set(incubatorPriority,I18n.format("Priority: %1$s distance",I18n.t(Control.incubateLongest()?"longest":"shortest")));
         status(incubatorStatus,Control.autoIncubate() ? Control.incubatorStatus() : "Off");
+        if(eggPreviewSwitch!=null)eggPreviewSwitch.setChecked(Control.eggPreview());
+        status(eggPreviewStatus,Control.eggPreviewStatus());
     }
 
     private void refreshVgpOptions() {

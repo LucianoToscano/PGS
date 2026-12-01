@@ -109,7 +109,7 @@ final class SettingsBackup {
     private static final class RestoreFailure extends IOException {
         RestoreFailure(Exception cause){super("Backup restore failed",cause);}
     }
-    private static synchronized void restore(Context context,JSONObject document)throws Exception{
+    private static synchronized void restore(Context context,JSONObject document)throws Exception{ synchronized(SavedPlaces.LOCK){
         SettingsBackupRules.validate(document);JSONObject previous=snapshot(context),prefs=document.getJSONObject("preferences");
         Properties props=new Properties();JSONObject settings=document.getJSONObject("settings");for(String key:SettingsBackupRules.SETTINGS)if(settings.has(key))props.setProperty(key,settings.getString(key));
         try{
@@ -119,5 +119,5 @@ final class SettingsBackup {
             JSONObject old=previous.getJSONObject("preferences");for(int i=0;i<SCOPES.length;i++)try{writeGroup(context,SCOPES[i],old.getJSONObject(SCOPES[i]),KEYS[i]);}catch(Exception rollback){error.addSuppressed(rollback);}
             throw new RestoreFailure(error);
         }
-    }
+    } }
 }

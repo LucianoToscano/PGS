@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2188,
-  "text_files": 1104,
-  "remaining_files": 1034,
-  "remaining_occurrences": 32182,
+  "tracked_files": 2194,
+  "text_files": 1110,
+  "remaining_files": 1038,
+  "remaining_occurrences": 32198,
   "remaining_by_category": {
     "documentation": 1491,
     "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26057,
-    "other": 2653,
+    "other": 2668,
     "release_history": 61,
-    "tests": 1169,
+    "tests": 1170,
     "workflows": 601
   },
   "tracked_name_matches": [],
@@ -4205,7 +4205,7 @@
     {
       "path": "pgs/test/SettingsBackupRulesTest.java",
       "category": "tests",
-      "occurrences": 19
+      "occurrences": 20
     },
     {
       "path": "pgs/test/SettingsSearchTest.java",
@@ -4943,6 +4943,26 @@
       "occurrences": 7
     },
     {
+      "path": "tools/liveshare/cloudflare/README.md",
+      "category": "other",
+      "occurrences": 6
+    },
+    {
+      "path": "tools/liveshare/cloudflare/worker.mjs",
+      "category": "other",
+      "occurrences": 4
+    },
+    {
+      "path": "tools/liveshare/cloudflare/worker.test.mjs",
+      "category": "other",
+      "occurrences": 3
+    },
+    {
+      "path": "tools/liveshare/cloudflare/wrangler.example.json",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
       "path": "tools/native_gift_schema.py",
       "category": "other",
       "occurrences": 4
@@ -5192,10 +5212,10 @@
     "by_form": {
       "camelcase": 5697,
       "lowercase": 4006,
-      "uppercase": 16324
+      "uppercase": 16325
     },
-    "remaining_files": 556,
-    "remaining_occurrences": 26027,
+    "remaining_files": 557,
+    "remaining_occurrences": 26028,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -9665,6 +9685,13 @@
         },
         "occurrences": 1,
         "path": "tools/game_update.py"
+      },
+      {
+        "by_form": {
+          "uppercase": 1
+        },
+        "occurrences": 1,
+        "path": "tools/liveshare/cloudflare/README.md"
       },
       {
         "by_form": {

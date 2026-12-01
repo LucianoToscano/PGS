@@ -1276,12 +1276,13 @@ final class SettingsPanel {
             summary.append("\n\n").append(I18n.t("Inventory counts are estimates and may be stale."));
             if(preview.isEmpty())summary.append("\n").append(I18n.t("None"));
             int shown=0,ordinaryShown=0;
-            // Show every zero limit before ordinary rows; only ordinary rows are capped.
+            // Never hide a possible discard behind the ordinary-row cap, including nonzero limits.
             for(int pass=0;pass<2;pass++)for(ItemRulePreview.Row r:preview){
-                if(r.zero()!=(pass==0))continue;
-                if(!r.zero()&&ordinaryShown++>=80)continue;
+                boolean attention=r.requiresAttention();
+                if(attention!=(pass==0))continue;
+                if(!attention&&ordinaryShown++>=80)continue;
                 shown++;
-                summary.append("\n\n").append(r.zero()?"⚠ ":"").append(r.name).append(" · ").append(I18n.t("Max")).append(": ").append(r.limit);
+                summary.append("\n\n").append(attention?"⚠ ":"").append(r.name).append(" · ").append(I18n.t("Max")).append(": ").append(r.limit);
                 if(r.count>=0)summary.append(" · ").append(I18n.t("Count")).append(": ").append(r.count).append(" · ").append(I18n.format("Estimated excess: %1$d",r.excess()));
                 else summary.append(" · ").append(I18n.t("Waiting for inventory"));
             }

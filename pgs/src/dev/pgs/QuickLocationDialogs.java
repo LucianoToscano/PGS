@@ -132,6 +132,8 @@ public final class QuickLocationDialogs {
                     Toast.makeText(activity, I18n.format("Walking to %1$s", entry.name), Toast.LENGTH_SHORT).show();
             });
         }
+        labels.add(I18n.t("Copy")+"\n"+CoordinateClipboard.text(entry.latitude,entry.longitude));
+        actions.add(() -> {CoordinateClipboard.copy(activity,entry.latitude,entry.longitude,I18n.t("Copy"));reopen.run();});
         labels.add(I18n.t("Rename\nGive this place a new name")); actions.add(() -> renamePlace(activity, entry, reopen));
         labels.add(I18n.t("Delete\nRemove it from your Favorites")); actions.add(() -> deletePlace(activity, entry, reopen));
         AlertDialog dialog = new AlertDialog.Builder(themed(activity)).setTitle(entry.name)

@@ -1,6 +1,6 @@
 # PGS LiveShare — backend privado v1 (tarefa 523)
 
-Implementação independente a partir da interface pública do cliente PGRazor v0.3.10, commit dbb0be0522e920f29ab1fce0c1f45fa82eb08ebf. Não é o código privado do servidor original. Não há chamadas externas nem importação de dados. Consulte https://github.com/jpitty03/PGRazor/blob/v0.3.10/pgrazor/src/dev/pgrazor/LiveShare.java e a licença MIT upstream.
+Implementação independente a partir da interface pública do cliente upstream v0.3.10, commit dbb0be0522e920f29ab1fce0c1f45fa82eb08ebf. Não é o código privado do servidor original. Não há chamadas externas nem importação de dados. Consulte a classe pública LiveShare.java na revisão citada, as referências de origem em [documentação da integração](../../../docs/PGS_UPSTREAM_V0310.md), a atribuição em NOTICE e a licença MIT upstream.
 
 ## Contrato
 - POST /v1/register: id aleatório, secret aleatório, display_name, interval_s=15. Requer LIVE_ENABLED=true, credencial de inscrição individualmente distribuída (X-PGS-Enrollment) e consent: {version:1,position:true/false,catches:true/false}. Pelo menos um escopo precisa estar autorizado. Não embutir a credencial de inscrição no APK. A instalação original sem consentimento explícito não é aceita.

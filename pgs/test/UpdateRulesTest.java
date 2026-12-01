@@ -21,6 +21,16 @@ public final class UpdateRulesTest {
         check(UpdateRules.parse("0.3") == null && UpdateRules.parse("v0.3.6.1") == null && UpdateRules.parse("v0..6") == null, "malformed versions are rejected");
         check(UpdateRules.parse("v1234567.0.0") == null, "over-long numbers are rejected");
 
+        UpdateRules.InstallFallback fallback=new UpdateRules.InstallFallback();
+        fallback.begin(); fallback.fail("v0.0.9",true);
+        check(fallback.useDownloads("v0.0.9")&&!fallback.useDownloads("v0.1.0"),"blocked install fallback scoped to release");
+        fallback.clear();fallback.begin();fallback.prompt();fallback.fail("v0.0.9",true);
+        check(!fallback.useDownloads("v0.0.9"),"user cancellation after prompt does not force fallback");
+        fallback.begin();fallback.fail("v0.0.9",false);
+        check(!fallback.useDownloads("v0.0.9"),"storage/signature failures do not trigger manual fallback");
+        fallback.begin();fallback.fail("v0.0.9",true);fallback.clear();
+        check(!fallback.useDownloads("v0.0.9"),"clear after success");
+
         String hash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789ABCDEF";
         String list = hash + "  PGS.v0.0.1.apk\n" + "ff" + hash.substring(2) + " *PGS-Root.apk\n";
         check(hash.toLowerCase(java.util.Locale.US).equals(UpdateRules.checksum(list, "PGS.v0.0.1.apk")), "checksum is found and lower-cased");

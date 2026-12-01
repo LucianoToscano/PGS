@@ -894,6 +894,7 @@ final class SettingsPanel {
         LinearLayout page = page(MenuIcon.ACCOUNTS, "Accounts & Backup");
         LinearLayout data = group(page, "Account & data");
         launch(data, "Accounts", () -> AccountsDialog.show(activity));
+        launch(data, "LiveShare PGS", () -> LiveShareDialog.show(activity));
         launch(data, "Export / import settings", () -> {
             if(PgAssets.rooted())new SettingsBackup(activity).show();
             else activity.startActivity(new Intent(activity,LogActivity.class).putExtra("settingsBackup",true));

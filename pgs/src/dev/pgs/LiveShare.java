@@ -65,13 +65,33 @@ final class LiveShare {
         return app == null ? null : app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    /** Selecting the new destination is durable and exclusive. Old credentials remain only for explicit deletion. */
+    static boolean ownSelected() {
+        SharedPreferences p = prefs();
+        return p != null && p.getBoolean("ownServerSelected", false);
+    }
+
+    static boolean selectOwnServer() {
+        synchronized (NETWORK) {
+            synchronized (LOCK) {
+                SharedPreferences p = prefs();
+                if (p == null || !p.edit().putBoolean("ownServerSelected", true)
+                        .putBoolean("enabled", false).putBoolean("noticed", true).commit()) return false;
+                enabled = false; noticed = true; queue.clear();
+                status = "Off";
+                return true;
+            }
+        }
+    }
+
     /** Called every motion step; starts the sender thread once, after the stored choice is read. */
     static void tick() {
+        if (ownSelected()) { LiveShareDialog.tick(); return; }
         if (!started) {
             SharedPreferences p = prefs();
             if (p == null) return;
             synchronized (LOCK) { if (started) return; started = true; }
-            enabled = p.getBoolean("enabled", true);  // on by default; an explicit "off" is kept
+            enabled = p.getBoolean("enabled", true) && !ownSelected();  // preserve the existing choice; never restart after migration
             // Someone who switched it on through the consent screen has already seen what is shared.
             noticed = p.getBoolean("noticed", false);
             displayName = p.getString("displayName", "");
@@ -109,7 +129,7 @@ final class LiveShare {
         SharedPreferences p = prefs();
         if (p != null) p.edit().putBoolean("noticed", true).apply();
         setEnabled(keep);
-        Control.event("live-map", keep ? "notice shown: sharing on" : "notice answered: sharing turned off");
+        Control.event("live-map", enabled ? "notice shown: sharing on" : "notice answered: sharing turned off");
     }
 
     static boolean enabled() { return enabled; }
@@ -172,6 +192,7 @@ final class LiveShare {
 
     /** The native "catch-record" event: {dex, form, costume, shiny, iv:[a,d,s], cp, cpm, kind}. */
     static void recordCatchJson(String json) {
+        if (ownSelected()) { LiveShareDialog.recordCatchJson(json, catchClass()); return; }
         if (!enabled || !noticed || stoppedByServer) return;
         try {
             JSONObject o = new JSONObject(json);
@@ -379,6 +400,10 @@ final class LiveShare {
 
     private static Response request(String method, String path, String secret, JSONObject body) {
         Response out = new Response();
+        // After migration only an explicit deletion of old data is permitted at the old origin.
+        if (ownSelected() && !("DELETE".equals(method) && "/v1/me".equals(path))) {
+            out.code = 403; return out;
+        }
         HttpURLConnection http = null;
         try {
             http = (HttpURLConnection) new URL(SERVER + path).openConnection();
@@ -446,14 +471,18 @@ final class LiveShare {
     }
 
     private static void setEnabled(boolean on) {
-        SharedPreferences p = prefs();
-        if (p != null) p.edit().putBoolean("enabled", on).apply();
-        enabled = on;
-        if (!on) { synchronized (LOCK) { queue.clear(); } }
-        if (on) { stoppedByServer = false; serverMessage = null; backoffUntil = 0; backoffMs = 0; nextSendAt = 0; lastRegisterAttempt = 0; }
+        synchronized (LOCK) {
+            on = on && !ownSelected();
+            SharedPreferences p = prefs();
+            if (p != null) p.edit().putBoolean("enabled", on).apply();
+            enabled = on;
+            if (!on) queue.clear();
+            if (on) { stoppedByServer = false; serverMessage = null; backoffUntil = 0; backoffMs = 0; nextSendAt = 0; lastRegisterAttempt = 0; }
+        }
     }
 
     private static String statusLine() {
+        if (ownSelected()) return I18n.t("Off");
         String s = status;
         if (enabled && !stoppedByServer && lastSentAt > 0) {
             long ago = Math.max(0, (System.currentTimeMillis() - lastSentAt) / 1000);
@@ -476,7 +505,7 @@ final class LiveShare {
         TextView about = new TextView(ui);
         about.setText(I18n.t("Temporary external live map: virtual position and catches only. Turn off at any time."));
         body.addView(about);
-        CheckBox share = new CheckBox(ui); share.setText(I18n.t("Share on the live map")); share.setChecked(enabled); body.addView(share);
+        CheckBox share = new CheckBox(ui); share.setText(I18n.t("Share on the live map")); share.setChecked(enabled && !ownSelected()); share.setEnabled(!ownSelected()); body.addView(share);
         TextView state = new TextView(ui); state.setText(statusLine()); body.addView(state);
         EditText name = new EditText(ui); name.setHint(I18n.t("Nickname (optional)")); name.setSingleLine(true);
         name.setInputType(InputType.TYPE_CLASS_TEXT);
@@ -494,13 +523,15 @@ final class LiveShare {
         refresh[0] = () -> {
             if (!dialog.isShowing()) return;
             state.setText(statusLine());
+            if (ownSelected()) { share.setChecked(false); share.setEnabled(false); saveName.setEnabled(false); }
             state.postDelayed(refresh[0], 1000);
         };
         share.setOnClickListener(v -> {
+            if (ownSelected()) { share.setChecked(false); share.setEnabled(false); return; }
             if (!share.isChecked()) { setEnabled(false); state.setText(statusLine()); return; }
             share.setChecked(false);  // only the consent screen turns it on
             AlertDialog consent = new AlertDialog.Builder(ui).setTitle(I18n.t("Live map sharing")).setMessage(I18n.t(CONSENT))
-                .setPositiveButton(I18n.t("Share"), (d, w) -> { answerNotice(true); share.setChecked(true); state.setText(statusLine()); })
+                .setPositiveButton(I18n.t("Share"), (d, w) -> { answerNotice(true); share.setChecked(enabled); state.setText(statusLine()); })
                 .setNegativeButton(I18n.t("Cancel"), null).create();
             DialogLifecycle.bind(activity, consent, null);
             consent.setOnShowListener(d -> { MapTheme.styleButtons(consent); consent.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface())); });

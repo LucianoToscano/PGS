@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1]  # pgs/, same base as test_research_preferences_java
 SOURCES = ("src/dev/pgs/QuestPreviewData.java", "test/QuestPreviewDataTest.java")
 
 
@@ -38,7 +38,7 @@ class QuestPreviewDataJavaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="pgs-quest-preview-") as work:
             compiled = subprocess.run(
                 [str(compiler), "-encoding", "UTF-8", "-source", "8", "-target", "8", "-d", work,
-                 *[str(ROOT / "pgs" / name) for name in SOURCES]],
+                 *[str(ROOT / name) for name in SOURCES]],
                 capture_output=True, text=True, timeout=120)
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             ran = subprocess.run([str(runtime), "-cp", work, "dev.pgs.QuestPreviewDataTest"],

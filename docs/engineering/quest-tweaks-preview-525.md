@@ -158,7 +158,7 @@ Modified:
 | Native regressions (Linux) | **pass** |
 | Tracked legacy identity inventory | **pass** |
 | Hundo Worker tests | **pass** |
-| `check` (`tools/check.py`, includes `javac` + `pgs/build.py`) | **fail** — and the failure is *not yet read*. The log endpoint is unreachable from this sandbox (Azure blob `EOF`) and the check-run annotations only carry the workflow line that exited 1. The two causes found by inspection were fixed (catalog-size pin, missing test shells); this run started before the second fix in one case and its cause is still unconfirmed. |
+| `check` (`tools/check.py`, includes `javac` + `pgs/build.py`) | **fail**, cause read from check-run annotations: (1) `ResearchSettings` declared the two "waiting" message views as `LinearLayout` instead of `TextView` — a real compile error in my code; (2) `test_quest_preview_java.py` resolved its sources as `pgs/pgs/src/...`; (3) the identity inventory, which needs the *committed tree*. All three fixed; re-run in progress. |
 
 **Not run here, because this sandbox has no `javac`, no Android SDK and no device:**
 

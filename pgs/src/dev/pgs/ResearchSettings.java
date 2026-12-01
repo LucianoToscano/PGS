@@ -269,7 +269,8 @@ public final class ResearchSettings {
         };
     }
     // Only referenced from the UI thread that built the dialog; cleared on dismiss with the labels.
-    private static LinearLayout cardRows, cardWaiting, limboRows, limboWaiting;
+    private static LinearLayout cardRows, limboRows;
+    private static TextView cardWaiting, limboWaiting;
 
     /**
      * Rebuilds the card rows in place. A destroyed activity, a hidden overlay set or a stale frame all

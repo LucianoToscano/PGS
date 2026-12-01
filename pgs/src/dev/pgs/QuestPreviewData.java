@@ -92,7 +92,7 @@ public final class QuestPreviewData {
     private final Map<String, Long> questOrder = new HashMap<>();  // quest key -> position in the frame
     private final List<String> selection = new ArrayList<>();    // manual, by id, cleared on reset
     private String account = "", catalogTask = "";
-    private long at, order;
+    private long at, order, revision;
     /** A frame whose rows were cut short: the reader must not treat absent quests as "no reward". */
     private boolean truncated;
     /**
@@ -109,6 +109,7 @@ public final class QuestPreviewData {
     public boolean truncated() { synchronized (lock) { return truncated; } }
     public String account() { synchronized (lock) { return account; } }
     public long publishedAt() { synchronized (lock) { return at; } }
+    public long revision() { synchronized (lock) { return revision; } }
     /** True while the newest frame is still inside {@link #FRESH_MS} of {@code now}. */
     public boolean fresh(long now) { synchronized (lock) { return haveFrame && at != 0 && now >= at && now - at <= FRESH_MS; } }
 
@@ -127,6 +128,7 @@ public final class QuestPreviewData {
             at = 0;
             truncated = false;
             haveFrame = false;
+            ++revision;
         }
     }
 
@@ -149,7 +151,7 @@ public final class QuestPreviewData {
         synchronized (lock) {
             // No identity yet (or none published): the frame is the first of this session.
             if (!account.isEmpty() && !frame.account.isEmpty() && !sameAccount(frame.account, account)) return false;
-            if (frame.at < at) return false;  // delayed callback from an older scan
+            if (frame.at < at || frame.account.isEmpty() || frame.at <= 0) return false;  // delayed callback from an older scan
             final boolean changed = !haveFrame || !(frame.truncated == truncated) || rowsChanged(frame);
             labels.clear();
             limbo.clear();
@@ -175,13 +177,28 @@ public final class QuestPreviewData {
             truncated = frame.truncated;
             haveFrame = true;
             order = placed;
+            if (changed) ++revision;
             return changed;
         }
     }
 
     private boolean rowsChanged(Frame frame) {
         final int expected = countQuest(frame) + countLimbo(frame);
-        return expected != labels.size() + limbo.size() || frame.truncated != truncated;
+        if (expected != labels.size() + limbo.size() || frame.truncated != truncated) return true;
+        long placed = 0;
+        for (Row row : frame.rows) {
+            if (row == null) continue;
+            Entry prior = row.limbo ? limbo.get(row.limboId) : labels.get(questKey(row.key,row.slot));
+            if (prior == null || prior.order != placed || !sameRow(prior.row,row)) return true;
+            ++placed;
+        }
+        return false;
+    }
+    private static boolean sameRow(Row a,Row b) {
+        return a.key.equals(b.key) && a.task.equals(b.task) && a.name.equals(b.name) && a.limboId.equals(b.limboId)
+            && a.limbo==b.limbo && a.ready==b.ready && a.fieldResearch==b.fieldResearch && a.truncated==b.truncated
+            && a.slot==b.slot && a.species==b.species && a.form==b.form && a.gender==b.gender
+            && a.shiny==b.shiny && a.cp==b.cp && java.util.Arrays.equals(a.ivs,b.ivs);
     }
     private static int countQuest(Frame f) {
         int n = 0;
@@ -338,13 +355,13 @@ public final class QuestPreviewData {
         boolean limbo = "limbo".equals(kind);
         if (!limbo && !"quest".equals(kind)) return null;
         if (limbo) {
-            String id = bounded(text(values.get("id")), 160);
+            String id = text(values.get("id")); if (id.length() > 160) return null;
             int species = number(values.get("species"), -1);
             if (species < 0 || species > MAX_SPECIES) species = 0;
             return new Row("", "", bounded(text(values.get("n")), 96), id, true, false,
                 bool(values.get("field")), frameTruncated, 0, species, 0, 0, -1, -1, null);
         }
-        String key = bounded(text(values.get("id")), 192);
+        String key = text(values.get("id")); if (key.length() > 192) return null;
         if (key.isEmpty()) return null;  // a card needs its instance identity to be placed correctly
         int slot = number(values.get("slot"), -1);
         if (slot < 0 || slot > 16) return null;
@@ -372,7 +389,7 @@ public final class QuestPreviewData {
         for (int i = 0; i < 3; ++i) {
             if (!(list.get(i) instanceof Number)) return null;
             int v = ((Number) list.get(i)).intValue();
-            if (v < 0 || v > 16) return null;
+            if (v < 0 || v > 15) return null;
             out[i] = v;
         }
         return out;
@@ -386,6 +403,11 @@ public final class QuestPreviewData {
      * Frame bounds shared with the native writer: more rows, a longer payload or a row for an unknown
      * kind is refused whole rather than half applied.
      */
+    // Compare an opaque producer session and its boot-relative scan time, not the arrival clock.
+    public static boolean acceptsFrame(String expected, String source, long produced, long previous, long now) {
+        return expected != null && !expected.isEmpty() && expected.equals(source)
+            && produced > previous && produced > 0 && produced <= now && now-produced <= FRESH_MS;
+    }
     public static boolean fitsFrame(int bytes, int questRows, int limboRows) {
         return bytes >= 0 && bytes <= MAX_FRAME && questRows >= 0 && questRows <= MAX_QUEST_ROWS
             && limboRows >= 0 && limboRows <= MAX_LIMBO_ROWS && questRows + limboRows <= MAX_ROWS;

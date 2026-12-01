@@ -52,7 +52,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Compile and execute explicitly reviewed host fixtures
-        run: python -B pgs/native_host_harness.py
+        run: python -B pgs/native_host_harness.py --download-deps
   check:
     runs-on: windows-latest
     timeout-minutes: 15

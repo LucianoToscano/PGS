@@ -15,6 +15,9 @@ public class SettingsBackupRulesTest {
     }
     public static void main(String[] args)throws Exception{
         SettingsBackupRules.validate(valid());
+        JSONObject egg=valid();egg.getJSONObject("settings").put("eggPreview","true");SettingsBackupRules.validate(egg);
+        egg.getJSONObject("settings").put("eggPreview","false");SettingsBackupRules.validate(egg);
+        egg.getJSONObject("settings").put("eggPreview","2");rejects(egg);
         SettingsBackupRules.validate(valid().put("format","PGS settings"));
         rejects(valid().put("format","unrecognized"));
         // Old exported backups continue to import without changing preferences or losing data.

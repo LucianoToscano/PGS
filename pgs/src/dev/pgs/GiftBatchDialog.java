@@ -41,6 +41,13 @@ public final class GiftBatchDialog {
         TextView fullBagCaption = new TextView(ui);
         fullBagCaption.setText(I18n.t("Uses the game's full-bag reward setting. Full-bag opening may award fewer rewards."));
         body.addView(fullBagCaption);
+        CheckBox pin=new CheckBox(ui);
+        pin.setText(I18n.t("Pin postcards for Vivillon medal"));
+        pin.setChecked(GiftBatchSettings.pinPostcardsDefault());
+        body.addView(pin);
+        TextView pinCaption=new TextView(ui);
+        pinCaption.setText(I18n.t("Pins each gift's postcard, then deletes it so your book stays free."));
+        body.addView(pinCaption);
 
         TextView status = new TextView(ui); status.setText(GiftBatchSettings.status()); body.addView(status);
         Button start = new Button(ui); start.setAllCaps(false); start.setText(I18n.t("Start")); body.addView(start);
@@ -53,6 +60,7 @@ public final class GiftBatchDialog {
         Runnable update = () -> {
             boolean busy = GiftBatchSettings.running();
             SettingsUi.enabled(fullBag, !busy);
+            SettingsUi.enabled(pin,!busy);
             start.setEnabled(!busy);
             stop.setEnabled(busy && !GiftBatchSettings.stopPending());
             status.setText(GiftBatchSettings.status());
@@ -61,7 +69,7 @@ public final class GiftBatchDialog {
             public void run() { if (dialog.isShowing()) { update.run(); handler.postDelayed(this, 1000); } }
         };
         start.setOnClickListener(v -> {
-            try { GiftBatchSettings.start(fullBag.isChecked()); }
+            try { GiftBatchSettings.start(fullBag.isChecked(),pin.isChecked()); }
             catch (IllegalArgumentException | IllegalStateException refused) { toast(activity, refused.getMessage()); }
             update.run();
         });

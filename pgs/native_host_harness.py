@@ -19,7 +19,7 @@ HOST_TESTS = (
     'pvp_rank', 'remote_gym_policy', 'research_policy', 'route_gift_policy',
     'runtime_diag', 'shiny_scan_policy', 'smart_encounter_validation',
     'auto_throw_controller', 'map_auto_throw_controller',
-    'auto_max_policy', 'stamp_rally_policy',
+    'auto_max_policy', 'stamp_rally_policy', 'egg_preview_model',
 )
 
 
@@ -27,6 +27,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('tests', nargs='*', help='Reviewed test stems; default: all')
     parser.add_argument('--list', action='store_true', help='List reviewed host fixtures')
+    parser.add_argument('--download-deps', action='store_true', help='Allow the existing pinned, checksum-verified Dobby source download')
     args = parser.parse_args(argv)
     names = args.tests or list(HOST_TESTS)
     if any(name not in HOST_TESTS for name in names):
@@ -42,11 +43,16 @@ def main(argv=None):
     failed = []
     # Check the production leaf sources against the actual renamed native headers.
     # This is syntax/type checking, not a linked Android runtime or device test.
-    for source in ('auto_max.cpp', 'stamp_rally.cpp'):
+    for source in ('auto_max.cpp', 'stamp_rally.cpp', 'egg_preview.cpp'):
         try:
-            subprocess.run([compiler, '-std=c++17', '-fsyntax-only', str(NATIVE / source)],
+            flags=[]
+            if source == 'egg_preview.cpp':
+                from native_build import ensure_dobby
+                dependency=ensure_dobby(NATIVE.parent, download=args.download_deps)
+                flags=['-I'+str(dependency/'include')]
+            subprocess.run([compiler, '-std=c++17', '-fsyntax-only', *flags, str(NATIVE / source)],
                            check=True, timeout=90)
-        except (OSError, subprocess.SubprocessError) as exc:
+        except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
             failed.append(source)
             print('FAIL ' + source + ': ' + str(exc), file=sys.stderr, flush=True)
     with tempfile.TemporaryDirectory(prefix='pgs-native-host-') as work:

@@ -31,13 +31,53 @@ public final class ResearchSettings {
     private static final Object LOCK = new Object();
     private static String message = "";
     private static int claimed, removed, caught;
+    // Session-only opt-in; no quest IDs, snapshot or preview preferences are written to disk.
+    private static volatile boolean previewRequested;
+    private static String previewText = "";
+    private static long previewAt;
+    private static String tr(String en, String pt) { return "pt-BR".equals(I18n.language()) ? pt : I18n.t(en); }
+    private static void setPreview(boolean on) {
+        synchronized (LOCK) { previewRequested = on; previewText = ""; previewAt = 0; }
+    }
+    public static void publishPreview(String detail) {
+        synchronized (LOCK) {
+            if (!previewRequested || !Control.questPreviewAllowed()) return;
+            try {
+                JSONObject o = new JSONObject(detail);
+                JSONArray rows = o.getJSONArray("rows");
+                if (rows.length() > 32 || detail.length() > 16000) throw new IllegalArgumentException("Preview bounds");
+                StringBuilder out = new StringBuilder();
+                for (int i = 0; i < rows.length(); i++) {
+                    JSONObject row = rows.getJSONObject(i);
+                    String task = row.getString("d"), reward = row.getString("r");
+                    if (task.length() > 512 || reward.length() > 4096 || reward.isEmpty()) throw new IllegalArgumentException("Preview row");
+                    if (out.length() > 0) out.append("\n\n");
+                    out.append(row.optBoolean("ready") ? "✓ " : "• ").append(task).append('\n').append(reward);
+                }
+                if (out.length() == 0) out.append(tr("No active encounter rewards found.", "Nenhuma recompensa de encontro ativa encontrada."));
+                if (o.optBoolean("truncated")) out.append("\n").append(tr("Some rewards could not be read.", "Algumas recompensas não puderam ser lidas."));
+                previewText = out.toString(); previewAt = android.os.SystemClock.elapsedRealtime();
+            } catch (Exception invalid) { previewText = ""; previewAt = 0; }
+        }
+    }
+    private static String currentPreview() {
+        synchronized (LOCK) {
+            if (!previewRequested || !Control.questPreviewAllowed()) { previewText = ""; previewAt = 0; return ""; }
+            if (previewAt == 0 || android.os.SystemClock.elapsedRealtime() - previewAt > 6000)
+                return tr("Waiting for current research data…", "Aguardando dados das pesquisas atuais…");
+            return previewText;
+        }
+    }
     // Categories the player opened in the Research dialog (UI thread only); closed until opened, and
     // remembered until the game restarts.
     private static final java.util.Set<String> expanded = new java.util.HashSet<>();
 
-    public static void read(Properties p) { preferences.read(p); }
+    public static void read(Properties p) { setPreview(false); preferences.read(p); }
     public static void write(Properties p) { preferences.write(p); }
-    public static String config() { return preferences.config(); }
+    public static String config() {
+        String base = preferences.config();
+        return previewRequested && Control.questPreviewAllowed() ? "R3|1|" + base.substring(3) : base;
+    }
 
     /** Native "research" events: the observed catalog, or one request result. */
     public static void publish(String detail) {
@@ -76,6 +116,20 @@ public final class ResearchSettings {
         LinearLayout body = new LinearLayout(ui); body.setOrientation(LinearLayout.VERTICAL);
         int pad = MapTheme.dp(ui, 16); body.setPadding(pad, pad, pad, pad);
 
+        setPreview(false);
+        CheckBox preview = new CheckBox(ui);
+        preview.setText(tr("Quest Preview (experimental)", "Prévia de recompensas (experimental)"));
+        preview.setChecked(false); body.addView(preview);
+        TextView previewHelp = new TextView(ui);
+        previewHelp.setText(tr("Shows current field research encounters when already known. Does not claim rewards. The game's button is unchanged.",
+            "Mostra encontros das pesquisas de campo atuais quando conhecidos. Não resgata recompensas. O botão do jogo não é alterado."));
+        body.addView(previewHelp);
+        TextView previewResult = new TextView(ui); previewResult.setVisibility(android.view.View.GONE); body.addView(previewResult);
+        preview.setOnCheckedChangeListener((v, on) -> {
+            setPreview(on);
+            previewResult.setVisibility(on ? android.view.View.VISIBLE : android.view.View.GONE);
+            previewResult.setText(currentPreview());
+        });
         CheckBox claim = new CheckBox(ui); claim.setText(I18n.t("Auto-claim completed field research"));
         claim.setChecked(preferences.claim()); body.addView(claim);
         TextView claimHelp = new TextView(ui);
@@ -143,9 +197,13 @@ public final class ResearchSettings {
             .setPositiveButton(I18n.t("Done"), null).create();
         Handler handler = new Handler(Looper.getMainLooper());
         Runnable refresh = new Runnable() {
-            public void run() { if (dialog.isShowing()) { status.setText(status()); handler.postDelayed(this, 1000); } }
+            public void run() { if (dialog.isShowing()) {
+                status.setText(status());
+                if (preview.isChecked()) previewResult.setText(currentPreview());
+                handler.postDelayed(this, 1000);
+            } }
         };
-        DialogLifecycle.bind(activity, dialog, () -> handler.removeCallbacks(refresh));
+        DialogLifecycle.bind(activity, dialog, () -> { setPreview(false); handler.removeCallbacks(refresh); });
         dialog.setOnShowListener(d -> {
             MapTheme.style(body); MapTheme.styleButtons(dialog);
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface()));

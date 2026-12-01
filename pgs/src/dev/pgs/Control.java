@@ -1041,6 +1041,7 @@ public final class Control {
     public static boolean connected() { return !instrumented || android.os.SystemClock.elapsedRealtime() <= leaseDeadline; }
     /** Shared host gate: foreground, with a ready backend whose connection lease is still live. */
     private static boolean hostLive() { return foreground && backendReady && connected() && AccountProfiles.allowed(); }
+    static boolean questPreviewAllowed() { return hostLive() && !overlaysHidden; }
     public static synchronized void begin(Application app) {
         if (registered) return;
         registered = true;
@@ -1640,6 +1641,7 @@ public final class Control {
     /** The current encounter's class (lowercased), for naming a hand-thrown catch's kind on the live map. */
     static String encounterClass(){return cooldownEncounter;}
     public static void event(String kind, String detail) {
+        if("quest-preview".equals(kind)){ResearchSettings.publishPreview(detail);return;} // ephemeral, never logged or shared
         if("catch-record".equals(kind)){LiveShare.recordCatchJson(detail);return;}  // not logged: one per catch, sent on only when sharing
         if("joystick-menu".equals(kind)){
             long sampled=0;boolean clear=false;

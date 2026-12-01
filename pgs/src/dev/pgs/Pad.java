@@ -762,6 +762,7 @@ public final class Pad {
             } else Control.engine.input(x, -y);
             if (wasWalking) Control.event("walk-cancelled", "Manual joystick input");
         }
+        private final RectF lockShackleRect = new RectF(), lockBodyRect = new RectF();
         private void drawLockIcon(Canvas canvas, float lx, float ly, float size, int color, int holeColor, boolean locked) {
             paint.setColor(color);
             float prevWidth = paint.getStrokeWidth();
@@ -775,7 +776,8 @@ public final class Pad {
             float shackleH = size * 0.44f;
             float shackleTop = ly - size * 0.50f;
             float bodyTop = ly - size * 0.08f;
-            RectF shackleRect = new RectF(lx - shackleW / 2f, shackleTop, lx + shackleW / 2f, shackleTop + shackleH);
+            RectF shackleRect = lockShackleRect;
+            shackleRect.set(lx - shackleW / 2f, shackleTop, lx + shackleW / 2f, shackleTop + shackleH);
             canvas.drawArc(shackleRect, 180, 180, false, paint);
             canvas.drawLine(shackleRect.left, shackleTop + shackleH / 2f, shackleRect.left, bodyTop, paint);
             canvas.drawLine(shackleRect.right, shackleTop + shackleH / 2f, shackleRect.right, bodyTop - (locked ? 0 : size * 0.14f), paint);
@@ -783,7 +785,8 @@ public final class Pad {
             paint.setStyle(Paint.Style.FILL);
             float bodyW = size * 0.62f;
             float bodyH = size * 0.44f;
-            RectF body = new RectF(lx - bodyW / 2f, bodyTop, lx + bodyW / 2f, bodyTop + bodyH);
+            RectF body = lockBodyRect;
+            body.set(lx - bodyW / 2f, bodyTop, lx + bodyW / 2f, bodyTop + bodyH);
             canvas.drawRoundRect(body, dp(2.5f), dp(2.5f), paint);
 
             paint.setColor(holeColor);
@@ -796,7 +799,7 @@ public final class Pad {
             paint.setStrokeWidth(prevWidth);
             paint.setStrokeCap(prevCap);
         }
-        // Original PGS vector artwork, based on documented visual references only.
+        // Original vector artwork, based on documented visual references only.
         // The rendering uses the same disc coordinates as the existing gesture/lock model.
         private final Path directionChevron = new Path();
         private final RectF directionArc = new RectF();
@@ -927,7 +930,11 @@ public final class Pad {
                     invalidate();
                     return true;
                 }
-                if (lockState.onPointerUp(upId)) {
+                // Android may deliver the final finger position only in the lift event.
+                int upIndex = e.getActionIndex();
+                float upX = (e.getX(upIndex) - cx) / radius;
+                float upY = (e.getY(upIndex) - cy) / radius;
+                if (lockState.onPointerUp(upId, upX, upY)) {
                     finishLock();
                 } else {
                     release(false);

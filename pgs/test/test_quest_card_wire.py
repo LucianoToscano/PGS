@@ -178,6 +178,38 @@ class QuestCardGateTests(unittest.TestCase):
         self.assertIn("r.param_count==1", source)
         self.assertIn("r.flags&0x10", source)
 
+    def test_ui_objects_are_parented_the_same_way_as_the_egg(self):
+        # A real defect that compiles and silently draws nothing: SetParent(receiver=child, arg=parent).
+        # The egg module already gets this right, so the two must agree textually.
+        card = CARD.read_text(encoding="utf-8")
+        egg = (NATIVE / "egg_preview.cpp").read_text(encoding="utf-8")
+        # The receiver expression itself contains a comma, so it is matched up to the closing paren.
+        pattern = r'invoke\(set_parent,([^)]+)\),parent_args\);'
+        card_calls = set(re.findall(pattern, card))
+        egg_calls = set(re.findall(pattern, egg))
+        self.assertTrue(card_calls, "the card must build its own UI objects")
+        # Both modules pass the CHILD transform as the receiver; never the parent.
+        self.assertEqual(card_calls - egg_calls, set(),
+                         "the card must parent its objects exactly as the egg module does")
+        # Checked on code lines only: the original defect hid behind a comment that mentioned the bad
+        # form, so a plain substring search over the file would have passed while the code was wrong.
+        code = [line for line in card.splitlines() if not line.lstrip().startswith("//")]
+        for line in code:
+            if "invoke(set_parent" in line:
+                self.assertNotIn("invoke(set_parent,parent", line,
+                                 "the parent must never be the SetParent receiver")
+                self.assertIn("call(", line.split("parent_args")[0],
+                              "the receiver must be a child Transform")
+
+    def test_nothing_is_resized_but_the_sprite(self):
+        # The owner's rule: the card must not grow, it only has to show the sprite and the label. No
+        # layout element, no card transform and no sizeDelta on anything but our own overlay.
+        card = CARD.read_text(encoding="utf-8")
+        self.assertNotIn("LayoutElement", card,
+                         "adding a layout element would make the card grow")
+        for forbidden in ("set_preferredHeight", "set_minHeight", "ForceUpdateCanvases"):
+            self.assertNotIn(forbidden, card)
+
     def test_new_symbol_stays_inside_the_module(self):
         # Native validation requires the .so to export exactly {JNI_OnLoad, pgs_native_api}
         # (native_build.EXPECTED_EXPORTS). The reader's new entry point must therefore stay internal:

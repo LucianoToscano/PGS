@@ -250,8 +250,9 @@ void *new_object(const char *name,void *parent,std::initializer_list<const char*
  }
  void *go=fn<void*(*)(void*)>(boot.runtime.object_new)(class_of("UnityEngine","GameObject"));require(go,"art object");
  void *ctor_args[]={managed_string(name),types};invoke(new_game_object,go,ctor_args);
- bool keep_world=false;void *parent_args[]={call(go,"get_transform"),&keep_world};
- invoke(set_parent,parent,parent_args);
+ // SetParent(childTransform, parent) -- the receiver is the child, exactly as egg_preview.cpp does.
+ bool keep_world=false;void *parent_args[]={parent,&keep_world};
+ invoke(set_parent,call(go,"get_transform"),parent_args);
  return go;}
 void *component(void *go,const char *ns,const char *name){
  void *args[]={class_type_object(class_of(ns,name))};
@@ -333,11 +334,12 @@ void draw(void *view,Card &c,int species,const PgsQuestCardReveal &reveal){
   void *lt=call(label,"get_transform");
   set_vector(lt,"set_anchorMin",0.5f,0);set_vector(lt,"set_anchorMax",0.5f,0);set_vector(lt,"set_pivot",0.5f,0);
   set_vector(lt,"set_sizeDelta",side,side*0.34f);
-  set_vector(lt,"set_anchoredPosition",0,0);
+  set_vector(lt,"set_anchoredPosition",0,-side*0.62f);
   bool on_label=true;void *la[]={&on_label};try_call(label,"SetActive",1,la);}
- // Keep the bush's proportions: the sprite covers the panel without being stretched by it.
+ // Overlay only: the sprite takes the bush's own square and sits where the "?" was. No card, cell or
+ // layout element is resized -- the card must not grow, only show.
  void *t=call(art,"get_transform");
- set_vector(t,"set_sizeDelta",side,side*0.66f);
+ set_vector(t,"set_sizeDelta",side,side);
  set_vector(t,"set_anchoredPosition",0,0);
  c.shown=true;
  set_question_mark(view,true);}

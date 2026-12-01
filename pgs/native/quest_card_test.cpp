@@ -9,6 +9,11 @@ int main(){
  assert(!may_replace(147,false,true,true));
  assert(!may_replace(147,true,false,true));
  assert(!may_replace(147,true,true,false));
+ assert(reference_kind(0x12,false));
+ assert(reference_kind(0x15,false));
+ assert(!reference_kind(0x15,true));
+ assert(!reference_kind(0x11,true));
+ assert(!reference_kind(0x08,false));
  assert(iv_label({}).empty());
  assert(iv_label({15,-1,15}).empty());
  assert(iv_label({16,15,15}).empty());

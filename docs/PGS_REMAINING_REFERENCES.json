@@ -1,9 +1,9 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2226,
-  "text_files": 1142,
-  "remaining_files": 1067,
-  "remaining_occurrences": 32670,
+  "tracked_files": 2225,
+  "text_files": 1141,
+  "remaining_files": 1066,
+  "remaining_occurrences": 32665,
   "remaining_by_category": {
     "documentation": 1603,
     "java": 135,
@@ -13,7 +13,7 @@
     "other": 2913,
     "release_history": 61,
     "tests": 1185,
-    "workflows": 632
+    "workflows": 627
   },
   "tracked_name_matches": [],
   "files": [
@@ -36,11 +36,6 @@
       "path": ".github/workflows/ci.yml",
       "category": "workflows",
       "occurrences": 11
-    },
-    {
-      "path": ".github/workflows/debug-check.yml",
-      "category": "workflows",
-      "occurrences": 5
     },
     {
       "path": ".github/workflows/discord-release.yml",
@@ -5354,12 +5349,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 571,
-    "remaining_occurrences": 26146,
+    "remaining_files": 570,
+    "remaining_occurrences": 26143,
     "by_form": {
       "camelcase": 5720,
       "lowercase": 4069,
-      "uppercase": 16357
+      "uppercase": 16354
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5415,13 +5410,6 @@
         "occurrences": 4,
         "by_form": {
           "lowercase": 1,
-          "uppercase": 3
-        }
-      },
-      {
-        "path": ".github/workflows/debug-check.yml",
-        "occurrences": 3,
-        "by_form": {
           "uppercase": 3
         }
       },

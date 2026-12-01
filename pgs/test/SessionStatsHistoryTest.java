@@ -37,6 +37,23 @@ public final class SessionStatsHistoryTest {
         near(18000, day.get(SessionStatsHistory.XP), "day XP since first reading");
         check(day.coveredMs == 180 * MIN, "day covers 3 h");
 
+        // Clipboard projection has only relative coverage and fixed aggregate fields.
+        String[] labels = {"XP", "dust", "caught", "seen", "stops", "km", "hatched"};
+        String exported = SessionStatsHistory.exportSummary(day, SessionStatsHistory.DAY_MS, "Stats", "24 h", labels);
+        check(exported.contains("180/1440 min"), "partial window is explicit");
+        check(!exported.contains(Long.toString(day.updatedAt)), "no absolute time");
+        check(exported.contains("dust: ≈18,000"), "dust marked as an estimate");
+        check(SessionStatsHistory.exportSummary(null, SessionStatsHistory.HOUR_MS, "Stats", "1 h", labels) == null, "no empty copy");
+        check(SessionStatsHistory.exportSummary(new SessionStatsHistory.Change(new double[8], 0, T0),
+            SessionStatsHistory.HOUR_MS, "Stats", "1 h", labels) == null, "no uncovered copy");
+        double[] source = new double[8]; source[0] = 5;
+        SessionStatsHistory.Change snapshot = new SessionStatsHistory.Change(source, MIN, T0);
+        source[0] = 10;
+        check(snapshot.get(SessionStatsHistory.XP) == 5, "snapshot independent of source array");
+        String missing = SessionStatsHistory.exportSummary(snapshot, SessionStatsHistory.HOUR_MS, "Stats", "1 h", labels);
+        check(missing.contains("dust: –"), "unknown dust not zero");
+        check(!missing.contains(Long.toString(T0)), "timestamp absent");
+
         // Spending 10,000 stardust on a power-up counts as spent, not as negative earnings; earning resumes.
         check(h.record(T0 + 181 * MIN, v(1_018_100, 5181, 8362, 3018, 1236.31, 700, 68_100 - 10_000)), "power-up");
         check(h.record(T0 + 182 * MIN, v(1_018_200, 5182, 8364, 3018, 1236.32, 701, 58_100 + 100)), "record 182");
@@ -67,6 +84,7 @@ public final class SessionStatsHistoryTest {
         near(1000, old.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.XP), "old format XP");
         check(old.record(T0 + 11 * MIN, v(2100, 2, 3, 3, 4.6, 6, 900)), "first balance after old format");
         near(0, old.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.DUST), "first balance earns nothing");
+        check(!old.change(SessionStatsHistory.HOUR_MS).dustObserved, "unknown legacy baseline remains unknown");
 
         // A counter going down (another account) starts the history again.
         check(r.record(T0 + 186 * MIN, v(50_000, 10, 20, 5, 3, 1, 100)), "other account reading");

@@ -146,6 +146,8 @@ Modified:
 | i18n catalogs | `python3 -B tools/i18n_catalog.py --check` | 11 catalogs, 1483 messages, verified |
 | Branding / identity audit | `python3 -B tools/pgs_branding_audit.py` | PASS. The pinned "1470 messages" literal was replaced by an all-languages-agree check (>= 1470), so adding strings no longer trips a fixed number |
 | Tracked reference inventory | `python3 -B tools/pgs_reference_inventory.py` → `docs/PGS_REMAINING_REFERENCES.json` | regenerated; the suite's snapshot diff is empty |
+| Java parse (all 7 changed/new files) | `javalang.parse.parse` (full Java grammar) | 0 errors; no lambda, method reference, `var` or other post-8 construct in the new Java |
+| `Control` ↔ test stubs | symbol check of every `Control.java` member reference against the shell classes in `test_control_java.py` | found `ResearchSettings.publishPreview/ resetPreview` and `AccountProfiles.currentId` missing from the shells; **added**, now complete |
 | Syntax checks | `g++ -fsyntax-only` on `quest_preview.cpp`, `research.cpp`; `encounter_host.cpp` with a stub `dobby.h` | clean (`-Wall -Wextra -Wpedantic`) |
 
 **Not run here, because this sandbox has no `javac`, no Android SDK and no device:**

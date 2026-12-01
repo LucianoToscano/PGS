@@ -3,9 +3,9 @@
   "tracked_files": 2225,
   "text_files": 1141,
   "remaining_files": 1066,
-  "remaining_occurrences": 32659,
+  "remaining_occurrences": 32662,
   "remaining_by_category": {
-    "documentation": 1597,
+    "documentation": 1600,
     "java": 135,
     "javascript": 9,
     "legal": 6,
@@ -355,7 +355,7 @@
     {
       "path": "docs/engineering/quest-tweaks-preview-525.md",
       "category": "documentation",
-      "occurrences": 54
+      "occurrences": 57
     },
     {
       "path": "docs/engineering/updater-policy-505.md",
@@ -5350,11 +5350,11 @@
   ],
   "abbreviations": {
     "remaining_files": 570,
-    "remaining_occurrences": 26140,
+    "remaining_occurrences": 26143,
     "by_form": {
       "camelcase": 5720,
-      "lowercase": 4067,
-      "uppercase": 16353
+      "lowercase": 4069,
+      "uppercase": 16354
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5775,9 +5775,10 @@
       },
       {
         "path": "docs/engineering/quest-tweaks-preview-525.md",
-        "occurrences": 1,
+        "occurrences": 4,
         "by_form": {
-          "lowercase": 1
+          "lowercase": 3,
+          "uppercase": 1
         }
       },
       {

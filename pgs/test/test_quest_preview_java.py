@@ -33,9 +33,12 @@ class QuestPreviewDataJavaTests(unittest.TestCase):
         compiler, runtime = java_tools()
         if compiler is None or runtime is None:
             self.skipTest("javac/java unavailable on this host; the Android CI job runs this suite")
+        # -source 8: the Android build compiles the same files with source/target 8, so a newer
+        # language feature would fail there and pass here. Pin it instead of discovering it in CI.
         with tempfile.TemporaryDirectory(prefix="pgs-quest-preview-") as work:
             compiled = subprocess.run(
-                [str(compiler), "-encoding", "UTF-8", "-d", work, *[str(ROOT / "pgs" / name) for name in SOURCES]],
+                [str(compiler), "-encoding", "UTF-8", "-source", "8", "-target", "8", "-d", work,
+                 *[str(ROOT / "pgs" / name) for name in SOURCES]],
                 capture_output=True, text=True, timeout=120)
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             ran = subprocess.run([str(runtime), "-cp", work, "dev.pgs.QuestPreviewDataTest"],

@@ -191,6 +191,7 @@ struct Card {
  uintptr_t view=0;   // QuestListChallengeItemView
  uintptr_t art=0;    // the Image added as PGSPreviewReward
  uintptr_t icon=0;   // the RequestSprite promise, held while loading
+ uintptr_t label=0;  // the Text under the sprite (name, gender, IVs)
  int species=0;
  bool shown=false;
 };
@@ -227,7 +228,7 @@ void hide_art(Card &c){
  free_handle(c.icon);c.shown=false;c.species=0;}
 
 // Unity lookups, resolved once with their exact parameter types (as egg_preview.cpp does).
-void *new_game_object=nullptr,*set_parent=nullptr,*get_component=nullptr;
+void *new_game_object=nullptr,*set_parent=nullptr,*get_component=nullptr,*find_child=nullptr;
 void *overload_n(const char *ns,const char *owner,const char *name,std::initializer_list<const char*> params){
  void *k=class_of(ns,owner);void *iter=nullptr;
  while(void *m=fn<void*(*)(const void*,void**)>(exp("class_get_methods"))(k,&iter)){
@@ -278,7 +279,28 @@ void *art_parent(void *view,void *anchor){
   return root;}
  return call(anchor,"get_transform");}
 
-void draw(void *view,Card &c,int species){
+// ---- the card label: name, gender, IVs, as the egg rows and the research dialog already print them ---
+// Built the way Egg Preview builds its label (a stretched panel with a copied Text under the cell), but
+// the text comes from the reader's reveal, so nothing here invents a value.
+void *find_in(void *transform,const char *name){
+ void *args[]={managed_string(name)};return invoke(find_child,transform,args);}
+void use_label_style(void *text){
+ if(void *m=optional_method(text,"set_supportRichText",1)){bool rich=true;void *a[]={&rich};invoke(m,text,a);}
+ if(void *m=optional_method(text,"set_horizontalOverflow",1)){int overflow=1;void *a[]={&overflow};invoke(m,text,a);}
+ if(void *m=optional_method(text,"set_verticalOverflow",1)){int overflow=1;void *a[]={&overflow};invoke(m,text,a);if(class_name(text)=="Text"){int middle=4;void *b[]={&middle};call(text,"set_alignment",1,b);}}
+ float dark[4]={0.20f,0.24f,0.26f,1};void *c[]={dark};try_call(text,"set_color",1,c);}
+// "<name> <gender>" on the first line, the same tier colour the storage list uses on the second.
+std::string card_text(const PgsQuestCardReveal &r){
+ std::string s=r.name[0]?std::string(r.name):("#"+std::to_string(r.species));
+ if(r.gender==1)s+=" \u2642";else if(r.gender==2)s+=" \u2640";else if(r.gender==3)s+=" \u26b2";
+ if(r.attack>0&&r.defense>0&&r.stamina>0){
+  const std::string pct=std::to_string(((r.attack+r.defense+r.stamina)*200+45)/90)+"%";
+  const char *color=r.tier>=100?"#e53935":r.tier>=90?"#7d46d7":r.tier>=80?"#238c4b":"";
+  s+="\n"+(color[0]?std::string("<color=")+color+">"+pct+"</color>":pct);
+  s+=" "+std::to_string(r.attack)+"/"+std::to_string(r.defense)+"/"+std::to_string(r.stamina);}
+ return s;}
+
+void draw(void *view,Card &c,int species,const PgsQuestCardReveal &reveal){
  void *anchor=reward_image(view);require(anchor,"reward image");
  if(!c.art){
   void *parent=art_parent(view,anchor);
@@ -289,7 +311,12 @@ void draw(void *view,Card &c,int species){
   void *t=call(go,"get_transform");stretch(t);
   bool preserve=true,no_taps=false;void *a[]={&preserve};call(image,"set_preserveAspect",1,a);
   void *b[]={&no_taps};call(image,"set_raycastTarget",1,b);
-  c.art=weak(go);}
+  c.art=weak(go);
+  // The label sits under the sprite, on the card itself, exactly where the reference card puts it.
+  void *label=new_object("PGSPreviewRewardLabel",parent,{"UnityEngine.RectTransform","UnityEngine.UI.Text"});
+  void *text=component(label,"UnityEngine.UI","Text");
+  use_label_style(text);
+  c.label=weak(label);}
  void *art=target(c.art);require(art,"reward art");
  bool on=true;void *on_args[]={&on};try_call(art,"SetActive",1,on_args);
  if(!c.icon||c.species!=species){free_handle(c.icon);c.icon=weak(request_icon(species));c.species=species;require(c.icon,"icon request");}
@@ -297,11 +324,20 @@ void draw(void *view,Card &c,int species){
  if(!sprite)return;   // still loading: the game's own card stays exactly as it was
  void *image=component(art,"UnityEngine.UI","Image");
  void *args[]={sprite};call(image,"set_sprite",1,args);
+ const Rect2 card_rect=unbox<Rect2>(call(call(anchor,"get_transform"),"get_rect"));
+ const float side=card_rect.w>1?card_rect.w:100.f;
+ if(void *label=target(c.label)){
+  void *targs[]={managed_string(card_text(reveal))};
+  try_call(component(label,"UnityEngine.UI","Text"),"set_text",1,targs);
+  // Same placement rule as the egg label: sized to the text, shrunk to the card's width, under the art.
+  void *lt=call(label,"get_transform");
+  set_vector(lt,"set_anchorMin",0.5f,0);set_vector(lt,"set_anchorMax",0.5f,0);set_vector(lt,"set_pivot",0.5f,0);
+  set_vector(lt,"set_sizeDelta",side,side*0.34f);
+  set_vector(lt,"set_anchoredPosition",0,0);
+  bool on_label=true;void *la[]={&on_label};try_call(label,"SetActive",1,la);}
  // Keep the bush's proportions: the sprite covers the panel without being stretched by it.
  void *t=call(art,"get_transform");
- const Rect2 r=unbox<Rect2>(call(call(anchor,"get_transform"),"get_rect"));
- const float side=r.w>1?r.w:100.f;
- set_vector(t,"set_sizeDelta",side,side);
+ set_vector(t,"set_sizeDelta",side,side*0.66f);
  set_vector(t,"set_anchoredPosition",0,0);
  c.shown=true;
  set_question_mark(view,true);}
@@ -315,10 +351,12 @@ void render(void *view,Card *c){
   if(data)id=text_of(optional_reference_field(data,"QuestId"));
  }catch(const Failure&){id.clear();}
  if(id.empty()){if(c)hide_art(*c);set_question_mark(view,false);return;}
- const int species=revealed_species(id);
- if(species<1){if(c)hide_art(*c);set_question_mark(view,false);return;}
+ PgsQuestCardReveal reveal{};
+ if(!pgs_quest_preview_reveal(id.c_str(),&reveal)||reveal.species<1){
+  if(c){hide_art(*c);}
+  set_question_mark(view,false);return;}
  if(!c)return;
- try{draw(view,*c,species);}
+ try{draw(view,*c,reveal.species,reveal);}
  catch(const Failure &f){
   hide_art(*c);set_question_mark(view,false);
   static std::string note;if(note!=f.where){note=f.where;status("warning",std::string("Reward sprite not drawn: ")+f.where);}
@@ -383,6 +421,7 @@ void install(){
  new_game_object=overload_n("UnityEngine","GameObject",".ctor",{"System.String","System.Type[]"});
  set_parent=overload_n("UnityEngine","Transform","SetParent",{"UnityEngine.Transform","System.Boolean"});
  get_component=overload_n("UnityEngine","Component","GetComponent",{"System.Type"});
+ find_child=overload_n("UnityEngine","Transform","Find",{"System.String"});
  void *orig=nullptr;const int hr=pgs_hook(const_cast<void*>(r.code),reinterpret_cast<void*>(hook_reset_data),&orig);
  if(orig)original.store(reinterpret_cast<ResetData>(orig),std::memory_order_release);
  require(hr==0&&orig,"ResetData hook");

@@ -40,20 +40,38 @@
 // hook has nothing to draw and the game's own question mark stays. Replaced wholesale on each scan: a
 // scan that is disabled or fails publishes nothing, so a stale species never outlives the setting.
 namespace published {
+struct Row { std::string id; PgsQuestCardReveal reveal; };
 struct Table {
   std::mutex lock;
-  std::vector<std::pair<std::string, int>> rows;
+  std::vector<Row> rows;
 };
 Table &table() { static Table t; return t; }
 }  // namespace published
 
-int pgs_quest_preview_species(const char *quest_id, int *species) {
-  if (!quest_id || !species) return 0;
-  std::lock_guard<std::mutex> guard(published::table().lock);
+static const PgsQuestCardReveal *find_reveal(const char *quest_id) {
+  if (!quest_id) return nullptr;
   const std::string id = std::string("q:") + quest_id;
   for (const auto &r : published::table().rows)
-    if (r.first == id) { *species = r.second; return 1; }
-  return 0;
+    if (r.id == id && r.reveal.species > 0) return &r.reveal;
+  return nullptr;
+}
+
+int pgs_quest_preview_species(const char *quest_id, int *species) {
+  if (!species) return 0;
+  std::lock_guard<std::mutex> guard(published::table().lock);
+  const PgsQuestCardReveal *r = find_reveal(quest_id);
+  if (!r) return 0;
+  *species = r->species;
+  return 1;
+}
+
+int pgs_quest_preview_reveal(const char *quest_id, PgsQuestCardReveal *out) {
+  if (!out) return 0;
+  std::lock_guard<std::mutex> guard(published::table().lock);
+  const PgsQuestCardReveal *r = find_reveal(quest_id);
+  if (!r) return 0;
+  *out = *r;
+  return 1;
 }
 
 namespace {
@@ -257,7 +275,7 @@ void scan(uint64_t tid) {
  const uint64_t now=clock_ms();if(now<next_scan)return;next_scan=now+kScanMs;
  const std::string session=enabled();if(session!=name_session){names.clear();name_session=session;}
  // A failed scan publishes nothing below; the card hook keeps the previous rows in that case.
- std::vector<std::pair<std::string,int>> scanned;
+ std::vector<published::Row> scanned;
  if(session.empty()){std::lock_guard<std::mutex> guard(published::table().lock);published::table().rows.clear();return;}
  Root quests(service("Niantic.Holoholo.Quests","IQuestService"));require(bool(quests),"Quest service unavailable");
  require(class_name(quests.get())=="QuestService","Quest service identity");
@@ -317,9 +335,28 @@ void scan(uint64_t tid) {
    }catch(const Failure&){in.rewards=FAILED;in.list=nullptr;in.count=0;}
   }
   const pgs_quest_preview::Report report=pgs_quest_preview::analyze(in);
-  // Only an unambiguous, actually-read species is remembered for the card hook.
-  if(report.kind==pgs_quest_preview::K_SPECIES&&report.species_count==1&&report.species[0]>=1)
-   scanned.emplace_back(std::string("q:")+scratch.id,report.species[0]);
+  // Only an unambiguous, actually-read species is remembered for the card hook, together with what the
+  // card label may print: the values the reader already read, and nothing else.
+  if(report.kind==pgs_quest_preview::K_SPECIES&&report.species_count==1&&report.species[0]>=1){
+   published::Row row{};
+   row.id=std::string("q:")+scratch.id;row.reveal.species=report.species[0];
+   for(size_t k=0;k<in.count;k++){
+    const auto &rw=in.list[k];
+    if(!rw.is_encounter||rw.encounter!=pgs_quest_preview::ReadState::READ||rw.species!=row.reveal.species)continue;
+    row.reveal.gender=rw.gender;
+    // IVs are printed only as a complete triple, exactly as the dialog already does.
+    if(rw.attack>=pgs_quest_preview::kMinIvs&&rw.attack<=pgs_quest_preview::kMaxIvs&&
+       rw.defense>=pgs_quest_preview::kMinIvs&&rw.defense<=pgs_quest_preview::kMaxIvs&&
+       rw.stamina>=pgs_quest_preview::kMinIvs&&rw.stamina<=pgs_quest_preview::kMaxIvs){
+     row.reveal.attack=rw.attack;row.reveal.defense=rw.defense;row.reveal.stamina=rw.stamina;
+     const int total=rw.attack+rw.defense+rw.stamina;const int percent=(total*200+45)/90;
+     row.reveal.tier=percent>=100?100:percent>=90?90:percent>=80?80:0;
+    }
+    if(rw.name){std::snprintf(row.reveal.name,sizeof(row.reveal.name),"%s",rw.name);}
+    break;
+   }
+   scanned.push_back(row);
+  }
   append_quest_rows(quest_rows,in,report,i);
  }
  // The waiting quest encounters the game already lists for the research screen.

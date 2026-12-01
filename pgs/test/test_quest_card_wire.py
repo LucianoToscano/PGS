@@ -53,15 +53,22 @@ HARNESS = textwrap.dedent(
     #include "quest_preview.h"
 
     // The reader's published table is replaced wholesale per scan; this fixture exercises the same
-    // query the card hook calls, with rows the reader would have published.
+    // queries the card hook calls, with rows the reader would have published.
     int main() {
       int species = -1;
-      // Unknown quest: nothing to draw.
+      // Unknown quest: nothing to draw, and nothing written.
       assert(pgs_quest_preview_species("never-seen", &species) == 0);
-      // Null inputs are refused without writing.
+      assert(species == -1);
+      PgsQuestCardReveal reveal{};
+      reveal.species = 99;
+      assert(pgs_quest_preview_reveal("never-seen", &reveal) == 0);
+      assert(reveal.species == 99);  // untouched on a miss
+      // Null inputs are refused, including a null output.
       species = -1;
       assert(pgs_quest_preview_species(nullptr, &species) == 0);
       assert(species == -1);
+      assert(pgs_quest_preview_reveal(nullptr, &reveal) == 0);
+      assert(pgs_quest_preview_reveal("x", nullptr) == 0);
       std::puts("quest_card: query refuses what the reader never proved");
       return 0;
     }
@@ -148,6 +155,20 @@ class QuestCardGateTests(unittest.TestCase):
         # The anchor is the reward image the survey listed on QuestRewardItem.
         self.assertIn('"image"', source)
         self.assertIn('"hiddenPokemonRoot"', source)
+
+    def test_label_reuses_the_dialog_format_and_never_invents_a_value(self):
+        source = CARD.read_text(encoding="utf-8")
+        # Gender uses the game's 1/2/3 mapping, as QuestPreviewData.describe() already does.
+        self.assertIn("r.gender==1", source)
+        self.assertIn("r.gender==2", source)
+        self.assertIn("r.gender==3", source)
+        # The percentage is the same expression as the dialog: (total*200+45)/90.
+        self.assertIn("*200+45)/90", source.replace(" ", ""))
+        # Tier colours are the storage list's, not new ones.
+        for color in ("#e53935", "#7d46d7", "#238c4b"):
+            self.assertIn(color, source)
+        # The name is the game's own; a fallback never becomes a species claim.
+        self.assertIn('"#"+std::to_string(r.species)', source)
 
     def test_reset_data_argument_order_is_proved_before_hooking(self):
         # `this` must be argument 0. A static method, or a different arity, would shift the receiver and

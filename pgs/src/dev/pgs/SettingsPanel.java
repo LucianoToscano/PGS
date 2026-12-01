@@ -66,7 +66,7 @@ final class SettingsPanel {
     private final java.util.List<MenuIcon> homeIcons=new java.util.ArrayList<>();
     private LinearLayout homeTarget;
     private int current=-1, homeScroll;
-    private Switch incubatorSwitch, eggPreviewSwitch;
+    private Switch incubatorSwitch, eggPreviewSwitch, questPreviewSwitch;
     private Button incubatorPriority;
     private Button uiScale, languageChoice;
     private TextView incubatorStatus, eggPreviewStatus;
@@ -814,6 +814,12 @@ final class SettingsPanel {
         launch(tasks, "Send & Open Gifts", () -> GiftBatchDialog.show(activity));
         launch(tasks, "Mass Evolve", () -> BatchEvolutionSettings.show(activity));
         LinearLayout research = group(page, "Field research");
+        questPreviewSwitch = switchRow(research, "Show reward Pokemon on research cards");
+        questPreviewSwitch.setChecked(ResearchSettings.previewEnabled());
+        questPreviewSwitch.setOnCheckedChangeListener((v, checked) -> {
+            if (checked != ResearchSettings.previewEnabled()) ResearchSettings.setPreview(checked);
+            host.refresh();
+        });
         launch(research, "Research", () -> ResearchSettings.show(activity));
     }
 
@@ -1405,6 +1411,7 @@ final class SettingsPanel {
         set(incubatorPriority,I18n.format("Priority: %1$s distance",I18n.t(Control.incubateLongest()?"longest":"shortest")));
         status(incubatorStatus,Control.autoIncubate() ? Control.incubatorStatus() : "Off");
         if(eggPreviewSwitch!=null)eggPreviewSwitch.setChecked(Control.eggPreview());
+        if(questPreviewSwitch!=null)questPreviewSwitch.setChecked(ResearchSettings.previewEnabled());
         status(eggPreviewStatus,Control.eggPreviewStatus());
     }
 

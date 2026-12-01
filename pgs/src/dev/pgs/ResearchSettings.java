@@ -50,7 +50,7 @@ public final class ResearchSettings {
     /** Last applied frame's clock, so a delayed callback cannot replace a newer one. */
     private static long previewAt;
     private static String previewSession="", previewAccount="";
-    /** Set while the Research dialog is open, so the preview is only tracked with its own UI on. */
+    /** Dialog-only cache visibility. The native reward preview follows the saved switch and verified account. */
     private static volatile boolean previewVisible;
     // Categories the player opened in the Research dialog (UI thread only); closed until opened, and
     // remembered until the game restarts.
@@ -63,7 +63,7 @@ public final class ResearchSettings {
         if (!base.startsWith("R3|1|")) return base;
         String account=Control.questPreviewAllowed() ? Control.accountId() : "";
         synchronized (LOCK) {
-            if (!previewVisible || account==null || account.isEmpty()) {
+            if (account==null || account.isEmpty()) {
                 if (!previewSession.isEmpty()) resetPreview();
                 return "R2|"+base.substring(5);
             }
@@ -86,13 +86,14 @@ public final class ResearchSettings {
     }
     static QuestPreviewData previewData() { return previewData; }
     static boolean previewEnabled() { return preferences.preview(); }
-    static void setPreview(boolean on) { preferences.setPreview(on); resetPreview(); Control.saveSettings(); }
+    static void setPreview(boolean on) { if (preferences.preview()==on) return; preferences.setPreview(on); resetPreview(); Control.saveSettings(); }
 
     /** Native "quest-preview": one bounded frame. Ephemeral; never logged, persisted or shared. */
     public static void publishPreview(String detail) {
         synchronized (LOCK) {
-            if (!preferences.preview() || !previewVisible || !Control.questPreviewAllowed() ||
+            if (!preferences.preview() || !Control.questPreviewAllowed() ||
                 !QuestPreviewData.sameAccount(previewAccount,Control.accountId())) { resetPreview(); return; }
+            if (!previewVisible) return; // native card remains enabled, no dialog cache
             long now = android.os.SystemClock.elapsedRealtime();
             QuestPreviewData.Frame frame = QuestPreviewCollector.parse(detail,previewAccount,previewSession,previewAt,now);
             if (frame == null) return;
@@ -231,13 +232,12 @@ public final class ResearchSettings {
         };
         DialogLifecycle.bind(activity, dialog, () -> {
             previewVisible = false;
-            resetPreview();  // closing the dialog drops every label and the manual selection
+            synchronized (LOCK) { previewData.reset(); previewAt=0; } // clear only dialog rows and selection
             cardRows=null; limboRows=null; cardWaiting=null; limboWaiting=null;
             handler.removeCallbacks(refresh);
         });
         dialog.setOnShowListener(d -> {
-            resetPreview();
-            previewVisible = true;
+            synchronized (LOCK) { previewData.reset(); previewAt=0; previewVisible = true; }
             MapTheme.style(body); MapTheme.styleButtons(dialog);
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface()));
             // First fill after the theme is applied, so the rows are styled once and stay styled.

@@ -139,7 +139,64 @@ std::string name_for(int dex){
  }
  return "#"+std::to_string(dex);
 }
-struct Reward {int species=0;void *display=nullptr;};
+struct Reward {int species=0;void *display=nullptr;IvTriplet ivs{};};
+bool same_id(void *a,void *b){
+ if(!exact(a,"System","String")||!exact(b,"System","String"))return false;
+ int n=fn<int(*)(void*)>(exp("string_length"))(a);
+ if(n<=0||n>512||n!=fn<int(*)(void*)>(exp("string_length"))(b))return false;
+ auto chars=fn<const uint16_t*(*)(void*)>(boot.runtime.string_chars);
+ const auto *x=chars(a),*y=chars(b);return x&&y&&std::memcmp(x,y,size_t(n)*sizeof(uint16_t))==0;
+}
+int list_count(void *list,int cap){
+ if(!list)return 0;
+ void *n=call(list,"get_Count");require(exact(n,"System","Int32"),"collection count");
+ int count=unbox<int>(n);require(count>=0&&count<=cap,"collection bound");return count;
+}
+void *list_item(void *list,int i){void *a[]={&i};return call(list,"get_Item",1,a);}
+// A full Pokemon in the game's existing encounter list is usable only for a unique,
+// exactly matched ChallengeQuest and unique reward slot. This never requests an encounter.
+void read_existing_encounter(void *quest,void *reward,Reward &out){
+ try{
+  Root list(reference_field(quest,"QuestRewards"));
+  int n=list_count(list.get(),16),count=0;bool matched=false;
+  for(int i=0;i<n;i++){
+   Root slot(list_item(list.get(),i));
+   if(!exact(slot.get(),"Holoholo.Rpc","QuestRewardProto"))return;
+   if(enum_is(slot.get(),"Type","Holoholo.Rpc.QuestRewardProto.Types.Type","PokemonEncounter")){
+    ++count;matched=matched||slot.get()==reward;
+   }
+  }
+  if(count!=1||!matched)return;
+  Root id(field<void*>(quest,"QuestId","System.String"));
+  if(!id.get())return;
+  Root svc(service("Niantic.Holoholo.Quests","IQuestService"));
+  if(!svc.get())return;
+  Root qp(call(svc.get(),"get_QuestsProto"));
+  if(!exact(qp.get(),"Holoholo.Rpc","QuestsProto"))return;
+  Root waiting(reference_field(qp.get(),"QuestPokemonEncounter"));
+  int wn=list_count(waiting.get(),128),matches=0;
+  IvTriplet candidate{};
+  for(int i=0;i<wn;i++){
+   Root entry(list_item(waiting.get(),i));
+   if(!exact(entry.get(),"Holoholo.Rpc","QuestPokemonEncounterProto"))return;
+   Root entry_id(field<void*>(entry.get(),"QuestId","System.String"));
+   if(!same_id(id.get(),entry_id.get()))continue;
+   if(++matches!=1)return;
+   if(!enum_is(entry.get(),"EncounterType","Holoholo.Rpc.EncounterType","ChallengeQuest"))return;
+   if(field<bool>(entry.get(),"IsHiddenDitto","System.Boolean"))return;
+   Root pokemon(typed_reference(entry.get(),"Pokemon","Holoholo.Rpc","PokemonProto"));
+   if(!pokemon.get())return;
+   int species=field<int>(pokemon.get(),"pokemonId_","System.Int32");
+   int cp=field<int>(pokemon.get(),"cp_","System.Int32");
+   if(species!=out.species||cp<=0)return;
+   candidate={field<int>(pokemon.get(),"individualAttack_","System.Int32"),
+              field<int>(pokemon.get(),"individualDefense_","System.Int32"),
+              field<int>(pokemon.get(),"individualStamina_","System.Int32")};
+  }
+  if(matches==1&&valid_ivs(candidate))out.ivs=candidate;
+ }catch(const Failure&){} // A missing or ambiguous full encounter is not a preview failure.
+}
+
 Reward read_reward(void *data){
  Reward out;
  if(!data||klass(data)!=data_class)return out;
@@ -156,7 +213,8 @@ Reward read_reward(void *data){
  if(!valid_species(species))return out;
  out.species=species;
  // This proto has PokemonDisplay, not a whole PokemonProto. Never copy individual IVs from another quest.
- out.display=typed_reference(encounter.get(),"PokemonDisplay","Holoholo.Rpc","PokemonDisplayProto");
+ try { out.display=typed_reference(encounter.get(),"PokemonDisplay","Holoholo.Rpc","PokemonDisplayProto"); } catch(const Failure&) {}
+ read_existing_encounter(quest.get(),reward.get(),out);
  return out;
 }
 void *request_icon(int species,void *display){
@@ -180,10 +238,12 @@ void *loaded_icon(void *request){
  return reference_field(promise,"completedValue");
 }
 struct Card {
- uintptr_t cell=0,display=0,request=0,stock=0,shown=0,image=0,label=0,old_text=0,new_text=0,label_go=0;
+ uintptr_t cell=0,display=0,request=0,stock=0,shown=0,image=0,label=0;
  int species=0;
- bool label_was_active=false;
+ IvTriplet ivs{};
+ bool preserve_before=false,preserve_changed=false;
 };
+void *instantiate_label=nullptr,*destroy_object=nullptr;
 std::deque<Card> cards;
 constexpr size_t kCards=64;
 void set_ref(void *o,const char *setter,void *value){void *a[]={value};call(o,setter,1,a);}
@@ -192,45 +252,88 @@ void set_active(void *go,bool value){void *a[]={&value};call(go,"SetActive",1,a)
 void restore(Card &c){
  try{
   void *image=target(c.image),*shown=target(c.shown);
-  if(image&&shown&&call(image,"get_sprite")==shown)set_ref(image,"set_sprite",target(c.stock));
+  if(image&&shown&&call(image,"get_sprite")==shown){
+   set_ref(image,"set_sprite",target(c.stock));
+   if(c.preserve_changed){bool p=c.preserve_before;void *a[]={&p};call(image,"set_preserveAspect",1,a);}
+  }
  }catch(...){}
  try{
-  void *label=target(c.label),*ours=target(c.new_text);
-  if(label&&ours&&call(label,"get_text")==ours){
-   set_ref(label,"set_text",target(c.old_text));if(void *go=target(c.label_go))set_active(go,c.label_was_active);
+  if(void *label=target(c.label)){
+   void *go=call(label,"get_gameObject");set_active(go,false);
+   void *args[]={go};require(destroy_object,"Destroy");invoke(destroy_object,nullptr,args);
   }
  }catch(...){}
 }
 void release(Card &c){
  restore(c);
- free_handle(c.label_go);free_handle(c.new_text);free_handle(c.old_text);free_handle(c.label);
+ free_handle(c.label);
  free_handle(c.image);free_handle(c.shown);free_handle(c.stock);free_handle(c.request);free_handle(c.display);free_handle(c.cell);
 }
 void clear_cards(){for(auto &c:cards)release(c);cards.clear();free_handle(asset_manager);request_method=nullptr;}
 void forget(void *self){
  for(auto it=cards.begin();it!=cards.end();){if(!target(it->cell)||target(it->cell)==self){release(*it);it=cards.erase(it);}else ++it;}
 }
+void set_vec2(void *t,const char *setter,float x,float y){float v[2]={x,y};void *a[]={v};call(t,setter,1,a);}
+void *object_overload(const char *name,const char *p0,const char *p1=nullptr){
+ void *k=class_of("UnityEngine","Object"),*it=nullptr;
+ while(void *m=fn<void*(*)(const void*,void**)>(exp("class_get_methods"))(k,&it)){
+  if(std::strcmp(fn<const char*(*)(void*)>(exp("method_get_name"))(m),name)!=0)continue;
+  if(fn<bool(*)(void*)>(boot.meta.method_is_generic)(m)||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=(p1?2u:1u))continue;
+  uint32_t flags=0;if(!(fn<uint32_t(*)(void*,uint32_t*)>(boot.meta.method_get_flags)(m,&flags)&0x10))continue;
+  auto param=[&](unsigned i){return typename_of(fn<const void*(*)(void*,unsigned)>(exp("method_get_param"))(m,i));};
+  if(param(0)==p0&&(!p1||param(1)==p1))return m;
+ }
+ return nullptr;
+}
+// Clone the actual reward font as Egg Preview does; never edit the original itemName.
 void show_label(void *cell,Card &c){
- // Reuse the game's text component and font. An unavailable label never prevents a valid sprite.
+ if(c.label)return;
  try{
-  if(c.new_text)return;
-  void *label=typed_reference(cell,"itemName","UnityEngine.UI","Text");
-  if(!label)return;
-  void *go=call(label,"get_gameObject");
-  if(!exact(go,"UnityEngine","GameObject"))return;
+  void *source=typed_reference(cell,"itemName","UnityEngine.UI","Text");
+  void *image=target(c.image);
+  if(!source||!image)return;
+  void *parent=call(image,"get_transform");
+  if(!exact(parent,"UnityEngine","RectTransform"))return;
+  if(!instantiate_label)instantiate_label=object_overload("Instantiate","UnityEngine.Object","UnityEngine.Transform");
+  if(!destroy_object)destroy_object=object_overload("Destroy","UnityEngine.Object");
+  if(!instantiate_label||!destroy_object)return;
   std::string name=name_for(c.species);
   if(void *display=target(c.display)){
    try{
-    if(enum_is(display,"Gender","Holoholo.Rpc.PokemonDisplayProto.Types.Gender","Male"))name+=" \u2642";
-    else if(enum_is(display,"Gender","Holoholo.Rpc.PokemonDisplayProto.Types.Gender","Female"))name+=" \u2640";
+    const void *type=fn<void*(*)(void*)>(boot.meta.field_get_type)(field_info(display,"Gender"));
+    const std::string type_name=typename_of(type);
+    if(enum_is(display,"Gender",type_name.c_str(),"Male"))name+=" \u2642";
+    else if(enum_is(display,"Gender",type_name.c_str(),"Female"))name+=" \u2640";
    }catch(const Failure&){}
   }
-  Root next(managed_string(name));
-  c.label=weak(label);c.label_go=weak(go);c.old_text=strong(call(label,"get_text"));
-  c.new_text=strong(next.get());c.label_was_active=boolean(call(go,"get_activeSelf"));
-  require(c.new_text&&c.label&&c.label_go,"label handles");
-  set_ref(label,"set_text",next.get());set_active(go,true);
- }catch(const Failure&){}
+  name+=iv_label(c.ivs); // Same percentage and tier colors as the egg labels; empty when unavailable.
+  void *args[]={source,parent};Root label(invoke(instantiate_label,nullptr,args));
+  if(!label.get())return;
+  c.label=strong(label.get());require(c.label,"label handle");
+  require(klass(label.get())==klass(source),"label clone type");
+  void *go=call(label.get(),"get_gameObject");
+  set_ref(go,"set_name",managed_string("PGSQuestPreviewLabel"));
+  bool no=false,yes=true;void *n[]={&no},*y[]={&yes};
+  call(label.get(),"set_raycastTarget",1,n);call(label.get(),"set_supportRichText",1,y);
+  // Cloned decoration must not intercept taps or retain unrelated descendants.
+  void *clone_transform=call(label.get(),"get_transform");
+  int children=unbox<int>(call(clone_transform,"get_childCount"));require(children>=0&&children<=16,"label children");
+  for(int i=0;i<children;i++){void *idx[]={&i};set_active(call(call(clone_transform,"GetChild",1,idx),"get_gameObject"),false); }
+  call(label.get(),"set_enabled",1,y);
+  void *t=call(label.get(),"get_transform");
+  // Reference layout: text centered ABOVE the original marker, sprite in front of the grass.
+  set_vec2(t,"set_anchorMin",-0.16f,1.02f);set_vec2(t,"set_anchorMax",1.16f,1.62f);
+  set_vec2(t,"set_pivot",0.5f,0.5f);set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
+  float one[3]={1,1,1};void *scale[]={one};call(t,"set_localScale",1,scale);
+  int middle=4;void *align[]={&middle};call(label.get(),"set_alignment",1,align);
+  int base_font=unbox<int>(call(source,"get_fontSize"));
+  int max_font=base_font<10?10:base_font>40?40:base_font,min_font=8;
+  void *maxargs[]={&max_font},*minargs[]={&min_font};
+  call(label.get(),"set_resizeTextForBestFit",1,y);
+  call(label.get(),"set_resizeTextMinSize",1,minargs);call(label.get(),"set_resizeTextMaxSize",1,maxargs);
+  float dark[4]={0.20f,0.24f,0.26f,1};void *color[]={dark};call(label.get(),"set_color",1,color);
+  set_ref(label.get(),"set_text",managed_string(name));call(t,"SetAsLastSibling");set_active(go,true);
+ }catch(const Failure&){if(void *label=target(c.label)){try{void *go=call(label,"get_gameObject");set_active(go,false);if(destroy_object){void *a[]={go};invoke(destroy_object,nullptr,a);}}catch(...){}}free_handle(c.label);}
 }
 void draw(Card &c){
  void *cell=target(c.cell);if(!cell)return;
@@ -242,7 +345,7 @@ void draw(Card &c){
  if(!image||!mark||!grass)return;
  void *current=call(image,"get_sprite");
  if(c.shown){
-  if(current==target(c.shown))return;
+  if(current==target(c.shown)){show_label(cell,c);return;}
   // The game has updated this cell independently. Retire our binding rather than reapply stale art.
   c.species=0;return;
  }
@@ -254,6 +357,8 @@ void draw(Card &c){
  if(call(image,"get_sprite")!=mark){c.species=0;return;}
  c.image=weak(image);c.stock=strong(mark);c.shown=strong(sprite);
  require(c.image&&c.stock&&c.shown,"sprite handles");
+ c.preserve_before=boolean(call(image,"get_preserveAspect"));bool preserve=true;void *pa[]={&preserve};
+ call(image,"set_preserveAspect",1,pa);c.preserve_changed=true;
  set_ref(image,"set_sprite",sprite);
  show_label(cell,c);
 }
@@ -275,7 +380,7 @@ void hook_do_update(void *self,void *data,const void *info){
   Root data_root(data);
   Reward r=read_reward(data_root.get());if(!valid_species(r.species))return;
   if(cards.size()>=kCards){release(cards.front());cards.pop_front();}
-  cards.emplace_back();Card &c=cards.back();c.cell=weak(self);c.species=r.species;c.display=strong(r.display);
+  cards.emplace_back();Card &c=cards.back();c.cell=weak(self);c.species=r.species;c.ivs=r.ivs;c.display=strong(r.display);
   require(c.cell,"cell handle");draw(c);failures=0;
  }catch(const Failure &f){forget(self);fault(f.where);}
  catch(...){forget(self);fault("native failure");}

@@ -10,7 +10,7 @@ import java.util.Map;
  * Pure model behind the research-card preview (PGS #525 / issue #124).
  *
  * <p>Native reads the game's own quest list and publishes one frame:
- * {@code {"v":1,"rows":[...],"truncated":bool}} where every row is a whole JSON object produced by
+ * {@code {"v":2,"session":string,"at":number,"rows":[...],"truncated":bool}} where every row is a whole JSON object produced by
  * {@code quest_preview_policy.h}. This class turns that frame into the labels a research card shows,
  * and holds the manual Limbo selection. It has no Android or {@code org.json} import so the policy can
  * be exercised on a plain JVM; the caller parses the frame into rows first.
@@ -189,6 +189,7 @@ public final class QuestPreviewData {
         for (Row row : frame.rows) {
             if (row == null) continue;
             Entry prior = row.limbo ? limbo.get(row.limboId) : labels.get(questKey(row.key,row.slot));
+            if (row.limbo && row.limboId.isEmpty()) { ++placed; continue; }
             if (prior == null || prior.order != placed || !sameRow(prior.row,row)) return true;
             ++placed;
         }
@@ -207,7 +208,7 @@ public final class QuestPreviewData {
     }
     private static int countLimbo(Frame f) {
         int n = 0;
-        for (Row r : f.rows) if (r != null && r.limbo) ++n;
+        for (Row r : f.rows) if (r != null && r.limbo && !r.limboId.isEmpty()) ++n;
         return n;
     }
     static String questKey(String key, int slot) { return (key == null ? "" : key) + "#" + slot; }

@@ -97,7 +97,21 @@ public final class GpxCodec {
      */
     public static void write(OutputStream out, GpxRoute route) throws IOException {
         if (out == null) throw new IOException("No GPX destination was provided.");
+        out.write(encode(route));
+        out.flush();
+    }
+
+    /** Prepare the complete, bounded XML document before a provider opens its destination. */
+    public static byte[] encode(GpxRoute route) throws IOException {
         if (route == null) throw new IOException("No route to write.");
+        for (int i = 0; i < route.name.length();) {
+            int cp = route.name.codePointAt(i);
+            if (!(cp == 0x9 || cp == 0xA || cp == 0xD ||
+                    (cp >= 0x20 && cp <= 0xD7FF) || (cp >= 0xE000 && cp <= 0xFFFD) ||
+                    (cp >= 0x10000 && cp <= 0x10FFFF)))
+                throw new IOException("Route name contains an invalid XML character.");
+            i += Character.charCount(cp);
+        }
         StringBuilder xml = new StringBuilder();
         xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         xml.append("<gpx version=\"1.1\" creator=\"PGS\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n");
@@ -105,8 +119,10 @@ public final class GpxCodec {
         for (double[] point : route.points())
             xml.append("<rtept lat=\"").append(coord(point[0])).append("\" lon=\"").append(coord(point[1])).append("\"></rtept>\n");
         xml.append("</rte>\n</gpx>\n");
-        out.write(xml.toString().getBytes(StandardCharsets.UTF_8));
-        out.flush();
+        byte[] encoded = xml.toString().getBytes(StandardCharsets.UTF_8);
+        if (encoded.length > MAX_BYTES)
+            throw new IOException("GPX files larger than 2 MB are not supported.");
+        return encoded;
     }
 
     private static byte[] readBounded(InputStream in) throws IOException {

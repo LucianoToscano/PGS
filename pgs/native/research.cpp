@@ -203,21 +203,60 @@ std::string label(void *quest,const std::string &id,const std::string &templ,int
  if(complete){if(st.labels.size()>=pgs_research::kMaxTemplates)st.labels.clear();st.labels[templ]=out;}
  return out;
 }
-// Preview reads the current quest instance, not the historical template catalog. Never claims or starts an encounter.
-std::string preview_row(void *quest,const pgs_research::Quest &q){
- bool encounter=false;std::string reward=reward_label(quest,encounter);
- if(!encounter)return {};
+// Preview reads individual rewards from the current quest instance, not the historical template catalog.
+using PreviewBatch=pgs_research::PreviewBatch;
+Root waiting_encounters();
+std::string preview_species_name(int species){
+ if(species<=0)return "";
+ try{if(st.i18n){void *args[]={&species};const std::string name=text(call(st.i18n.get(),"PokemonName",1,args));if(!name.empty())return name;}}
+ catch(const Failure&){}
+ return "#"+std::to_string(species);
+}
+void preview_rewards(void *quest,const pgs_research::Quest &q,PreviewBatch &batch){
  std::string task=q.templ;
  try{Root id=managed_string(q.id);void *args[]={id.get()};Root display(call(st.quests.get(),"GetQuestDisplayProto",1,args));
   if(display){const std::string key=text(object_field(display.get(),"Description","System.String"));
    if(!key.empty()){const std::string local=localized(key);if(!local.empty()&&local!=key)task=local;}
    const auto at=task.find("{0}");if(at!=std::string::npos)task.replace(at,3,std::to_string(q.target));}
  }catch(const Failure&){}
- return std::string("{\"d\":")+quote(task)+",\"r\":"+quote(reward)+",\"ready\":"+(q.target>0&&q.progress>=q.target?"true":"false")+"}";
+ Root list(object_field(quest,"QuestRewards","Niantic.Protobuf.Collections.RepeatedField<Holoholo.Rpc.QuestRewardProto>"));if(!list)return;
+ const int size=count(list.get(),16);
+ for(int i=0;i<size;i++){
+  try{
+   Root reward=item(list.get(),i);require(reward&&class_name(reward.get())=="QuestRewardProto","Preview reward identity");
+   void *k=nullptr;const int type=enum_field(reward.get(),"Type","Holoholo.Rpc.QuestRewardProto.Types.Type",&k);
+   if(type!=literal(k,"PokemonEncounter"))continue;
+   int species=0;
+   try{Root enc(call(reward.get(),"get_PokemonEncounter"));if(enc){const int id=unbox<int>(call(enc.get(),"get_PokemonId"));if(id>0)species=id;}}catch(const Failure&){}
+   // Position is the actual reward index. Unknown species stays unknown, even for a familiar template.
+   batch.append(std::string("{\"k\":\"reward\",\"slot\":")+std::to_string(i+1)+",\"species\":"+std::to_string(species)+
+     ",\"d\":"+quote(task)+",\"r\":"+quote(preview_species_name(species))+",\"ready\":"+(q.target>0&&q.progress>=q.target?"true":"false")+"}");
+  }catch(const Failure&){batch.truncated=true;}
+ }
 }
-void publish_preview(const std::string &rows,bool truncated){
+void preview_limbo(PreviewBatch &batch){
+ // Read the same waiting list as the existing catch feature, but never initiate an encounter here.
+ Root list=waiting_encounters();if(!list)return;
+ const int size=count(list.get(),kMaxQuests);
+ for(int i=0;i<size;i++){
+  if(batch.count>=batch.max_rows){batch.truncated=true;break;}
+  try{
+   Root encounter=item(list.get(),i);require(encounter&&class_name(encounter.get())=="QuestPokemonEncounterProto","Limbo encounter identity");
+   void *k=nullptr;const int type=enum_field(encounter.get(),"EncounterType","Holoholo.Rpc.EncounterType",&k);
+   if(type!=literal(k,"ChallengeQuest"))continue;
+   Root pokemon(object_field(encounter.get(),"Pokemon","Holoholo.Rpc.PokemonProto"));
+   int species=0;if(pokemon&&klass(pokemon.get())==cls("Holoholo.Rpc","PokemonProto")){
+    const int id=field<int>(pokemon.get(),"pokemonId_","System.Int32");if(id>0)species=id;}
+   batch.append(std::string("{\"k\":\"limbo\",\"slot\":")+std::to_string(i+1)+",\"species\":"+std::to_string(species)+
+     ",\"d\":\"\",\"r\":"+quote(preview_species_name(species))+",\"ready\":false}");
+  }catch(const Failure&){batch.truncated=true;}
+ }
+}
+void publish_preview(const PreviewBatch &fields,const PreviewBatch &limbo){
  auto tr=transport();if(!tr)return;
- const std::string json=std::string("{\"rows\":[")+rows+"],\"truncated\":"+(truncated?"true":"false")+"}";
+ const std::string json=std::string("{\"rows\":[")+fields.rows+
+  (fields.rows.empty()||limbo.rows.empty()?"":",")+limbo.rows+"],\"truncated\":"+
+  (fields.truncated||limbo.truncated?"true":"false")+"}";
  PgsRuntimeTransportString args[]={{"quest-preview",13},{json.c_str(),uint32_t(json.size())}};
  tr->emit(19,nullptr,0,args,2);
 }
@@ -225,7 +264,9 @@ void publish_preview(const std::string &rows,bool truncated){
 std::vector<pgs_research::Quest> field_research(bool preview){
  Root qp(call(st.quests.get(),"get_QuestsProto"));require(bool(qp)&&class_name(qp.get())=="QuestsProto","Quest list identity");
  Root list(object_field(qp.get(),"Quest","Niantic.Protobuf.Collections.RepeatedField<Holoholo.Rpc.QuestProto>"));require(bool(list),"Quest list");
- const int n=count(list.get(),kMaxQuests);std::vector<pgs_research::Quest> out;std::string catalog,preview_rows;unsigned preview_count=0;bool preview_truncated=false;
+ const int n=count(list.get(),kMaxQuests);std::vector<pgs_research::Quest> out;std::string catalog;
+ PreviewBatch preview_rows(pgs_research::kPreviewRewardRows,pgs_research::kPreviewRewardBytes);
+ PreviewBatch limbo_rows(pgs_research::kPreviewLimboRows,pgs_research::kPreviewLimboBytes);
  for(int i=0;i<n;i++){
   Root q=item(list.get(),i);require(q&&class_name(q.get())=="QuestProto","Quest identity");
   void *context_class=nullptr,*status_class=nullptr;pgs_research::Quest f;
@@ -240,17 +281,15 @@ std::vector<pgs_research::Quest> field_research(bool preview){
   bool valid=!f.templ.empty()&&f.templ.size()<=pgs_research::kMaxTemplateBytes;for(char c:f.templ)valid=valid&&pgs_research::template_char(c);
   if(!valid)continue;
   if(preview&&f.status==st.active&&!f.id.empty()){
-   try{const std::string row=preview_row(q.get(),f);if(!row.empty()){
-    if(preview_count>=32||preview_rows.size()+row.size()+1>12000)preview_truncated=true;
-    else{if(!preview_rows.empty())preview_rows+=',';preview_rows+=row;++preview_count;}
-   }}catch(const Failure&){preview_truncated=true;}
+   try{preview_rewards(q.get(),f,preview_rows);}catch(const Failure&){preview_rows.truncated=true;}
   }
   if(!f.bonus){const std::string l=label(q.get(),f.id,f.templ,f.target);const auto bar=l.find('|');
    catalog+=(catalog.empty()?"":",")+std::string("{\"t\":")+quote(f.templ)+",\"d\":"+quote(l.substr(1,bar-1))+",\"r\":"+quote(l.substr(bar+1))+",\"c\":\""+l[0]+"\"}";}
   out.push_back(f);
  }
  if(catalog!=st.catalog){st.catalog=catalog;event("{\"kind\":\"research\",\"phase\":\"catalog\",\"tasks\":["+catalog+"]}");}
- if(preview)publish_preview(preview_rows,preview_truncated);
+ if(preview){try{preview_limbo(limbo_rows);}catch(const Failure&){limbo_rows.truncated=true;}
+  publish_preview(preview_rows,limbo_rows);}
  return out;
 }
 void submit(const pgs_research::Quest &q,pgs_research::Action action){

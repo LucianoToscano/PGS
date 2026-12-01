@@ -42,6 +42,15 @@ int main(){
  assert(decide(quest(5,5),c,challenge,active)==NONE&&decide(quest(2,5),c,challenge,active)==REMOVE);
  assert(decide(quest(5,5,"CHALLENGE_CATCH_EASY",true),Config{},challenge,active)==NONE);  // invalid config
  assert(remove_retry_ms(1)==30000&&remove_retry_ms(2)==120000&&remove_retry_ms(3)==0&&remove_retry_ms(0)==0);
- std::puts("PASS research policy: wire config bounds, claim-before-remove, selected templates only, bonus/special/claimed tasks protected, bounded removal retries");
+ // The preview is bounded by both row count and bytes, with independent field and limbo budgets.
+ PreviewBatch fields(2,7),limbo(2,7);
+ assert(fields.append("abc")&&fields.append("def")&&fields.rows=="abc,def");
+ assert(!fields.append("g")&&fields.truncated&&fields.count==2&&fields.rows=="abc,def");
+ assert(limbo.append("1234567")&&!limbo.truncated);
+ assert(!limbo.append("x")&&limbo.rows=="1234567"&&limbo.truncated);
+ PreviewBatch empty(1,0);assert(!empty.append("")&&!empty.append("x")&&empty.count==0);
+ PreviewBatch row_limit(1,100);assert(row_limit.append("one")&&!row_limit.append("two")&&row_limit.count==1);
+ assert(kPreviewRewardRows==32&&kPreviewLimboRows==50&&kPreviewRewardBytes+kPreviewLimboBytes<16000);
+ std::puts("PASS research policy: wire config bounds, claim-before-remove, selected templates only, bonus/special/claimed tasks protected, bounded removal retries, independent bounded preview groups");
  return 0;
 }

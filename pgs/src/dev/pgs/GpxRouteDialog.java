@@ -144,7 +144,8 @@ public final class GpxRouteDialog {
         run(() -> {
             String error = null;
             try {
-                LogExport.writeVerifiedDocument(activity, uri, out -> GpxCodec.write(out, route));
+                byte[] encoded = GpxCodec.encode(route);
+                LogExport.writeVerifiedDocument(activity, uri, out -> out.write(encoded));
             } catch (IOException | RuntimeException e) { error = message(e, I18n.t("Could not export that route.")); }
             final String err = error;
             MAIN.post(() -> { if (alive(activity)) note(activity, err == null ? "Exported “" + route.name + "”." : err); });

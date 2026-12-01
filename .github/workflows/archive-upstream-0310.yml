@@ -1,129 +1,26 @@
-name: Archive original upstream 0.3.10 (reference only)
+name: Archive reference checkpoint and candidate preflight probe (read only)
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [synchronize]
     paths: ['.github/workflows/archive-upstream-0310.yml']
 permissions:
   contents: read
   actions: read
 jobs:
-  source:
-    if: github.event.action == 'opened' && github.head_ref == 'pgs/archive-upstream-v0310' && github.event.pull_request.head.repo.full_name == github.repository
+  probe:
+    if: github.head_ref == 'pgs/archive-upstream-v0310' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
-      - name: Fetch and verify immutable public source
-        shell: bash
-        run: |
-          set -euo pipefail
-          git init upstream
-          git -C upstream fetch --depth=1 https://github.com/jpitty03/PGRazor.git refs/tags/v0.3.10
-          git -C upstream checkout --detach FETCH_HEAD
-          test "$(git -C upstream rev-parse HEAD)" = dbb0be0522e920f29ab1fce0c1f45fa82eb08ebf
-          mkdir -p source
-          git -C upstream ls-tree -r HEAD > source/GIT_TREE.txt
-          git -C upstream archive --format=zip --prefix=PGRazor-0.3.10/ -o "$PWD/source/PGRazor-0.3.10-source.zip" HEAD
-          python3 - <<'PY'
-          import pathlib, zipfile
-          tree = pathlib.Path('source/GIT_TREE.txt').read_text().splitlines()
-          expected = {line.split('\t',1)[1] for line in tree if line.split()[1] == 'blob'}
-          with zipfile.ZipFile('source/PGRazor-0.3.10-source.zip') as archive:
-              assert archive.testzip() is None
-              actual = {n.removeprefix('PGRazor-0.3.10/') for n in archive.namelist() if not n.endswith('/')}
-          assert expected == actual, f'archive coverage mismatch: {len(expected-actual)} missing, {len(actual-expected)} extra'
-          print(f'{len(actual)} tracked blobs archived')
-          PY
-          cd source
-          printf '%s\n' 'https://github.com/jpitty03/PGRazor' 'v0.3.10' 'dbb0be0522e920f29ab1fce0c1f45fa82eb08ebf' > SOURCE.txt
-          sha256sum PGRazor-0.3.10-source.zip GIT_TREE.txt SOURCE.txt > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: upstream-0310-source
-          path: source/
-          if-no-files-found: error
-          retention-days: 30
-  release:
-    if: github.event.action == 'opened' && github.head_ref == 'pgs/archive-upstream-v0310' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Archive all original public release assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p release
-          curl --fail --silent --show-error --location --retry 3 'https://api.github.com/repos/jpitty03/PGRazor/releases/tags/v0.3.10' -o release/release.json
-          python3 - <<'PY'
-          import hashlib, json, pathlib, subprocess
-          root = pathlib.Path('release')
-          release = json.loads((root/'release.json').read_text())
-          assert release['tag_name'] == 'v0.3.10'
-          assets = release['assets']
-          assert assets, 'No assets found'
-          expected = {'PGRazor.apk','PGRazor-Root.apk','PGRazor-Root-module.zip'}
-          assert expected.issubset({a['name'] for a in assets})
-          for asset in assets:
-              name = asset['name']
-              url = asset['browser_download_url']
-              assert name == pathlib.Path(name).name and name not in ('.','..','release.json','ARCHIVE-SHA256SUMS.txt')
-              assert url.startswith('https://github.com/jpitty03/PGRazor/releases/download/v0.3.10/')
-              target = root/name
-              subprocess.run(['curl','--fail','--silent','--show-error','--location','--retry','3',url,'-o',str(target)],check=True)
-              assert target.stat().st_size == asset['size'], name
-              with target.open('rb') as f:
-                  digest = hashlib.file_digest(f,'sha256').hexdigest()
-              if asset.get('digest'):
-                  assert asset['digest'] == 'sha256:'+digest, name
-              print(name, digest)
-          PY
-          cd release
-          find . -maxdepth 1 -type f ! -name ARCHIVE-SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > ARCHIVE-SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: upstream-0310-release-assets
-          path: release/
-          if-no-files-found: error
-          retention-days: 30
-          compression-level: 0
-  split-release:
-    if: github.event.action == 'synchronize' && github.head_ref == 'pgs/archive-upstream-v0310' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Retrieve and split the existing verified release archive
-        shell: bash
+      - name: Inspect existing signed candidate and build run state without mutations
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15446546553/zip" > PGRazor-v0.3.10-release-original-verified.zip
-          echo '58737d430aef360f03c5e83a6ed912595da5224144a4bcf61b1275850191d428  PGRazor-v0.3.10-release-original-verified.zip' | sha256sum -c -
-          mkdir -p parts
-          split -b 80M -d -a 2 PGRazor-v0.3.10-release-original-verified.zip parts/PGRazor-v0.3.10-release.zip.part-
-          (cd parts && sha256sum PGRazor-v0.3.10-release.zip.part-* > PARTS-SHA256SUMS.txt)
-          printf '%s\n' 'Extract each of the three artifact ZIPs into one directory.' 'Then verify: sha256sum -c PARTS-SHA256SUMS.txt' 'Reassemble: cat PGRazor-v0.3.10-release.zip.part-* > PGRazor-v0.3.10-release-original-verified.zip' 'Expected complete SHA256: 58737d430aef360f03c5e83a6ed912595da5224144a4bcf61b1275850191d428' > parts/README.txt
-          test "$(find parts -name 'PGRazor-v0.3.10-release.zip.part-*' | wc -l)" -eq 3
-      - uses: actions/upload-artifact@v4
-        with:
-          name: upstream-0310-release-part-00
-          path: |
-            parts/PGRazor-v0.3.10-release.zip.part-00
-            parts/README.txt
-            parts/PARTS-SHA256SUMS.txt
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 30
-      - uses: actions/upload-artifact@v4
-        with:
-          name: upstream-0310-release-part-01
-          path: parts/PGRazor-v0.3.10-release.zip.part-01
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 30
-      - uses: actions/upload-artifact@v4
-        with:
-          name: upstream-0310-release-part-02
-          path: parts/PGRazor-v0.3.10-release.zip.part-02
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 30
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.0.9" or .tag_name == "v0.0.8") | {id,tag_name,draft,target_commitish,assets:[.assets[] | {id,name,size,digest}]}' 
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pgs-build.yml/runs?per_page=10" --jq '.workflow_runs[] | {id,head_sha,status,conclusion,event,html_url}'
+          # If a retained v0.0.9 draft exists, fetch only its small signed candidate receipt.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.0.9" and .draft == true) | .assets[] | select(.name == "PGS.json") | .id' | while read -r asset; do
+            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset" | jq '{pgs_version,version_code,sha256,signing_certificate_sha256,publish_ready,device_tested}'
+          done

@@ -35,6 +35,8 @@ jobs:
       - name: Install Android SDK
         shell: pwsh
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "sources;android-36"
+      - name: Prepare pinned DEX test dependencies
+        run: python -c "import sys; sys.path.insert(0, 'pgs'); import dex_bridges; dex_bridges.dependencies(download=True)"
       - name: Run check and keep the output
         id: probe
         continue-on-error: true
@@ -42,7 +44,7 @@ jobs:
         run: |
           python -B tools/check.py *> check-out.txt
           "code=$LASTEXITCODE" >> $env:GITHUB_OUTPUT
-          python -c "import re,io;t=open('check-out.txt',encoding='utf-8',errors='replace').read().splitlines();keep=[l for l in t if re.search(r'(FAIL|ERROR|error:|Traceback|AssertionError|Differences|assert)',l)];open('check-failures.txt','w',encoding='utf-8').write('\n'.join(keep[-120:]))"
+          python -c "import re,io;t=open('check-out.txt',encoding='utf-8',errors='replace').read().splitlines();keep=[l for l in t if re.search(r'(FAIL|ERROR|error:|Traceback|AssertionError|Differences|assert)',l)];open('check-failures.txt','w',encoding='utf-8').write('\n'.join(keep[-50:]))"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

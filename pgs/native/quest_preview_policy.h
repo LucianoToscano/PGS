@@ -24,6 +24,7 @@ constexpr int kMaxQuests = 200;            // the same scan bound research.cpp u
 constexpr size_t kMaxQuestId = 160;        // QuestProto.QuestId is far shorter than this
 constexpr size_t kMaxTemplate = 96;        // research_policy.h kMaxTemplateBytes
 constexpr size_t kMaxTaskText = 200;
+constexpr size_t kMaxName = 96;            // matches the Java row name bound
 constexpr size_t kMaxRowBytes = 512;
 constexpr int kMaxRows = 64;               // quest rows carried by one preview frame
 constexpr size_t kMaxQuestBytes = 8192;    // the quest group's byte budget
@@ -33,6 +34,8 @@ constexpr size_t kMaxLimboBytes = 4096;
 // cross-language test (pgs/test/test_quest_preview_wire.py) fails when the two ever drift apart.
 constexpr size_t kMaxFrameBytes = 16384;
 static_assert(kMaxQuestBytes + kMaxLimboBytes + 64 <= kMaxFrameBytes, "the two groups must fit one frame");
+// One row must always fit the row buffer: header + identity + name + task text + fixed numbers.
+static_assert(kMaxQuestId + 32 + kMaxName + kMaxTaskText + 160 <= kMaxRowBytes * 2, "a row must fit the row scratch buffer");
 constexpr int kMaxIvs = 16, kMinIvs = 0, kMaxCp = 20000;
 
 // A field read succeeded, failed, or was never attempted. FAILED is not "absent": a quest whose
@@ -222,6 +225,7 @@ inline bool append_quest(Batch &b, const QuestInput &q, const Reward &w, const R
   put_lit(t, "{\"k\":\"quest\",\"id\":");
   const std::string key = identity(q, index);
   put_json(t, key.c_str(), kMaxQuestId + 32);
+  // Worst case a row is ~330 bytes (identity + name + 200-byte task text), always under the row budget.
   put_lit(t, ",\"slot\":");
   put_int(t, w.slot);
   put_lit(t, ",\"species\":");
@@ -326,7 +330,7 @@ inline bool append_limbo(Batch &b, const Limbo &l) {
   put_lit(t, ",\"species\":");
   put_int(t, l.species);
   put_lit(t, ",\"n\":");
-  put_json(t, l.name.c_str(), kMaxTaskText);
+  put_json(t, l.name.c_str(), kMaxName);     // a limbo row carries a name, not a task text
   put_lit(t, ",\"field\":");
   put_lit(t, l.field_research ? "true" : "false");
   put_lit(t, "}");

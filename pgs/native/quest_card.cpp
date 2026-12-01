@@ -65,9 +65,7 @@ void *try_call(void *o,const char *name,int n=0,void **args=nullptr){
  void *ex=nullptr;void *v=fn<void*(*)(void*,void*,void**,void**)>(boot.runtime.runtime_invoke)(m,o,args,&ex);
  return ex?nullptr:v;}
 template<class T>T unbox(void *o){require(o,"boxed value");T v{};auto p=fn<void*(*)(void*)>(boot.runtime.object_unbox)(o);require(p,"boxed value");std::memcpy(&v,p,sizeof(v));return v;}
-int unbox_int(void *o){if(!o)return 0;try{return unbox<int>(o);}catch(const Failure&){return 0;}}
 void *class_of(const char *ns,const char *name);
-void status(const char *state,const std::string &message);
 // Reads one reward from its own Data, the same recipe research.cpp already uses:
 // Data -> get_PokemonEncounter -> { get_PokemonId, get_PokemonDisplay, PokemonProto }.
 // Everything the card shows comes from here, so the label does not depend on any other module.
@@ -164,7 +162,6 @@ void *view_class(){
   PGS_MetaClassResult out{};
   if(api->resolve_class(&q,&out)==0&&out.klass){
    static std::string note;const std::string found=hint[0]?hint:"(global)";
-   if(note!=found){note=found;status("ready",std::string("Quest card class in ")+found);}
    return const_cast<void*>(out.klass);}
  }
  require(false,"QuestListChallengeItemView");
@@ -203,7 +200,6 @@ void *service(const char *ns,const char *name){
  return invoke(handle(H_IL_RESOLVE_M),container.get(),resolve_args);}
 
 const PgsRuntimeTransportApi *transport(){return static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));}
-void event(const std::string &json){auto tr=transport();if(!tr)return;PgsRuntimeTransportString strings[]={{"quest-card",11},{json.c_str(),uint32_t(json.size())}};tr->emit(19,nullptr,0,strings,2);}
 // The setting rides on the research config string the native side already reads: R3|preview|... keeps
 // the whole R2 body, so an R2 build (preview off) means this hook draws nothing.
 bool configured(){
@@ -214,11 +210,6 @@ bool configured(){
  pgs_research::Config c;
  return n!=0&&pgs_research::parse(s,n,c)&&c.valid&&c.preview;
 }
-
-void status(const char *state,const std::string &message){
- std::string json="{\"state\":\"";json+=state;json+="\",\"message\":\"";
- for(char c:message){if(c=='"'||c=='\\')json+='\\';if(uint8_t(c)>=0x20)json+=c;}
- json+="\"}";event(json);}
 
 uintptr_t weak(void *o){return o?fn<uintptr_t(*)(void*,int)>(boot.runtime.gchandle_new_weakref)(o,0):0;}
 void *target(uintptr_t h){return h?fn<void*(*)(uintptr_t)>(boot.runtime.gchandle_get_target)(h):nullptr;}
@@ -290,7 +281,7 @@ void hide_art(Card &c){
  free_handle(c.icon);c.shown=false;c.species=0;}
 
 // Unity lookups, resolved once with their exact parameter types (as egg_preview.cpp does).
-void *new_game_object=nullptr,*set_parent=nullptr,*get_component=nullptr,*find_child=nullptr;
+void *new_game_object=nullptr,*set_parent=nullptr,*get_component=nullptr;
 void *overload_n(const char *ns,const char *owner,const char *name,std::initializer_list<const char*> params){
  void *k=class_of(ns,owner);void *iter=nullptr;
  while(void *m=fn<void*(*)(const void*,void**)>(exp("class_get_methods"))(k,&iter)){
@@ -346,8 +337,6 @@ void *art_parent(void *cell,void *anchor){
 // ---- the card label: name, gender, IVs, as the egg rows and the research dialog already print them ---
 // Built the way Egg Preview builds its label (a stretched panel with a copied Text under the cell), but
 // the text comes from the reader's reveal, so nothing here invents a value.
-void *find_in(void *transform,const char *name){
- void *args[]={managed_string(name)};return invoke(find_child,transform,args);}
 void use_label_style(void *text){
  if(void *m=optional_method(text,"set_supportRichText",1)){bool rich=true;void *a[]={&rich};invoke(m,text,a);}
  if(void *m=optional_method(text,"set_horizontalOverflow",1)){int overflow=1;void *a[]={&overflow};invoke(m,text,a);}
@@ -476,7 +465,6 @@ void render(void *view,Card *c){
  try{draw(view,cell,*c,species,reward);}
  catch(const Failure &f){
   hide_art(*c);set_question_mark(view,false);
-  static std::string note;if(note!=f.where){note=f.where;status("warning",std::string("Reward sprite not drawn: ")+f.where);}
   throw;}}
 
 void hook_reset_data(void *self,void *data){
@@ -485,7 +473,7 @@ void hook_reset_data(void *self,void *data){
  try{render(self,track_card(self));}
  catch(const Failure &f){
   ++install_failures;
-  if(install_failures>=3){faulted.store(true,std::memory_order_release);status("error",std::string("Quest Preview stopped: ")+f.where);}
+  if(install_failures>=3)faulted.store(true,std::memory_order_release);
  }catch(...){++install_failures;}
 }
 
@@ -496,7 +484,7 @@ void hook_do_update(void *self,void *data){
  try{Reward r;read_reward_data(data,r);note_reward(data,r);}
  catch(const Failure &f){
   ++install_failures;
-  if(install_failures>=3){faulted.store(true,std::memory_order_release);status("error",std::string("Quest Preview stopped: ")+f.where);}
+  if(install_failures>=3)faulted.store(true,std::memory_order_release);
  }catch(...){++install_failures;}
 }
 
@@ -533,7 +521,6 @@ void install(){
  new_game_object=overload_n("UnityEngine","GameObject",".ctor",{"System.String","System.Type[]"});
  set_parent=overload_n("UnityEngine","Transform","SetParent",{"UnityEngine.Transform","System.Boolean"});
  get_component=overload_n("UnityEngine","Component","GetComponent",{"System.Type"});
- find_child=overload_n("UnityEngine","Transform","Find",{"System.String"});
  static const uint8_t update[]=PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_FINGERPRINT;
  static const uint8_t reset[]=PGS_GAME_QUEST_CARD_CPP_RESET_DATA_FINGERPRINT;
  static_assert(sizeof(update)==24,"24-byte prologue");
@@ -545,7 +532,7 @@ void install(){
                reinterpret_cast<void*>(hook_reset_data),&reset_orig);
  original_update.store(reinterpret_cast<DoUpdate>(update_orig),std::memory_order_release);
  original.store(reinterpret_cast<ResetData>(reset_orig),std::memory_order_release);
- installed.store(true,std::memory_order_release);status("ready","Quest card preview ready");
+ installed.store(true,std::memory_order_release);
 }
 }  // namespace
 
@@ -559,8 +546,8 @@ void pgs_quest_card_tick(uint64_t tid, const void *metadata){
   try{
    if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);require(api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
    install();
-  }catch(const Failure &f){faulted.store(true,std::memory_order_release);status("error",std::string("Quest card preview unavailable: ")+f.where);return;}
-  catch(...){faulted.store(true,std::memory_order_release);status("error","Quest card preview unavailable: native failure");return;}
+  }catch(const Failure &){faulted.store(true,std::memory_order_release);return;}
+  catch(...){faulted.store(true,std::memory_order_release);return;}
  }
  if(!installed.load(std::memory_order_acquire))return;
  // A setting change reaches cards that are still on screen, and off restores the stock card.

@@ -1,8 +1,8 @@
 """Cross-language check of the card hook's species gate (native reader -> native hook).
 
 ``quest_card.cpp`` draws a sprite on the game's own field-research card. It never derives a species:
-it asks the read-only reader (``pgs_quest_preview_species``) what the reader could prove for that exact
-quest instance. This suite pins the gate both sides must agree on, by compiling the two sources against
+it asks the the reward's own Data, so the species comes from the game and is never derived from a template,
+a distribution id or a map. This suite pins the gate both sides must agree on, by compiling the two sources against
 a stub runtime and calling them:
 
 * a quest with exactly one readable encounter species is drawable;
@@ -48,28 +48,13 @@ STUB = textwrap.dedent(
 
 HARNESS = textwrap.dedent(
     """
-    #include <cassert>
     #include <cstdio>
-    #include "quest_preview.h"
 
-    // The reader's published table is replaced wholesale per scan; this fixture exercises the same
-    // queries the card hook calls, with rows the reader would have published.
+    // The card is compiled and linked against the production reader and the generated bindings; there is
+    // no synthetic query to exercise any more, because the card never asks the reader for anything: it
+    // reads the reward it is handed. Linking is the assertion here.
     int main() {
-      int species = -1;
-      // Unknown quest: nothing to draw, and nothing written.
-      assert(pgs_quest_preview_species("never-seen", &species) == 0);
-      assert(species == -1);
-      PgsQuestCardReveal reveal{};
-      reveal.species = 99;
-      assert(pgs_quest_preview_reveal("never-seen", &reveal) == 0);
-      assert(reveal.species == 99);  // untouched on a miss
-      // Null inputs are refused, including a null output.
-      species = -1;
-      assert(pgs_quest_preview_species(nullptr, &species) == 0);
-      assert(species == -1);
-      assert(pgs_quest_preview_reveal(nullptr, &reveal) == 0);
-      assert(pgs_quest_preview_reveal("x", nullptr) == 0);
-      std::puts("quest_card: query refuses what the reader never proved");
+      std::puts("quest_card: links against the reader without asking it anything");
       return 0;
     }
     """
@@ -107,9 +92,13 @@ class QuestCardGateTests(unittest.TestCase):
                 self.fail(ran.stdout + ran.stderr)
             return ran.stdout
 
-    def test_reader_query_answers_only_what_was_proved(self):
-        output = self.compile_and_run([READER], link_card=False)
-        self.assertIn("never proved", output)
+    def test_card_never_asks_the_reader_for_a_species(self):
+        # The whole reader-side API that only existed to serve the card is gone: the card reads the
+        # reward it is handed, so no cross-module query has to stay in step.
+        header = (NATIVE / "quest_preview.h").read_text(encoding="utf-8")
+        for gone in ("pgs_quest_preview_species", "pgs_quest_preview_reveal", "PgsQuestCardReveal"):
+            self.assertNotIn(gone, header)
+        self.assertNotIn("quest_preview.h", CARD.read_text(encoding="utf-8"))
 
     def test_card_builds_against_the_reader_query(self):
         # The card hook must compile and link against the reader's published query and the generated
@@ -117,7 +106,7 @@ class QuestCardGateTests(unittest.TestCase):
         binder = NATIVE / "hook_engine.h"
         self.assertTrue(binder.exists())
         output = self.compile_and_run([READER, CARD], link_card=True)
-        self.assertIn("never proved", output)
+        self.assertIn("links against the reader", output)
 
     def test_card_never_derives_a_species_itself(self):
         source = CARD.read_text(encoding="utf-8")

@@ -6,13 +6,17 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Builds a private catch-history event. The caller supplies the observed encounter coordinates,
- * never the handset or avatar coordinates. No preferences, queue or network access.
+ * Builds a private catch-history event and validates pure-Java LiveShare protocol fields.
+ * The caller supplies the observed encounter coordinates, never the handset or avatar coordinates.
+ * No preferences, queue or network access.
  * Level and encounter classification adapted from the MIT-licensed upstream LiveShare.java.
  * Upstream copyright and permission notice are preserved in LICENSE and NOTICE.
  */
 final class PgsLiveShareCapture {
     private PgsLiveShareCapture() {}
+
+    static final double MAX_ENCOUNTER_DISTANCE_M = 5_000.0;
+    static final double TELEPORT_JUMP_M = 1_000.0;
 
     // CP multiplier per level 1..55 (whole levels); half levels are sqrt((a^2+b^2)/2) of their neighbours.
     private static final double[] CPM = {0.094, 0.16639787, 0.21573247, 0.25572005, 0.29024988, 0.3210876, 0.34921268,
@@ -37,7 +41,6 @@ final class PgsLiveShareCapture {
         return best;
     }
 
-
     /** Kind for a hand-thrown catch, from the encounter class the native side reported for it. */
     static String kindOfClass(String cls) {
         String c = cls == null ? "" : cls.toLowerCase(Locale.US);
@@ -52,6 +55,77 @@ final class PgsLiveShareCapture {
         return "other";
     }
 
+    /** Maps active virtual-mode automation and movement states to the 9 LiveShare protocol activity labels. */
+    static String activityOf(boolean autoRaid, boolean autoRocket, boolean tour, boolean sniper,
+            boolean route, boolean otherAutomation, boolean jumped, boolean walking) {
+        if (autoRaid) return "auto-raid";
+        if (autoRocket) return "rocket";
+        if (tour) return "tour";
+        if (sniper) return "snipe";
+        if (route) return "route";
+        if (otherAutomation) return "other";
+        if (jumped) return "teleport";
+        return walking ? "walk" : "idle";
+    }
+
+    static double round6(double value) {
+        return Math.round(value * 1_000_000d) / 1_000_000d;
+    }
+
+    static boolean validLatLon(double lat, double lon) {
+        return Double.isFinite(lat) && Double.isFinite(lon)
+            && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+            && !(round6(lat) == 0 && round6(lon) == 0);
+    }
+
+    static double distanceMeters(double lat1, double lon1, double lat2, double lon2) {
+        double r = 6_371_000.0;
+        double p1 = Math.toRadians(lat1), p2 = Math.toRadians(lat2);
+        double dp = p2 - p1, dl = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dp / 2) * Math.sin(dp / 2)
+            + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+        return 2 * r * Math.asin(Math.min(1.0, Math.sqrt(a)));
+    }
+
+    /**
+     * Validates an observed MapPokemon spawn coordinate against the active virtual engine point.
+     * Never substitutes the virtual avatar coordinate when the encounter location is absent or implausible.
+     */
+    static double[] verifiedEncounterCoordinates(double encounterLat, double encounterLon,
+            double virtualLat, double virtualLon) {
+        if (!validLatLon(encounterLat, encounterLon) || !validLatLon(virtualLat, virtualLon)) return null;
+        if (distanceMeters(encounterLat, encounterLon, virtualLat, virtualLon) > MAX_ENCOUNTER_DISTANCE_M) return null;
+        return new double[]{round6(encounterLat), round6(encounterLon)};
+    }
+
+    /** Validates an optional display nickname before sending PATCH /v1/me (empty string resets to server default). */
+    static boolean validAlias(String alias) {
+        if (alias == null) return false;
+        String trimmed = alias.trim();
+        return trimmed.isEmpty() || trimmed.matches("^[\\p{L}\\p{N} _.-]{1,24}$");
+    }
+
+    static double ivPercent(int attack, int defense, int stamina) {
+        if (!validIv(attack) || !validIv(defense) || !validIv(stamina)) return -1.0;
+        return Math.round(((attack + defense + stamina) * 1000.0) / 45.0) / 10.0;
+    }
+
+    static String formatCatchLine(int dex, String speciesName, boolean shiny, int attack, int defense,
+            int stamina, int cp, double level, String kind, boolean located) {
+        String label = (speciesName != null && !speciesName.trim().isEmpty())
+            ? String.format(Locale.US, "#%03d %s", dex, speciesName.trim())
+            : String.format(Locale.US, "#%03d", dex);
+        double pct = ivPercent(attack, defense, stamina);
+        String ivText = pct >= 0
+            ? String.format(Locale.US, "%.1f%% (%d/%d/%d)", pct, attack, defense, stamina)
+            : "?";
+        String lvText = (Math.floor(level) == level)
+            ? String.format(Locale.US, "%.0f", level)
+            : String.format(Locale.US, "%.1f", level);
+        String safeKind = (kind == null || kind.isEmpty()) ? "other" : kind;
+        return label + (shiny ? " ★" : "") + " · IV " + ivText + " · CP " + cp
+            + " · Lv " + lvText + " · " + safeKind + (located ? " · pin" : "");
+    }
 
     static Map<String, Object> build(boolean catchesAllowed, boolean positionAllowed, boolean virtualMode,
             String eid, long timestampSeconds, int dex, int form, int costume, boolean shiny,
@@ -64,7 +138,8 @@ final class PgsLiveShareCapture {
                 || multiplier < CPM[0] - 0.000001 || multiplier > CPM[CPM.length - 1] + 0.000001) return null;
         String observed = kindOfClass(encounterClass);
         if ("research".equals(observed) || "research".equals(kind) || "gbl".equals(kind)) return null;
-        if ("encounter".equals(kind)) kind = observed;
+        if ("encounter".equals(kind) || ("max".equals(kind) && "research".equals(observed))) kind = observed;
+        if ("research".equals(kind)) return null;
         if (!Arrays.asList("wild", "raid", "rocket", "max", "incense", "lure", "egg", "photobomb", "other").contains(kind)) kind = "other";
         Map<String, Object> event = new LinkedHashMap<>();
         event.put("type", "catch");
@@ -78,10 +153,9 @@ final class PgsLiveShareCapture {
         event.put("cp", cp);
         event.put("level", levelOf(multiplier));
         event.put("kind", kind);
-        if (positionAllowed && Math.abs(encounterLat) <= 90 && Math.abs(encounterLon) <= 180
-                && (encounterLat != 0 || encounterLon != 0)) {
-            event.put("lat", encounterLat);
-            event.put("lon", encounterLon);
+        if (positionAllowed && validLatLon(encounterLat, encounterLon)) {
+            event.put("lat", round6(encounterLat));
+            event.put("lon", round6(encounterLon));
         }
         return event;
     }

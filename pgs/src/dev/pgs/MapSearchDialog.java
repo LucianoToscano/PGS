@@ -2,6 +2,8 @@ package dev.pgs;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -40,7 +42,17 @@ public final class MapSearchDialog {
     /** Reports a chosen result's coordinates; the caller decides how to use them. */
     public interface Selection { void select(double latitude, double longitude); }
 
-    private static final int QUERY_LIMIT = 200;
+    private static final int QUERY_LIMIT = 512;
+    private static String tr(String en, String pt) { return "pt-BR".equals(I18n.language()) ? pt : en; }
+    private static String sourceBadge(String kind) {
+        if ("geo".equals(kind)) return tr("Extracted offline from geo: URI", "Extraído offline de URI geo:");
+        if ("google_maps".equals(kind)) return tr("Extracted offline from Google Maps link", "Extraído offline de link do Google Maps");
+        if ("osm".equals(kind)) return tr("Extracted offline from OpenStreetMap link", "Extraído offline de link do OpenStreetMap");
+        if ("apple_maps".equals(kind)) return tr("Extracted offline from Apple Maps link", "Extraído offline de link do Apple Maps");
+        if ("waze".equals(kind)) return tr("Extracted offline from Waze link", "Extraído offline de link do Waze");
+        if ("map_url".equals(kind)) return tr("Extracted offline from map link", "Extraído offline de link de mapa");
+        return null;
+    }
 
     public static AlertDialog show(Activity activity, double biasLat, double biasLon, Selection callback) {
         if (callback == null) throw new IllegalArgumentException("callback required");
@@ -65,11 +77,15 @@ public final class MapSearchDialog {
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(QUERY_LIMIT) });
 
+        Button pasteButton = button(ui, tr("Paste", "Colar"));
         Button searchButton = button(ui, I18n.t("Search"));
         LinearLayout inputRow = new LinearLayout(ui);
         inputRow.setGravity(Gravity.CENTER_VERTICAL);
         inputRow.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
-        inputRow.addView(searchButton, new LinearLayout.LayoutParams(dp(activity, 96), dp(activity, 48)));
+        LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(dp(activity, 68), dp(activity, 48));
+        pasteLp.rightMargin = dp(activity, 4);
+        inputRow.addView(pasteButton, pasteLp);
+        inputRow.addView(searchButton, new LinearLayout.LayoutParams(dp(activity, 88), dp(activity, 48)));
         layout.addView(inputRow);
 
         TextView status = label(ui, "", 12);
@@ -89,6 +105,7 @@ public final class MapSearchDialog {
 
         Controller controller = new Controller(activity, lat, lon, input, searchButton, status, resultList, callback);
 
+        pasteButton.setOnClickListener(v -> controller.pasteAndPreview());
         searchButton.setOnClickListener(v -> controller.runSearch());
         input.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) { controller.runSearch(); return true; }
@@ -141,10 +158,26 @@ public final class MapSearchDialog {
             this.client = new PlaceSearchClient();
         }
 
+        void pasteAndPreview() {
+            if (closed) return;
+            ClipboardManager cb = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipData clip = cb == null ? null : cb.getPrimaryClip();
+            CharSequence raw = (clip != null && clip.getItemCount() > 0) ? clip.getItemAt(0).coerceToText(activity) : null;
+            if (raw == null || raw.toString().trim().isEmpty()) {
+                status.setText(tr("Clipboard is empty.", "A área de transferência está vazia."));
+                return;
+            }
+            String text = raw.toString().trim();
+            if (text.length() > QUERY_LIMIT) text = text.substring(0, QUERY_LIMIT);
+            input.setText(text);
+            input.setSelection(input.getText().length());
+            runSearch();
+        }
+
         void runSearch() {
             if (closed) return;
             String query = input.getText().toString().trim();
-            // Coordinates need no lookup: offer them as the one result, even when place search is unavailable.
+            // Coordinates and explicit map/geo links need no network lookup: preview them immediately.
             double[] point = CoordinateInput.find(query);
             if (point != null) {
                 ++generation;  // a lookup still in flight must not replace this row
@@ -152,9 +185,19 @@ public final class MapSearchDialog {
                 InputMethodManager typed=(InputMethodManager)activity.getSystemService(Context.INPUT_METHOD_SERVICE);
                 if(typed!=null)typed.hideSoftInputFromWindow(input.getWindowToken(),0);
                 resultList.removeAllViews();
-                status.setText(I18n.t("Coordinates"));
+                String badge = sourceBadge(CoordinateInput.sourceKind(query));
+                status.setText(badge != null ? badge : I18n.t("Coordinates"));
+                String detail = tr("Select to place the destination pin here, then choose Teleport or Walk here.",
+                    "Selecione para posicionar o pino de destino aqui e depois escolha Teleportar ou Caminhar.");
                 resultList.addView(resultRow(new Place(String.format(java.util.Locale.US, "%.6f, %.6f", point[0], point[1]),
-                    "Select to place the destination pin here, then choose Teleport or Walk here.", point[0], point[1])));
+                    detail, point[0], point[1])));
+                return;
+            }
+            if (CoordinateInput.shortLink(query)) {
+                ++generation;
+                resultList.removeAllViews();
+                status.setText(tr("Shortened map link contains no coordinates offline. Paste the full map URL or lat, lon.",
+                    "Link curto não contém coordenadas offline. Cole a URL completa do mapa ou lat, lon."));
                 return;
             }
             if (client == null || !searchButton.isEnabled()) return;

@@ -166,3 +166,37 @@ test("admin map requires explicit bearer authentication",async()=>{
   assert.equal((await f.call("/v1/admin/map","GET",undefined,null,{authorization:f.env.ADMIN_SECRET})).status,401);
   assert.equal((await f.call("/v1/admin/map","GET",undefined,f.env.ADMIN_SECRET)).status,200);
 });
+
+test("private admin visual panel serves static isolated shell without exposing data or secrets", async () => {
+  const f = fixture();
+  const u = await (await f.reg()).json();
+  await f.call("/v1/me", "PATCH", {name: "Operador1"}, u.secret);
+  await f.send(u.secret, [f.pos, f.cat]);
+
+  const post = await f.call("/admin", "POST", {});
+  assert.equal(post.status, 405);
+
+  const panel = await f.call("/admin", "GET");
+  assert.equal(panel.status, 200);
+  assert.match(panel.headers.get("content-type") || "", /^text\/html\b/i);
+  assert.equal(panel.headers.get("cache-control"), "no-store");
+  assert.equal(panel.headers.get("referrer-policy"), "no-referrer");
+  const csp = panel.headers.get("content-security-policy") || "";
+  assert.match(csp, /default-src 'none'/);
+  assert.match(csp, /connect-src 'self'/);
+  const html = await panel.text();
+  assert.ok(html.includes("PGS LiveShare"));
+  assert.ok(!html.includes("Operador1"));
+  assert.ok(!html.includes(f.env.ADMIN_SECRET));
+  assert.ok(!html.includes(u.secret));
+
+  const map = await (await f.call("/v1/admin/map", "GET", undefined, f.env.ADMIN_SECRET)).json();
+  assert.equal(map.catches[0].alias, "Operador1");
+  assert.deepEqual(map.stats, {
+    installs_total: 1,
+    active_positions: 1,
+    recent_catches: 1,
+    live_enabled: true
+  });
+});
+

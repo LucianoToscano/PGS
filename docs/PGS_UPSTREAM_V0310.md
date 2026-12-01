@@ -1,7 +1,7 @@
-# PGS integration of PGRazor v0.3.10
+# PGS integration of upstream v0.3.10
 Upstream baseline v0.3.9: 1eb02ebb6a765e5c0a494d1b2fe6d37acb91553f.
 Target tag v0.3.10: dbb0be0522e920f29ab1fce0c1f45fa82eb08ebf (2026-12-01 00:57:51 UTC; Nov 30 in Brazil).
-Compare: https://github.com/jpitty03/PGRazor/compare/v0.3.9...v0.3.10
+Compare upstream tags v0.3.9...v0.3.10; canonical upstream source links are retained in the Central audit record.
 PGS base: af5efb2a8a5705741a6dec01be980741e6293f99. Existing release v0.0.8 remains the installed baseline. Do not change package, signer, update origin, release artifact names, settings namespaces or the release request.
 ## Integrated in this branch, pending gates
 - Egg Preview (upstream a143cfabd69fe63bfa5b98a4125b91ce95d6dcb3): model, native cell rendering, binding/schema, Java preference, backup validation, menu, search, runtime transport frame 25 / string slot 27 and fixtures. Default off. Unsupported or ambiguous data retains the stock egg. IV display only from level 30. Experimental: one confirmed upstream hatch and other calculation fixtures do not prove general prediction accuracy. No egg identifier serialized to diagnostic log. No network request added.
@@ -12,4 +12,4 @@ PGS base: af5efb2a8a5705741a6dec01be980741e6293f99. Existing release v0.0.8 rema
 ## Not imported
 LiveShare and its dependent native catch-record producers. Upstream defaults to enabled and sends position/activity/catches/nickname to live.faustusfoundry.com after a notice. The server protocol is in a private upstream repository. Keep existing PGS feed readers and project endpoints unchanged. Separate review requires explicit opt-in (default off), verified ownership/destination, scope, data minimization, bounded retention, delete/revoke, offline/failure behavior, and no real location/account ID/token transfer. Do not silently turn on sharing or claim compatibility based on the release title.
 ## Gates
-Run all source checks, native host model and leaf syntax, gift batch and transport fixtures, Android compile and branding/reference inventory. Check no unwanted PGRazor branding or network endpoint. Review against existing work (PR112 and pending location/statistics branch). No merge, signed candidate, publish or device acceptance is claimed by this record. Do not mark Validar before the actual signed delivery and applicable gates. The user requested one consolidated future update after the larger batch.
+Run all source checks, native host model and leaf syntax, gift batch and transport fixtures, Android compile and branding/reference inventory. Check no unwanted legacy branding or network endpoint. Review against existing work (PR112 and pending location/statistics branch). No merge, signed candidate, publish or device acceptance is claimed by this record. Do not mark Validar before the actual signed delivery and applicable gates. The user requested one consolidated future update after the larger batch.

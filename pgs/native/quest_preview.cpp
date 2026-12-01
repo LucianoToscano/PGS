@@ -154,6 +154,7 @@ void *service(const char *ns,const char *name){
 // The game's own display name for a species, cached per process. Empty when the game did not answer:
 // the Java side then shows its bundled dex number and no name is invented here.
 std::map<int,std::string> names;
+std::string name_session;
 std::string species_name(void *i18n,int species){
  if(!i18n||species<=0)return {};
  const auto it=names.find(species);if(it!=names.end())return it->second;
@@ -165,7 +166,8 @@ std::string species_name(void *i18n,int species){
 // ---- reading the quest list ------------------------------------------------------------------
 struct Scratch {
  std::vector<RewardInput> rewards;
- std::string task,name,id,templ;
+ std::string task,id,templ;
+ std::vector<std::string> reward_names;
 } scratch;
 
 // Reads one reward slot. The species decides whether a card can be revealed; everything else is
@@ -209,8 +211,9 @@ void read_reward(void *reward,RewardInput &out,void *i18n){
   out.encounter=READ;
   if(species<1||species>kMaxSpecies){out.species=0;return;}   // unknown stays unknown
   out.species=species;
-  scratch.name=species_name(i18n,species);
-  out.name=scratch.name.empty()?nullptr:scratch.name.c_str();
+  scratch.reward_names.push_back(species_name(i18n,species));
+  const std::string &name=scratch.reward_names.back();
+  out.name=name.empty()?nullptr:name.c_str();
   out.cp=cp;out.attack=attack;out.defense=defense;out.stamina=stamina;
   return;
  }
@@ -223,7 +226,7 @@ void scan(uint64_t tid) {
  if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);
   require(md&&api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
  const uint64_t now=clock_ms();if(now<next_scan)return;next_scan=now+kScanMs;
- const std::string session=enabled();if(session.empty())return;
+ const std::string session=enabled();if(session!=name_session){names.clear();name_session=session;}if(session.empty())return;
  Root quests(service("Niantic.Holoholo.Quests","IQuestService"));require(bool(quests),"Quest service unavailable");
  require(class_name(quests.get())=="QuestService","Quest service identity");
  Root i18n(service("Niantic.Holoholo.Internationalization","II18n"));
@@ -234,6 +237,7 @@ void scan(uint64_t tid) {
  const int n=count(list.get(),kMaxQuests);
  char quest_bytes[kMaxQuestBytes];Batch quest_rows(quest_bytes,sizeof(quest_bytes),kMaxRows);
  scratch.rewards.reserve(kMaxRewardsPerQuest);
+ scratch.reward_names.reserve(kMaxRewardsPerQuest);
  for(int i=0;i<n;i++){
   Root q=item(list.get(),i);require(q&&class_name(q.get())=="QuestProto","Quest identity");
   const int context=enum_field(q.get(),"QuestContext","Holoholo.Rpc.QuestProto.Types.Context",&context_class);
@@ -242,7 +246,7 @@ void scan(uint64_t tid) {
   scratch.id=text(object_field(q.get(),"QuestId","System.String"));
   scratch.templ=text(object_field(q.get(),"TemplateId","System.String"));
   in.bonus=field<uint8_t>(q.get(),"IsBonusChallenge","System.Boolean")!=0;
-  if(in.bonus)continue;   // the gym stamp card keeps its own reward list and its own screen
+  // Include the bonus quest only as a read-only row from its own reward list.
   in.progress=field<int>(q.get(),"Progress","System.Int32");
   if(void *goal=object_field(q.get(),"Goal","Holoholo.Rpc.QuestGoalProto")){Root g(goal);in.target=field<int>(g.get(),"Target","System.Int32");}
   in.id=scratch.id.c_str();in.templ=scratch.templ.c_str();
@@ -263,7 +267,7 @@ void scan(uint64_t tid) {
    }catch(const Failure&){}
   }
   in.task=scratch.task.c_str();
-  scratch.rewards.clear();
+  scratch.rewards.clear();scratch.reward_names.clear();
   Root rewards(object_field(q.get(),"QuestRewards","Niantic.Protobuf.Collections.RepeatedField<Holoholo.Rpc.QuestRewardProto>"));
   if(!rewards){in.rewards=UNREAD;in.list=nullptr;in.count=0;}
   else{
@@ -327,6 +331,6 @@ void pgs_quest_preview_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata
 }
 void pgs_quest_preview_stop(uint64_t tid){
  if(owner&&owner!=tid)return;
- names.clear();
+ names.clear();name_session.clear();
  next_scan=0;
 }

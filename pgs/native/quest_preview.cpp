@@ -40,12 +40,7 @@ struct Failure {const char *where;};
 void require(bool ok,const char *where){if(!ok)throw Failure{where};}
 template<class F>F fn(void *p){require(p,"missing runtime export");return reinterpret_cast<F>(p);}
 PgsBootBinding boot{};const PgsSharedMetadataOutput *md=nullptr;
-bool ready=false,busy=false,was_on=false;uint64_t owner=0,next_scan=0;
-// Live counters that explain, on the device, why the preview may show nothing. They are published once
-// per scan (a few dozen bytes) and never contain ids, names or task text.
-struct Counters {
- unsigned quests=0,field=0,rewarded=0,encounter=0,named=0,unknown=0,rows=0,limbo=0,scans=0,failed=0;
-} counts;
+bool ready=false,busy=false;uint64_t owner=0,next_scan=0;
 constexpr uint64_t kScanMs=3000;  // display only, and a little slower than the research scan
 constexpr uint64_t kRetryMs=15000;
 uint64_t clock_ms(){timespec t{};clock_gettime(CLOCK_BOOTTIME,&t);return uint64_t(t.tv_sec)*1000+t.tv_nsec/1000000;}
@@ -135,14 +130,14 @@ void event(const std::string &json){auto tr=transport();if(!tr)return;PgsRuntime
 
 // The same read-only gate the research coordinator uses: a fresh, unfaulted snapshot whose config
 // carries the preview flag. A stale snapshot is "do not publish", never "publish nothing".
-bool enabled(){
- auto tr=transport();if(!tr)return false;
+std::string enabled(){
+ auto tr=transport();if(!tr)return {};
  PGSRuntimeTransportSample a{},z{};
- if(tr->sample(&a)||!a.snapshot_fresh||a.fault)return false;
- char s[pgs_research::kMaxTemplates*(pgs_research::kMaxTemplateBytes+1)+24];uint32_t n=0;
- if(tr->get_string(13,s,sizeof(s),&n)||n>=sizeof(s))return false;
- if(tr->sample(&z)||!z.snapshot_fresh||z.fault||a.snapshot_seq!=z.snapshot_seq)return false;
- pgs_research::Config c;return n!=0&&pgs_research::parse(s,n,c)&&c.valid&&c.preview;
+ if(tr->sample(&a)||!a.snapshot_fresh||a.fault)return {};
+ char s[pgs_research::kMaxTemplates*(pgs_research::kMaxTemplateBytes+1)+32];uint32_t n=0;
+ if(tr->get_string(13,s,sizeof(s),&n)||n>=sizeof(s))return {};
+ if(tr->sample(&z)||!z.snapshot_fresh||z.fault||a.snapshot_seq!=z.snapshot_seq)return {};
+ pgs_research::Config c;return n!=0&&pgs_research::parse(s,n,c)&&c.valid&&c.preview?c.preview_session:std::string();
 }
 
 // ---- the game's services ---------------------------------------------------------------------
@@ -159,6 +154,7 @@ void *service(const char *ns,const char *name){
 // The game's own display name for a species, cached per process. Empty when the game did not answer:
 // the Java side then shows its bundled dex number and no name is invented here.
 std::map<int,std::string> names;
+std::string name_session;
 std::string species_name(void *i18n,int species){
  if(!i18n||species<=0)return {};
  const auto it=names.find(species);if(it!=names.end())return it->second;
@@ -170,18 +166,9 @@ std::string species_name(void *i18n,int species){
 // ---- reading the quest list ------------------------------------------------------------------
 struct Scratch {
  std::vector<RewardInput> rewards;
- std::string task,name,id,templ;
+ std::string task,id,templ;
+ std::vector<std::string> reward_names;
 } scratch;
-
-// Optional extras of a PokemonDisplayProto. Any renamed field leaves that value unknown; none of them
-// can invalidate the species that was already read.
-void read_display(void *display,RewardInput &out){
- int form=0,gender=0;bool shiny=false;
- try{if(field_int(display,"Form",form))out.form=form;}catch(const Failure&){}
- try{if(field_int(display,"Gender",gender))out.gender=gender;}catch(const Failure&){}
- try{if(field_bool(display,"Shiny",shiny))out.shiny=shiny?1:0;}catch(const Failure&){}
- out.has_display=true;
-}
 
 // Reads one reward slot. The species decides whether a card can be revealed; everything else is
 // optional and is copied only after its exact managed type was checked.
@@ -191,69 +178,47 @@ void read_reward(void *reward,RewardInput &out,void *i18n){
  if(literal_name(type_class,type)!="PokemonEncounter")return;
  out.is_encounter=true;
  Root encounter(try_call(reward,"get_PokemonEncounter"));
- if(!encounter){out.encounter=FAILED;return;}   // unknown, not "no reward"
- out.encounter=READ;
- // The species alone decides a reveal, and it is read FIRST and on its own: a quest whose reward data
- // omits an optional field must still show the Pokemon it actually grants. (research.cpp has always
- // read only get_PokemonId and it works in game; every optional read below is try/catch-guarded so a
- // build that renamed a field degrades to "unknown" instead of losing the species.)
- int species=0;
- if(void *id=try_call(encounter.get(),"get_PokemonId")){
-  try{species=unbox<int>(id);}catch(const Failure&){species=0;}
- }
- if(species<1||species>kMaxSpecies){
-  // Some rewards carry the whole PokemonProto instead (weekly/step rewards): try there, still bounded.
-  try{
-   if(void *pokemon=object_field(encounter.get(),"Pokemon","Holoholo.Rpc.PokemonProto")){
-    if(klass(pokemon)==cls("Holoholo.Rpc","PokemonProto")){
-     int value=0;
-     if(field_int(pokemon,"pokemonId_",value)&&value>=1&&value<=kMaxSpecies)species=value;
-    }
-   }
-  }catch(const Failure&){}
- }
- if(species<1||species>kMaxSpecies){out.species=0;return;}   // truly unknown: stays unknown
- out.species=species;
- try{scratch.name=species_name(i18n,species);}catch(const Failure&){scratch.name.clear();}
- out.name=scratch.name.empty()?nullptr:scratch.name.c_str();
- // ---- optional extras: each one degrades to "unknown" on its own, never taking the species with it ----
- try{
-  if(void *pokemon=object_field(encounter.get(),"Pokemon","Holoholo.Rpc.PokemonProto")){
+ int species=0,cp=-1,attack=-1,defense=-1,stamina=-1;
+ bool full_pokemon=false;
+ if(encounter){
+  if(void *id=try_call(encounter.get(),"get_PokemonId")){try{species=unbox<int>(id);}catch(const Failure&){species=0;}}
+  // Some rewards carry a whole PokemonProto (weekly/step rewards); read it only if it is one.
+  if(void *pokemon=optional_value<Failure>([&]{return object_field(encounter.get(),"Pokemon","Holoholo.Rpc.PokemonProto");})){
    if(klass(pokemon)==cls("Holoholo.Rpc","PokemonProto")){
+    full_pokemon=true;
     int value=0;
-    if(field_int(pokemon,"cp_",value)&&value>0&&value<=kMaxCp)out.cp=value;
-    int a=0,d=0,st=0;
-    if(field_int(pokemon,"individualAttack_",a)&&field_int(pokemon,"individualDefense_",d)&&field_int(pokemon,"individualStamina_",st)&&
-       a>=kMinIvs&&a<=kMaxIvs&&d>=kMinIvs&&d<=kMaxIvs&&st>=kMinIvs&&st<=kMaxIvs){out.attack=a;out.defense=d;out.stamina=st;}
-    if(void *display=object_field(pokemon,"pokemonDisplay_","Holoholo.Rpc.PokemonDisplayProto"))read_display(display,out);
-   }
-  }
- }catch(const Failure&){}
- try{
-  if(!out.has_display){
-   if(void *display=try_call(encounter.get(),"get_PokemonDisplay")){
-    if(class_name(display)=="PokemonDisplayProto")read_display(display,out);
-   }
-  }
- }catch(const Failure&){}
-}
-void publish_off(){
- if(!was_on)return;
- was_on=false;
- event("{\"v\":1,\"rows\":[],\"truncated\":false}");
-}
-
-// {"v":1,"scans":n,"failed":n,"quests":n,"field":n,"encounter":n,"named":n,"unknown":n,"rows":n,"limbo":n,"reason":"..."}
-void report(const char *reason){
- auto tr=transport();if(!tr)return;
- char buf[320];int n=snprintf(buf,sizeof(buf),
-  "{\"v\":1,\"scans\":%u,\"failed\":%u,\"quests\":%u,\"field\":%u,\"encounter\":%u,\"named\":%u,\"unknown\":%u,\"rows\":%u,\"limbo\":%u,\"reason\":\"%s\"}",
-  counts.scans,counts.failed,counts.quests,counts.field,counts.encounter,counts.named,counts.unknown,
-  counts.rows,counts.limbo,reason?reason:"");
- if(n<=0)return;
- if(size_t(n)>=sizeof(buf))n=int(sizeof(buf))-1;
- PgsRuntimeTransportString strings[]={{"quest-preview-diagnostics",25},{buf,uint32_t(n)}};
- tr->emit(19,nullptr,0,strings,2);
+    if(species<=0&&field_int(pokemon,"pokemonId_",value))species=value;
+    if(field_int(pokemon,"cp_",value)&&value>0&&value<=kMaxCp)cp=value;
+    int a=0,d=0,s=0;
+    if(field_int(pokemon,"individualAttack_",a)&&field_int(pokemon,"individualDefense_",d)&&field_int(pokemon,"individualStamina_",s)&&
+       a>=kMinIvs&&a<=kMaxIvs&&d>=kMinIvs&&d<=kMaxIvs&&s>=kMinIvs&&s<=kMaxIvs){attack=a;defense=d;stamina=s;}
+    if(void *display=optional_value<Failure>([&]{return object_field(pokemon,"pokemonDisplay_","Holoholo.Rpc.PokemonDisplayProto");})){
+     int form=0,gender=0;bool shiny=false;
+     if(field_int(display,"Form",form))out.form=form;
+     if(field_int(display,"Gender",gender))out.gender=gender;
+     if(field_bool(display,"Shiny",shiny))out.shiny=shiny?1:0;
+     out.has_display=true;
+    }}}
+  if(!full_pokemon){
+   if(void *display=optional_value<Failure>([&]{return try_call(encounter.get(),"get_PokemonDisplay");})){
+    if(class_name(display)=="PokemonDisplayProto"){
+     int form=0,gender=0;bool shiny=false;
+     if(field_int(display,"Form",form))out.form=form;
+     if(field_int(display,"Gender",gender))out.gender=gender;
+     if(field_bool(display,"Shiny",shiny))out.shiny=shiny?1:0;
+     out.has_display=true;
+    }}}
+  out.encounter=READ;
+  if(species<1||species>kMaxSpecies){out.species=0;return;}   // unknown stays unknown
+  out.species=species;
+  scratch.reward_names.push_back(optional_value<Failure>([&]{return species_name(i18n,species);}));
+  const std::string &name=scratch.reward_names.back();
+  out.name=name.empty()?nullptr:name.c_str();
+  out.cp=cp;out.attack=attack;out.defense=defense;out.stamina=stamina;
+  return;
+ }
+ // The encounter sub-message itself could not be read: unknown, not "no reward".
+ out.encounter=encounter?READ:FAILED;
 }
 
 void scan(uint64_t tid) {
@@ -261,7 +226,7 @@ void scan(uint64_t tid) {
  if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);
   require(md&&api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
  const uint64_t now=clock_ms();if(now<next_scan)return;next_scan=now+kScanMs;
- if(!enabled()){publish_off();return;}
+ const std::string session=enabled();if(session!=name_session){names.clear();name_session=session;}if(session.empty())return;
  Root quests(service("Niantic.Holoholo.Quests","IQuestService"));require(bool(quests),"Quest service unavailable");
  require(class_name(quests.get())=="QuestService","Quest service identity");
  Root i18n(service("Niantic.Holoholo.Internationalization","II18n"));
@@ -270,19 +235,18 @@ void scan(uint64_t tid) {
  require(bool(list),"Quest list");
  void *context_class=nullptr;
  const int n=count(list.get(),kMaxQuests);
- counts.scans++;counts.quests=unsigned(n);counts.field=0;counts.encounter=0;counts.named=0;counts.unknown=0;counts.limbo=0;
  char quest_bytes[kMaxQuestBytes];Batch quest_rows(quest_bytes,sizeof(quest_bytes),kMaxRows);
  scratch.rewards.reserve(kMaxRewardsPerQuest);
+ scratch.reward_names.reserve(kMaxRewardsPerQuest);
  for(int i=0;i<n;i++){
   Root q=item(list.get(),i);require(q&&class_name(q.get())=="QuestProto","Quest identity");
   const int context=enum_field(q.get(),"QuestContext","Holoholo.Rpc.QuestProto.Types.Context",&context_class);
   if(literal_name(context_class,context)!="ChallengeQuest")continue;   // field research only
-  ++counts.field;
   pgs_quest_preview::QuestInput in;
   scratch.id=text(object_field(q.get(),"QuestId","System.String"));
   scratch.templ=text(object_field(q.get(),"TemplateId","System.String"));
   in.bonus=field<uint8_t>(q.get(),"IsBonusChallenge","System.Boolean")!=0;
-  if(in.bonus)continue;   // the gym stamp card keeps its own reward list and its own screen
+  // Include the bonus quest only as a read-only row from its own reward list.
   in.progress=field<int>(q.get(),"Progress","System.Int32");
   if(void *goal=object_field(q.get(),"Goal","Holoholo.Rpc.QuestGoalProto")){Root g(goal);in.target=field<int>(g.get(),"Target","System.Int32");}
   in.id=scratch.id.c_str();in.templ=scratch.templ.c_str();
@@ -303,7 +267,7 @@ void scan(uint64_t tid) {
    }catch(const Failure&){}
   }
   in.task=scratch.task.c_str();
-  scratch.rewards.clear();
+  scratch.rewards.clear();scratch.reward_names.clear();
   Root rewards(object_field(q.get(),"QuestRewards","Niantic.Protobuf.Collections.RepeatedField<Holoholo.Rpc.QuestRewardProto>"));
   if(!rewards){in.rewards=UNREAD;in.list=nullptr;in.count=0;}
   else{
@@ -320,10 +284,8 @@ void scan(uint64_t tid) {
     in.list=scratch.rewards.empty()?nullptr:scratch.rewards.data();
    }catch(const Failure&){in.rewards=FAILED;in.list=nullptr;in.count=0;}
   }
-  const pgs_quest_preview::Report analysis=pgs_quest_preview::analyze(in);
-  ++counts.encounter;
-  if(analysis.kind==pgs_quest_preview::K_SPECIES)++counts.named;else if(analysis.unknown)++counts.unknown;
-  append_quest_rows(quest_rows,in,analysis,i);
+  const pgs_quest_preview::Report report=pgs_quest_preview::analyze(in);
+  append_quest_rows(quest_rows,in,report,i);
  }
  // The waiting quest encounters the game already lists for the research screen.
  char limbo_bytes[kMaxLimboBytes];Batch limbo_rows(limbo_bytes,sizeof(limbo_bytes),kMaxLimboRows);
@@ -342,20 +304,17 @@ void scan(uint64_t tid) {
     if(void *pokemon=object_field(entry.get(),"Pokemon","Holoholo.Rpc.PokemonProto")){
      if(klass(pokemon)==cls("Holoholo.Rpc","PokemonProto")){has_pokemon=true;field_int(pokemon,"pokemonId_",species);}}
     pgs_quest_preview::Limbo l=pgs_quest_preview::limbo_of({id.c_str(),type_name.c_str(),has_pokemon,species});
-    if(l.species>0)name=species_name(i18n.get(),l.species);
+    if(l.species>0)name=optional_value<Failure>([&]{return species_name(i18n.get(),l.species);});
     l.name=name;
     append_limbo(limbo_rows,l);
    }
   }catch(const Failure&){limbo_rows.truncated=true;}
  }
  const std::string frame=pgs_quest_preview::frame(quest_rows.out,quest_rows.len,limbo_rows.out,limbo_rows.len,
-   quest_rows.truncated||limbo_rows.truncated);
- if(frame.size()>kMaxFrameBytes){event("{\"v\":1,\"rows\":[],\"truncated\":true}");was_on=true;return;}
+   quest_rows.truncated||limbo_rows.truncated,session,now);
+ // A scan crossing a session change must not publish into the new session.
+ if(frame.size()>kMaxFrameBytes||enabled()!=session)return;
  event(frame);
- counts.rows=unsigned(quest_rows.count);
- counts.limbo=unsigned(limbo_rows.count);
- report("");
- was_on=true;
 }
 }  // namespace
 
@@ -364,21 +323,14 @@ void pgs_quest_preview_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata
  struct Guard{Guard(){busy=true;}~Guard(){busy=false;}}guard;
  owner=tid;md=metadata;
  try{scan(tid);}
- catch(const Failure &f){
-  // A failed scan publishes nothing: the Java side keeps the last frame until it goes stale, and a
-  // broken read never becomes a "no rewards" card. The reason is reported, without quest data.
-  next_scan=clock_ms()+kRetryMs;
-  ++counts.failed;
-  report(f.where);
- }
  catch(...){
+  // A failed scan publishes nothing: the Java side keeps the last frame until it goes stale, and a
+  // broken read never becomes a "no rewards" card.
   next_scan=clock_ms()+kRetryMs;
-  ++counts.failed;
-  report("unknown native failure");
  }
 }
 void pgs_quest_preview_stop(uint64_t tid){
  if(owner&&owner!=tid)return;
- was_on=false;names.clear();
+ names.clear();name_session.clear();
  next_scan=0;
 }

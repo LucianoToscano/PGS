@@ -32,6 +32,11 @@ int main(){
  assert(decide(quest(2,5),c,2,1)==NONE);                          // and never by the preview flag
  for(const char *bad:{"R3|","R3|1","R3|2|1|1|1|","R3|1|1|1|1","R3|1|1|1|1|A,","R3|1|1|1|1|,A","R3|1x1|1|1|"})
   assert(!parses(bad,c)&&!c.valid);
+ assert(parses("R4|0123456789abcdef|0|0|0|",c)&&c.preview&&c.preview_session=="0123456789abcdef");
+ assert(decide(quest(5,5),c,2,1)==NONE&&decide(quest(2,5),c,2,1)==NONE);
+ assert(parses("R4|fedcba9876543210|1|1|1|A",c)&&c.remove&&c.claim&&c.catch_encounters&&c.templates.count("A"));
+ assert(!parses("R4|0123456789abcdeg|0|0|0|",c)&&!c.valid);
+ assert(!parses("R4|0123|0|0|0|",c)&&!c.valid);
  // R2 output from an older/off build still parses byte for byte.
  assert(parses("R2|1|0|0|A",c)&&!c.preview);
  std::string many="R2|1|1|0|";for(size_t i=0;i<=kMaxTemplates;++i)many+=(i?",T":"T")+std::to_string(i);

@@ -1,19 +1,19 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2227,
-  "text_files": 1143,
-  "remaining_files": 1068,
-  "remaining_occurrences": 32688,
+  "tracked_files": 2241,
+  "text_files": 1154,
+  "remaining_files": 1076,
+  "remaining_occurrences": 32846,
   "remaining_by_category": {
-    "documentation": 1613,
+    "documentation": 1641,
     "java": 135,
     "javascript": 9,
     "legal": 6,
-    "native": 26128,
-    "other": 2922,
+    "native": 26126,
+    "other": 3030,
     "release_history": 61,
-    "tests": 1187,
-    "workflows": 627
+    "tests": 1196,
+    "workflows": 642
   },
   "tracked_name_matches": [],
   "files": [
@@ -45,7 +45,7 @@
     {
       "path": ".github/workflows/liveshare-ci.yml",
       "category": "workflows",
-      "occurrences": 12
+      "occurrences": 19
     },
     {
       "path": ".github/workflows/liveshare-runtime-once.yml",
@@ -143,6 +143,11 @@
       "occurrences": 1
     },
     {
+      "path": ".github/workflows/pgs-v011-updater-acceptance.yml",
+      "category": "workflows",
+      "occurrences": 8
+    },
+    {
       "path": ".github/workflows/release.yml",
       "category": "workflows",
       "occurrences": 8
@@ -200,7 +205,7 @@
     {
       "path": "THIRD_PARTY_LICENSES.md",
       "category": "other",
-      "occurrences": 14
+      "occurrences": 15
     },
     {
       "path": "design.md",
@@ -413,6 +418,11 @@
       "occurrences": 13
     },
     {
+      "path": "docs/pt-BR/releases/v0.0.11.md",
+      "category": "documentation",
+      "occurrences": 14
+    },
+    {
       "path": "docs/pt-BR/releases/v0.0.2.md",
       "category": "documentation",
       "occurrences": 10
@@ -466,6 +476,11 @@
       "path": "docs/releases/v0.0.10.md",
       "category": "documentation",
       "occurrences": 13
+    },
+    {
+      "path": "docs/releases/v0.0.11.md",
+      "category": "documentation",
+      "occurrences": 14
     },
     {
       "path": "docs/releases/v0.0.2.md",
@@ -600,7 +615,7 @@
     {
       "path": "pgs/build.py",
       "category": "other",
-      "occurrences": 54
+      "occurrences": 56
     },
     {
       "path": "pgs/cleanup-rooted.ps1",
@@ -1815,7 +1830,7 @@
     {
       "path": "pgs/native/quest_preview.cpp",
       "category": "native",
-      "occurrences": 33
+      "occurrences": 31
     },
     {
       "path": "pgs/native/quest_preview.h",
@@ -3470,7 +3485,7 @@
     {
       "path": "pgs/src/dev/pgs/LiveShareDialog.java",
       "category": "other",
-      "occurrences": 15
+      "occurrences": 24
     },
     {
       "path": "pgs/src/dev/pgs/LocalTimeClock.java",
@@ -3615,7 +3630,7 @@
     {
       "path": "pgs/src/dev/pgs/Pad.java",
       "category": "other",
-      "occurrences": 15
+      "occurrences": 16
     },
     {
       "path": "pgs/src/dev/pgs/PgAssets.java",
@@ -4683,6 +4698,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/test_joystick_assets.py",
+      "category": "tests",
+      "occurrences": 5
+    },
+    {
       "path": "pgs/test/test_joystick_lock_java.py",
       "category": "tests",
       "occurrences": 4
@@ -4695,7 +4715,7 @@
     {
       "path": "pgs/test/test_liveshare_client_policy.py",
       "category": "tests",
-      "occurrences": 4
+      "occurrences": 8
     },
     {
       "path": "pgs/test/test_local_time_java.py",
@@ -5063,19 +5083,34 @@
       "occurrences": 7
     },
     {
+      "path": "tools/liveshare/android/CoordinateInputCheck.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "tools/liveshare/android/PgsCaptureCheck.java",
       "category": "other",
-      "occurrences": 3
+      "occurrences": 18
     },
     {
       "path": "tools/liveshare/cloudflare/README.md",
       "category": "other",
-      "occurrences": 18
+      "occurrences": 20
+    },
+    {
+      "path": "tools/liveshare/cloudflare/admin-panel.mjs",
+      "category": "other",
+      "occurrences": 12
     },
     {
       "path": "tools/liveshare/cloudflare/homolog-smoke.mjs",
       "category": "other",
       "occurrences": 1
+    },
+    {
+      "path": "tools/liveshare/cloudflare/preview-server.mjs",
+      "category": "other",
+      "occurrences": 5
     },
     {
       "path": "tools/liveshare/cloudflare/runtime-acceptance.mjs",
@@ -5090,7 +5125,7 @@
     {
       "path": "tools/liveshare/cloudflare/worker.test.mjs",
       "category": "other",
-      "occurrences": 7
+      "occurrences": 8
     },
     {
       "path": "tools/liveshare/cloudflare/wrangler.example.json",
@@ -5161,6 +5196,11 @@
       "path": "tools/pgs_v010_updater_publish.py",
       "category": "other",
       "occurrences": 57
+    },
+    {
+      "path": "tools/pgs_v011_updater_publish.py",
+      "category": "other",
+      "occurrences": 59
     },
     {
       "path": "tools/pgs_version_monitor.py",
@@ -5359,12 +5399,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 573,
-    "remaining_occurrences": 26150,
+    "remaining_files": 576,
+    "remaining_occurrences": 26196,
     "by_form": {
-      "camelcase": 5723,
-      "lowercase": 4071,
-      "uppercase": 16356
+      "camelcase": 5750,
+      "lowercase": 4076,
+      "uppercase": 16370
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5412,6 +5452,7 @@
       "tools/pgs_v008_updater_publish.py",
       "tools/pgs_v009_updater_publish.py",
       "tools/pgs_v010_updater_publish.py",
+      "tools/pgs_v011_updater_publish.py",
       "tools/pgs_version_monitor.py"
     ],
     "files": [
@@ -5567,6 +5608,14 @@
         "occurrences": 5,
         "by_form": {
           "lowercase": 4,
+          "uppercase": 1
+        }
+      },
+      {
+        "path": ".github/workflows/pgs-v011-updater-acceptance.yml",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 1,
           "uppercase": 1
         }
       },
@@ -7759,10 +7808,10 @@
       },
       {
         "path": "pgs/native/quest_preview.cpp",
-        "occurrences": 27,
+        "occurrences": 25,
         "by_form": {
-          "camelcase": 8,
-          "lowercase": 18,
+          "camelcase": 7,
+          "lowercase": 17,
           "uppercase": 1
         }
       },
@@ -9644,9 +9693,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/LiveShareDialog.java",
-        "occurrences": 1,
+        "occurrences": 10,
         "by_form": {
-          "camelcase": 1
+          "camelcase": 10
         }
       },
       {
@@ -9744,9 +9793,9 @@
       },
       {
         "path": "pgs/test/test_liveshare_client_policy.py",
-        "occurrences": 1,
+        "occurrences": 5,
         "by_form": {
-          "camelcase": 1
+          "camelcase": 5
         }
       },
       {
@@ -9938,13 +9987,21 @@
       },
       {
         "path": "tools/liveshare/android/PgsCaptureCheck.java",
-        "occurrences": 2,
+        "occurrences": 16,
         "by_form": {
-          "camelcase": 2
+          "camelcase": 16
         }
       },
       {
         "path": "tools/liveshare/cloudflare/README.md",
+        "occurrences": 2,
+        "by_form": {
+          "camelcase": 1,
+          "uppercase": 1
+        }
+      },
+      {
+        "path": "tools/liveshare/cloudflare/preview-server.mjs",
         "occurrences": 1,
         "by_form": {
           "uppercase": 1
@@ -10020,6 +10077,14 @@
       },
       {
         "path": "tools/pgs_v010_updater_publish.py",
+        "occurrences": 17,
+        "by_form": {
+          "lowercase": 5,
+          "uppercase": 12
+        }
+      },
+      {
+        "path": "tools/pgs_v011_updater_publish.py",
         "occurrences": 17,
         "by_form": {
           "lowercase": 5,

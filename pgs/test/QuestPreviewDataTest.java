@@ -89,6 +89,7 @@ public final class QuestPreviewDataTest {
         require(!QuestPreviewData.revealed(beyond), "species above the bundled sprite range is not revealed");
         QuestPreviewData.Row partialIvs = quest("QID-1", 1, QuestPreviewData.STATE_SPECIES, 25, "ivs", Arrays.asList(15, 14));
         require(partialIvs.ivs == null, "an incomplete IV triple is dropped");
+        require(quest("QID-1",1,1,25,"ivs",Arrays.asList(16,15,15)).ivs==null,"IV 16 rejected");
         QuestPreviewData.Row badShiny = quest("QID-1", 1, QuestPreviewData.STATE_SPECIES, 25, "shiny", 7);
         require(badShiny.shiny == -1, "an invalid shiny value is not printed");
 
@@ -109,6 +110,8 @@ public final class QuestPreviewDataTest {
         require(data.reveal("q:QID-9", 2) == null, "the gap between rewards is not filled");
         require("Pidgey".equals(QuestPreviewData.label(data.reveal("q:QID-9"))), "the card uses the first slot");
         require(data.rowsFor("q:QID-9").size() == 2, "both reward rows are listed");
+        data.apply(frame(1200, quest("QID-9",1,QuestPreviewData.STATE_UNKNOWN,0),quest("QID-9",3,QuestPreviewData.STATE_SPECIES,19,"n","Rattata")));
+        require(!QuestPreviewData.revealed(data.rowsFor("q:QID-9").get(0)) && "Rattata".equals(QuestPreviewData.label(data.rowsFor("q:QID-9").get(1))), "unknown first slot cannot borrow second slot reveal");
         require(data.firstRow("q:QID-9") != null && data.firstRow("q:QID-9").slot == 1, "the first row of a quest");
 
         // ---- stale and cross-account frames are dropped -------------------------------------
@@ -169,6 +172,12 @@ public final class QuestPreviewDataTest {
         QuestPreviewData.Frame once = frame(1000, quest("QID-1", 1, QuestPreviewData.STATE_SPECIES, 16, "n", "Pidgey"));
         require(repeat.apply(once), "the first frame changes the view");
         require(!repeat.apply(once), "an identical frame does not schedule another redraw");
+        require(repeat.apply(frame(1100,quest("QID-1",1,1,19,"n","Rattata"))),"same row count with changed species redraws");
+        require(!repeat.fresh(7101),"expired frame is not fresh");
+        require(QuestPreviewData.acceptsFrame("session-a","session-a",1000,0,1001),"matching fresh producer");
+        require(!QuestPreviewData.acceptsFrame("session-b","session-a",1000,0,1001),"old session rejected after reset");
+        require(!QuestPreviewData.acceptsFrame("session-a","session-a",1000,1000,1001),"duplicate producer time rejected");
+        require(!QuestPreviewData.acceptsFrame("session-a","session-a",1000,0,7001),"late event not made fresh by arrival");
 
         // ---- no reward data ever leaves the process ------------------------------------------
         List<String> serialized = new ArrayList<>();

@@ -69,6 +69,28 @@ def feed_icon_assets():
             icons[path.name] = path
     return icons
 
+JOYSTICK_ASSET_DIGESTS = {
+    'ui_pic_joystick_right_pad.png': 'c79a8d54c9d774bf5e82ea6b0bb8515c23ec4a4de0fd53d0306f7491f4a67072',
+    'ui_pic_joystick_control_ball_mini.png': 'b4fd4413b49cc04597a6c64b385ad995dadacaf646cad564e8ac469eeeed4028',
+    'ui_pic_joystick_arrow.png': '9f0c2c1b29cd62920f4b6ceccc92a55da59f72065ffc94f9f724b8b2afc7c3bd',
+}
+
+
+def joystick_assets():
+    """Exact supplied sprites, shared by preview, patched APK and root payload."""
+    source = ROOT / 'assets/joystick'
+    assets = {}
+    for name, digest in JOYSTICK_ASSET_DIGESTS.items():
+        path = source / name
+        if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise RuntimeError('Missing or modified original joystick sprite: ' + name)
+        assets['pgs/joystick/' + name] = path
+    notice = source / 'NOTICE.txt'
+    if notice.is_symlink() or not notice.is_file():
+        raise RuntimeError('Missing joystick provenance notice')
+    assets['pgs/joystick/NOTICE.txt'] = notice
+    return assets
+
 SDK = Path(os.environ.get('ANDROID_HOME', str(Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'Android/Sdk')))
 TOOLS = SDK / 'build-tools' / os.environ.get('PGS_BUILD_TOOLS', '36.1.0')
 ANDROID = SDK / 'platforms' / os.environ.get('PGS_ANDROID_PLATFORM', 'android-36.1') / 'android.jar'
@@ -172,6 +194,7 @@ def main():
         out.write(launcher_branding_asset(), 'assets/' + LAUNCHER_BRANDING_ASSET)
         for name,path in map_icon_assets().items(): out.write(path,'assets/pgs/map-icons/'+name)
         for name,path in feed_icon_assets().items(): out.write(path,'assets/pgs/feed-icons/pokemon/'+name)
+        for name,path in joystick_assets().items(): out.write(path,'assets/'+name)
     run(android_tool('zipalign'),'-f','4',unsigned,BUILD/'preview-aligned.apk')
     apk=BUILD/'pgs-preview.apk'
     run(android_tool('apksigner'),'sign',*signing_args(preview=True),'--out',apk,BUILD/'preview-aligned.apk')

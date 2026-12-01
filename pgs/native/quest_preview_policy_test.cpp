@@ -78,6 +78,25 @@ int main() {
     assert(append_quest_rows(b, q, r, 0) == 1);
     assert(has(rows(b), "\"species\":0") && has(rows(b), "\"state\":2"));
   }
+  // ---- missing optional metadata cannot erase a known encounter species --------------------
+  {
+    struct MissingMetadata {};
+    RewardInput in = encounter(25);
+    auto *missing = optional_value<MissingMetadata>([]() -> const char* { throw MissingMetadata{}; });
+    assert(missing == nullptr);
+    const std::string name = optional_value<MissingMetadata>([]() -> std::string { throw MissingMetadata{}; });
+    assert(name.empty());
+    assert(optional_value<MissingMetadata>([] { return 25; }) == 25);
+    bool propagated = false;
+    try { (void)optional_value<MissingMetadata>([]() -> int { throw 7; }); }
+    catch (int value) { propagated = value == 7; }
+    assert(propagated);
+    in.name = missing;
+    in.has_display = false;
+    const Reward reward = reward_of(in, 1);
+    assert(reward.kind == K_SPECIES && reward.species == 25 && reward.cp == -1);
+    assert(analyze(quest(&in, 1)).kind == K_SPECIES);
+  }
   // ---- an unreadable reward list is not an empty list --------------------------------------
   {
     const QuestInput q = quest(nullptr, 0, FAILED);
@@ -128,7 +147,7 @@ int main() {
     assert(append_quest_rows(b, quest(&half, 1), analyze(quest(&half, 1)), 0) == 1);
     assert(has(rows(b), "\"ivs\":null"));  // a partial triple is not shown as if it were complete
     RewardInput weird = encounter(25);
-    weird.attack = 99;  // out of range: dropped, never printed
+    weird.attack = 16; weird.defense=15; weird.stamina=15;  // 16 is outside valid IV range
     assert(reward_of(weird, 1).attack == -1);
     assert(reward_of(encounter(kMaxSpecies + 1), 1).kind == K_UNKNOWN_ENCOUNTER);
   }
@@ -167,6 +186,12 @@ int main() {
     Batch batch(ub, sizeof(ub), 1);
     put_json(batch, utf.task, 3);  // room for one and a half two-byte characters
     assert(std::string(ub) == "\"\xC3\xA9\"");
+    char exact[32]; Batch complete(exact,sizeof(exact),1);
+    put_json(complete,utf.task,4);
+    assert(std::string(exact)=="\"\xC3\xA9\xC3\xA9\"");
+    char escaped[16]; Batch edge(escaped,sizeof(escaped),1);
+    put_json(edge,"A\"",2);
+    assert(std::string(escaped)=="\"A\"");
   }
   // ---- limbo entries need their own identity; position is never the key -------------------
   {
@@ -193,8 +218,8 @@ int main() {
   // ---- frame is one versioned object with both groups -------------------------------------
   {
     const std::string f = frame("{\"a\":1}", 7, "{\"b\":2}", 7, true);
-    assert(f == "{\"v\":1,\"rows\":[{\"a\":1},{\"b\":2}],\"truncated\":true}");
-    assert(frame("", 0, "", 0, false) == "{\"v\":1,\"rows\":[],\"truncated\":false}");
+    assert(f == "{\"v\":2,\"session\":\"0123456789abcdef\",\"at\":1,\"rows\":[{\"a\":1},{\"b\":2}],\"truncated\":true}");
+    assert(frame("", 0, "", 0, false) == "{\"v\":2,\"session\":\"0123456789abcdef\",\"at\":1,\"rows\":[],\"truncated\":false}");
     assert(kMaxRows <= 64 && kMaxLimboRows <= 32 && kMaxFrameBytes == 16384 && kMaxLimboBytes <= 4096);
   }
   // ---- a full scan of the game's bound stays inside the frame budget ----------------------

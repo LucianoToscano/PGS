@@ -16,6 +16,7 @@ See the [detailed component licenses and pinned provenance](THIRD_PARTY.md) for 
 | React and React DOM | MIT, original notice | [React license](website/public/licenses/react.md), [locked website dependencies](website/package-lock.json) |
 | Feed icons | Artwork excluded from project MIT license | [NOTICE](pgs/assets/feed-icons/NOTICE.txt), [provenance](pgs/assets/feed-icons/provenance.json) |
 | Map icons and game names | Artwork/text excluded from project MIT license; separately identified supplied icon | [NOTICE](pgs/assets/map-icons/NOTICE.txt), [provenance](pgs/assets/map-icons/provenance.json) |
+| Supplied joystick sprites | Permission to use attested by project owner on 2026-12-01; independent authorship/license not established; excluded from project MIT grant | [NOTICE](pgs/assets/joystick/NOTICE.txt) |
 
 ## Build-time dependencies
 

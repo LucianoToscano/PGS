@@ -19,7 +19,7 @@ HOST_TESTS = (
     'pvp_rank', 'remote_gym_policy', 'research_policy', 'route_gift_policy',
     'runtime_diag', 'shiny_scan_policy', 'smart_encounter_validation',
     'auto_throw_controller', 'map_auto_throw_controller',
-    'auto_max_policy', 'stamp_rally_policy',
+    'auto_max_policy', 'stamp_rally_policy', 'egg_preview_model',
 )
 
 
@@ -42,7 +42,7 @@ def main(argv=None):
     failed = []
     # Check the production leaf sources against the actual renamed native headers.
     # This is syntax/type checking, not a linked Android runtime or device test.
-    for source in ('auto_max.cpp', 'stamp_rally.cpp'):
+    for source in ('auto_max.cpp', 'stamp_rally.cpp', 'egg_preview.cpp'):
         try:
             subprocess.run([compiler, '-std=c++17', '-fsyntax-only', str(NATIVE / source)],
                            check=True, timeout=90)

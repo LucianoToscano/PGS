@@ -132,6 +132,31 @@ class QuestCardGateTests(unittest.TestCase):
         self.assertTrue(any("quest_card.cpp" in b for b in blocks),
                         "quest_card.cpp must carry COMPILE_OPTIONS -fexceptions like its neighbours")
 
+    def test_art_replaces_the_question_mark_in_place(self):
+        # The user-facing rule: the "?" IS the egg, so the species sprite is drawn where the question mark
+        # was. Pins the three ways an earlier draft broke it:
+        source = CARD.read_text(encoding="utf-8")
+        # 1. Never Instantiate the question-mark node: its Image would carry the "?" sprite along.
+        self.assertNotIn("Instantiate", source,
+                         "the art must be built, not copied from a node whose sprite is the question mark")
+        # 2. The sprite is our own loaded request, set on a new Image.
+        self.assertIn('new_object("PGSPreviewReward"', source)
+        self.assertIn("set_sprite", source)
+        # 3. The game's own question mark is hidden only when the sprite is actually shown.
+        self.assertIn("set_question_mark(view,true)", source)
+        self.assertIn("set_question_mark(view,false)", source)
+        # The anchor is the reward image the survey listed on QuestRewardItem.
+        self.assertIn('"image"', source)
+        self.assertIn('"hiddenPokemonRoot"', source)
+
+    def test_reset_data_argument_order_is_proved_before_hooking(self):
+        # `this` must be argument 0. A static method, or a different arity, would shift the receiver and
+        # the hook would paint the wrong object -- so installation refuses unless the metadata agrees.
+        source = CARD.read_text(encoding="utf-8")
+        self.assertIn("method_get_flags", source)
+        self.assertIn("r.param_count==1", source)
+        self.assertIn("r.flags&0x10", source)
+
     def test_generated_binding_matches_the_validated_metadata(self):
         header = (NATIVE / "game_bindings.h").read_text(encoding="utf-8")
         # RVA and prologue come from the schema and were control-validated against the game's metadata

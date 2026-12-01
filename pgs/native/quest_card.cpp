@@ -226,29 +226,83 @@ void hide_art(Card &c){
  if(art){bool off=false;void *a[]={&off};try_call(art,"SetActive",1,a);}
  free_handle(c.icon);c.shown=false;c.species=0;}
 
-void draw(void *view,Card &c,int species){
- if(!c.art){
-  void *anchor=reward_image(view);require(anchor,"reward image");
-  void *anchor_go=call(anchor,"get_gameObject");
-  // A copy of the card's own reward image keeps the size and layout the game already solved for.
-  void *copy=try_call(anchor_go,"Instantiate");
-  require(copy,"reward image copy");
-  void *copy_transform=call(copy,"get_transform");
-  void *parent=call(anchor_go,"get_transform");
-  bool world=false;void *parent_args[]={parent,&world};
-  try_call(copy_transform,"SetParent",2,parent_args);
-  void *name=managed_string("PGSPreviewReward");void *name_args[]={name};
-  try_call(copy,"set_name",1,name_args);
-  c.art=weak(copy);}
- void *art=target(c.art);require(art,"reward art");
- void *art_go=call(art,"get_gameObject");
- bool on=true;void *on_args[]={&on};try_call(art_go,"SetActive",1,on_args);
- if(!c.icon||c.species!=species){free_handle(c.icon);c.icon=weak(request_icon(species));c.species=species;require(c.icon,"icon request");}
- if(void *sprite=loaded_icon(target(c.icon))){
-  void *image_type=class_type_object(class_of("UnityEngine.UI","Image"));void *type_args[]={image_type};
-  void *image=try_call(art,"GetComponent",1,type_args);
-  if(image){void *sargs[]={sprite};try_call(image,"set_sprite",1,sargs);}
+// Unity lookups, resolved once with their exact parameter types (as egg_preview.cpp does).
+void *new_game_object=nullptr,*set_parent=nullptr,*get_component=nullptr;
+void *overload_n(const char *ns,const char *owner,const char *name,std::initializer_list<const char*> params){
+ void *k=class_of(ns,owner);void *iter=nullptr;
+ while(void *m=fn<void*(*)(const void*,void**)>(exp("class_get_methods"))(k,&iter)){
+  if(std::strcmp(fn<const char*(*)(void*)>(exp("method_get_name"))(m),name)!=0)continue;
+  if(fn<bool(*)(void*)>(boot.meta.method_is_generic)(m)||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=params.size())continue;
+  unsigned i=0;bool same=true;
+  for(const char *want:params){if(typename_of(fn<const void*(*)(void*,unsigned)>(exp("method_get_param"))(m,i++))!=want){same=false;break;}}
+  if(same)return m;
  }
+ require(false,name);return nullptr;}
+// A new UI object under `parent`, with `name` and the given components (RectTransform first).
+void *new_object(const char *name,void *parent,std::initializer_list<const char*> components){
+ void *types=fn<void*(*)(void*,uintptr_t)>(boot.runtime.array_new)(class_of("System","Type"),components.size());require(types,"art types");
+ int i=0;
+ for(const char *c:components){
+  const char *dot=std::strrchr(c,'.');std::string ns(c,size_t(dot-c));
+  void **slot=reinterpret_cast<void**>(static_cast<char*>(types)+32+i++*8);
+  fn<void(*)(void*,void**,void*)>(exp("gc_wbarrier_set_field"))(types,slot,class_type_object(class_of(ns.c_str(),dot+1)));
+ }
+ void *go=fn<void*(*)(void*)>(boot.runtime.object_new)(class_of("UnityEngine","GameObject"));require(go,"art object");
+ void *ctor_args[]={managed_string(name),types};invoke(new_game_object,go,ctor_args);
+ bool keep_world=false;void *parent_args[]={call(go,"get_transform"),&keep_world};
+ invoke(set_parent,parent,parent_args);
+ return go;}
+void *component(void *go,const char *ns,const char *name){
+ void *args[]={class_type_object(class_of(ns,name))};
+ void *c=invoke(get_component,call(go,"get_transform"),args);require(c,name);return c;}
+void set_vector(void *t,const char *setter,float x,float y){float v[2]={x,y};void *a[]={v};call(t,setter,1,a);}
+// The panel stretches over the reward image so its layout is the card's own.
+void stretch(void *t){
+ set_vector(t,"set_anchorMin",0,0);set_vector(t,"set_anchorMax",1,1);set_vector(t,"set_pivot",0.5f,0.5f);
+ set_vector(t,"set_sizeDelta",0,0);set_vector(t,"set_anchoredPosition",0,0);}
+struct Rect2{float x,y,w,h;};
+
+// Where the game hides the Pokemon on a field-research card: hiddenPokemonRoot. The survey listed that
+// member without a type, so it is accepted only when it really is a Transform; otherwise the art is
+// parented to the reward image, which is always a Graphic on the card.
+void *art_parent(void *view,void *anchor){
+ void *root=optional_reference_field(view,"hiddenPokemonRoot");
+ if(root&&class_name(root)=="Transform"){
+  // Everything the game may have placed inside the root is hidden, so only our art is visible.
+  try{
+   int n=unbox<int>(call(root,"get_childCount"));
+   if(n>0&&n<=16){bool off=false;void *args[]={&off};
+    for(int i=0;i<n;i++){int index=i;void *iargs[]={&index};
+     if(void *child=try_call(root,"GetChild",1,iargs))try_call(call(child,"get_gameObject"),"SetActive",1,args);}}
+  }catch(const Failure&){}
+  return root;}
+ return call(anchor,"get_transform");}
+
+void draw(void *view,Card &c,int species){
+ void *anchor=reward_image(view);require(anchor,"reward image");
+ if(!c.art){
+  void *parent=art_parent(view,anchor);
+  // A stretched container plus one Image: the panel is exactly the bush's area, and the sprite is
+  // placed inside it by size ratios, never by copying a node whose own sprite is the question mark.
+  void *go=new_object("PGSPreviewReward",parent,{"UnityEngine.RectTransform","UnityEngine.UI.Image"});
+  void *image=component(go,"UnityEngine.UI","Image");
+  void *t=call(go,"get_transform");stretch(t);
+  bool preserve=true,no_taps=false;void *a[]={&preserve};call(image,"set_preserveAspect",1,a);
+  void *b[]={&no_taps};call(image,"set_raycastTarget",1,b);
+  c.art=weak(go);}
+ void *art=target(c.art);require(art,"reward art");
+ bool on=true;void *on_args[]={&on};try_call(art,"SetActive",1,on_args);
+ if(!c.icon||c.species!=species){free_handle(c.icon);c.icon=weak(request_icon(species));c.species=species;require(c.icon,"icon request");}
+ void *sprite=loaded_icon(target(c.icon));
+ if(!sprite)return;   // still loading: the game's own card stays exactly as it was
+ void *image=component(art,"UnityEngine.UI","Image");
+ void *args[]={sprite};call(image,"set_sprite",1,args);
+ // Keep the bush's proportions: the sprite covers the panel without being stretched by it.
+ void *t=call(art,"get_transform");
+ const Rect2 r=unbox<Rect2>(call(call(anchor,"get_transform"),"get_rect"));
+ const float side=r.w>1?r.w:100.f;
+ set_vector(t,"set_sizeDelta",side,side);
+ set_vector(t,"set_anchoredPosition",0,0);
  c.shown=true;
  set_question_mark(view,true);}
 
@@ -278,6 +332,9 @@ void render(void *view,Card *c){
 using ResetData=void(*)(void*,void*);
 std::atomic<ResetData> original{nullptr};
 void hook_reset_data(void *self,void *data){
+ // ABI, written down because the order is what makes this correct: `this` is argument 0, then the
+ // declared parameters (Object data) follow at +8 each. The replacement therefore takes the same two
+ // arguments, passes both through untouched, and treats the FIRST as the view.
  void *view=self;
  // The receiver is the view. Reading any field of `data` here would be a layout guess: the metadata
  // survey reported it only as System.Object, so it is passed through and never inspected.
@@ -314,10 +371,18 @@ void install(){
  PGS_MetaMethodResult r{};const int rc=api->validate_method(&q,&r);
  static std::string why;why="ResetData signature (code "+std::to_string(rc)+")";
  require(rc==0&&r.code,why.c_str());
+ // The receiver must be register 0 and the declared by-value shape must be what the game documents:
+ // an instance method taking exactly one parameter, so the replacement's (self, data) is exact.
+ require(r.param_count==1,"ResetData takes one parameter");
+ require(!(r.flags&0x10),"ResetData must be an instance method");
  const void *p0=fn<const void*(*)(const void*,unsigned)>(exp("method_get_param"))(r.method,0);
  // ResetData's only parameter was reported as System.Object by the metadata survey; accept object only.
  require(p0&&typename_of(p0)=="System.Object","ResetData parameter");
  require(boot.runtime.gchandle_new_weakref&&boot.runtime.gchandle_get_target&&boot.runtime.gchandle_free,"weak handles");
+ // The same Unity entry points Egg Preview resolves, by exact parameter types.
+ new_game_object=overload_n("UnityEngine","GameObject",".ctor",{"System.String","System.Type[]"});
+ set_parent=overload_n("UnityEngine","Transform","SetParent",{"UnityEngine.Transform","System.Boolean"});
+ get_component=overload_n("UnityEngine","Component","GetComponent",{"System.Type"});
  void *orig=nullptr;const int hr=pgs_hook(const_cast<void*>(r.code),reinterpret_cast<void*>(hook_reset_data),&orig);
  if(orig)original.store(reinterpret_cast<ResetData>(orig),std::memory_order_release);
  require(hr==0&&orig,"ResetData hook");

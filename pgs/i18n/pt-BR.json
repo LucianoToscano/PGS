@@ -1468,5 +1468,18 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "“%1$s” será removido. Qualquer caminhada ativa será mantida.",
   "✨ Shiny %1$s": "✨ Shiny %1$s",
   "✨ Shiny caught": "✨ Shiny capturado",
-  "✨ Shiny found": "✨ Shiny encontrado"
+  "✨ Shiny found": "✨ Shiny encontrado",
+  "Show reward Pokemon on research cards": "Mostrar o Pokémon da recompensa nos cartões de pesquisa",
+  "Read-only. Shows the Pokemon a current field research card will reward, with its sprite, before you claim it. Shows form, gender, shiny, IVs and CP only when the game sends them. Unknown or ambiguous rewards keep the game's question mark. It never claims, deletes, starts or catches anything.": "Somente leitura. Mostra o Pokémon que um cartão de pesquisa de campo atual vai recompensar, com o sprite, antes de você resgatar. Mostra forma, gênero, shiny, IVs e PC apenas quando o jogo envia esses dados. Recompensas desconhecidas ou ambíguas mantêm a interrogação do jogo. Nunca resgata, apaga, inicia ou captura nada.",
+  "Other encounter": "Outro encontro",
+  "Unknown Pokémon": "Pokémon desconhecido",
+  "Accumulated encounters (Limbo)": "Encontros acumulados (Limbo)",
+  "No accumulated encounters listed.": "Nenhum encontro acumulado listado.",
+  "No revealed reward yet: open Research in the game so its cards are read.": "Nenhuma recompensa revelada ainda: abra a Pesquisa no jogo para que os cartões sejam lidos.",
+  "Preview paused: the PGS panel is not in the foreground.": "Prévia pausada: o painel do PGS não está em primeiro plano.",
+  "Some rewards could not be read; those cards keep the question mark.": "Algumas recompensas não puderam ser lidas; esses cartões mantêm a interrogação.",
+  "Waiting for the current research data…": "Aguardando os dados das pesquisas atuais…",
+  "Reward not identified": "Recompensa não identificada",
+  "No field research listed right now.": "Nenhuma pesquisa de campo listada agora.",
+  "No reward could be identified; those cards keep the question mark.": "Não foi possível identificar a recompensa; esses cartões mantêm a interrogação."
 }

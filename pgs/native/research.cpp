@@ -370,6 +370,8 @@ void step(uint64_t tid){
  // A switched account rebuilds every service and forgets its quests. Checked with each scan (every 2 s),
  // not every frame: a managed call and a string copy per frame for something that rarely changes.
  if(text(call(st.player.get(),"get_PlayerId"))!=st.account){st=State{};return;}
+ // The scan always runs: it feeds the settings catalog and, while the read-only preview flag is on,
+ // the card preview (quest_preview.cpp). The preview never reaches the action path below.
  const auto c=config();const auto quests=field_research();
  if(!c.valid||(!c.claim&&!c.remove&&!c.catch_encounters)||now<st.next_action)return;
  if(now-st.window>=kWindowMs){st.window=now;st.actions=0;st.capped=false;}

@@ -1468,5 +1468,18 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "« %1$s » sera supprimé. Toute marche en cours reste inchangée.",
   "✨ Shiny %1$s": "✨ %1$s chromatique",
   "✨ Shiny caught": "✨ Chromatique capturé",
-  "✨ Shiny found": "✨ Chromatique trouvé"
+  "✨ Shiny found": "✨ Chromatique trouvé",
+  "Show reward Pokemon on research cards": "Afficher le Pokémon récompense sur les cartes de recherche",
+  "Read-only. Shows the Pokemon a current field research card will reward, with its sprite, before you claim it. Shows form, gender, shiny, IVs and CP only when the game sends them. Unknown or ambiguous rewards keep the game's question mark. It never claims, deletes, starts or catches anything.": "Lecture seule. Affiche le Pokémon qu'une carte de recherche de terrain actuelle récompensera, avec son sprite, avant de la valider. La forme, le genre, le shiny, les IV et les PC ne sont affichés que si le jeu les envoie. Les récompenses inconnues ou ambiguës gardent le point d'interrogation du jeu. Cela ne valide, ne supprime, ne lance et ne capture jamais rien.",
+  "Other encounter": "Autre rencontre",
+  "Unknown Pokémon": "Pokémon inconnu",
+  "Accumulated encounters (Limbo)": "Rencontres accumulées (Limbo)",
+  "No accumulated encounters listed.": "Aucune rencontre accumulée listée.",
+  "No revealed reward yet: open Research in the game so its cards are read.": "Aucune récompense révélée pour l'instant : ouvrez la Recherche dans le jeu pour que ses cartes soient lues.",
+  "Preview paused: the PGS panel is not in the foreground.": "Aperçu en pause : le panneau PGS n'est pas au premier plan.",
+  "Some rewards could not be read; those cards keep the question mark.": "Certaines récompenses n'ont pas pu être lues ; ces cartes gardent le point d'interrogation.",
+  "Waiting for the current research data…": "En attente des données de recherche actuelles…",
+  "Reward not identified": "Récompense non identifiée",
+  "No field research listed right now.": "Aucune recherche de terrain listée pour l'instant.",
+  "No reward could be identified; those cards keep the question mark.": "La récompense n'a pas pu être identifiée ; ces cartes gardent le point d'interrogation."
 }

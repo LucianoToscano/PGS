@@ -3,16 +3,16 @@
   "tracked_files": 2211,
   "text_files": 1127,
   "remaining_files": 1052,
-  "remaining_occurrences": 32414,
+  "remaining_occurrences": 32416,
   "remaining_by_category": {
     "documentation": 1517,
     "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26084,
-    "other": 2802,
+    "other": 2803,
     "release_history": 61,
-    "tests": 1174,
+    "tests": 1175,
     "workflows": 626
   },
   "tracked_name_matches": [],
@@ -3420,7 +3420,7 @@
     {
       "path": "pgs/src/dev/pgs/LiveShareDialog.java",
       "category": "other",
-      "occurrences": 7
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/LocalTimeClock.java",
@@ -4630,7 +4630,7 @@
     {
       "path": "pgs/test/test_liveshare_client_policy.py",
       "category": "tests",
-      "occurrences": 1
+      "occurrences": 2
     },
     {
       "path": "pgs/test/test_local_time_java.py",
@@ -4995,7 +4995,7 @@
     {
       "path": "tools/liveshare/cloudflare/README.md",
       "category": "other",
-      "occurrences": 12
+      "occurrences": 15
     },
     {
       "path": "tools/liveshare/cloudflare/homolog-smoke.mjs",
@@ -5279,10 +5279,10 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 562,
-    "remaining_occurrences": 26086,
+    "remaining_files": 564,
+    "remaining_occurrences": 26088,
     "by_form": {
-      "camelcase": 5709,
+      "camelcase": 5711,
       "lowercase": 4037,
       "uppercase": 16340
     },
@@ -9502,6 +9502,13 @@
         }
       },
       {
+        "path": "pgs/src/dev/pgs/LiveShareDialog.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
+      },
+      {
         "path": "pgs/src/dev/pgs/NativeCore.java",
         "occurrences": 1,
         "by_form": {
@@ -9592,6 +9599,13 @@
         "occurrences": 8,
         "by_form": {
           "lowercase": 8
+        }
+      },
+      {
+        "path": "pgs/test/test_liveshare_client_policy.py",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
         }
       },
       {

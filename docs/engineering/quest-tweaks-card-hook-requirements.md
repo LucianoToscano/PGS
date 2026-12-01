@@ -1,3 +1,17 @@
+## 0. Estado real do código (01/12/2026, verificado no repositório)
+
+- `main` está em **v0.0.11** e **já contém o preview** (PRs #129/#131, com correções de auditoria em
+  `QuestPreviewData`, `ResearchSettings`, `quest_preview.cpp`, `quest_preview_policy.*` e nos testes).
+- A release v0.0.11 diz explicitamente: *"Quest Tweaks original game cards and operational Limbo action
+  are not included"*. Ou seja, o que você viu no aparelho é o comportamento esperado desta etapa.
+- Os commits de auditoria (`3be7693`, `3e4a63e`, `4e1887d`, `6c26bda`, `54e58f8`) **endureceram** o leitor:
+  campo gerenciado faltando agora vira "desconhecido" em vez de derrubar a leitura. Foi por isso que o
+  cartão passou a mostrar "Recompensa não identificada" de forma consistente.
+- **A correção do item 2 abaixo já existe nesta branch** (commit `017c468`), pronta para cherry-pick:
+  `/tmp/patches/0001-Read-the-reward-species-the-way-the-working-reader-d.patch`.
+  Ela precisa ser aplicada quando a branch for atualizada para o `main` de v0.0.11; hoje ela está sobre a
+  base antiga e faria regredir os commits de auditoria se fosse mesclada como está.
+
 # Preview na interrogação do cartão — o que falta e por quê (PGS #525)
 
 Sua analogia está certa e é o caminho: **o Egg Preview é o modelo correto**. Ele não mostra uma lista

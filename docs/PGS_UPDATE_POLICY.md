@@ -8,9 +8,9 @@ Certificado SHA-256 do PGS: `D9:5C:6B:DF:CB:D9:1D:C5:C9:CD:E6:98:48:7C:88:E4:99:
 
 Este certificado deve permanecer constante. Os segredos de assinatura estão no GitHub Actions, **não** no repositório. Nunca gere uma segunda JKS para atualizar o PGS. O build falha se a assinatura não corresponder.
 
-## Referência pública atual — v0.0.17
+## Referência pública atual — v0.0.18
 
-[PGS v0.0.17](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.17) — jogo 0.439.0, Android sem Root 2026111624. Candidata entregue pelo atualizador para homologação direta; E5 pendente. Próximo código mínimo: 2026111625.
+[PGS v0.0.18](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.18) — jogo 0.439.0, Android sem Root 2026111625. Candidata entregue pelo atualizador para homologação direta; E5 pendente. Próximo código mínimo: 2026111626.
 
 ## Release, Central e homologação
 
@@ -37,6 +37,7 @@ Cada versão publicada deve ter release GitHub próprio com notas e assets verif
 | **v0.0.15** | Pokémon GO 0.439.0 | **2026111622** |
 | **v0.0.16** | Pokémon GO 0.439.0 | **2026111623** |
 | **v0.0.17** | Pokémon GO 0.439.0 | **2026111624** |
+| **v0.0.18** | Pokémon GO 0.439.0 | **2026111625** |
 
 O último código de build PGS verificado é registrado em [`pgs/PGS_LAST_VERSION_CODE`](../pgs/PGS_LAST_VERSION_CODE). Para cada novo release completo, `pgs/release_apk.py` usa `max(codigo_do_jogo, ultimo_pgs+1)` antes de assinar o APK não-root, mantendo o `game_version_code` original para verificar a compatibilidade do módulo Root. O valor realmente assinado é acrescentado ao `build-info.json` em `apk_version_code`.
 

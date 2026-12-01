@@ -10,7 +10,6 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
-import time
 
 from pgs_candidate_draft import retained_asset_identity, SIGNER
 from pgs_release_notes import render
@@ -18,11 +17,11 @@ from pgs_release_notes import render
 REPO = "LucianoToscano/PGS"
 SOURCE = "1dee4265736585367795b75bc47af1f7d0b994a5"
 RUN = 46565662816
-CI = 46564521728
+CI = 46565662915
 TAG = "v0.0.9"
 CODE = 2026111616
 APK = "PGS.v0.0.9.apk"
-RELEASE_ID = 0
+RELEASE_ID = 464227624
 PREVIOUS_ID = 463816700
 ARCHIVE_ID = 464076293
 ARCHIVE_SOURCE = "af5efb2a8a5705741a6dec01be980741e6293f99"
@@ -37,7 +36,15 @@ OLD = {
     "root-build-info.json": (814923356, 681, "sha256:1552710e3ea205d87ff88ea66725d8a4930e8ec5d4847c3a0155ab9fcf95dc0f"),
     "SHA256SUMS.txt": (814923342, 246, "sha256:211981ed745eeaaac57e91612c3e5dc9ed585932ab556e5778a90a9db35cdba9"),
 }
-EXPECTED = {}
+EXPECTED = {
+    "build-info.json": (815539818, 460, "sha256:b88713f23ade81947ced60de8a616f90e785b3d66fee2cd7148e5beca9eff2f5"),
+    "PGS-Root-module.zip": (815539841, 7372946, "sha256:6b1d08d6a322ba020d2970c3bafe38d429d0d049ef3d985a29661625a205c511"),
+    "PGS-Root.apk": (815539814, 7402109, "sha256:e42918f0d508e2449f820943d26fc7e030280400b9758d9e5d9da66aaa4b6e18"),
+    "PGS.json": (815539817, 725, "sha256:2cea60c30224f8f8b57f3e8de6f2767f245b18a0234e4e86f9c62c3c277f25d7"),
+    "PGS.v0.0.9.apk": (815539820, 187093673, "sha256:0336ec1b64fef90f132ce857ac75ce511bfbb56e8296947c1b264c4c14aae214"),
+    "root-build-info.json": (815539848, 681, "sha256:e8811e342f532f62809feca7944edbd5408457950c661f618f9a1779f869a457"),
+    "SHA256SUMS.txt": (815539825, 246, "sha256:c9b9f133c2362a580c8dc4e24b7df5d32bf8a8e6d9a3052c345b425a6d6418f0"),
+}
 BINARIES = (APK, "PGS-Root.apk", "PGS-Root-module.zip")
 
 def require(ok, message):
@@ -174,7 +181,7 @@ def prepare_records(assets, hashes):
                     " A candidata pode ser entregue pelo atualizador para homologação direta após gates técnicos, enquanto houver uso exclusivo; E5 exige confirmação física.\n" if "/pt-BR/" in path else
                     " While usage remains exclusive, a technically verified candidate may be delivered through the updater for direct acceptance; E5 requires physical confirmation.\n")
             elif "publication workflow is pinned" not in line:
-                line = line.replace("v0.0.8", TAG).replace("2026111614", str(CODE)).replace("2026111615", str(CODE + 1)).replace(PREVIOUS_SHA, hashes[APK])
+                line = line.replace("v0.0.8", TAG).replace("2026111615", str(CODE + 1)).replace("2026111614", str(CODE)).replace(PREVIOUS_SHA, hashes[APK])
             lines.append(line)
         write(path, "".join(lines))
     path = "docs/PGS_UPDATE_POLICY.md"
@@ -212,25 +219,10 @@ def prepare_records(assets, hashes):
                     "-p", "test_pgs_reference_inventory.py"], cwd=ROOT, check=True)
 
 
-def wait_for_exact_runs():
-    global CI
-    for _ in range(90):
-        build = run_state(RUN, ".github/workflows/pgs-build.yml")
-        rows = gh(f"repos/{REPO}/actions/workflows/ci.yml/runs?head_sha={SOURCE}&branch=main&event=push&per_page=100")
-        matches = [r for r in rows["workflow_runs"] if r["head_sha"] == SOURCE and r["head_branch"] == "main"
-                   and r["event"] == "push" and r["path"] == ".github/workflows/ci.yml"]
-        require(len(matches) <= 1, "Ambiguous merged source CI")
-        ci = matches[0] if matches else None
-        if build["status"] == "completed" and build["conclusion"] != "success":
-            raise ValueError("Exact signed build failed")
-        if ci and ci["status"] == "completed" and ci["conclusion"] != "success":
-            raise ValueError("Exact merged source CI failed")
-        if build["status"] == "completed" and ci and ci["status"] == "completed":
-            CI = ci["id"]
-            require(run_state(CI, ".github/workflows/ci.yml")["conclusion"] == "success", "CI mismatch")
-            return
-        time.sleep(10)
-    raise ValueError("Exact build or merged source CI did not complete")
+def check_exact_runs():
+    for run_id, path in ((RUN, ".github/workflows/pgs-build.yml"), (CI, ".github/workflows/ci.yml")):
+        run = run_state(run_id, path)
+        require(run["status"] == "completed" and run["conclusion"] == "success", "Exact run has not passed")
 
 def check_receipt_artifact(folder):
     receipt_dir = folder / "run-receipts"
@@ -245,7 +237,6 @@ def check_receipt_artifact(folder):
             [EXPECTED[APK][2][7:], "PGS.apk"], "Signed-build checksum mismatch")
 
 def main():
-    global RELEASE_ID, EXPECTED
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--check-only", action="store_true")
@@ -259,22 +250,12 @@ def main():
                 and read("pgs/PGS_LAST_VERSION_CODE").strip() == "2026111614"
                 and json.loads(read("build-request.json")) == json.loads(git("show", SOURCE + ":build-request.json")),
                 "Public ledger or original build request changed")
-        RELEASE_ID = 1
-        EXPECTED = {
-            "build-info.json": (1, 725, "sha256:" + "1" * 64),
-            "PGS-Root-module.zip": (2, 7268208, "sha256:" + "2" * 64),
-            "PGS-Root.apk": (3, 7295613, "sha256:" + "3" * 64),
-            "PGS.json": (4, 725, "sha256:" + "4" * 64),
-            "PGS.v0.0.9.apk": (5, 186987177, "sha256:" + "5" * 64),
-            "root-build-info.json": (6, 725, "sha256:" + "6" * 64),
-            "SHA256SUMS.txt": (7, 725, "sha256:" + "7" * 64),
-        }
         hashes = {name: EXPECTED[name][2][7:] for name in BINARIES}
         prepare_records(EXPECTED, hashes)
         notes = render(TAG)
         require(notes.count("# PGS v0.0.9") == 2 and all(h in notes for h in hashes.values()),
                 "Bilingual record rehearsal mismatch")
-        print("Offline record rehearsal passed; synthetic metadata, no publication.")
+        print("Offline record rehearsal passed with pinned candidate metadata; no publication.")
         return
     require(os.environ.get("GITHUB_REF") == "refs/heads/main", "Publication requires main")
     if read("pgs/VERSION").strip() == "0.0.8":
@@ -282,7 +263,7 @@ def main():
         require(changed <= {".github/workflows/pgs-v009-updater-acceptance.yml",
                             "tools/pgs_v009_updater_publish.py", "docs/PGS_REMAINING_REFERENCES.json"},
                 "Unbuilt source changes on main")
-    wait_for_exact_runs()
+    check_exact_runs()
     archive = gh(f"repos/{REPO}/releases/{ARCHIVE_ID}")
     require(archive["draft"] is True and archive["tag_name"] == "archive/v0.0.9-code-2026111615"
             and archive["target_commitish"] == ARCHIVE_SOURCE and retained_asset_identity(archive) == OLD,
@@ -295,9 +276,8 @@ def main():
     matches = [row for page in rows for row in page if row["tag_name"] == TAG]
     require(len(matches) == 1, "Expected exactly one candidate")
     row = matches[0]
-    RELEASE_ID = row["id"]
-    EXPECTED = retained_asset_identity(row)
-    require(RELEASE_ID != ARCHIVE_ID and row["target_commitish"] == SOURCE
+    require(row["id"] == RELEASE_ID and retained_asset_identity(row) == EXPECTED
+            and RELEASE_ID != ARCHIVE_ID and row["target_commitish"] == SOURCE
             and row["prerelease"] is False and set(EXPECTED) == set(OLD)
             and EXPECTED[APK][2] != OLD[APK][2], "Exact candidate mismatch")
     latest = gh(f"repos/{REPO}/releases/latest")
@@ -312,7 +292,7 @@ def main():
                     "Published ledger mismatch")
             print("Exact published ledger already verified.")
             return
-        require(read("pgs/VERSION").strip() == "0.0.7"
+        require(read("pgs/VERSION").strip() == "0.0.8"
                 and read("pgs/PGS_LAST_VERSION_CODE").strip() == "2026111614"
                 and json.loads(read("build-request.json")) == json.loads(git("show", SOURCE + ":build-request.json")),
                 "Public ledger or original build request changed")

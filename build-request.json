@@ -1,12 +1,1 @@
-{
-  "schema": 1,
-  "enabled": true,
-  "version": "v0.0.17",
-  "previous_version_code": 2026111623,
-  "previous_apk_sha256": "d8a29df64121369b43797aaeeb22884a848c5941a1630fb15c0a9d3eab25cfbe",
-  "game_version": "0.439.0",
-  "game_version_code": 2026111602,
-  "input_sha256": "c6d3c04c38ca2f2446957633b4fee8c93dcc9cebdbbaddc9cb9651722ef8f54f",
-  "authorized_input": true,
-  "retain_authorized_candidate": true
-}
+{"schema": 1, "enabled": false}

@@ -703,6 +703,9 @@ public final class Pad {
         Stick(Context c) {
             super(c);
             setHapticFeedbackEnabled(true);
+            baseSprite = loadJoystickSprite("ui_pic_joystick_right_pad.png");
+            knobSprite = loadJoystickSprite("ui_pic_joystick_control_ball_mini.png");
+            arrowSprite = loadJoystickSprite("ui_pic_joystick_arrow.png");
             updateDescription();
         }
 
@@ -799,8 +802,21 @@ public final class Pad {
             paint.setStrokeWidth(prevWidth);
             paint.setStrokeCap(prevCap);
         }
-        // Original vector artwork, based on documented visual references only.
-        // The rendering uses the same disc coordinates as the existing gesture/lock model.
+        // Original supplied PNGs; keep a vector fallback for unreadable runtime assets.
+        private final Bitmap baseSprite, knobSprite, arrowSprite;
+        private final Paint spritePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final RectF spriteBounds = new RectF();
+
+        private Bitmap loadJoystickSprite(String name) {
+            try (java.io.InputStream in = PgAssets.open(getContext(), "pgs/joystick/" + name)) {
+                return BitmapFactory.decodeStream(in);
+            } catch (java.io.IOException | RuntimeException ignored) { return null; }
+        }
+        private void drawSprite(Canvas canvas, Bitmap image, float cx, float cy, float radius) {
+            spriteBounds.set(cx-radius, cy-radius, cx+radius, cy+radius);
+            canvas.drawBitmap(image, null, spriteBounds, spritePaint);
+        }
+        // Preserve the existing gesture/lock coordinate system.
         private final Path directionChevron = new Path();
         private final RectF directionArc = new RectF();
         protected void onDraw(Canvas canvas) {
@@ -815,55 +831,77 @@ public final class Pad {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(base);
             canvas.drawCircle(cx, cy, radius, paint);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(rim);
-            paint.setStrokeWidth(radius * .035f);
-            canvas.drawCircle(cx, cy, radius * .94f, paint);
-            // Four white chevrons remain fixed while the centre follows the input.
-            float tip = radius * .80f;
-            float tail = radius * .63f;
-            float side = radius * .105f;
-            directionChevron.reset();
-            directionChevron.moveTo(-side, -tail);
-            directionChevron.lineTo(0f, -tip);
-            directionChevron.lineTo(side, -tail);
-            paint.setColor(white);
-            paint.setStrokeWidth(radius * .045f);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-            for (int angle=0; angle<360; angle+=90) {
-                canvas.save();
-                canvas.translate(cx, cy);
-                canvas.rotate(angle);
-                canvas.drawPath(directionChevron, paint);
-                canvas.restore();
-            }
-
-            // Direction highlight is painted only while the input is displaced.
+            boolean originals = baseSprite != null && knobSprite != null && arrowSprite != null;
             float magnitude = (float)Math.hypot(x, y);
-            if (magnitude > 0f && enabled) {
-                float a = (float)Math.toDegrees(Math.atan2(y, x));
-                float arcRadius = radius * .97f;
-                directionArc.set(cx-arcRadius, cy-arcRadius, cx+arcRadius, cy+arcRadius);
-                paint.setColor(0xffff9c31);
-                paint.setStrokeWidth(radius * .085f);
-                canvas.drawArc(directionArc, a-15f, 30f, false, paint);
-            }
-            // Keep the knob centre identical to the lock hit target (PADLOCK_OFFSET).
             float kx = cx+x*radius*(float)JoystickLock.PADLOCK_OFFSET;
             float ky = cy+y*radius*(float)JoystickLock.PADLOCK_OFFSET;
-            float knobRadius = radius * .27f;
+            float knobRadius = originals ? radius * (50f/300f) : radius * .27f;
             int knobColor = dark ? 0xff55595e : 0xff8b9095;
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(knobColor);
-            canvas.drawCircle(kx, ky, knobRadius, paint);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(radius * .055f);
-            paint.setColor(white);
-            canvas.drawCircle(kx, ky, knobRadius, paint);
+            if (originals) {
+                spritePaint.setAlpha(enabled ? 255 : 180);
+                drawSprite(canvas, baseSprite, cx, cy, radius);
+                if (magnitude > 0f && enabled) {
+                    // The source arrow is left-facing in its 588px square.
+                    // Rotate the complete image around its original centre, preserving the trace.
+                    float angle = (float)Math.toDegrees(Math.atan2(y,x)) + 180f;
+                    float arrowRadius = Math.min(Math.min(cx,cy), radius*1.16f);
+                    canvas.save();
+                    canvas.rotate(angle,cx,cy);
+                    drawSprite(canvas,arrowSprite,cx,cy,arrowRadius);
+                    canvas.restore();
+                }
+                if (lockState.isLocked || lockState.centerArmed) {
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(knobColor);
+                    canvas.drawCircle(kx,ky,knobRadius,paint);
+                }
+                drawSprite(canvas,knobSprite,kx,ky,knobRadius);
+            } else {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setColor(rim);
+                paint.setStrokeWidth(radius * .035f);
+                canvas.drawCircle(cx, cy, radius * .94f, paint);
+                // Four white chevrons remain fixed while the centre follows the input.
+                float tip = radius * .80f;
+                float tail = radius * .63f;
+                float side = radius * .105f;
+                directionChevron.reset();
+                directionChevron.moveTo(-side, -tail);
+                directionChevron.lineTo(0f, -tip);
+                directionChevron.lineTo(side, -tail);
+                paint.setColor(white);
+                paint.setStrokeWidth(radius * .045f);
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setStrokeJoin(Paint.Join.ROUND);
+                for (int angle=0; angle<360; angle+=90) {
+                    canvas.save();
+                    canvas.translate(cx, cy);
+                    canvas.rotate(angle);
+                    canvas.drawPath(directionChevron, paint);
+                    canvas.restore();
+                }
+
+                // Direction highlight is painted only while the input is displaced.
+                if (magnitude > 0f && enabled) {
+                    float a = (float)Math.toDegrees(Math.atan2(y, x));
+                    float arcRadius = radius * .97f;
+                    directionArc.set(cx-arcRadius, cy-arcRadius, cx+arcRadius, cy+arcRadius);
+                    paint.setColor(0xffff9c31);
+                    paint.setStrokeWidth(radius * .085f);
+                    canvas.drawArc(directionArc, a-15f, 30f, false, paint);
+                }
+                // Keep the knob centre identical to the lock hit target (PADLOCK_OFFSET).
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(knobColor);
+                canvas.drawCircle(kx, ky, knobRadius, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(radius * .055f);
+                paint.setColor(white);
+                canvas.drawCircle(kx, ky, knobRadius, paint);
+            }
 
             if (lockState.isLocked || lockState.centerArmed) {
-                drawLockIcon(canvas, kx, ky, radius*.27f, Color.WHITE, knobColor, lockState.isLocked);
+                drawLockIcon(canvas, kx, ky, originals ? radius*.22f : radius*.27f, Color.WHITE, knobColor, lockState.isLocked);
                 if (lockState.unlockHolding || lockState.centerArmed) {
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setColor(0xffff9c31);

@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2215,
-  "text_files": 1131,
-  "remaining_files": 1056,
-  "remaining_occurrences": 32513,
+  "tracked_files": 2220,
+  "text_files": 1133,
+  "remaining_files": 1057,
+  "remaining_occurrences": 32522,
   "remaining_by_category": {
     "documentation": 1543,
     "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26084,
-    "other": 2871,
+    "other": 2875,
     "release_history": 61,
-    "tests": 1177,
+    "tests": 1182,
     "workflows": 627
   },
   "tracked_name_matches": [],
@@ -200,7 +200,7 @@
     {
       "path": "THIRD_PARTY_LICENSES.md",
       "category": "other",
-      "occurrences": 14
+      "occurrences": 15
     },
     {
       "path": "design.md",
@@ -585,7 +585,7 @@
     {
       "path": "pgs/build.py",
       "category": "other",
-      "occurrences": 54
+      "occurrences": 56
     },
     {
       "path": "pgs/cleanup-rooted.ps1",
@@ -3580,7 +3580,7 @@
     {
       "path": "pgs/src/dev/pgs/Pad.java",
       "category": "other",
-      "occurrences": 15
+      "occurrences": 16
     },
     {
       "path": "pgs/src/dev/pgs/PgAssets.java",
@@ -4631,6 +4631,11 @@
       "path": "pgs/test/test_iv_panel_native.py",
       "category": "tests",
       "occurrences": 1
+    },
+    {
+      "path": "pgs/test/test_joystick_assets.py",
+      "category": "tests",
+      "occurrences": 5
     },
     {
       "path": "pgs/test/test_joystick_lock_java.py",

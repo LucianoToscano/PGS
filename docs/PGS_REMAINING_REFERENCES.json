@@ -1,20 +1,20 @@
 {
-  "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2174,
-  "text_files": 1090,
-  "remaining_files": 1020,
-  "remaining_occurrences": 32102,
   "remaining_by_category": {
     "documentation": 1488,
     "java": 134,
     "javascript": 9,
     "legal": 6,
     "native": 26003,
-    "other": 2650,
+    "other": 2653,
     "release_history": 61,
-    "tests": 1150,
+    "tests": 1169,
     "workflows": 601
   },
+  "remaining_files": 1029,
+  "remaining_occurrences": 32124,
+  "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
+  "text_files": 1099,
+  "tracked_files": 2183,
   "tracked_name_matches": [],
   "files": [
     {
@@ -3388,12 +3388,22 @@
       "occurrences": 13
     },
     {
+      "path": "pgs/src/dev/pgs/LogTail.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/MapCatchBadge.java",
       "category": "other",
       "occurrences": 1
     },
     {
       "path": "pgs/src/dev/pgs/MapCatchStatus.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/MapOptics.java",
       "category": "other",
       "occurrences": 1
     },
@@ -3424,6 +3434,11 @@
     },
     {
       "path": "pgs/src/dev/pgs/MapTileCache.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/MapTileFile.java",
       "category": "other",
       "occurrences": 1
     },
@@ -3810,7 +3825,7 @@
     {
       "path": "pgs/test/AccountProfileStoreTest.java",
       "category": "tests",
-      "occurrences": 8
+      "occurrences": 10
     },
     {
       "path": "pgs/test/AccountSessionTransactionTest.java",
@@ -4058,9 +4073,24 @@
       "occurrences": 3
     },
     {
+      "path": "pgs/test/LogTailTest.java",
+      "category": "tests",
+      "occurrences": 2
+    },
+    {
+      "path": "pgs/test/MapOpticsTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/MapProjectionTest.java",
       "category": "tests",
       "occurrences": 1
+    },
+    {
+      "path": "pgs/test/MapTileFileTest.java",
+      "category": "tests",
+      "occurrences": 2
     },
     {
       "path": "pgs/test/MotionTest.java",
@@ -4541,6 +4571,21 @@
       "path": "pgs/test/test_log_export_java.py",
       "category": "tests",
       "occurrences": 5
+    },
+    {
+      "path": "pgs/test/test_log_tail_java.py",
+      "category": "tests",
+      "occurrences": 4
+    },
+    {
+      "path": "pgs/test/test_map_optics_java.py",
+      "category": "tests",
+      "occurrences": 4
+    },
+    {
+      "path": "pgs/test/test_map_tile_file_java.py",
+      "category": "tests",
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_native_build.py",

@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Inspect existing signed candidate and build run state without mutations
+      - name: Inspect consolidated 2026111616 candidate and build run state without mutations
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash

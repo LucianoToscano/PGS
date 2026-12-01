@@ -43,6 +43,13 @@ constexpr int kMaxIvs = 15, kMinIvs = 0, kMaxCp = 20000;
 enum ReadState { UNREAD = 0, READ = 1, FAILED = 2 };
 enum Kind { K_NO_ENCOUNTER = 0, K_SPECIES = 1, K_UNKNOWN_ENCOUNTER = 2 };
 
+// Optional metadata must not invalidate an independently read species. Catch only the
+// caller's checked metadata failure; unexpected exceptions still fail the entire scan.
+template<class MetadataFailure, class Read>
+inline auto optional_value(Read read) -> decltype(read()) {
+  try { return read(); } catch (const MetadataFailure&) { return {}; }
+}
+
 // What the caller read from the game for one reward slot. Nothing here is inferred.
 struct RewardInput {
   int type = 0;                     // QuestRewardProto.Type literal, only to find the encounter slots

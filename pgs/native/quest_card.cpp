@@ -87,8 +87,9 @@ void *service(const char *ns,const char *name){
 const PgsRuntimeTransportApi *transport(){return static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));}
 void event(const std::string &json){auto tr=transport();if(!tr)return;PgsRuntimeTransportString strings[]={{"quest-card",11},{json.c_str(),uint32_t(json.size())}};tr->emit(19,nullptr,0,strings,2);}
 
-std::string last_card_status;
+std::string last_card_status,last_card_error;
 void status(const char *state,const std::string &message){
+ if(std::strcmp(state,"error")==0)last_card_error=message;
  const std::string key=std::string(state)+":"+message;if(key==last_card_status)return;last_card_status=key;
  std::string json="{\"state\":\"";json+=state;json+="\",\"message\":\"";
  for(char c:message){if(c=='"'||c=='\\')json+='\\';if(uint8_t(c)>=0x20)json+=c;}
@@ -356,15 +357,17 @@ bool visible_marker(void *image,void *mark){
  return current==mark&&exact(go,"UnityEngine","GameObject")&&
    boolean(call(go,"get_activeInHierarchy"))&&boolean(call(image,"get_enabled"));
 }
+void *marker_get_component=nullptr;
 void *marker_component(void *transform){
  // Select the exact non-generic GetComponent(System.Type), never the generic overload.
+ if(marker_get_component){void *a[]={class_type_object(class_of("UnityEngine.UI","Image"))};return invoke(marker_get_component,transform,a);}
  void *k=class_of("UnityEngine","Component"),*it=nullptr;
  while(void *m=fn<void*(*)(const void*,void**)>(exp("class_get_methods"))(k,&it)){
   if(std::strcmp(fn<const char*(*)(void*)>(exp("method_get_name"))(m),"GetComponent")!=0)continue;
   if(fn<bool(*)(void*)>(boot.meta.method_is_generic)(m)||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=1u)continue;
   const void *p=fn<const void*(*)(void*,unsigned)>(exp("method_get_param"))(m,0);
   if(typename_of(p)!="System.Type")continue;
-  void *a[]={class_type_object(class_of("UnityEngine.UI","Image"))};return invoke(m,transform,a);
+  marker_get_component=m;void *a[]={class_type_object(class_of("UnityEngine.UI","Image"))};return invoke(m,transform,a);
  }
  return nullptr;
 }
@@ -474,7 +477,7 @@ void pgs_quest_card_tick(uint64_t tid,const void *metadata){
  if(session!=active_session){clear_cards();active_session=session;last_card_status.clear();}
  enabled.store(!session.empty(),std::memory_order_release);
  if(session.empty())return;
- if(faulted.load(std::memory_order_acquire)){status("error","Quest card: stopped; restart required");return;}
+ if(faulted.load(std::memory_order_acquire)){status("error",last_card_error.empty()?"Quest card: stopped; restart required":last_card_error);return;}
  if(!installed.load(std::memory_order_acquire)){
   try{
    if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);require(api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
@@ -485,7 +488,7 @@ void pgs_quest_card_tick(uint64_t tid,const void *metadata){
  const uint64_t now=clock_ms();if(now<next_pass)return;next_pass=now+150;
  for(auto it=cards.begin();it!=cards.end();){
   if(!target(it->cell)||!valid_species(it->species)){release(*it);it=cards.erase(it);continue;}
-  try{draw(*it);++it;}catch(const Failure &f){release(*it);it=cards.erase(it);if(++failures>=3){faulted.store(true);enabled.store(false);clear_cards();status("error",f.where);break;}}
+  try{draw(*it);++it;}catch(const Failure &f){status("warning",std::string("Quest card: ")+f.where);release(*it);it=cards.erase(it);if(++failures>=3){faulted.store(true);enabled.store(false);clear_cards();status("error",f.where);break;}}
   catch(...){release(*it);it=cards.erase(it);if(++failures>=3){faulted.store(true);enabled.store(false);clear_cards();status("error","native failure");break;}}
  }
 }

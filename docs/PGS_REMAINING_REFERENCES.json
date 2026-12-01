@@ -1,11 +1,11 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2225,
-  "text_files": 1141,
-  "remaining_files": 1066,
-  "remaining_occurrences": 32676,
+  "tracked_files": 2226,
+  "text_files": 1142,
+  "remaining_files": 1067,
+  "remaining_occurrences": 32682,
   "remaining_by_category": {
-    "documentation": 1603,
+    "documentation": 1609,
     "java": 135,
     "javascript": 9,
     "legal": 6,
@@ -351,6 +351,11 @@
       "path": "docs/en/releases/v0.0.2.md",
       "category": "documentation",
       "occurrences": 13
+    },
+    {
+      "path": "docs/engineering/quest-tweaks-limbo-action-proposal.md",
+      "category": "documentation",
+      "occurrences": 6
     },
     {
       "path": "docs/engineering/quest-tweaks-preview-525.md",
@@ -5349,12 +5354,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 571,
-    "remaining_occurrences": 26145,
+    "remaining_files": 572,
+    "remaining_occurrences": 26147,
     "by_form": {
       "camelcase": 5722,
       "lowercase": 4069,
-      "uppercase": 16354
+      "uppercase": 16356
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5771,6 +5776,13 @@
         "occurrences": 3,
         "by_form": {
           "uppercase": 3
+        }
+      },
+      {
+        "path": "docs/engineering/quest-tweaks-limbo-action-proposal.md",
+        "occurrences": 2,
+        "by_form": {
+          "uppercase": 2
         }
       },
       {

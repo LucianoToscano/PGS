@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2240,
-  "text_files": 1153,
-  "remaining_files": 1075,
-  "remaining_occurrences": 32842,
+  "tracked_files": 2246,
+  "text_files": 1159,
+  "remaining_files": 1080,
+  "remaining_occurrences": 32901,
   "remaining_by_category": {
     "documentation": 1637,
     "java": 135,
     "javascript": 9,
     "legal": 6,
-    "native": 26126,
+    "native": 26182,
     "other": 3030,
     "release_history": 61,
-    "tests": 1196,
+    "tests": 1199,
     "workflows": 642
   },
   "tracked_name_matches": [],
@@ -1330,7 +1330,7 @@
     {
       "path": "pgs/native/encounter_host.cpp",
       "category": "native",
-      "occurrences": 522
+      "occurrences": 524
     },
     {
       "path": "pgs/native/encounter_host.h",
@@ -1380,7 +1380,7 @@
     {
       "path": "pgs/native/game_bindings.h",
       "category": "native",
-      "occurrences": 1119
+      "occurrences": 1129
     },
     {
       "path": "pgs/native/gift_batch.cpp",
@@ -1821,6 +1821,26 @@
       "path": "pgs/native/pvp_rank_test.cpp",
       "category": "native",
       "occurrences": 34
+    },
+    {
+      "path": "pgs/native/quest_card.cpp",
+      "category": "native",
+      "occurrences": 40
+    },
+    {
+      "path": "pgs/native/quest_card.h",
+      "category": "native",
+      "occurrences": 2
+    },
+    {
+      "path": "pgs/native/quest_card_policy.h",
+      "category": "native",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/native/quest_card_test.cpp",
+      "category": "native",
+      "occurrences": 1
     },
     {
       "path": "pgs/native/quest_preview.cpp",
@@ -4858,6 +4878,11 @@
       "occurrences": 27
     },
     {
+      "path": "pgs/test/test_quest_card_wire.py",
+      "category": "tests",
+      "occurrences": 3
+    },
+    {
       "path": "pgs/test/test_quest_preview_java.py",
       "category": "tests",
       "occurrences": 4
@@ -5394,12 +5419,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 575,
-    "remaining_occurrences": 26195,
+    "remaining_files": 580,
+    "remaining_occurrences": 26247,
     "by_form": {
-      "camelcase": 5750,
-      "lowercase": 4075,
-      "uppercase": 16370
+      "camelcase": 5757,
+      "lowercase": 4105,
+      "uppercase": 16385
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -6981,10 +7006,10 @@
       },
       {
         "path": "pgs/native/encounter_host.cpp",
-        "occurrences": 504,
+        "occurrences": 506,
         "by_form": {
           "camelcase": 108,
-          "lowercase": 130,
+          "lowercase": 132,
           "uppercase": 266
         }
       },
@@ -7065,9 +7090,9 @@
       },
       {
         "path": "pgs/native/game_bindings.h",
-        "occurrences": 1108,
+        "occurrences": 1118,
         "by_form": {
-          "uppercase": 1108
+          "uppercase": 1118
         }
       },
       {
@@ -7792,6 +7817,36 @@
         "occurrences": 33,
         "by_form": {
           "lowercase": 33
+        }
+      },
+      {
+        "path": "pgs/native/quest_card.cpp",
+        "occurrences": 33,
+        "by_form": {
+          "camelcase": 7,
+          "lowercase": 22,
+          "uppercase": 4
+        }
+      },
+      {
+        "path": "pgs/native/quest_card.h",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/quest_card_policy.h",
+        "occurrences": 1,
+        "by_form": {
+          "lowercase": 1
+        }
+      },
+      {
+        "path": "pgs/native/quest_card_test.cpp",
+        "occurrences": 1,
+        "by_form": {
+          "lowercase": 1
         }
       },
       {
@@ -9929,6 +9984,14 @@
         "occurrences": 19,
         "by_form": {
           "uppercase": 19
+        }
+      },
+      {
+        "path": "pgs/test/test_quest_card_wire.py",
+        "occurrences": 3,
+        "by_form": {
+          "lowercase": 2,
+          "uppercase": 1
         }
       },
       {

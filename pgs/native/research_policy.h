@@ -33,6 +33,22 @@ inline bool parse(const char *s,size_t n,Config &out){
  c.valid=true;out=c;return true;
 }
 struct Quest {int context=0,status=0,progress=0,target=0;bool bonus=false;std::string id,templ;};
+// Bounded local display snapshot. Reward and limbo groups have separate budgets so one cannot starve the other.
+constexpr size_t kPreviewRewardRows=32,kPreviewLimboRows=50,kPreviewRewardBytes=8000,kPreviewLimboBytes=6000;
+struct PreviewBatch {
+ size_t max_rows,max_bytes,count=0;
+ std::string rows;
+ bool truncated=false;
+ PreviewBatch(size_t max_rows_,size_t max_bytes_):max_rows(max_rows_),max_bytes(max_bytes_){}
+ bool append(const std::string &row){
+  const size_t sep=rows.empty()?0:1;
+  if(row.empty()||count>=max_rows||sep>max_bytes-rows.size()||row.size()>max_bytes-rows.size()-sep){
+   truncated=true;return false;
+  }
+  if(sep)rows+=',';
+  rows+=row;++count;return true;
+ }
+};
 enum Action {NONE,CLAIM,REMOVE};
 // Only active field research (context == challenge) is ever touched. A met goal is claimed when
 // claiming is on and is never removed; an unmet goal is removed only when its exact template is

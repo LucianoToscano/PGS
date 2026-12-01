@@ -1,11 +1,11 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2260,
-  "text_files": 1173,
-  "remaining_files": 1090,
-  "remaining_occurrences": 33152,
+  "tracked_files": 2262,
+  "text_files": 1175,
+  "remaining_files": 1092,
+  "remaining_occurrences": 33178,
   "remaining_by_category": {
-    "documentation": 1689,
+    "documentation": 1715,
     "java": 135,
     "javascript": 9,
     "legal": 6,
@@ -443,6 +443,11 @@
       "occurrences": 13
     },
     {
+      "path": "docs/pt-BR/releases/v0.0.14.md",
+      "category": "documentation",
+      "occurrences": 13
+    },
+    {
       "path": "docs/pt-BR/releases/v0.0.2.md",
       "category": "documentation",
       "occurrences": 10
@@ -509,6 +514,11 @@
     },
     {
       "path": "docs/releases/v0.0.13.md",
+      "category": "documentation",
+      "occurrences": 13
+    },
+    {
+      "path": "docs/releases/v0.0.14.md",
       "category": "documentation",
       "occurrences": 13
     },

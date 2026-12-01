@@ -33,7 +33,6 @@ std::atomic<bool> enabled{false},installed{false},faulted{false};
 void *exp(const char *name){std::string n="il2cpp_";n+=name;void *p=dlsym(boot.handle,n.c_str());require(p,name);return p;}
 void *klass(void *o){require(o,"null object");return fn<void*(*)(void*)>(boot.runtime.object_get_class)(o);}
 std::string typename_of(const void *type){char *p=fn<char*(*)(const void*)>(boot.meta.type_get_name)(type);require(p,"type name");std::string s=p;fn<void(*)(void*)>(boot.meta.mem_free)(p);return s;}
-std::string class_name(void *o){return fn<const char*(*)(void*)>(exp("class_get_name"))(klass(o));}
 void *field_info(void *o,const char *name){void *f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(klass(o),name);require(f,name);require(!(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&0x10),name);return f;}
 template<class T>T field(void *o,const char *name,const char *type){
  void *f=field_info(o,name);require(typename_of(fn<void*(*)(void*)>(boot.meta.field_get_type)(f))==type,name);
@@ -47,17 +46,9 @@ void *reference_field(void *o,const char *name){
 // A member this build may legitimately not have: absent is not an error, but it is also never guessed.
 void *optional_reference_field(void *o,const char *name){if(!o)return nullptr;try{return reference_field(o,name);}catch(const Failure&){return nullptr;}}
 void *method(void *o,const char *name,int count){void *m=fn<void*(*)(void*,const char*,int)>(boot.meta.class_get_method_from_name)(klass(o),name,count);require(m,name);return m;}
-void *optional_method(void *o,const char *name,int count){return o?fn<void*(*)(void*,const char*,int)>(boot.meta.class_get_method_from_name)(klass(o),name,count):nullptr;}
 void *invoke(void *m,void *o,void **args=nullptr){void *ex=nullptr;void *v=fn<void*(*)(void*,void*,void**,void**)>(boot.runtime.runtime_invoke)(m,o,args,&ex);require(!ex,"managed call failed");return v;}
 void *call(void *o,const char *name,int n=0,void **args=nullptr){return invoke(method(o,name,n),o,args);}
-void *try_call(void *o,const char *name,int n=0,void **args=nullptr){
- if(!o)return nullptr;
- void *m=fn<void*(*)(void*,const char*,int)>(boot.meta.class_get_method_from_name)(klass(o),name,n);
- if(!m||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=unsigned(n))return nullptr;
- void *ex=nullptr;void *v=fn<void*(*)(void*,void*,void**,void**)>(boot.runtime.runtime_invoke)(m,o,args,&ex);
- return ex?nullptr:v;}
 template<class T>T unbox(void *o){require(o,"boxed value");T v{};auto p=fn<void*(*)(void*)>(boot.runtime.object_unbox)(o);require(p,"boxed value");std::memcpy(&v,p,sizeof(v));return v;}
-int unbox_int(void *o){if(!o)return 0;try{return unbox<int>(o);}catch(const Failure&){return 0;}}
 
 void *managed_string(const std::string &s){void *v=fn<void*(*)(const char*)>(boot.runtime.string_new)(s.c_str());require(v,"string");return v;}
 void *class_type_object(void *k){return fn<void*(*)(void*)>(exp("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(k));}
@@ -114,17 +105,6 @@ uintptr_t strong(void *o){return o?fn<uintptr_t(*)(void*,int)>(boot.runtime.gcha
 bool exact(void *o,const char *ns,const char *name){return o&&klass(o)==class_of(ns,name);}
 bool assignable(void *o,const char *ns,const char *name){
  return o&&fn<bool(*)(void*,void*)>(exp("class_is_assignable_from"))(class_of(ns,name),klass(o));
-}
-// The serialized prefab supplies these exact names; use the managed string, not a guessed offset.
-bool name_is(void *o,const char *name){
- if(!o)return false;
- Root s(call(o,"get_name"));if(!exact(s.get(),"System","String"))return false;
- int n=fn<int(*)(void*)>(exp("string_length"))(s.get());
- if(n<0||size_t(n)!=std::strlen(name))return false;
- auto p=fn<const uint16_t*(*)(void*)>(boot.runtime.string_chars)(s.get());
- if(!p)return false;
- for(int i=0;i<n;i++)if(p[i]!=uint8_t(name[i]))return false;
- return true;
 }
 std::string configured_session(){
  auto tr=transport();PGSRuntimeTransportSample a{},b{};
@@ -270,7 +250,7 @@ struct Card {
  Color4 marker_before{};
  bool marker_hidden=false;
 };
-void *instantiate_label=nullptr,*destroy_object=nullptr;
+void *instantiate_label=nullptr,*destroy_object=nullptr,*new_game_object=nullptr,*set_parent=nullptr;
 std::deque<Card> cards;
 constexpr size_t kCards=64;
 void set_ref(void *o,const char *setter,void *value){void *a[]={value};call(o,setter,1,a);}
@@ -285,7 +265,7 @@ void remove_clone(uintptr_t &h){
  free_handle(h);
 }
 void set_color(void *graphic,Color4 color){void *a[]={&color};call(graphic,"set_color",1,a);}
-// Only our clone is destroyed. The original grass child, addressable sprite and root stay intact.
+// Only our preview objects are destroyed. Every original child and sprite remains intact.
 void restore(Card &c){
  try{
   if(c.marker_hidden){
@@ -371,63 +351,67 @@ void show_label(void *cell,Card &c){
   set_ref(label.get(),"set_text",managed_string(name));
  }catch(const Failure&){remove_clone(c.label);status("warning","Quest card: label unavailable");}
 }
-// Verified in the actual 0.439.0 serialized prefab, NOT the missingSpriteQuestionMark fallback:
-// QuestRewardItem.hiddenPokemonRoot -> Hidding (AddressablesImage, address QuestPokemonReward)
-//   Pokemon (UnityEngine.UI.Image, sprite ic_grass).
-// The parent's graphic draws the question mark. The child's graphic draws the grass.
-// Clone that ordinary Image as a last sibling and hide ONLY the parent's graphic color alpha.
+// Same exact constructor and parenting overloads as Egg Preview.
+void *instance_overload(const char *owner,const char *name,const char *p0,const char *p1=nullptr){
+ void *k=class_of("UnityEngine",owner),*it=nullptr;
+ while(void *m=fn<void*(*)(const void*,void**)>(exp("class_get_methods"))(k,&it)){
+  if(std::strcmp(fn<const char*(*)(void*)>(exp("method_get_name"))(m),name)!=0)continue;
+  if(fn<bool(*)(void*)>(boot.meta.method_is_generic)(m)||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=(p1?2u:1u))continue;
+  uint32_t flags=0;if(fn<uint32_t(*)(void*,uint32_t*)>(boot.meta.method_get_flags)(m,&flags)&0x10)continue;
+  auto param=[&](unsigned i){return typename_of(fn<const void*(*)(void*,unsigned)>(exp("method_get_param"))(m,i));};
+  if(param(0)==p0&&(!p1||param(1)==p1))return m;
+ }
+ return nullptr;
+}
 void *marker_get_component=nullptr;
 void *marker_component(void *transform){
- if(!marker_get_component){
-  void *k=class_of("UnityEngine","Component"),*it=nullptr;
-  while(void *m=fn<void*(*)(const void*,void**)>(exp("class_get_methods"))(k,&it)){
-   if(std::strcmp(fn<const char*(*)(void*)>(exp("method_get_name"))(m),"GetComponent")!=0)continue;
-   if(fn<bool(*)(void*)>(boot.meta.method_is_generic)(m)||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=1u)continue;
-   const void *p=fn<const void*(*)(void*,unsigned)>(exp("method_get_param"))(m,0);
-   if(typename_of(p)=="System.Type"){marker_get_component=m;break;}
-  }
- }
  require(marker_get_component,"GetComponent(System.Type)");
- void *a[]={class_type_object(class_of("UnityEngine.UI","Image"))};return invoke(marker_get_component,transform,a);
+ Root type(class_type_object(class_of("UnityEngine.UI","Image")));
+ void *a[]={type.get()};return invoke(marker_get_component,transform,a);
 }
-void *effective_sprite(void *image){
- void *active=try_call(image,"get_overrideSprite");return active?active:call(image,"get_sprite");
-}
-struct Stock {void *root=nullptr,*transform=nullptr,*marker=nullptr,*grass=nullptr;};
+struct Stock {void *root=nullptr,*transform=nullptr,*marker=nullptr;};
 Stock find_stock(void *cell){
  Stock out;
  void *root=typed_reference(cell,"hiddenPokemonRoot","UnityEngine","GameObject");
- if(!root||!name_is(root,"Hidding")||!boolean(call(root,"get_activeInHierarchy")))return out;
+ if(!root||!boolean(call(root,"get_activeInHierarchy")))return out;
  void *t=call(root,"get_transform");if(!exact(t,"UnityEngine","RectTransform"))return out;
  void *marker=marker_component(t);
- if(!exact(marker,"UnityEngine.UI","AddressablesImage")||!boolean(call(marker,"get_enabled")))return out;
- // AddressablesImage may not have resolved its sprite on the first frame.
- if(!effective_sprite(marker))return out;
- void *grass=nullptr;
- int n=unbox<int>(call(t,"get_childCount"));if(n<1||n>8)return out;
- for(int i=0;i<n;i++){
-  void *a[]={&i};void *child=call(t,"GetChild",1,a);void *go=call(child,"get_gameObject");
-  if(!name_is(go,"Pokemon"))continue;
-  if(grass)return Stock{};
-  void *image=marker_component(child);
-  if(!exact(image,"UnityEngine.UI","Image")||!boolean(call(go,"get_activeInHierarchy"))||
-     !boolean(call(image,"get_enabled"))||!name_is(effective_sprite(image),"ic_grass"))return Stock{};
-  grass=image;
+ if(!assignable(marker,"UnityEngine.UI","Image")||!boolean(call(marker,"get_enabled")))return out;
+ // No stock sprite load, child name or grass sprite gate. Preserve all stock children.
+ out.root=root;out.transform=t;out.marker=marker;return out;
+}
+void *new_preview_object(void *parent){
+ // Egg Preview's GameObject(string, Type[]) pattern with the managed array write barrier.
+ Root types(fn<void*(*)(void*,uintptr_t)>(boot.runtime.array_new)(class_of("System","Type"),2));
+ require(types.get(),"art types");
+ int i=0;
+ for(const char *component:{"RectTransform","Image"}){
+  Root type(class_type_object(class_of(i==0?"UnityEngine":"UnityEngine.UI",component)));
+  require(type.get(),"art component type");
+  void **slot=reinterpret_cast<void**>(static_cast<char*>(types.get())+32+i++*8);
+  fn<void(*)(void*,void**,void*)>(exp("gc_wbarrier_set_field"))(types.get(),slot,type.get());
  }
- if(grass){out.root=root;out.transform=t;out.marker=marker;out.grass=grass;}
- return out;
+ Root go(fn<void*(*)(void*)>(boot.runtime.object_new)(class_of("UnityEngine","GameObject")));
+ require(go.get(),"art object");
+ Root name(managed_string("PGSQuestPreviewSprite"));
+ void *ctor_args[]={name.get(),types.get()};invoke(new_game_object,go.get(),ctor_args);
+ try{
+  set_active(go.get(),false);
+  bool keep_world=false;void *parent_args[]={parent,&keep_world};
+  invoke(set_parent,call(go.get(),"get_transform"),parent_args);
+  return go.get();
+ }catch(...){try{void *args[]={go.get()};invoke(destroy_object,nullptr,args);}catch(...){}throw;}
 }
 void draw(Card &c){
  void *cell=target(c.cell);if(!cell)return;
  Stock stock=find_stock(cell);
  if(!stock.marker){
   if(c.art)restore(c);
-  status("waiting","Quest card: waiting for original Hidding/Pokemon graphic");return;
+  status("waiting","Quest card: waiting for active reward area");return;
  }
  if(c.art){
   void *art=target(c.art);
-  if(target(c.marker)==stock.marker&&art&&effective_sprite(art)==target(c.shown)){
-   // Keep the addressable graphic hidden if its asynchronous load refreshed the color.
+  if(target(c.marker)==stock.marker&&art&&call(art,"get_sprite")==target(c.shown)){
    Color4 current=unbox<Color4>(call(stock.marker,"get_color"));
    if(current.a>0.f){c.marker_before=current;current.a=0.f;set_color(stock.marker,current);c.marker_hidden=true;}
    show_label(cell,c);return;
@@ -438,30 +422,26 @@ void draw(Card &c){
  if(!c.request){c.request=strong(request_icon(c.species,target(c.display)));require(c.request,"icon request");status("waiting","Quest card: loading sprite");}
  void *sprite=loaded_icon(target(c.request));if(!sprite)return;
  require(exact(sprite,"UnityEngine","Sprite"),"loaded sprite");
- if(!instantiate_label)instantiate_label=object_overload("Instantiate","UnityEngine.Object","UnityEngine.Transform");
- if(!destroy_object)destroy_object=object_overload("Destroy","UnityEngine.Object");
- require(instantiate_label&&destroy_object,"stock clone helpers");
  c.marker=weak(stock.marker);c.shown=strong(sprite);require(c.marker&&c.shown,"stock handles");
- // The stock Pokemon child is the plain Image with the actual grass asset. Copy it;
- // never clone the addressable question-mark component or mutate the grass itself.
- void *args[]={stock.grass,stock.transform};Root art(invoke(instantiate_label,nullptr,args));
- require(art.get(),"sprite clone");c.art=strong(art.get());require(c.art,"sprite clone handle");
- require(exact(art.get(),"UnityEngine.UI","Image"),"sprite clone type");
- void *go=call(art.get(),"get_gameObject");set_ref(go,"set_name",managed_string("PGSQuestPreviewSprite"));
- bool no=false,yes=true;void *n[]={&no},*y[]={&yes};
- call(art.get(),"set_raycastTarget",1,n);call(art.get(),"set_preserveAspect",1,y);
- set_color(art.get(),Color4{1,1,1,1});
- set_ref(art.get(),"set_sprite",sprite);
- void *t=call(art.get(),"get_transform");
- set_vec2(t,"set_anchorMin",0,0);set_vec2(t,"set_anchorMax",1,1);
- set_vec2(t,"set_pivot",0.5f,0.5f);set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
- float one[3]={1,1,1};void *scale[]={one};call(t,"set_localScale",1,scale);
- call(t,"SetAsLastSibling");set_active(go,true);call(art.get(),"set_enabled",1,y);
- // Hide the question mark only after the replacement has loaded, been parented and drawn.
- c.marker_before=unbox<Color4>(call(stock.marker,"get_color"));
- Color4 hidden=c.marker_before;hidden.a=0.f;set_color(stock.marker,hidden);c.marker_hidden=true;
- show_label(cell,c);
- status("ready",valid_ivs(c.ivs)?"Quest card: sprite and IVs displayed":"Quest card: sprite displayed; IVs not disclosed");
+ Root go(new_preview_object(stock.transform));require(go.get(),"sprite object");
+ try{
+  Root art(marker_component(call(go.get(),"get_transform")));
+  require(art.get(),"sprite component");c.art=strong(art.get());require(c.art,"sprite handle");
+  require(exact(art.get(),"UnityEngine.UI","Image"),"sprite component type");
+  bool no=false,yes=true;void *n[]={&no},*y[]={&yes};
+  call(art.get(),"set_raycastTarget",1,n);call(art.get(),"set_preserveAspect",1,y);
+  set_color(art.get(),Color4{1,1,1,1});set_ref(art.get(),"set_sprite",sprite);
+  void *t=call(art.get(),"get_transform");
+  set_vec2(t,"set_anchorMin",0,0);set_vec2(t,"set_anchorMax",1,1);
+  set_vec2(t,"set_pivot",0.5f,0.5f);set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
+  float one[3]={1,1,1};void *scale[]={one};call(t,"set_localScale",1,scale);
+  call(t,"SetAsLastSibling");call(art.get(),"set_enabled",1,y);set_active(go.get(),true);
+  // Hide only the original question-mark graphic after the new sprite is ready.
+  c.marker_before=unbox<Color4>(call(stock.marker,"get_color"));
+  Color4 hidden=c.marker_before;hidden.a=0.f;set_color(stock.marker,hidden);c.marker_hidden=true;
+  show_label(cell,c);
+  status("ready",valid_ivs(c.ivs)?"Quest card: sprite and IVs displayed":"Quest card: sprite displayed; IVs not disclosed");
+ }catch(...){if(!c.art){try{void *args[]={go.get()};invoke(destroy_object,nullptr,args);}catch(...){}}throw;}
 }
 void fault(const char *why){
  status("warning",std::string("Quest card: ")+why);
@@ -507,6 +487,12 @@ void install(){
  require(data_class&&!fn<bool(*)(void*)>(exp("class_is_valuetype"))(data_class)&&
   fn<void*(*)(void*)>(exp("class_get_declaring_type"))(data_class)==reward_class&&
   std::strcmp(fn<const char*(*)(void*)>(exp("class_get_name"))(data_class),"Data")==0,"QuestRewardItem.Data");
+ new_game_object=instance_overload("GameObject",".ctor","System.String","System.Type[]");
+ set_parent=instance_overload("Transform","SetParent","UnityEngine.Transform","System.Boolean");
+ marker_get_component=instance_overload("Component","GetComponent","System.Type");
+ instantiate_label=object_overload("Instantiate","UnityEngine.Object","UnityEngine.Transform");
+ destroy_object=object_overload("Destroy","UnityEngine.Object");
+ require(new_game_object&&set_parent&&marker_get_component&&instantiate_label&&destroy_object&&boot.runtime.array_new&&boot.runtime.object_new,"preview art construction");
  // No second hook: there is no partial two-hook install and the real MethodInfo is forwarded.
  void *orig=nullptr;const int hr=pgs_hook(const_cast<void*>(r.code),reinterpret_cast<void*>(hook_do_update),&orig);
  if(orig)original_update.store(reinterpret_cast<Update>(orig),std::memory_order_release);

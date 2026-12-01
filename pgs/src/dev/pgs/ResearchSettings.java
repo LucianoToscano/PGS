@@ -3,24 +3,20 @@ package dev.pgs;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.util.LruCache;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -176,8 +172,7 @@ public final class ResearchSettings {
         catchHelp.setText(I18n.t("Catches waiting field research encounters without the encounter screen, using your VGP+ ball and throw settings. Each throw uses a ball. Caught Pokémon follow your transfer rules, including Keep All. Works alongside VGP."));
         body.addView(catchHelp);
 
-        body.addView(cardPreview(ui, activity));
-        body.addView(limboPreview(ui, activity));
+        body.addView(cardPreview(ui));
 
         EditText search = new EditText(ui); search.setHint(I18n.t("Search tasks or rewards")); search.setSingleLine(true);
         body.addView(search);
@@ -227,19 +222,16 @@ public final class ResearchSettings {
         AlertDialog dialog = new AlertDialog.Builder(ui).setTitle(I18n.t("Research")).setView(scroll)
             .setPositiveButton(I18n.t("Done"), null).create();
         Handler handler = new Handler(Looper.getMainLooper());
-        Runnable refreshCards = refreshable(ui, activity);
         Runnable refresh = new Runnable() {
             public void run() { if (dialog.isShowing()) {
                 status.setText(status());
-                // The cards follow the native frames; the countdown only refreshes what changed.
-                refreshCards.run();
+                if(cardDiagnostic!=null)cardDiagnostic.setText(cardStatus());
                 handler.postDelayed(this, 1000);
             } }
         };
         DialogLifecycle.bind(activity, dialog, () -> {
             previewVisible = false;
             synchronized (LOCK) { previewData.reset(); previewAt=0; } // clear only dialog rows and selection
-            cardRows=null; limboRows=null; cardWaiting=null; limboWaiting=null;
             cardDiagnostic=null;
             handler.removeCallbacks(refresh);
         });
@@ -247,27 +239,16 @@ public final class ResearchSettings {
             synchronized (LOCK) { previewData.reset(); previewAt=0; previewVisible = true; }
             MapTheme.style(body); MapTheme.styleButtons(dialog);
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface()));
-            // First fill after the theme is applied, so the rows are styled once and stay styled.
-            refreshCards(cardRows, cardWaiting, ui, activity);
-            refreshLimbo(limboRows, limboWaiting, ui);
+            if(cardDiagnostic!=null)cardDiagnostic.setText(cardStatus());
             handler.post(refresh);
         });
         dialog.show();
     }
 
-    // ---- card preview (PGS #525 / issue #124) ------------------------------------------------------
-    /**
-     * The read-only card preview: one row per current quest, with the Pokemon sprite and name the
-     * native frame read for that quest instance. A quest whose species was not read keeps the game's
-     * question mark: no row is completed from the task template, and a frame that has not arrived yet
-     * is shown as "waiting", never as "no rewards".
-     *
-     * <p>Sprites come from the sprites this app already ships ({@code pgs/feed-icons/pokemon}) through
-     * the same bounded {@link LruCache} the map feed uses, so no network, no new asset and no extra
-     * permission is involved. Form, gender, shiny, IVs and CP are printed only when the frame carried
-     * them; otherwise the label ends at the name.
-     */
-    private static LinearLayout cardPreview(Context ui, Activity activity) {
+    // ---- Native quest preview (PGS #525) ---------------------------------------------------------
+    // Only the preference, help and technical status are displayed here.
+    private static TextView cardDiagnostic;
+    private static LinearLayout cardPreview(Context ui) {
         LinearLayout box = new LinearLayout(ui);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, MapTheme.dp(ui, 8), 0, MapTheme.dp(ui, 8));
@@ -284,193 +265,11 @@ public final class ResearchSettings {
         nativeStatus.setText(cardStatus());
         box.addView(nativeStatus);
         cardDiagnostic=nativeStatus;
-        LinearLayout rows = new LinearLayout(ui);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        box.addView(rows);
-        TextView waiting = new TextView(ui);
-        waiting.setTextSize(12f);
-        box.addView(waiting);
-        cardRows=rows; cardWaiting=waiting;
         toggle.setOnCheckedChangeListener((v, on) -> {
             setPreview(on);
-            refreshCards(rows, waiting, ui, activity);
-            if(limboRows!=null) refreshLimbo(limboRows,limboWaiting,ui);
+            nativeStatus.setText(cardStatus());
         });
         return box;
-    }
-
-    /** A runnable that redraws both preview lists from the current frame (no-op while the switch is off). */
-    private static Runnable refreshable(Context ui, Activity activity) {
-        return new Runnable() {
-            long lastRevision=-1; boolean lastFresh,lastEnabled,lastAllowed;
-            String lastDiagnostic=null;
-            public void run() {
-                boolean fresh=currentPreview(), enabled=preferences.preview(), allowed=Control.questPreviewAllowed();
-                long revision=previewData.revision();
-                String diagnostic=cardStatus();
-                if(cardDiagnostic!=null&&!diagnostic.equals(lastDiagnostic))cardDiagnostic.setText(diagnostic);
-                lastDiagnostic=diagnostic;
-                if (revision==lastRevision && fresh==lastFresh && enabled==lastEnabled && allowed==lastAllowed) return;
-                lastRevision=revision; lastFresh=fresh; lastEnabled=enabled; lastAllowed=allowed;
-                if (cardRows != null) refreshCards(cardRows, cardWaiting, ui, activity);
-                if (limboRows != null) refreshLimbo(limboRows, limboWaiting, ui);
-            }
-        };
-    }
-    // Only referenced from the UI thread that built the dialog; cleared on dismiss with the labels.
-    private static LinearLayout cardRows, limboRows;
-    private static TextView cardWaiting, limboWaiting, cardDiagnostic;
-
-    /**
-     * Rebuilds the card rows in place. A destroyed activity, a hidden overlay set or a stale frame all
-     * mean "show nothing and say why", never a card filled from a guess.
-     */
-    private static void refreshCards(LinearLayout rows, TextView waiting, Context ui, Activity activity) {
-        cardRows = rows;
-        cardWaiting = waiting;
-        if (rows == null) return;
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        rows.removeAllViews();
-        if (!preferences.preview()) { waiting.setText(""); return; }
-        if (!Control.questPreviewAllowed()) {
-            waiting.setText(I18n.t("Preview paused: the PGS panel is not in the foreground."));
-            return;
-        }
-        // One row per listed quest. A quest whose species was not read is drawn with the question mark
-        // where its sprite would be: absence is shown as "unknown", never filled from the task template.
-        if (!currentPreview()) { waiting.setText(I18n.t("Waiting for the current research data…")); return; }
-        java.util.List<String> keys = previewData.questKeys();
-        int revealed = 0;
-        for (String key : keys) {
-            for (QuestPreviewData.Row row : previewData.rowsFor(key)) {
-                boolean shown=QuestPreviewData.revealed(row);
-                if (shown) revealed++;
-                rows.addView(cardRow(ui,row,shown));
-            }
-        }
-        waiting.setText(previewData.waiting()
-            ? I18n.t("Waiting for the current research data…")
-            : keys.isEmpty() ? I18n.t("No field research listed right now.")
-            : revealed == 0 ? I18n.t("No reward could be identified; those cards keep the question mark.")
-            : previewData.truncated() ? I18n.t("Some rewards could not be read; those cards keep the question mark.") : "");
-        MapTheme.style(rows);
-    }
-
-    /** One card: the sprite (or the question mark), the card's task text and the reward line. */
-    private static LinearLayout cardRow(Context ui, QuestPreviewData.Row row, boolean shown) {
-        LinearLayout line = new LinearLayout(ui);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(0, MapTheme.dp(ui, 4), 0, MapTheme.dp(ui, 4));
-        ImageView icon = new ImageView(ui);
-        int size = MapTheme.dp(ui, 40);
-        icon.setLayoutParams(new LinearLayout.LayoutParams(size, size));
-        Bitmap sprite = shown ? sprite(ui, row.species) : null;
-        if (sprite != null) icon.setImageBitmap(sprite);
-        else icon.setImageDrawable(questionMark(ui, size));
-        line.addView(icon);
-        LinearLayout text = new LinearLayout(ui);
-        text.setOrientation(LinearLayout.VERTICAL);
-        text.setPadding(MapTheme.dp(ui, 8), 0, 0, 0);
-        TextView task = new TextView(ui);
-        task.setText(row.task.isEmpty() ? I18n.t("Field research") : row.task);
-        task.setTextSize(12f);
-        TextView reward = new TextView(ui);
-        reward.setText(shown ? QuestPreviewData.label(row) : I18n.t("Reward not identified"));
-        reward.setTypeface(reward.getTypeface(), Typeface.BOLD);
-        text.addView(task);
-        text.addView(reward);
-        line.addView(text, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        return line;
-    }
-
-    /** A drawn "?" for rows that keep the game's unknown state, so the list is still readable. */
-    private static android.graphics.drawable.Drawable questionMark(Context ui, int size) {
-        android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
-        dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        dot.setColor(MapTheme.dark() ? 0x33ffffff : 0x22000000);
-        dot.setSize(size, size);
-        return dot;
-    }
-
-    // Bundled sprite cache: the same bounded budget and asset path the map feed rows use.
-    private static final LruCache<String, Bitmap> sprites = new LruCache<String, Bitmap>(2 * 1024 * 1024) {
-        @Override protected int sizeOf(String key, Bitmap value) { return value.getAllocationByteCount(); }
-    };
-    private static Bitmap sprite(Context ui, int species) {
-        if (species < 1 || species > QuestPreviewData.MAX_SPECIES) return null;
-        final String path = "pgs/feed-icons/pokemon/" + species + ".png";
-        Bitmap cached = sprites.get(path);
-        if (cached != null) return cached;
-        Bitmap bitmap = null;
-        try (InputStream in = PgAssets.open(ui, path)) {
-            bitmap = android.graphics.BitmapFactory.decodeStream(in);
-        } catch (Throwable missing) { bitmap = null; }
-        if (bitmap != null) sprites.put(path, bitmap);
-        return bitmap;
-    }
-
-    /**
-     * The accumulated ("limbo") encounters the game already lists, with a manual tick per entry by its
-     * own quest id. Nothing here starts, claims or discards one; the list is a view of what is waiting.
-     */
-    private static LinearLayout limboPreview(Context ui, Activity activity) {
-        LinearLayout box = new LinearLayout(ui);
-        box.setOrientation(LinearLayout.VERTICAL);
-        TextView title = new TextView(ui);
-        title.setText(I18n.t("Accumulated encounters (Limbo)"));
-        title.setTypeface(title.getTypeface(), Typeface.BOLD);
-        box.addView(title);
-        LinearLayout rows = new LinearLayout(ui);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        box.addView(rows);
-        TextView waiting = new TextView(ui);
-        waiting.setTextSize(12f);
-        box.addView(waiting);
-        limboRows = rows;
-        limboWaiting = waiting;
-        return box;
-    }
-
-    private static void refreshLimbo(LinearLayout rows, TextView waiting, Context ui) {
-        if (rows == null) return;
-        rows.removeAllViews();
-        if (!preferences.preview()) { waiting.setText(""); return; }
-        if (!currentPreview()) { waiting.setText(I18n.t("Waiting for the current research data…")); return; }
-        java.util.List<QuestPreviewData.Row> entries = previewData.accumulated();
-        waiting.setText(previewData.waiting()
-            ? I18n.t("Waiting for the current research data…")
-            : entries.isEmpty() ? I18n.t("No accumulated encounters listed.") : "");
-        for (QuestPreviewData.Row entry : entries) {
-            LinearLayout line = new LinearLayout(ui);
-            line.setOrientation(LinearLayout.HORIZONTAL);
-            line.setGravity(Gravity.CENTER_VERTICAL);
-            ImageView image=new ImageView(ui);
-            int size=MapTheme.dp(ui,40);
-            image.setLayoutParams(new LinearLayout.LayoutParams(size,size));
-            Bitmap bitmap=sprite(ui,entry.species);
-            if(bitmap!=null)image.setImageBitmap(bitmap);else image.setImageDrawable(questionMark(ui,size));
-            line.addView(image);
-            CheckBox box = new CheckBox(ui);
-            String name = entry.species > 0
-                ? limboName(entry) + (entry.fieldResearch ? "" : " · " + I18n.t("Other encounter"))
-                : I18n.t("Unknown Pokémon");
-            box.setText(name);
-            box.setChecked(previewData.selected(entry.limboId));
-            box.setTag(entry.limboId);
-            box.setOnCheckedChangeListener((v, on) -> {
-                // Selection is by the entry's own id, never by its position in the list.
-                if (!currentPreview() || !previewData.select(entry.limboId, on)) v.setChecked(false);
-            });
-            line.addView(box);
-            rows.addView(line);
-        }
-        MapTheme.style(rows);
-    }
-
-    /** The name to print for an accumulated entry: the game's own, else the bundled dex number. */
-    private static String limboName(QuestPreviewData.Row entry) {
-        return QuestPreviewData.displayName(entry);
     }
 
     private static String categoryName(String category) {

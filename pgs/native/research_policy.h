@@ -7,16 +7,21 @@
 // Pure field research policy: the Java wire config and the per-quest decision. No game calls.
 namespace pgs_research {
 constexpr size_t kMaxTemplates=300,kMaxTemplateBytes=96;
-struct Config {bool valid=false,remove=false,claim=false,catch_encounters=false;std::set<std::string> templates;};
+struct Config {bool valid=false,remove=false,claim=false,catch_encounters=false,preview=false;std::set<std::string> templates;};
 // Template ids are the game's quest template keys, e.g. CHALLENGE_CATCH_EASY_POKEMON.
 inline bool template_char(char c){return (c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_';}
-// "R2|remove|claim|catch|T1,T2,..." with 0/1 flags and an optional, duplicate-free template list.
+// R2 retains the old wire format. R3 adds an independent read-only preview flag before the three action flags.
 inline bool flag(char c){return c=='0'||c=='1';}
 inline bool parse(const char *s,size_t n,Config &out){
- out=Config{};if(!s||n<9||n>kMaxTemplates*(kMaxTemplateBytes+1)+10||std::memcmp(s,"R2|",3))return false;
- if(!flag(s[3])||s[4]!='|'||!flag(s[5])||s[6]!='|'||!flag(s[7])||s[8]!='|')return false;
- Config c;c.remove=s[3]=='1';c.claim=s[5]=='1';c.catch_encounters=s[7]=='1';
- size_t at=9;
+ out=Config{};if(!s||n<9||n>kMaxTemplates*(kMaxTemplateBytes+1)+12)return false;
+ Config c;size_t offset=0;
+ if(!std::memcmp(s,"R3|",3)){
+  if(n<11||!flag(s[3])||s[4]!='|')return false;
+  c.preview=s[3]=='1';offset=2;
+ }else if(std::memcmp(s,"R2|",3))return false;
+ if(!flag(s[3+offset])||s[4+offset]!='|'||!flag(s[5+offset])||s[6+offset]!='|'||!flag(s[7+offset])||s[8+offset]!='|')return false;
+ c.remove=s[3+offset]=='1';c.claim=s[5+offset]=='1';c.catch_encounters=s[7+offset]=='1';
+ size_t at=9+offset;
  while(at<n){
   size_t end=at;while(end<n&&s[end]!=',')++end;
   if(end==at||end-at>kMaxTemplateBytes)return false;

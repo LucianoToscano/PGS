@@ -320,6 +320,44 @@ public final class QuestPreviewData {
         }
     }
 
+    public static final int MAX_LIMBO_ID_BYTES = 96;
+    public static final long LIMBO_REQUEST_WINDOW_MS = 10_000L;
+
+    /** Printable ASCII without wire delimiters, matching pgs_research::valid_limbo_id(). */
+    public static boolean validLimboId(String id) {
+        if (id == null || id.isEmpty() || id.length() > MAX_LIMBO_ID_BYTES) return false;
+        for (int i = 0; i < id.length(); ++i) {
+            char c = id.charAt(i);
+            if (c < 0x21 || c > 0x7e || c == '|' || c == ',') return false;
+        }
+        return true;
+    }
+
+    /**
+     * Returns the single exact ChallengeQuest id eligible for a manual R5 request when the frame is
+     * fresh and exactly one valid field-research entry is selected; null otherwise.
+     */
+    public String actionableTarget(long nowMs) {
+        synchronized (lock) {
+            if (!fresh(nowMs) || selection.size() != 1) return null;
+            String id = selection.get(0);
+            Entry e = limbo.get(id);
+            if (e == null || !e.row.fieldResearch || !validLimboId(id)) return null;
+            return id;
+        }
+    }
+
+    /** Formats R5|<16-hex-session>|<origin_ms>|<nonce>|<exact_id>|<r2Body>, or null if invalid. */
+    public static String limboWire(String session, long originMs, long nonce, String exactId, String r2Body) {
+        if (session == null || session.length() != 16 || originMs <= 0 || nonce <= 0
+                || !validLimboId(exactId) || r2Body == null || r2Body.length() < 6) return null;
+        for (int i = 0; i < 16; ++i) {
+            char c = session.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return null;
+        }
+        return "R5|" + session + "|" + originMs + "|" + nonce + "|" + exactId + "|" + r2Body;
+    }
+
     /**
      * The card label: the game's own name when it answered, else {@code #dex}; then only the extra
      * values that are actually present. Gender uses the game's 1/2/3 mapping and shiny is only shown

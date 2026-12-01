@@ -37,6 +37,43 @@ int main(){
  assert(parses("R4|fedcba9876543210|1|1|1|A",c)&&c.remove&&c.claim&&c.catch_encounters&&c.templates.count("A"));
  assert(!parses("R4|0123456789abcdeg|0|0|0|",c)&&!c.valid);
  assert(!parses("R4|0123|0|0|0|",c)&&!c.valid);
+ // R5: manual Limbo open request isolated from auto-catch, single exact id, 10 s origin window, one-shot nonce.
+ assert(parses("R5|0123456789abcdef|50000|1|QID-EXACT-1|0|0|1|",c)&&c.valid&&c.preview&&
+  c.preview_session=="0123456789abcdef"&&c.limbo_origin_ms==50000&&c.limbo_nonce==1&&c.limbo_id=="QID-EXACT-1"&&c.catch_encounters);
+ // R5 never enables claim or remove on its own, even when catch_encounters=1.
+ assert(decide(quest(5,5),c,2,1)==NONE&&decide(quest(2,5),c,2,1)==NONE);
+ {
+  std::string sess;uint64_t last_nonce=0;
+  assert(evaluate_limbo_request(c,55000,sess,last_nonce)==LIMBO_EXECUTE&&sess=="0123456789abcdef"&&last_nonce==1);
+  // Same nonce redelivered on next snapshot: strictly one-shot, never executed again.
+  assert(evaluate_limbo_request(c,56000,sess,last_nonce)==LIMBO_NONE);
+  // Arbitration blocks auto-catch on the exact manual target during the 10 s window, never on other ids.
+  assert(auto_catch_blocked_by_limbo(c,59999,"QID-EXACT-1"));
+  assert(!auto_catch_blocked_by_limbo(c,59999,"QID-OTHER"));
+  assert(!auto_catch_blocked_by_limbo(c,60001,"QID-EXACT-1"));
+  // Stale (>10 s from origin) request is rejected and consumes its nonce so it never fires late.
+  Config stale;assert(parses("R5|0123456789abcdef|50000|2|QID-EXACT-1|0|0|1|",stale));
+  assert(evaluate_limbo_request(stale,60001,sess,last_nonce)==LIMBO_STALE&&last_nonce==2);
+  assert(evaluate_limbo_request(stale,55000,sess,last_nonce)==LIMBO_NONE);
+  // Excessive future origin skew is rejected.
+  Config skew;assert(parses("R5|0123456789abcdef|70000|3|QID-EXACT-1|0|0|0|",skew));
+  assert(evaluate_limbo_request(skew,60000,sess,last_nonce)==LIMBO_STALE&&last_nonce==3);
+  // Preview turned off / logout clears session state and resets nonce tracking.
+  Config off;assert(parses("R2|0|0|1|",off));
+  assert(evaluate_limbo_request(off,71000,sess,last_nonce)==LIMBO_NONE&&sess.empty()&&last_nonce==0);
+  // New session starts cleanly at nonce 1.
+  Config next_sess;assert(parses("R5|fedcba9876543210|72000|1|QID-EXACT-2|0|0|0|",next_sess));
+  assert(evaluate_limbo_request(next_sess,72500,sess,last_nonce)==LIMBO_EXECUTE&&sess=="fedcba9876543210"&&last_nonce==1);
+ }
+ for(const char *bad:{
+  "R5|0123456789abcdef|0|1|QID|0|0|0|",
+  "R5|0123456789abcdef|50000|0|QID|0|0|0|",
+  "R5|0123456789abcdef|50000|1||0|0|0|",
+  "R5|0123456789abcdef|50000|1|A,B|0|0|0|",
+  "R5|0123456789abcdef|50000|1|A B|0|0|0|",
+  "R5|0123456789abcdeg|50000|1|QID|0|0|0|"
+ })assert(!parses(bad,c)&&!c.valid);
+ assert(!parses("R5|0123456789abcdef|50000|1|"+std::string(kMaxLimboIdBytes+1,'Q')+"|0|0|0|",c));
  // R2 output from an older/off build still parses byte for byte.
  assert(parses("R2|1|0|0|A",c)&&!c.preview);
  std::string many="R2|1|1|0|";for(size_t i=0;i<=kMaxTemplates;++i)many+=(i?",T":"T")+std::to_string(i);

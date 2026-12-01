@@ -147,6 +147,27 @@ public final class QuestPreviewDataTest {
         require(!limbo.select("", true), "an entry without an id is never selectable");
         require(limbo.selected("LIMBO-A") && limbo.selection().size() == 1, "selection holds one id");
         require(limbo.fieldResearch("LIMBO-A") && !limbo.fieldResearch("LIMBO-B"), "only field research is flagged");
+        require("LIMBO-A".equals(limbo.actionableTarget(5000)), "fresh single field research selection is actionable");
+        require(limbo.actionableTarget(100_000) == null, "stale frame blocks manual Limbo target");
+        limbo.select("LIMBO-B", true);
+        require(limbo.actionableTarget(5000) == null, "multiple selections refuse ambiguous manual Limbo target");
+        limbo.select("LIMBO-A", false);
+        require(limbo.actionableTarget(5000) == null, "non-field Limbo selection is never actionable");
+        limbo.select("LIMBO-B", false);
+        limbo.select("LIMBO-A", true);
+        require("R5|0123456789abcdef|50000|1|LIMBO-A|0|0|0|".equals(
+                QuestPreviewData.limboWire("0123456789abcdef", 50000L, 1L, "LIMBO-A", "0|0|0|")),
+            "R5 wire formats session, origin timestamp, nonce, exact id and R2 body");
+        require(QuestPreviewData.limboWire("0123456789abcdeg", 50000L, 1L, "LIMBO-A", "0|0|0|") == null,
+            "invalid session hex refused");
+        require(QuestPreviewData.limboWire("0123456789abcdef", 0L, 1L, "LIMBO-A", "0|0|0|") == null,
+            "non-positive origin timestamp refused");
+        require(QuestPreviewData.limboWire("0123456789abcdef", 50000L, 0L, "LIMBO-A", "0|0|0|") == null,
+            "non-positive nonce refused");
+        require(QuestPreviewData.limboWire("0123456789abcdef", 50000L, 1L, "A|B", "0|0|0|") == null,
+            "delimiter in limbo id refused");
+        require(QuestPreviewData.limboWire("0123456789abcdef", 50000L, 1L, "A,B", "0|0|0|") == null,
+            "comma in limbo id refused");
         limbo.apply(frame(1100, QuestPreviewData.row(values("k", "limbo", "id", "LIMBO-B", "species", 19), false)));
         require(!limbo.selected("LIMBO-A") && limbo.selection().isEmpty(),
             "a selection disappears with the entry the game stopped listing");

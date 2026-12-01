@@ -125,6 +125,20 @@ class QuestPreviewWireTests(unittest.TestCase):
         self.assertEqual(limbo[1]["id"], "", "an entry without an id is counted, never selectable")
         self.assertNotIn("slot", limbo[0], "a Limbo row is never addressed by position")
 
+    def test_limbo_r5_wire_contract(self):
+        research_policy = (NATIVE / "research_policy.h").read_text(encoding="utf-8")
+        self.assertIn('"R5|"', self.model)
+        self.assertIn('"R5|"', research_policy)
+        cpp_id_bytes = int(re.search(r"kMaxLimboIdBytes\s*=\s*(\d+)", research_policy).group(1))
+        cpp_window_ms = int(re.search(r"kLimboRequestWindowMs\s*=\s*(\d+)", research_policy).group(1))
+        java_id_bytes = int(re.search(r"MAX_LIMBO_ID_BYTES\s*=\s*(\d+)", self.model).group(1))
+        java_window_ms = int(
+            re.search(r"LIMBO_REQUEST_WINDOW_MS\s*=\s*([\d_]+)L", self.model).group(1).replace("_", "")
+        )
+        self.assertEqual(cpp_id_bytes, java_id_bytes)
+        self.assertEqual(cpp_window_ms, java_window_ms)
+        self.assertEqual(cpp_window_ms, 10000)
+
 
 if __name__ == "__main__":
     unittest.main()

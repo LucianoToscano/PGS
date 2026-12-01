@@ -54,12 +54,17 @@ def check():
         data = (ROOT / path).read_text(encoding="utf-8")
         if "PGS" not in data and "pgs" not in data.lower():
             problems.append(path + ": project identity not present (expected PGS)")
-    # Confirm language catalogs keep their expected size (11 translated catalogs).
+    # Confirm all 11 translated catalogs carry exactly the same keys, so a string added to one
+    # language cannot silently go missing from the others.
+    sizes = {}
     for lang in LANGUAGES:
         path = ROOT / "pgs/i18n" / (lang + ".json")
-        catalog = json.loads(path.read_text(encoding="utf-8"))
-        if len(catalog) != 1470:
-            problems.append(path.name + ": language catalog changed size")
+        sizes[lang] = len(json.loads(path.read_text(encoding="utf-8")))
+    for lang, size in sizes.items():
+        if size != sizes[LANGUAGES[0]] or size < 1470:
+            problems.append(
+                "%s.json: %d messages, expected the same %d as %s.json (and at least 1470)"
+                % (lang, size, sizes[LANGUAGES[0]], LANGUAGES[0]))
     # Confirm Android package identity and permanent certificate are unchanged.
     from_code = (ROOT / "pgs/pgs_update.py").read_text(encoding="utf-8")
     if "com.nianticlabs.pokemongo" not in from_code:

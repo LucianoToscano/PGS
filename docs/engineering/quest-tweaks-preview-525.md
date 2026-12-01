@@ -142,7 +142,10 @@ Modified:
 | Research policy fixture | same flags | passed (R2 unchanged, `R3` added, preview cannot act) |
 | Cross-language frame contract | `python3 -B -m unittest discover -s pgs/test -p 'test_quest_preview*.py'` | **6 tests, 5 passed, 1 skipped** (the JVM one, see below) |
 | Full device-free suite | `python3 -B -m unittest discover -s pgs/test -p 'test_*.py'` | **298 tests, OK, 63 skipped** |
+| Tooling suite | `python3 -B -m unittest discover -s tools -p 'test_*.py'` | 51 tests OK |
 | i18n catalogs | `python3 -B tools/i18n_catalog.py --check` | 11 catalogs, 1483 messages, verified |
+| Branding / identity audit | `python3 -B tools/pgs_branding_audit.py` | PASS. The pinned "1470 messages" literal was replaced by an all-languages-agree check (>= 1470), so adding strings no longer trips a fixed number |
+| Tracked reference inventory | `python3 -B tools/pgs_reference_inventory.py` → `docs/PGS_REMAINING_REFERENCES.json` | regenerated; the suite's snapshot diff is empty |
 | Syntax checks | `g++ -fsyntax-only` on `quest_preview.cpp`, `research.cpp`; `encounter_host.cpp` with a stub `dobby.h` | clean (`-Wall -Wextra -Wpedantic`) |
 
 **Not run here, because this sandbox has no `javac`, no Android SDK and no device:**

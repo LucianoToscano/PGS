@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_es {
     private I18nCatalog_es() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(2908);
+        Map<String, String> values = new HashMap<>(2920);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -439,6 +439,7 @@ final class I18nCatalog_es {
         values.put("Editing \"%1$s\": change the filters below, then save.", "Editando «%1$s»: cambia los filtros de abajo y guarda.");
         values.put("Editing preset \"%1$s\". Change the filters, then tap Save to \"%2$s\".", "Editando el filtro guardado «%1$s». Cambia los filtros y toca Guardar en «%2$s».");
         values.put("Egg", "Huevo");
+        values.put("Egg Preview", "Vista previa de Huevos");
         values.put("Eggs", "Huevos");
         values.put("Elite", "Élite");
         values.put("Enable automatic item transfer", "Activar eliminación automática de objetos");
@@ -487,6 +488,7 @@ final class I18nCatalog_es {
         values.put("Experimental · checks wild Pokémon within 80 m for shinies", "Experimental · busca variocolor entre Pokémon salvajes a 80 m");
         values.put("Experimental · teleports to 100% IV spawns and catches the shiny ones", "Experimental · se teletransporta a apariciones de IV 100% y captura las variocolor");
         values.put("Experimental. Constant teleporting and remote catching raise the risk of an account warning or ban. Use an alt account, not your main.", "Experimental. Teletransportarse y capturar a distancia constantemente aumenta el riesgo de aviso o bloqueo de la cuenta. Usa una cuenta secundaria, no la principal.");
+        values.put("Experimental. Shows what each egg will hatch into, with IVs from level 30.", "Experimental. Muestra qué Pokémon nacerá de cada Huevo, con IV a partir del nivel 30.");
         values.put("Exploring", "Exploración");
         values.put("Export / import settings", "Exportar / importar ajustes");
         values.put("Export failed: %1$s", "Error al exportar: %1$s");
@@ -539,10 +541,10 @@ final class I18nCatalog_es {
         values.put("Game map tap: Do nothing", "Toque en el mapa: no hacer nada");
         values.put("General", "General");
         values.put("Get coords", "Obtener coordenadas");
-        values.put("Getting coords…", "Obteniendo coordenadas…");
-        values.put("Gigantamax (6-star)", "Gigamax (6 estrellas)");
     }
     private static void fill4(Map<String, String> values) {
+        values.put("Getting coords…", "Obteniendo coordenadas…");
+        values.put("Gigantamax (6-star)", "Gigamax (6 estrellas)");
         values.put("Global", "Global");
         values.put("Global settings", "Ajustes globales");
         values.put("Go Plus overlay", "Indicador de Go Plus");
@@ -669,10 +671,10 @@ final class I18nCatalog_es {
         values.put("Last 24 hours", "Últimas 24 horas");
         values.put("Last check: %1$s", "Última comprobación: %1$s");
         values.put("Last hour", "Última hora");
-        values.put("Last result: %1$s", "Último resultado: %1$s");
-        values.put("Latitude (-90 to 90)", "Latitud (-90 a 90)");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Last result: %1$s", "Último resultado: %1$s");
+        values.put("Latitude (-90 to 90)", "Latitud (-90 a 90)");
         values.put("Latitude, longitude", "Latitud, longitud");
         values.put("Leaders need an equipped Rocket Radar. Giovanni is never battled automatically.", "Los líderes requieren un Radar Rocket equipado. Nunca se combate automáticamente contra Giovanni.");
         values.put("Leave route builder without starting", "Salir del creador de rutas sin iniciar");
@@ -799,10 +801,10 @@ final class I18nCatalog_es {
         values.put("No field research seen yet. Tasks appear here as the game gives them to you while PGS runs.", "Aún no se han visto investigaciones de campo. Las tareas aparecerán aquí cuando el juego te las dé mientras PGS esté activo.");
         values.put("No file picker is available.", "No hay un selector de archivos disponible.");
         values.put("No limit", "Sin límite");
-        values.put("No limit\nGo to the nearest Power Spot wherever it is", "Sin límite\nVe al Nodo Energético más cercano sin importar la distancia");
-        values.put("No limit\nGo to the nearest Rocket stop wherever it is", "Sin límite\nVe a la parada Rocket más cercana, esté donde esté");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("No limit\nGo to the nearest Power Spot wherever it is", "Sin límite\nVe al Nodo Energético más cercano sin importar la distancia");
+        values.put("No limit\nGo to the nearest Rocket stop wherever it is", "Sin límite\nVe a la parada Rocket más cercana, esté donde esté");
         values.put("No limit\nJoin the nearest raid wherever it is", "Sin límite\nÚnete a la incursión más cercana, esté donde esté");
         values.put("No live results in range.", "No hay resultados en directo dentro del alcance.");
         values.put("No locations were found in that GPX file.", "No se encontraron ubicaciones en ese archivo GPX.");
@@ -832,6 +834,7 @@ final class I18nCatalog_es {
         values.put("Not saved.", "No se guardó.");
         values.put("Not signed in — continuing as guest (fewer results).", "Sin sesión iniciada: continuarás como invitado (menos resultados).");
         values.put("Notable size", "Tamaño especial");
+        values.put("Notifications are off for this app. Allow them in Android settings to get shiny alerts.", "Las notificaciones están desactivadas para esta aplicación. Permítelas en los ajustes de Android para recibir avisos de Pokémon variocolor.");
         values.put("Notify when Virtual Go Plus acts.", "Notifica cuando actúe Virtual Go Plus.");
         values.put("Now: %1$s.", "Ahora: %1$s.");
         values.put("Now: no Session stats reading yet.", "Ahora: aún no hay lectura de estadísticas de sesión.");
@@ -892,9 +895,11 @@ final class I18nCatalog_es {
         values.put("Pick the cheapest ball that reaches your target catch chance.", "Elige la bola más económica que alcance tu probabilidad de captura objetivo.");
         values.put("Picks counters for the Pokémon you are fighting: fills your team before gym, raid and Rocket battles, and swaps to your best counter during gym and Rocket battles.", "Elige Pokémon eficaces contra el Pokémon al que te enfrentas: completa tu equipo antes de combates de Gimnasio, incursiones y Rocket, y cambia a tu mejor opción durante los combates de Gimnasio y Rocket.");
         values.put("Pin location copied", "Ubicación del marcador copiada");
+        values.put("Pin postcards for Vivillon medal", "Fijar postales para la medalla de Vivillon");
         values.put("Pinap", "Pinia");
         values.put("Pinap Berry", "Baya Pinia");
         values.put("Pinap Berry reserve (0–1000)", "Reserva de Bayas Pinia (0–1000)");
+        values.put("Pins each gift's postcard, then deletes it so your book stays free.", "Fija la postal de cada regalo y después la elimina para dejar espacio en el Álbum de postales.");
         values.put("Place defenders and feed gyms automatically.", "Coloca defensores y alimenta gimnasios automáticamente.");
         values.put("Place name (up to %1$s characters)", "Nombre del lugar (hasta %1$s caracteres)");
         values.put("Place name (up to 40 characters)", "Nombre del lugar (hasta 40 caracteres)");
@@ -926,13 +931,13 @@ final class I18nCatalog_es {
         values.put("Power Spot", "Nodo Energético");
         values.put("Power Spot filters", "Filtros de Nodos Energéticos");
         values.put("Power Spots", "Nodos Energéticos");
+    }
+    private static void fill7(Map<String, String> values) {
         values.put("Prefer GO Safari Balls for Mighty Pokemon. If Safari Balls are unavailable or not allowed, your normal ball settings apply.", "Prefiere las Safari Balls GO para Pokemon poderosos. Si no están disponibles o no están permitidas, se aplican tus ajustes de bolas normales.");
         values.put("Preset \"%1$s\" loaded. Apply to use it.", "Preajuste «%1$s» cargado. Aplícalo para usarlo.");
         values.put("Preset \"%1$s\" updated.", "Preajuste «%1$s» actualizado.");
         values.put("Preset renamed.", "Nombre del preajuste cambiado.");
         values.put("Preset saved.", "Preajuste guardado.");
-    }
-    private static void fill7(Map<String, String> values) {
         values.put("Preset updated.", "Preajuste actualizado.");
         values.put("Presets", "Preajustes");
         values.put("Preview batch", "Vista previa del lote");
@@ -1056,13 +1061,13 @@ final class I18nCatalog_es {
         values.put("Saved presets are too large.", "Los preajustes guardados son demasiado grandes.");
         values.put("Saved presets…", "Filtros guardados…");
         values.put("Saved routes", "Rutas guardadas");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Saved routes (%1$s)", "Rutas guardadas (%1$s)");
         values.put("Saved to %1$s", "Guardado en %1$s");
         values.put("Saved “%1$s”.", "«%1$s» guardado.");
         values.put("Saving backup...", "Guardando copia de seguridad...");
         values.put("Scan for shinies", "Buscar variocolores");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Scan speed", "Velocidad de búsqueda");
         values.put("Search", "Buscar");
         values.put("Search Pokémon", "Buscar Pokémon");
@@ -1136,6 +1141,7 @@ final class I18nCatalog_es {
         values.put("Show local time", "Mostrar hora local");
         values.put("Show my backgrounds", "Mostrar mis fondos");
         values.put("Show on map\nPut the pin here", "Mostrar en el mapa\nColoca el marcador aquí");
+        values.put("Show the Pokémon and IVs each egg will hatch into.", "Muestra el Pokémon y los IV previstos de cada Huevo.");
         values.put("Show the Virtual Go Plus button and status on the map.", "Muestra el botón y el estado de Virtual Go Plus en el mapa.");
         values.put("Show the buddy excitement status overlay.", "Muestra el indicador de entusiasmo del compañero.");
         values.put("Show the catch chance during an encounter.", "Muestra la probabilidad de captura durante un encuentro.");
@@ -1185,14 +1191,14 @@ final class I18nCatalog_es {
         values.put("Speed", "Velocidad");
         values.put("Speed (0.5–30 km/h)", "Velocidad (0.5–30 km/h)");
         values.put("Speed is 0 km/h. Use the walking icon to resume travel.", "La velocidad es 0 km/h. Usa el icono de caminar para reanudar el movimiento.");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Speed up or skip the catch summary after a throw.", "Acelera u omite el resumen de captura tras un lanzamiento.");
         values.put("Speed: %1$s", "Velocidad: %1$s");
         values.put("Spin PokéStops (waits for cooldown)", "Girar Poképaradas (espera la recarga)");
         values.put("Spin PokéStops automatically.", "Gira Poképaradas automáticamente.");
         values.put("Spin nearby Gym discs while VGP is running.", "Gira discos de gimnasios cercanos mientras VGP está activo.");
         values.put("Spin unsuccessful", "Giro fallido");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Spinning stop %1$s", "Girando la parada %1$s");
         values.put("Spinning the PokéStop", "Girando Poképarada");
         values.put("Spoofing", "Simulación de ubicación");
@@ -1315,14 +1321,14 @@ final class I18nCatalog_es {
         values.put("Tools", "Herramientas");
         values.put("Top %1$s", "Mejores %1$s");
         values.put("Tours (%1$s)", "Rutas (%1$s)");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Transfer new catches", "Transferir capturas nuevas");
         values.put("Transfer new catches below the IV cutoff after the catch summary.", "Transfiere las capturas nuevas por debajo del límite de IV tras el resumen de captura.");
         values.put("Transfer on catch", "Transferir al capturar");
         values.put("Travel", "Desplazamiento");
         values.put("Travel to Power Spots", "Viajar a puntos energéticos");
         values.put("Travel to raids", "Desplazarse a incursiones");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Travel to raids: %1$s", "Viaje a incursiones: %1$s");
         values.put("Travel to stops", "Viaje a paradas");
         values.put("Travel to stops: %1$s", "Viaje a paradas: %1$s");
@@ -1445,14 +1451,14 @@ final class I18nCatalog_es {
         values.put("While any of these is on, the next Pokémon is picked automatically when one faints.", "Mientras alguna de estas opciones esté activa, se elige automáticamente el siguiente Pokémon cuando uno se debilita.");
         values.put("Wild Pokémon this account has encountered in the last 24 hours on this device while PGS was running, shown next to the PGS title. Encounters made elsewhere, and lure, incense, raid and research encounters, are not counted.", "Pokémon salvajes encontrados por esta cuenta en las últimas 24 horas en este dispositivo mientras PGS estaba activo, mostrados junto al título de PGS. No se cuentan los encuentros en otros dispositivos ni los de cebos, incienso, incursiones o investigaciones.");
         values.put("Wild encounters. Combines with throw rating and curveball.", "Encuentros salvajes. Se combina con la calidad de lanzamiento y la bola curva.");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Windy", "Ventoso");
         values.put("With a league ticked, each refresh searches one by one, 10 s apart: first by IV, then Great League, then Ultra League. All results are added to the feed.", "Con una liga marcada, cada actualización busca de una en una, con 10 s de separación: primero por IV, después Superliga y luego Ultraliga. Todos los resultados se añaden al listado.");
         values.put("World", "Mundo");
         values.put("World map", "Mapa mundial");
         values.put("World map. Blue dot is your current location; red pin is the destination. Drag to pan, pinch to zoom, tap to select destination.", "Mapa mundial. El punto azul es tu ubicación actual; el pin rojo es el destino. Arrastra para mover el mapa, pellizca para ampliar y toca para elegir destino.");
         values.put("Writes a text file you choose. Nothing is uploaded.", "Guarda un archivo de texto donde elijas. No se sube ningún dato.");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("XFER", "XFER");
         values.put("XXL filter", "Filtro XXL");
         values.put("XXS filter", "Filtro XXS");

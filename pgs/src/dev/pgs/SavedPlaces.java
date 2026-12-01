@@ -63,7 +63,15 @@ public final class SavedPlaces {
                     JSONObject object = array.getJSONObject(i);
                     Object id=object.get("id"), name=object.get("name");
                     if(!(id instanceof String)||!(name instanceof String))throw new IllegalArgumentException("Invalid favorite fields");
-                    Entry entry = new Entry((String)id, (String)name, object.getDouble("latitude"), object.getDouble("longitude"), object.optLong("createdAtMs",0));
+                    long createdAtMs=0;
+                    if(object.has("createdAtMs")) {
+                        Object time=object.get("createdAtMs");
+                        if(!(time instanceof Number))throw new IllegalArgumentException("Invalid favorite date");
+                        double stamp=((Number)time).doubleValue();
+                        if(!Double.isFinite(stamp)||stamp<0||stamp>253402300799999L||stamp!=Math.rint(stamp))throw new IllegalArgumentException("Invalid favorite date");
+                        createdAtMs=(long)stamp;
+                    }
+                    Entry entry = new Entry((String)id, (String)name, object.getDouble("latitude"), object.getDouble("longitude"), createdAtMs);
                     String normalized = nameKey(entry.name);
                     if (ids.contains(entry.id) || names.contains(normalized)) { damaged = true; continue; }
                     ids.add(entry.id); names.add(normalized); entries.add(entry);

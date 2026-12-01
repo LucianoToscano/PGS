@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_zh_Hant {
     private I18nCatalog_zh_Hant() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(2908);
+        Map<String, String> values = new HashMap<>(2920);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -439,6 +439,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Editing \"%1$s\": change the filters below, then save.", "正在編輯「%1$s」：調整下方篩選後儲存。");
         values.put("Editing preset \"%1$s\". Change the filters, then tap Save to \"%2$s\".", "正在編輯預設「%1$s」。調整篩選後，點按「儲存至 %2$s」。");
         values.put("Egg", "蛋");
+        values.put("Egg Preview", "蛋孵化預覽");
         values.put("Eggs", "蛋");
         values.put("Elite", "菁英");
         values.put("Enable automatic item transfer", "啟用自動丟棄道具");
@@ -487,6 +488,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Experimental · checks wild Pokémon within 80 m for shinies", "實驗功能 · 檢查 80 公尺內的野生寶可夢是否為異色");
         values.put("Experimental · teleports to 100% IV spawns and catches the shiny ones", "實驗功能 · 傳送至 IV 100% 的寶可夢並捕捉異色個體");
         values.put("Experimental. Constant teleporting and remote catching raise the risk of an account warning or ban. Use an alt account, not your main.", "實驗功能。頻繁瞬移與遠端捕捉會提高帳號警告或停權風險。請使用副帳號，勿使用主帳號。");
+        values.put("Experimental. Shows what each egg will hatch into, with IVs from level 30.", "實驗功能。顯示每顆蛋將孵化的寶可夢，等級 30 起顯示 IV。");
         values.put("Exploring", "探索");
         values.put("Export / import settings", "匯出／匯入設定");
         values.put("Export failed: %1$s", "匯出失敗：%1$s");
@@ -539,10 +541,10 @@ final class I18nCatalog_zh_Hant {
         values.put("Game map tap: Do nothing", "遊戲地圖點按：不執行任何動作");
         values.put("General", "一般");
         values.put("Get coords", "取得座標");
-        values.put("Getting coords…", "正在取得座標…");
-        values.put("Gigantamax (6-star)", "超極巨化（6 星）");
     }
     private static void fill4(Map<String, String> values) {
+        values.put("Getting coords…", "正在取得座標…");
+        values.put("Gigantamax (6-star)", "超極巨化（6 星）");
         values.put("Global", "全球");
         values.put("Global settings", "共用設定");
         values.put("Go Plus overlay", "Go Plus 浮層");
@@ -669,10 +671,10 @@ final class I18nCatalog_zh_Hant {
         values.put("Last 24 hours", "過去 24 小時");
         values.put("Last check: %1$s", "上次檢查：%1$s");
         values.put("Last hour", "過去一小時");
-        values.put("Last result: %1$s", "上次結果：%1$s");
-        values.put("Latitude (-90 to 90)", "緯度（-90 至 90）");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Last result: %1$s", "上次結果：%1$s");
+        values.put("Latitude (-90 to 90)", "緯度（-90 至 90）");
         values.put("Latitude, longitude", "緯度、經度");
         values.put("Leaders need an equipped Rocket Radar. Giovanni is never battled automatically.", "幹部需要裝備火箭隊雷達。絕不自動對戰 Giovanni。");
         values.put("Leave route builder without starting", "離開路線編輯器，不開始行走");
@@ -799,10 +801,10 @@ final class I18nCatalog_zh_Hant {
         values.put("No field research seen yet. Tasks appear here as the game gives them to you while PGS runs.", "尚未看到田野調查。PGS 運作期間，遊戲發放的課題會顯示於此。");
         values.put("No file picker is available.", "沒有可用的檔案選取器。");
         values.put("No limit", "不限");
-        values.put("No limit\nGo to the nearest Power Spot wherever it is", "不限距離\n前往最近的能量點，不論距離");
-        values.put("No limit\nGo to the nearest Rocket stop wherever it is", "不限\n前往最近的火箭隊補給站，不限距離");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("No limit\nGo to the nearest Power Spot wherever it is", "不限距離\n前往最近的能量點，不論距離");
+        values.put("No limit\nGo to the nearest Rocket stop wherever it is", "不限\n前往最近的火箭隊補給站，不限距離");
         values.put("No limit\nJoin the nearest raid wherever it is", "不限距離\n無論距離多遠，都加入最近的團體戰");
         values.put("No live results in range.", "範圍內沒有即時結果。");
         values.put("No locations were found in that GPX file.", "此 GPX 檔案未包含地點。");
@@ -832,6 +834,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Not saved.", "未儲存。");
         values.put("Not signed in — continuing as guest (fewer results).", "未登入——以訪客身分繼續（結果較少）。");
         values.put("Notable size", "特殊體型");
+        values.put("Notifications are off for this app. Allow them in Android settings to get shiny alerts.", "此應用程式的通知已關閉。請在 Android 設定中允許通知，以接收異色寶可夢提醒。");
         values.put("Notify when Virtual Go Plus acts.", "Virtual Go Plus 執行操作時發出通知。");
         values.put("Now: %1$s.", "目前：%1$s。");
         values.put("Now: no Session stats reading yet.", "目前尚無工作階段統計讀數。");
@@ -892,9 +895,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Pick the cheapest ball that reaches your target catch chance.", "選擇能達到目標捕捉率的最便宜球種。");
         values.put("Picks counters for the Pokémon you are fighting: fills your team before gym, raid and Rocket battles, and swaps to your best counter during gym and Rocket battles.", "針對對手選擇剋制寶可夢：在道館、團體戰與火箭隊對戰前組隊，並在道館及火箭隊對戰中切換至最佳剋制成員。");
         values.put("Pin location copied", "圖釘位置已複製");
+        values.put("Pin postcards for Vivillon medal", "為彩粉蝶獎牌釘選明信片");
         values.put("Pinap", "鳳梨果");
         values.put("Pinap Berry", "鳳梨果");
         values.put("Pinap Berry reserve (0–1000)", "鳳梨果保留量（0–1000）");
+        values.put("Pins each gift's postcard, then deletes it so your book stays free.", "釘選每份友情禮物的明信片，之後刪除以保留明信片收集冊的空間。");
         values.put("Place defenders and feed gyms automatically.", "自動派駐防守寶可夢並餵食道館。");
         values.put("Place name (up to %1$s characters)", "地點名稱（最多 %1$s 個字元）");
         values.put("Place name (up to 40 characters)", "地點名稱（最多 40 個字元）");
@@ -926,13 +931,13 @@ final class I18nCatalog_zh_Hant {
         values.put("Power Spot", "能量點");
         values.put("Power Spot filters", "能量點篩選");
         values.put("Power Spots", "能量點");
+    }
+    private static void fill7(Map<String, String> values) {
         values.put("Prefer GO Safari Balls for Mighty Pokemon. If Safari Balls are unavailable or not allowed, your normal ball settings apply.", "對強大寶可夢優先使用 GO 狩獵球。狩獵球不可用或不允許時，使用一般球種設定。");
         values.put("Preset \"%1$s\" loaded. Apply to use it.", "已載入預設「%1$s」。按套用後使用。");
         values.put("Preset \"%1$s\" updated.", "預設「%1$s」已更新。");
         values.put("Preset renamed.", "預設已重新命名。");
         values.put("Preset saved.", "預設已儲存。");
-    }
-    private static void fill7(Map<String, String> values) {
         values.put("Preset updated.", "預設已更新。");
         values.put("Presets", "預設");
         values.put("Preview batch", "預覽批次");
@@ -1056,13 +1061,13 @@ final class I18nCatalog_zh_Hant {
         values.put("Saved presets are too large.", "已儲存的預設太大。");
         values.put("Saved presets…", "已儲存的預設…");
         values.put("Saved routes", "已儲存的路線");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Saved routes (%1$s)", "已儲存的路線（%1$s）");
         values.put("Saved to %1$s", "已儲存至 %1$s");
         values.put("Saved “%1$s”.", "已儲存「%1$s」。");
         values.put("Saving backup...", "正在儲存備份…");
         values.put("Scan for shinies", "搜尋異色寶可夢");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Scan speed", "掃描速度");
         values.put("Search", "搜尋");
         values.put("Search Pokémon", "搜尋寶可夢");
@@ -1136,6 +1141,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Show local time", "顯示當地時間");
         values.put("Show my backgrounds", "顯示我的背景");
         values.put("Show on map\nPut the pin here", "在地圖上顯示\n將圖釘放在此處");
+        values.put("Show the Pokémon and IVs each egg will hatch into.", "顯示每顆蛋預測的寶可夢和 IV。");
         values.put("Show the Virtual Go Plus button and status on the map.", "在地圖上顯示 Virtual Go Plus 按鈕及狀態。");
         values.put("Show the buddy excitement status overlay.", "顯示夥伴興奮狀態浮層。");
         values.put("Show the catch chance during an encounter.", "遭遇時顯示捕捉機率。");
@@ -1185,14 +1191,14 @@ final class I18nCatalog_zh_Hant {
         values.put("Speed", "速度");
         values.put("Speed (0.5–30 km/h)", "速度（0.5–30 km/h）");
         values.put("Speed is 0 km/h. Use the walking icon to resume travel.", "速度為 0 km/h。使用行走圖示繼續移動。");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Speed up or skip the catch summary after a throw.", "投球後加快或略過捕捉結果摘要。");
         values.put("Speed: %1$s", "速度：%1$s");
         values.put("Spin PokéStops (waits for cooldown)", "旋轉補給站（等待冷卻）");
         values.put("Spin PokéStops automatically.", "自動旋轉寶可補給站。");
         values.put("Spin nearby Gym discs while VGP is running.", "VGP 執行時旋轉附近道館的轉盤。");
         values.put("Spin unsuccessful", "旋轉失敗");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Spinning stop %1$s", "旋轉站點 %1$s");
         values.put("Spinning the PokéStop", "旋轉寶可補給站");
         values.put("Spoofing", "位置模擬");
@@ -1315,14 +1321,14 @@ final class I18nCatalog_zh_Hant {
         values.put("Tools", "工具");
         values.put("Top %1$s", "前 %1$s 名");
         values.put("Tours (%1$s)", "巡遊（%1$s）");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Transfer new catches", "傳送新捕捉的寶可夢");
         values.put("Transfer new catches below the IV cutoff after the catch summary.", "捕捉摘要結束後，傳送低於 IV 門檻的新捕捉寶可夢。");
         values.put("Transfer on catch", "捕捉後傳送");
         values.put("Travel", "移動");
         values.put("Travel to Power Spots", "前往能量點");
         values.put("Travel to raids", "前往團體戰");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Travel to raids: %1$s", "前往團體戰：%1$s");
         values.put("Travel to stops", "前往補給站");
         values.put("Travel to stops: %1$s", "前往補給站：%1$s");
@@ -1445,14 +1451,14 @@ final class I18nCatalog_zh_Hant {
         values.put("While any of these is on, the next Pokémon is picked automatically when one faints.", "開啟其中任一項時，寶可夢瀕死後會自動選擇下一隻。");
         values.put("Wild Pokémon this account has encountered in the last 24 hours on this device while PGS was running, shown next to the PGS title. Encounters made elsewhere, and lure, incense, raid and research encounters, are not counted.", "顯示此帳號在最近 24 小時內，於本裝置執行 PGS 時遭遇的野生寶可夢數量，位於 PGS 標題旁。其他地方的遭遇，以及誘餌、薰香、團體戰與調查遭遇不列入計算。");
         values.put("Wild encounters. Combines with throw rating and curveball.", "野生寶可夢遭遇。可搭配投球評價與曲球。");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Windy", "強風");
         values.put("With a league ticked, each refresh searches one by one, 10 s apart: first by IV, then Great League, then Ultra League. All results are added to the feed.", "勾選聯盟後，每次更新會依序搜尋，間隔 10 秒：先依 IV，再搜尋超級聯盟，最後搜尋高級聯盟。所有結果都會加入情報列表。");
         values.put("World", "世界");
         values.put("World map", "世界地圖");
         values.put("World map. Blue dot is your current location; red pin is the destination. Drag to pan, pinch to zoom, tap to select destination.", "世界地圖。藍點為目前位置，紅色圖釘為目的地。拖曳平移、雙指縮放，點選可設定目的地。");
         values.put("Writes a text file you choose. Nothing is uploaded.", "寫入你選擇的文字檔案，不會上傳任何內容。");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("XFER", "傳送");
         values.put("XXL filter", "XXL 篩選");
         values.put("XXS filter", "XXS 篩選");

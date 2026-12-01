@@ -65,6 +65,8 @@ final class Updater {
     private static volatile long size, received;
     // Whether this build can install the update itself; set by the first check.
     private static volatile boolean installsHere;
+    private static final UpdateRules.InstallFallback installFallback = new UpdateRules.InstallFallback();
+    private static volatile int installSessionId=-1;
     private static final UpdateRules.CheckSchedule checks = new UpdateRules.CheckSchedule();
     private static final int CHECK_NEVER=0, CHECKING=1, CHECK_CURRENT=2, CHECK_AVAILABLE=3, CHECK_ERROR=4, CHECK_INCOMPLETE=5;
     private static volatile int checkResult = CHECK_NEVER;
@@ -96,14 +98,14 @@ final class Updater {
             case DOWNLOADING:
                 return size > 0 ? I18n.format("%1$s%% of %2$s", Math.min(100, received * 100 / size), UpdateRules.megabytes(size)) : I18n.t("Starting");
             case INSTALLING: return note.isEmpty() ? I18n.t("Waiting for Android to install it") : I18n.t(note);
-            case FAILED: return I18n.format("%1$s · tap to try again", note);
+            case FAILED: return installFallback.useDownloads(tag) ? note + " · " + I18n.t("Tap to download") + " (Downloads)" : I18n.format("%1$s · tap to try again", note);
             case DOWNLOADED:
                 // Downloads lists the file under its download title, "PGS <tag>".
                 return PgAssets.rooted() ? I18n.format("Tap to open PGS %1$s in Downloads: update the installer, open it, tap Install Module, then reboot", tag)
                     : I18n.format("Tap to open PGS %1$s in Downloads and install it", tag);
             default:
                 String megabytes = UpdateRules.megabytes(size);
-                String what = PgAssets.rooted() ? I18n.t("Tap to download the Root installer") : installsHere ? I18n.t("Tap to download and install") : I18n.t("Tap to download");
+                String what = PgAssets.rooted() ? I18n.t("Tap to download the Root installer") : installsHere && !installFallback.useDownloads(tag) ? I18n.t("Tap to download and install") : I18n.t("Tap to download");
                 return megabytes.isEmpty() ? what : what + " (" + megabytes + ")";
         }
     }
@@ -342,7 +344,8 @@ final class Updater {
             return;
         }
         // Android only lets an app install packages after the player allows it once in system settings.
-        if (installsHere && !activity.getPackageManager().canRequestPackageInstalls()) {
+        final boolean inApp = installsHere && !installFallback.useDownloads(tag);
+        if (inApp && !activity.getPackageManager().canRequestPackageInstalls()) {
             try {
                 activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName())));
                 Toast.makeText(activity, I18n.t("Allow installs from this app, then tap the update again"), Toast.LENGTH_LONG).show();
@@ -356,7 +359,7 @@ final class Updater {
         }
         received = 0; note = ""; state = DOWNLOADING; changed();
         new Thread(() -> {
-            try { if (installsHere) downloadAndInstall(app); else downloadWithSystem(app); }
+            try { if (inApp) downloadAndInstall(app); else downloadWithSystem(app); }
             catch (Exception e) { fail(e.getMessage() == null || e.getMessage().isEmpty() ? "Download failed" : e.getMessage()); }
             finally { synchronized (LOCK) { busy = false; } }
         }, "pgs-update").start();
@@ -486,7 +489,10 @@ final class Updater {
         if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
         registerReceiver(app);
         int id = installer.createSession(params);
-        PackageInstaller.Session session = installer.openSession(id);
+        installFallback.begin();
+        installSessionId=id;
+        PackageInstaller.Session session;
+        try { session=installer.openSession(id); } catch (Exception error) { installSessionId=-1;try{installer.abandonSession(id);}catch(RuntimeException ignored){}throw error; }
         try {
             try (InputStream in = new FileInputStream(file); OutputStream out = session.openWrite("pgs", 0, file.length())) {
                 byte[] buffer = new byte[64 * 1024]; int count;
@@ -497,6 +503,7 @@ final class Updater {
             PendingIntent result = PendingIntent.getBroadcast(app, id, new Intent(STATUS_ACTION).setPackage(app.getPackageName()), flags);
             session.commit(result.getIntentSender());
         } catch (Exception e) {
+            installSessionId=-1;
             session.abandon();
             throw e;
         } finally {
@@ -511,16 +518,23 @@ final class Updater {
         }
         BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
+                int sessionId=intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID,-1);
+                if(state!=INSTALLING||installSessionId<0||sessionId!=installSessionId)return;
                 int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+                Control.event("update", "install status=" + status);
                 if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                     Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
                     note = "Confirm the update in the Android prompt"; changed();
-                    try { if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-                    catch (Exception e) { fail("Android could not show the install prompt"); }
+                    try {
+                        if(confirm==null)throw new IllegalStateException("Missing install prompt");
+                        context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));installFallback.prompt();
+                    } catch (Exception e) { installFallback.fail(tag,true);installSessionId=-1;fail("Android could not show the install prompt"); }
                     return;
                 }
                 // A successful update replaces this process, so success is rarely seen here.
-                if (status == PackageInstaller.STATUS_SUCCESS) { state = NONE; changed(); return; }
+                installSessionId=-1;
+                if (status == PackageInstaller.STATUS_SUCCESS) { installFallback.clear(); state = NONE; changed(); return; }
+                installFallback.fail(tag,status==PackageInstaller.STATUS_FAILURE_ABORTED||status==PackageInstaller.STATUS_FAILURE_BLOCKED);
                 String reason = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
                 fail(status == PackageInstaller.STATUS_FAILURE_ABORTED ? "Install cancelled"
                     : status == PackageInstaller.STATUS_FAILURE_STORAGE ? "Not enough free space to install"

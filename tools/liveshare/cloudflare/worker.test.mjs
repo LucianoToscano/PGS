@@ -1,0 +1,61 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import worker,{cleanup} from "./worker.mjs";
+function fixture(){
+ const raw=new DatabaseSync(":memory:");raw.exec("PRAGMA foreign_keys=ON");raw.exec(readFileSync(new URL("./migrations/0001.sql",import.meta.url),"utf8"));
+ const DB={prepare(sql){return {bind(...args){return {async first(){return raw.prepare(sql).get(...args)||null},async all(){return {results:raw.prepare(sql).all(...args)}},async run(){return {meta:{changes:Number(raw.prepare(sql).run(...args).changes)}}}}}}},async batch(stmts){raw.exec("BEGIN");try{const results=[];for(const s of stmts)results.push(await s.run());raw.exec("COMMIT");return results;}catch(e){raw.exec("ROLLBACK");throw e;}}};
+ const ok={limit:async()=>({success:true})};
+ const env={DB,LIVE_ENABLED:"true",ENROLLMENT_SECRET:"e".repeat(40),ADMIN_SECRET:"a".repeat(40),REGISTER_LIMIT:ok,EVENT_LIMIT:ok};
+ const now=Math.floor(Date.now()/1000);
+ const call=async(path,method="GET",body,secret,extra={})=>worker.fetch(new Request("https://pgs.test"+path,{method,headers:{"content-type":"application/json",...(secret?{authorization:"Bearer "+secret}:{}),...extra},...(body===undefined?{}:{body:JSON.stringify(body)})}),env);
+ const reg=(position=true,catches=true)=>call("/v1/register","POST",{app_version:"0.3.10",build:"nonroot",consent:{version:1,position,catches}},null,{"x-pgs-enrollment":env.ENROLLMENT_SECRET});
+ const pos={eid:"0000000000000001",type:"pos",ts:now,lat:10,lon:20,activity:"idle"};
+ const cat={eid:"0000000000000002",type:"catch",ts:now,lat:10,lon:20,dex:25,form:0,costume:0,shiny:false,iv:[15,15,15],cp:500,level:20,kind:"wild"};
+ const send=(secret,events)=>call("/v1/events","POST",{v:1,events},secret);
+ return {raw,DB,env,now,call,reg,pos,cat,send};
+}
+test("closed default, enrollment and explicit granular consent",async()=>{
+ const f=fixture();f.env.LIVE_ENABLED="false";assert.equal((await f.reg()).status,503);
+ f.env.LIVE_ENABLED="true";assert.equal((await f.call("/v1/register","POST",{})).status,403);
+ assert.equal((await f.call("/v1/register","POST",{app_version:"0.3.10"},null,{"x-pgs-enrollment":f.env.ENROLLMENT_SECRET})).status,400);
+ assert.equal((await f.reg(false,false)).status,400);
+ f.env.REGISTER_LIMIT={limit:async()=>({success:false})};assert.equal((await f.reg()).status,429);
+ assert.equal(f.raw.prepare("SELECT count(*) n FROM installs").get().n,0);
+});
+test("protocol, separate permissions, allowlist and idempotency",async()=>{
+ const f=fixture();const reg=await f.reg(false,true);assert.equal(reg.status,201);const u=await reg.json();assert.equal(u.secret.length,64);
+ assert.notEqual(f.raw.prepare("SELECT secret_hash FROM installs").get().secret_hash,u.secret);
+ assert.equal((await f.send("0".repeat(64),[f.cat])).status,401);
+ const res=await f.send(u.secret,[f.pos,f.cat,{...f.cat,eid:"0000000000000003",trainer:"private"}]);assert.equal(res.status,202);
+ assert.deepEqual(await res.json(),{accept:true,interval_s:15,accepted:1,rejected:2});
+ await f.send(u.secret,[f.cat]);assert.equal(f.raw.prepare("SELECT count(*) n FROM catches").get().n,1);
+ const data=await (await f.call("/v1/me","GET",undefined,u.secret)).json();assert.equal(data.position,null);assert.equal(data.catches.length,1);
+ const other=await (await f.reg()).json();assert.equal((await (await f.call("/v1/me","GET",undefined,other.secret)).json()).catches.length,0);
+});
+test("private map, marker expiry, bye and stale replay",async()=>{
+ const f=fixture();const u=await (await f.reg()).json();await f.send(u.secret,[f.pos,f.cat]);
+ assert.equal((await f.call("/v1/admin/map")).status,401);
+ const map=await (await f.call("/v1/admin/map","GET",undefined,f.env.ADMIN_SECRET)).json();assert.equal(map.positions.length,1);assert.equal(map.catches.length,1);
+ await f.send(u.secret,[{type:"bye",ts:f.now,eid:"0000000000000004"}]);await f.send(u.secret,[f.pos]);
+ assert.equal((await (await f.call("/v1/me","GET",undefined,u.secret)).json()).position,null);
+ await f.send(u.secret,[{...f.pos,ts:f.now-121}]);assert.equal(f.raw.prepare("SELECT lat FROM installs").get().lat,null);
+ await cleanup(f.DB,f.now+7*86400+1);assert.equal(f.raw.prepare("SELECT count(*) n FROM catches").get().n,0);
+});
+test("nickname, rate limit, revocation and cascade deletion",async()=>{
+ const f=fixture();const u=await (await f.reg()).json();await f.send(u.secret,[f.pos,f.cat]);
+ assert.equal((await f.call("/v1/me","PATCH",{name:"Teste"},u.secret)).status,200);
+ assert.equal((await f.call("/v1/me","PATCH",{name:"name@example.com"},u.secret)).status,400);
+ f.env.LIVE_ENABLED="false";assert.equal((await f.send(u.secret,[f.pos])).status,503);
+ f.env.EVENT_LIMIT={limit:async()=>({success:false})};
+ assert.equal((await f.call("/v1/me","DELETE",undefined,u.secret)).status,200);
+ assert.equal(f.raw.prepare("SELECT count(*) n FROM catches").get().n,0);
+ assert.equal(f.raw.prepare("SELECT count(*) n FROM installs").get().n,0);
+ assert.equal((await f.send(u.secret,[f.cat])).status,401);
+});
+test("bounded payload and unknown routes",async()=>{
+ const f=fixture();const u=await (await f.reg()).json();assert.equal((await f.send(u.secret,Array(101).fill(f.cat))).status,400);
+ assert.equal((await f.call("/v1/events","POST",{v:1,events:["x".repeat(70000)]},u.secret)).status,413);
+ assert.equal((await f.call("/v1/public/map")).status,404);
+});

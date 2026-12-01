@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2240,
-  "text_files": 1153,
-  "remaining_files": 1075,
-  "remaining_occurrences": 32842,
+  "tracked_files": 2242,
+  "text_files": 1155,
+  "remaining_files": 1077,
+  "remaining_occurrences": 32846,
   "remaining_by_category": {
-    "documentation": 1637,
+    "documentation": 1639,
     "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26126,
-    "other": 3030,
+    "other": 3032,
     "release_history": 61,
     "tests": 1196,
     "workflows": 642
@@ -358,6 +358,11 @@
       "occurrences": 13
     },
     {
+      "path": "docs/engineering/quest-card-survey-525.md",
+      "category": "documentation",
+      "occurrences": 2
+    },
+    {
       "path": "docs/engineering/quest-tweaks-limbo-action-proposal.md",
       "category": "documentation",
       "occurrences": 6
@@ -646,6 +651,11 @@
       "path": "pgs/diagnostics/nativebridge-info.js",
       "category": "other",
       "occurrences": 4
+    },
+    {
+      "path": "pgs/diagnostics/quest-card-survey.js",
+      "category": "other",
+      "occurrences": 2
     },
     {
       "path": "pgs/diagnostics/scene-probe.js",

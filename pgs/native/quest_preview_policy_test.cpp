@@ -78,6 +78,25 @@ int main() {
     assert(append_quest_rows(b, q, r, 0) == 1);
     assert(has(rows(b), "\"species\":0") && has(rows(b), "\"state\":2"));
   }
+  // ---- missing optional metadata cannot erase a known encounter species --------------------
+  {
+    struct MissingMetadata {};
+    RewardInput in = encounter(25);
+    auto *missing = optional_value<MissingMetadata>([]() -> const char* { throw MissingMetadata{}; });
+    assert(missing == nullptr);
+    const std::string name = optional_value<MissingMetadata>([]() -> std::string { throw MissingMetadata{}; });
+    assert(name.empty());
+    assert(optional_value<MissingMetadata>([] { return 25; }) == 25);
+    bool propagated = false;
+    try { (void)optional_value<MissingMetadata>([]() -> int { throw 7; }); }
+    catch (int value) { propagated = value == 7; }
+    assert(propagated);
+    in.name = missing;
+    in.has_display = false;
+    const Reward reward = reward_of(in, 1);
+    assert(reward.kind == K_SPECIES && reward.species == 25 && reward.cp == -1);
+    assert(analyze(quest(&in, 1)).kind == K_SPECIES);
+  }
   // ---- an unreadable reward list is not an empty list --------------------------------------
   {
     const QuestInput q = quest(nullptr, 0, FAILED);

@@ -183,7 +183,7 @@ void read_reward(void *reward,RewardInput &out,void *i18n){
  if(encounter){
   if(void *id=try_call(encounter.get(),"get_PokemonId")){try{species=unbox<int>(id);}catch(const Failure&){species=0;}}
   // Some rewards carry a whole PokemonProto (weekly/step rewards); read it only if it is one.
-  if(void *pokemon=object_field(encounter.get(),"Pokemon","Holoholo.Rpc.PokemonProto")){
+  if(void *pokemon=optional_value<Failure>([&]{return object_field(encounter.get(),"Pokemon","Holoholo.Rpc.PokemonProto");})){
    if(klass(pokemon)==cls("Holoholo.Rpc","PokemonProto")){
     full_pokemon=true;
     int value=0;
@@ -192,7 +192,7 @@ void read_reward(void *reward,RewardInput &out,void *i18n){
     int a=0,d=0,s=0;
     if(field_int(pokemon,"individualAttack_",a)&&field_int(pokemon,"individualDefense_",d)&&field_int(pokemon,"individualStamina_",s)&&
        a>=kMinIvs&&a<=kMaxIvs&&d>=kMinIvs&&d<=kMaxIvs&&s>=kMinIvs&&s<=kMaxIvs){attack=a;defense=d;stamina=s;}
-    if(void *display=object_field(pokemon,"pokemonDisplay_","Holoholo.Rpc.PokemonDisplayProto")){
+    if(void *display=optional_value<Failure>([&]{return object_field(pokemon,"pokemonDisplay_","Holoholo.Rpc.PokemonDisplayProto");})){
      int form=0,gender=0;bool shiny=false;
      if(field_int(display,"Form",form))out.form=form;
      if(field_int(display,"Gender",gender))out.gender=gender;
@@ -200,7 +200,7 @@ void read_reward(void *reward,RewardInput &out,void *i18n){
      out.has_display=true;
     }}}
   if(!full_pokemon){
-   if(void *display=try_call(encounter.get(),"get_PokemonDisplay")){
+   if(void *display=optional_value<Failure>([&]{return try_call(encounter.get(),"get_PokemonDisplay");})){
     if(class_name(display)=="PokemonDisplayProto"){
      int form=0,gender=0;bool shiny=false;
      if(field_int(display,"Form",form))out.form=form;
@@ -211,7 +211,7 @@ void read_reward(void *reward,RewardInput &out,void *i18n){
   out.encounter=READ;
   if(species<1||species>kMaxSpecies){out.species=0;return;}   // unknown stays unknown
   out.species=species;
-  scratch.reward_names.push_back(species_name(i18n,species));
+  scratch.reward_names.push_back(optional_value<Failure>([&]{return species_name(i18n,species);}));
   const std::string &name=scratch.reward_names.back();
   out.name=name.empty()?nullptr:name.c_str();
   out.cp=cp;out.attack=attack;out.defense=defense;out.stamina=stamina;
@@ -304,7 +304,7 @@ void scan(uint64_t tid) {
     if(void *pokemon=object_field(entry.get(),"Pokemon","Holoholo.Rpc.PokemonProto")){
      if(klass(pokemon)==cls("Holoholo.Rpc","PokemonProto")){has_pokemon=true;field_int(pokemon,"pokemonId_",species);}}
     pgs_quest_preview::Limbo l=pgs_quest_preview::limbo_of({id.c_str(),type_name.c_str(),has_pokemon,species});
-    if(l.species>0)name=species_name(i18n.get(),l.species);
+    if(l.species>0)name=optional_value<Failure>([&]{return species_name(i18n.get(),l.species);});
     l.name=name;
     append_limbo(limbo_rows,l);
    }

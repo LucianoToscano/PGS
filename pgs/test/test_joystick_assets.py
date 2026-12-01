@@ -50,7 +50,11 @@ class JoystickAssetTests(unittest.TestCase):
             self.assertIn('loadJoystickSprite("' + name + '")', source)
         self.assertIn('PgAssets.open(getContext(), "pgs/joystick/" + name)', source)
         self.assertIn('canvas.rotate(angle,cx,cy)', source)
-        self.assertIn('originals ? radius * (50f/300f)', source)
+        self.assertIn('float knobRadius = radius * .36f;', source)
+        self.assertIn('new LinearLayout.LayoutParams(dp(100), dp(100))', source)
+        self.assertIn('paint.setColor(0x44000000)', source)
+        self.assertIn('gripPaint.setColor(Color.WHITE)', source)
+        self.assertEqual(source.count('canvas.drawRect(left, cy'), 2)
 
 
 if __name__ == '__main__':

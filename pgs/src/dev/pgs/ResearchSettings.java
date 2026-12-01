@@ -49,6 +49,7 @@ public final class ResearchSettings {
     private static final QuestPreviewData previewData = new QuestPreviewData();
     /** Last applied frame's clock, so a delayed callback cannot replace a newer one. */
     private static long previewAt;
+    private static String previewSession="", previewAccount="";
     /** Set while the Research dialog is open, so the preview is only tracked with its own UI on. */
     private static volatile boolean previewVisible;
     // Categories the player opened in the Research dialog (UI thread only); closed until opened, and
@@ -57,7 +58,23 @@ public final class ResearchSettings {
 
     public static void read(Properties p) { preferences.read(p); resetPreview(); }
     public static void write(Properties p) { preferences.write(p); }
-    public static String config() { return preferences.config(); }
+    public static String config() {
+        String base=preferences.config();
+        if (!base.startsWith("R3|1|")) return base;
+        String account=Control.questPreviewAllowed() ? Control.accountId() : "";
+        synchronized (LOCK) {
+            if (!previewVisible || account==null || account.isEmpty()) {
+                if (!previewSession.isEmpty()) resetPreview();
+                return "R2|"+base.substring(5);
+            }
+            if (previewSession.isEmpty() || !account.equals(previewAccount)) {
+                resetPreview();
+                previewAccount=account;
+                previewSession=java.util.UUID.randomUUID().toString().replace("-","").substring(0,16);
+            }
+            return "R4|"+previewSession+"|"+base.substring(5);
+        }
+    }
 
     /**
      * Drops every card label, accumulated-encounter entry and manual selection. Called on an account
@@ -65,7 +82,7 @@ public final class ResearchSettings {
      * account is never shown under another, and a stale id is never actioned.
      */
     static void resetPreview() {
-        synchronized (LOCK) { previewData.reset(); previewAt = 0; }
+        synchronized (LOCK) { previewData.reset(); previewAt = 0; previewSession=""; previewAccount=""; }
     }
     static QuestPreviewData previewData() { return previewData; }
     static boolean previewEnabled() { return preferences.preview(); }
@@ -74,20 +91,26 @@ public final class ResearchSettings {
     /** Native "quest-preview": one bounded frame. Ephemeral; never logged, persisted or shared. */
     public static void publishPreview(String detail) {
         synchronized (LOCK) {
-            if (!preferences.preview() || !Control.questPreviewAllowed()) { previewData.reset(); return; }
+            if (!preferences.preview() || !previewVisible || !Control.questPreviewAllowed() ||
+                !QuestPreviewData.sameAccount(previewAccount,Control.accountId())) { resetPreview(); return; }
             long now = android.os.SystemClock.elapsedRealtime();
-            if (now < previewAt) return;  // a delayed callback from an older scan
-            QuestPreviewData.Frame frame = QuestPreviewCollector.parse(detail, Control.accountId(), now);
-            if (frame == null) return;    // unparseable frame: keep the good list rather than clear it
+            QuestPreviewData.Frame frame = QuestPreviewCollector.parse(detail,previewAccount,previewSession,previewAt,now);
+            if (frame == null) return;
             previewData.apply(frame);
-            previewAt = now;
+            previewAt = frame.at;
         }
     }
 
     /** A card label for this quest instance's first revealed reward, or "" to keep the game's "?". */
     public static String cardLabel(String questId) {
-        if (!preferences.preview() || !Control.questPreviewAllowed()) return "";
+        if (!currentPreview()) return "";
         return QuestPreviewData.label(previewData.reveal("q:" + questId));
+    }
+
+    private static boolean currentPreview() {
+        return previewVisible && preferences.preview() && Control.questPreviewAllowed()
+            && QuestPreviewData.sameAccount(previewData.account(),Control.accountId())
+            && previewData.fresh(android.os.SystemClock.elapsedRealtime());
     }
 
     /** Native "research" events: the observed catalog, or one request result. */
@@ -201,16 +224,18 @@ public final class ResearchSettings {
             public void run() { if (dialog.isShowing()) {
                 status.setText(status());
                 // The cards follow the native frames; the countdown only refreshes what changed.
-                if (preferences.preview()) refreshCards.run();
+                refreshCards.run();
                 handler.postDelayed(this, 1000);
             } }
         };
         DialogLifecycle.bind(activity, dialog, () -> {
             previewVisible = false;
             resetPreview();  // closing the dialog drops every label and the manual selection
+            cardRows=null; limboRows=null; cardWaiting=null; limboWaiting=null;
             handler.removeCallbacks(refresh);
         });
         dialog.setOnShowListener(d -> {
+            resetPreview();
             previewVisible = true;
             MapTheme.style(body); MapTheme.styleButtons(dialog);
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface()));
@@ -252,20 +277,27 @@ public final class ResearchSettings {
         TextView waiting = new TextView(ui);
         waiting.setTextSize(12f);
         box.addView(waiting);
+        cardRows=rows; cardWaiting=waiting;
         toggle.setOnCheckedChangeListener((v, on) -> {
             setPreview(on);
             refreshCards(rows, waiting, ui, activity);
+            if(limboRows!=null) refreshLimbo(limboRows,limboWaiting,ui);
         });
         return box;
     }
 
     /** A runnable that redraws both preview lists from the current frame (no-op while the switch is off). */
     private static Runnable refreshable(Context ui, Activity activity) {
-        return () -> {
-            if (!preferences.preview()) return;
-            // The boxes are found again each pass: the dialog may have been rebuilt while a frame arrived.
-            if (cardRows != null) refreshCards(cardRows, cardWaiting, ui, activity);
-            if (limboRows != null) refreshLimbo(limboRows, limboWaiting, ui);
+        return new Runnable() {
+            long lastRevision=-1; boolean lastFresh,lastEnabled,lastAllowed;
+            public void run() {
+                boolean fresh=currentPreview(), enabled=preferences.preview(), allowed=Control.questPreviewAllowed();
+                long revision=previewData.revision();
+                if (revision==lastRevision && fresh==lastFresh && enabled==lastEnabled && allowed==lastAllowed) return;
+                lastRevision=revision; lastFresh=fresh; lastEnabled=enabled; lastAllowed=allowed;
+                if (cardRows != null) refreshCards(cardRows, cardWaiting, ui, activity);
+                if (limboRows != null) refreshLimbo(limboRows, limboWaiting, ui);
+            }
         };
     }
     // Only referenced from the UI thread that built the dialog; cleared on dismiss with the labels.
@@ -289,14 +321,15 @@ public final class ResearchSettings {
         }
         // One row per listed quest. A quest whose species was not read is drawn with the question mark
         // where its sprite would be: absence is shown as "unknown", never filled from the task template.
+        if (!currentPreview()) { waiting.setText(I18n.t("Waiting for the current research data…")); return; }
         java.util.List<String> keys = previewData.questKeys();
         int revealed = 0;
         for (String key : keys) {
-            QuestPreviewData.Row row = previewData.firstRow(key);
-            if (row == null) continue;
-            boolean shown = previewData.reveal(key) != null;
-            if (shown) revealed++;
-            rows.addView(cardRow(ui, row, shown));
+            for (QuestPreviewData.Row row : previewData.rowsFor(key)) {
+                boolean shown=QuestPreviewData.revealed(row);
+                if (shown) revealed++;
+                rows.addView(cardRow(ui,row,shown));
+            }
         }
         waiting.setText(previewData.waiting()
             ? I18n.t("Waiting for the current research data…")
@@ -386,6 +419,7 @@ public final class ResearchSettings {
         if (rows == null) return;
         rows.removeAllViews();
         if (!preferences.preview()) { waiting.setText(""); return; }
+        if (!currentPreview()) { waiting.setText(I18n.t("Waiting for the current research data…")); return; }
         java.util.List<QuestPreviewData.Row> entries = previewData.accumulated();
         waiting.setText(previewData.waiting()
             ? I18n.t("Waiting for the current research data…")
@@ -394,6 +428,12 @@ public final class ResearchSettings {
             LinearLayout line = new LinearLayout(ui);
             line.setOrientation(LinearLayout.HORIZONTAL);
             line.setGravity(Gravity.CENTER_VERTICAL);
+            ImageView image=new ImageView(ui);
+            int size=MapTheme.dp(ui,40);
+            image.setLayoutParams(new LinearLayout.LayoutParams(size,size));
+            Bitmap bitmap=sprite(ui,entry.species);
+            if(bitmap!=null)image.setImageBitmap(bitmap);else image.setImageDrawable(questionMark(ui,size));
+            line.addView(image);
             CheckBox box = new CheckBox(ui);
             String name = entry.species > 0
                 ? limboName(entry) + (entry.fieldResearch ? "" : " · " + I18n.t("Other encounter"))
@@ -403,7 +443,7 @@ public final class ResearchSettings {
             box.setTag(entry.limboId);
             box.setOnCheckedChangeListener((v, on) -> {
                 // Selection is by the entry's own id, never by its position in the list.
-                if (!previewData.select(entry.limboId, on)) v.setChecked(false);
+                if (!currentPreview() || !previewData.select(entry.limboId, on)) v.setChecked(false);
             });
             line.addView(box);
             rows.addView(line);

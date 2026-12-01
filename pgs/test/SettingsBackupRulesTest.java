@@ -190,6 +190,12 @@ public class SettingsBackupRulesTest {
         String places="[{\"id\":\"a\",\"name\":\"Home\",\"latitude\":40,\"longitude\":-70}]";
         v=valid();v.getJSONObject("preferences").put("pgs-saved-places-v1",new JSONObject().put("places",places));SettingsBackupRules.validate(v);
         v.getJSONObject("preferences").getJSONObject("pgs-saved-places-v1").put("places",places.replace("40","400"));rejects(v);
+        JSONObject favoriteGroup=v.getJSONObject("preferences").getJSONObject("pgs-saved-places-v1");
+        favoriteGroup.put("places",places.replace("\"Home\"","123"));rejects(v);
+        favoriteGroup.put("places",places.replace("Home","\u200B"));rejects(v);
+        favoriteGroup.put("places",places.replace("Home","\u00A0"));rejects(v);
+        favoriteGroup.put("places",places.substring(0,places.length()-2)+",\"createdAtMs\":-1}]");rejects(v);
+        favoriteGroup.put("places",places.substring(0,places.length()-2)+",\"createdAtMs\":1796000000000}]");SettingsBackupRules.validate(v);
         System.out.println("PASS settings backup: valid settings/favorites, schema, credential and VGP exclusion, bounds, IV display booleans, transfer keep list/Keep All/overlay validation, evolve-before-transfer enable/mode/stages/species validation and preference types");
     }
 }

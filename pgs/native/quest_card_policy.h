@@ -12,6 +12,7 @@ inline std::string iv_label(const IvTriplet &i){
  if(color)percent=std::string("<color=")+color+">"+percent+"</color>";
  return "\n"+percent+" "+std::to_string(i.attack)+"/"+std::to_string(i.defense)+"/"+std::to_string(i.stamina);
 }
+inline bool reference_kind(int kind,bool value_type){return !value_type&&(kind==0x12||kind==0x15);}
 inline bool valid_species(int species){return species>=1&&species<=4096;}
 inline bool may_replace(int species,bool original_mark,bool grass_visible,bool image_enabled){
  return valid_species(species)&&original_mark&&grass_visible&&image_enabled;

@@ -175,6 +175,7 @@ public final class ResearchSettings {
  // foreground; the preview itself is never exercised through this shell.
  public static void resetPreview(){}
  public static void publishPreview(String detail){}
+ public static void publishCardStatus(String detail){}
  public static void read(java.util.Properties p){prefs.read(p);}
  public static void write(java.util.Properties p){prefs.write(p);}
 }''',

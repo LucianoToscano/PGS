@@ -38,7 +38,14 @@ class QuestCardWire(unittest.TestCase):
         self.assertNotIn("reveal_by_species",s)
     def test_reference_layout_and_exact_ivs(self):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
-        for token in ('"set_anchorMin",-0.16f,1.02f','"set_anchorMax",1.16f,1.62f','"QuestPokemonEncounter"','same_id(id.get(),entry_id.get())','count!=1||!matched','slot.get()==reward','matches==1&&valid_ivs(candidate)','species!=out.species','"individualAttack_"','"individualDefense_"','"individualStamina_"','iv_label(c.ivs)'):
+        for token in ('"set_anchorMin",-0.16f,1.02f','"set_anchorMax",1.16f,1.62f','"QuestPokemonEncounter"','same_id(id.get(),entry_id.get())','count!=1||!matched','slot.get()==reward','matches==1&&valid_species(candidate_species)','if(valid_ivs(candidate))out.ivs=candidate','species!=out.species','"individualAttack_"','"individualDefense_"','"individualStamina_"','iv_label(c.ivs)'):
             self.assertIn(token,s)
         self.assertNotIn("ivs_of(",s)
+    def test_marker_uses_exact_sprite_and_local_hierarchy(self):
+        s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
+        for token in ('"pokemonSilhouette"','visible_marker(image,mark)','scan(scan,call(grass,"get_transform"),0)','return !ambiguous?found:nullptr','reference_kind(kind,','Quest card: species not disclosed'):
+            self.assertIn(token,s)
+        self.assertNotIn('call(mark,"get_gameObject")',s)
+        control=(ROOT/"src/dev/pgs/Control.java").read_text(encoding="utf-8")
+        self.assertIn('if("quest-card".equals(kind)){ResearchSettings.publishCardStatus(detail);return;}',control)
 if __name__=="__main__": unittest.main()

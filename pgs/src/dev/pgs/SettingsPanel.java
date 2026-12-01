@@ -69,7 +69,7 @@ final class SettingsPanel {
     private Switch incubatorSwitch, eggPreviewSwitch, questPreviewSwitch;
     private Button incubatorPriority;
     private Button uiScale, languageChoice;
-    private TextView incubatorStatus, eggPreviewStatus;
+    private TextView incubatorStatus, eggPreviewStatus, questPreviewStatus;
     // Primary action and cycle/dialog rows.
     private Button mapTap, throwGrade, throwVariety, storageIv, ivCatchMode, ivOwnedMode, itemSettings, cameraSample, interactionCapture, transferKeepList;
     // Evolve-before-transfer rows: enable switch, stages cycle, selection-mode cycle, selected-species picker.
@@ -820,6 +820,7 @@ final class SettingsPanel {
             if (checked != ResearchSettings.previewEnabled()) ResearchSettings.setPreview(checked);
             host.refresh();
         });
+        questPreviewStatus = caption(research, "");
         launch(research, "Research", () -> ResearchSettings.show(activity));
     }
 
@@ -1412,6 +1413,7 @@ final class SettingsPanel {
         status(incubatorStatus,Control.autoIncubate() ? Control.incubatorStatus() : "Off");
         if(eggPreviewSwitch!=null)eggPreviewSwitch.setChecked(Control.eggPreview());
         if(questPreviewSwitch!=null)questPreviewSwitch.setChecked(ResearchSettings.previewEnabled());
+        status(questPreviewStatus,ResearchSettings.cardStatus());
         status(eggPreviewStatus,Control.eggPreviewStatus());
     }
 

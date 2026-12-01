@@ -1684,6 +1684,7 @@ public final class Control {
         if("gift-batch".equals(kind))GiftBatchSettings.publish(detail);
         // Ephemeral by contract: the card preview is never written to the log or shared on LiveShare.
         if("quest-preview".equals(kind)){ResearchSettings.publishPreview(detail);return;}
+        if("quest-card".equals(kind)){ResearchSettings.publishCardStatus(detail);return;}
         if("research".equals(kind))ResearchSettings.publish(detail);
         if("session-stats".equals(kind))SessionStats.publish(detail);
         if("shundo-sniper".equals(kind)&&detail.startsWith("{"))ShundoSniper.publish(detail);

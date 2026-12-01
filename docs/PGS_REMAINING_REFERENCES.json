@@ -1,9 +1,9 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2255,
-  "text_files": 1168,
+  "tracked_files": 2258,
+  "text_files": 1171,
   "remaining_files": 1088,
-  "remaining_occurrences": 33086,
+  "remaining_occurrences": 33087,
   "remaining_by_category": {
     "documentation": 1689,
     "java": 135,
@@ -12,7 +12,7 @@
     "native": 26183,
     "other": 3140,
     "release_history": 61,
-    "tests": 1201,
+    "tests": 1202,
     "workflows": 662
   },
   "tracked_name_matches": [],
@@ -4910,7 +4910,7 @@
     {
       "path": "pgs/test/test_quest_card_wire.py",
       "category": "tests",
-      "occurrences": 5
+      "occurrences": 6
     },
     {
       "path": "pgs/test/test_quest_preview_java.py",

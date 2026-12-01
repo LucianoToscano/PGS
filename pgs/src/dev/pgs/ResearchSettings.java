@@ -52,6 +52,12 @@ public final class ResearchSettings {
     private static String previewSession="", previewAccount="";
     /** Dialog-only cache visibility. The native reward preview follows the saved switch and verified account. */
     private static volatile boolean previewVisible;
+    private static volatile String questCardStatus="";
+    static String cardStatus() { return preferences.preview() && Control.questPreviewAllowed() ? questCardStatus : ""; }
+    static void publishCardStatus(String detail) {
+        if (!preferences.preview() || !Control.questPreviewAllowed() || detail==null || detail.length()>512) return;
+        try { questCardStatus=new org.json.JSONObject(detail).optString("message",""); } catch(Exception ignored) {}
+    }
     // Categories the player opened in the Research dialog (UI thread only); closed until opened, and
     // remembered until the game restarts.
     private static final java.util.Set<String> expanded = new java.util.HashSet<>();
@@ -82,7 +88,7 @@ public final class ResearchSettings {
      * account is never shown under another, and a stale id is never actioned.
      */
     static void resetPreview() {
-        synchronized (LOCK) { previewData.reset(); previewAt = 0; previewSession=""; previewAccount=""; }
+        synchronized (LOCK) { previewData.reset(); previewAt = 0; previewSession=""; previewAccount=""; questCardStatus=""; }
     }
     static QuestPreviewData previewData() { return previewData; }
     static boolean previewEnabled() { return preferences.preview(); }

@@ -87,7 +87,10 @@ void *service(const char *ns,const char *name){
 const PgsRuntimeTransportApi *transport(){return static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));}
 void event(const std::string &json){auto tr=transport();if(!tr)return;PgsRuntimeTransportString strings[]={{"quest-card",11},{json.c_str(),uint32_t(json.size())}};tr->emit(19,nullptr,0,strings,2);}
 
+std::string last_card_status,last_card_error;
 void status(const char *state,const std::string &message){
+ if(std::strcmp(state,"error")==0)last_card_error=message;
+ const std::string key=std::string(state)+":"+message;if(key==last_card_status)return;last_card_status=key;
  std::string json="{\"state\":\"";json+=state;json+="\",\"message\":\"";
  for(char c:message){if(c=='"'||c=='\\')json+='\\';if(uint8_t(c)>=0x20)json+=c;}
  json+="\"}";event(json);}
@@ -175,7 +178,7 @@ void read_existing_encounter(void *quest,void *reward,Reward &out){
   if(!exact(qp.get(),"Holoholo.Rpc","QuestsProto"))return;
   Root waiting(reference_field(qp.get(),"QuestPokemonEncounter"));
   int wn=list_count(waiting.get(),128),matches=0;
-  IvTriplet candidate{};
+  IvTriplet candidate{};int candidate_species=0;void *candidate_display=nullptr;
   for(int i=0;i<wn;i++){
    Root entry(list_item(waiting.get(),i));
    if(!exact(entry.get(),"Holoholo.Rpc","QuestPokemonEncounterProto"))return;
@@ -188,12 +191,18 @@ void read_existing_encounter(void *quest,void *reward,Reward &out){
    if(!pokemon.get())return;
    int species=field<int>(pokemon.get(),"pokemonId_","System.Int32");
    int cp=field<int>(pokemon.get(),"cp_","System.Int32");
-   if(species!=out.species||cp<=0)return;
+   if(!valid_species(species)||(out.species>0&&species!=out.species)||cp<=0)return;
+   candidate_species=species;
+   try{candidate_display=typed_reference(pokemon.get(),"pokemonDisplay_","Holoholo.Rpc","PokemonDisplayProto");}catch(const Failure&){}
    candidate={field<int>(pokemon.get(),"individualAttack_","System.Int32"),
               field<int>(pokemon.get(),"individualDefense_","System.Int32"),
               field<int>(pokemon.get(),"individualStamina_","System.Int32")};
   }
-  if(matches==1&&valid_ivs(candidate))out.ivs=candidate;
+  if(matches==1&&valid_species(candidate_species)){
+   out.species=candidate_species;
+   if(candidate_display)out.display=candidate_display;
+   if(valid_ivs(candidate))out.ivs=candidate;
+  }
  }catch(const Failure&){} // A missing or ambiguous full encounter is not a preview failure.
 }
 
@@ -206,15 +215,15 @@ Reward read_reward(void *data){
  if(!reward.get()||!enum_is(reward.get(),"Type","Holoholo.Rpc.QuestRewardProto.Types.Type","PokemonEncounter"))return out;
  Root encounter(call(reward.get(),"get_PokemonEncounter"));
  if(!exact(encounter.get(),"Holoholo.Rpc","PokemonEncounterRewardProto"))return out;
- if(!boolean(call(encounter.get(),"get_HasPokemonId")))return out;
- Root id(call(encounter.get(),"get_PokemonId"));
- if(!exact(id.get(),"Holoholo.Rpc","HoloPokemonId"))return out;
- const int species=unbox<int>(id.get());
- if(!valid_species(species))return out;
- out.species=species;
- // This proto has PokemonDisplay, not a whole PokemonProto. Never copy individual IVs from another quest.
+ if(boolean(call(encounter.get(),"get_HasPokemonId"))){
+  Root id(call(encounter.get(),"get_PokemonId"));
+  if(exact(id.get(),"Holoholo.Rpc","HoloPokemonId")&&valid_species(unbox<int>(id.get())))out.species=unbox<int>(id.get());
+ }
+ // The actual proto contains PokemonDisplay, not a Pokemon field. Use a full Pokemon
+ // only from a proven, existing encounter for the exact reward. Never request one.
  try { out.display=typed_reference(encounter.get(),"PokemonDisplay","Holoholo.Rpc","PokemonDisplayProto"); } catch(const Failure&) {}
  read_existing_encounter(quest.get(),reward.get(),out);
+ if(!valid_species(out.species))status("waiting","Quest card: species not disclosed");
  return out;
 }
 void *request_icon(int species,void *display){
@@ -226,7 +235,10 @@ void *request_icon(int species,void *display){
   auto param=[&](unsigned i){return fn<const void*(*)(void*,unsigned)>(exp("method_get_param"))(m,i);};
   require(typename_of(param(0))=="System.Int32"&&typename_of(param(1))=="Holoholo.Rpc.PokemonDisplayProto"&&typename_of(param(2))=="System.Boolean","RequestSprite parameters");
   const void *last=param(3);
-  require(!fn<bool(*)(const void*)>(exp("type_is_byref"))(last)&&fn<int(*)(const void*)>(exp("type_get_type"))(last)==0x12,"RequestSprite fallback reference");
+  require(last&&!fn<bool(*)(const void*)>(exp("type_is_byref"))(last),"RequestSprite existing request ABI");
+  const int kind=fn<int(*)(const void*)>(exp("type_get_type"))(last);
+  void *last_class=fn<void*(*)(const void*)>(boot.meta.class_from_type)(last);
+  require(last_class&&reference_kind(kind,fn<bool(*)(void*)>(exp("class_is_valuetype"))(last_class)),"RequestSprite existing request reference");
   request_method=m;
  }
  bool flag=false;void *args[]={&species,display,&flag,nullptr};return invoke(request_method,manager,args);
@@ -335,34 +347,80 @@ void show_label(void *cell,Card &c){
   set_ref(label.get(),"set_text",managed_string(name));call(t,"SetAsLastSibling");set_active(go,true);
  }catch(const Failure&){if(void *label=target(c.label)){try{void *go=call(label,"get_gameObject");set_active(go,false);if(destroy_object){void *a[]={go};invoke(destroy_object,nullptr,a);}}catch(...){}}free_handle(c.label);}
 }
+// The original binary's QuestRewardItem.bdmy returns one of two image fields.
+// Never assume image is the active question mark. Use exact Sprite identity and
+// the actual visible hierarchy, with a single unambiguous match.
+bool visible_marker(void *image,void *mark){
+ if(!exact(image,"UnityEngine.UI","Image"))return false;
+ void *current=call(image,"get_sprite");
+ void *go=call(image,"get_gameObject");
+ return current==mark&&exact(go,"UnityEngine","GameObject")&&
+   boolean(call(go,"get_activeInHierarchy"))&&boolean(call(image,"get_enabled"));
+}
+void *marker_get_component=nullptr;
+void *marker_component(void *transform){
+ // Select the exact non-generic GetComponent(System.Type), never the generic overload.
+ if(marker_get_component){void *a[]={class_type_object(class_of("UnityEngine.UI","Image"))};return invoke(marker_get_component,transform,a);}
+ void *k=class_of("UnityEngine","Component"),*it=nullptr;
+ while(void *m=fn<void*(*)(const void*,void**)>(exp("class_get_methods"))(k,&it)){
+  if(std::strcmp(fn<const char*(*)(void*)>(exp("method_get_name"))(m),"GetComponent")!=0)continue;
+  if(fn<bool(*)(void*)>(boot.meta.method_is_generic)(m)||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=1u)continue;
+  const void *p=fn<const void*(*)(void*,unsigned)>(exp("method_get_param"))(m,0);
+  if(typename_of(p)!="System.Type")continue;
+  marker_get_component=m;void *a[]={class_type_object(class_of("UnityEngine.UI","Image"))};return invoke(m,transform,a);
+ }
+ return nullptr;
+}
+void *find_marker(void *cell,void *grass,void *mark){
+ void *found=nullptr;bool ambiguous=false;unsigned budget=32;
+ auto consider=[&](void *image){
+  if(visible_marker(image,mark)){if(found&&found!=image)ambiguous=true;else found=image;}
+ };
+ consider(typed_reference(cell,"image","UnityEngine.UI","Image"));
+ consider(typed_reference(cell,"pokemonSilhouette","UnityEngine.UI","Image"));
+ // Inspect only descendants of this exact hiddenPokemonRoot. Never walk to other cards.
+ auto scan=[&](auto &&self,void *t,unsigned depth)->void{
+  if(!t||!budget||depth>5||ambiguous)return;
+  --budget;
+  consider(marker_component(t));
+  int n=unbox<int>(call(t,"get_childCount"));
+  if(n<0||n>32){ambiguous=true;return;}
+  for(int i=0;i<n;i++){
+   if(!budget||depth==5){ambiguous=true;return;}
+   void *a[]={&i};self(self,call(t,"GetChild",1,a),depth+1);
+  }
+ };
+ scan(scan,call(grass,"get_transform"),0);
+ return !ambiguous?found:nullptr;
+}
 void draw(Card &c){
  void *cell=target(c.cell);if(!cell)return;
- // Metadata 0.439.0: image is Image, missingSpriteQuestionMark is Sprite,
- // hiddenPokemonRoot is GameObject. Leave the grass/root and all siblings alone.
- void *image=typed_reference(cell,"image","UnityEngine.UI","Image");
  void *mark=typed_reference(cell,"missingSpriteQuestionMark","UnityEngine","Sprite");
  void *grass=typed_reference(cell,"hiddenPokemonRoot","UnityEngine","GameObject");
- if(!image||!mark||!grass)return;
- void *current=call(image,"get_sprite");
+ if(!mark||!grass||!boolean(call(grass,"get_activeInHierarchy")))return;
  if(c.shown){
-  if(current==target(c.shown)){show_label(cell,c);return;}
-  // The game has updated this cell independently. Retire our binding rather than reapply stale art.
+  void *image=target(c.image);
+  if(image&&call(image,"get_sprite")==target(c.shown)){show_label(cell,c);return;}
   c.species=0;return;
  }
- if(!may_replace(c.species,current==mark,boolean(call(grass,"get_activeInHierarchy")),boolean(call(image,"get_enabled"))))return;
- if(!c.request){c.request=strong(request_icon(c.species,target(c.display)));require(c.request,"icon request");}
+ void *image=find_marker(cell,grass,mark);
+ if(!image){status("waiting","Quest card: visible question mark not resolved");return;}
+ if(!may_replace(c.species,true,true,true))return;
+ if(!c.request){c.request=strong(request_icon(c.species,target(c.display)));require(c.request,"icon request");status("waiting","Quest card: loading sprite");}
  void *sprite=loaded_icon(target(c.request));if(!sprite)return;
  require(exact(sprite,"UnityEngine","Sprite")&&sprite!=mark,"loaded sprite");
  // Recheck after the asynchronous request, and keep strong handles until restoration.
- if(call(image,"get_sprite")!=mark){c.species=0;return;}
+ if(!visible_marker(image,mark)){c.species=0;return;}
  c.image=weak(image);c.stock=strong(mark);c.shown=strong(sprite);
  require(c.image&&c.stock&&c.shown,"sprite handles");
  c.preserve_before=boolean(call(image,"get_preserveAspect"));bool preserve=true;void *pa[]={&preserve};
  call(image,"set_preserveAspect",1,pa);c.preserve_changed=true;
  set_ref(image,"set_sprite",sprite);
  show_label(cell,c);
+ status("ready",valid_ivs(c.ivs)?"Quest card: sprite and IVs displayed":"Quest card: sprite displayed; IVs not disclosed");
 }
 void fault(const char *why){
+ status("warning",std::string("Quest card: ")+why);
  if(++failures>=3){enabled.store(false);faulted.store(true);clear_cards();status("error",std::string("Quest card preview stopped: ")+why);}
 }
 void hook_do_update(void *self,void *data,const void *info){
@@ -416,9 +474,10 @@ void pgs_quest_card_tick(uint64_t tid,const void *metadata){
  struct Guard{Guard(){busy=true;}~Guard(){busy=false;}}guard;owner=tid;
  md=static_cast<const PgsSharedMetadataOutput*>(metadata);
  const std::string session=configured_session();
- if(session!=active_session){clear_cards();active_session=session;}
+ if(session!=active_session){clear_cards();active_session=session;last_card_status.clear();}
  enabled.store(!session.empty(),std::memory_order_release);
- if(session.empty()||faulted.load(std::memory_order_acquire))return;
+ if(session.empty())return;
+ if(faulted.load(std::memory_order_acquire)){status("error",last_card_error.empty()?"Quest card: stopped; restart required":last_card_error);return;}
  if(!installed.load(std::memory_order_acquire)){
   try{
    if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);require(api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
@@ -429,11 +488,11 @@ void pgs_quest_card_tick(uint64_t tid,const void *metadata){
  const uint64_t now=clock_ms();if(now<next_pass)return;next_pass=now+150;
  for(auto it=cards.begin();it!=cards.end();){
   if(!target(it->cell)||!valid_species(it->species)){release(*it);it=cards.erase(it);continue;}
-  try{draw(*it);++it;}catch(const Failure &f){release(*it);it=cards.erase(it);if(++failures>=3){faulted.store(true);enabled.store(false);clear_cards();status("error",f.where);break;}}
+  try{draw(*it);++it;}catch(const Failure &f){status("warning",std::string("Quest card: ")+f.where);release(*it);it=cards.erase(it);if(++failures>=3){faulted.store(true);enabled.store(false);clear_cards();status("error",f.where);break;}}
   catch(...){release(*it);it=cards.erase(it);if(++failures>=3){faulted.store(true);enabled.store(false);clear_cards();status("error","native failure");break;}}
  }
 }
 void pgs_quest_card_stop(uint64_t tid){
  if(owner&&owner!=tid)return;
- enabled.store(false,std::memory_order_release);clear_cards();active_session.clear();
+ enabled.store(false,std::memory_order_release);clear_cards();active_session.clear();last_card_status.clear();
 }

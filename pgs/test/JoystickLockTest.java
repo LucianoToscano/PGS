@@ -8,6 +8,7 @@ public final class JoystickLockTest {
         testCenterLongPressAndDragLock();
         testMultiTouchPointer();
         testFinalLiftCoordinates();
+        testDelayedHoldAndKnobJitter();
         testPassiveReleasePreservesRoute();
         testReleaseStopsManualMotion();
         testLockedIdleWalkImmunity();
@@ -142,6 +143,31 @@ public final class JoystickLockTest {
         s.onDown(7, 0, 0);
         check(!s.onPointerUp(7, 0.8, 0), "unarmed lift cannot lock");
         check(!s.isHeld(), "normal lift stops");
+    }
+
+    private static void testDelayedHoldAndKnobJitter() {
+        JoystickLock.State s = new JoystickLock.State();
+        check(s.onDownAt(7, 0.1, 0, 1000), "timed centre touch");
+        check(!s.armIfDue(2499), "never arms before the deadline");
+        check(s.armIfDue(2500), "arms from event time even when callback was delayed");
+        check(!s.armIfDue(3000), "arming occurs once");
+        check(!s.onPointerUp(7, 0.20, 0.05), "lifting within visible resting knob does not lock");
+        s.onDownAt(7, 0, 0, 4000);
+        check(s.armIfDue(5600), "late move after hold can arm");
+        check(s.onPointerUp(7, 0, -0.8), "direction from final event locks");
+        check(s.isLocked && Math.abs(s.lockAngle + Math.PI/2) < 1e-9, "timed lock angle");
+        s.release();
+        s.onDownAt(7, 0, 0, 6000);
+        s.onMove(0.8, 0);
+        check(!s.armIfDue(8000), "early drag cancels deadline");
+        check(!s.onPointerUp(7, 0.8, 0), "normal drag remains unlocked");
+        s.onDownAt(7, 0, 0, 9000);
+        check(s.armIfDue(10500), "second timed hold");
+        s.onMove(0.8, 0);
+        check(!s.onPointerUp(7, 0.25, 0), "return to knob cancels lock");
+        s.onDownAt(7, 0, 0, 11000);
+        s.onCancel();
+        check(!s.armIfDue(13000), "cancel clears deadline");
     }
 
     private static void testMultiTouchPointer() {

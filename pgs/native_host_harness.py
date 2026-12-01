@@ -20,7 +20,7 @@ HOST_TESTS = (
     'runtime_diag', 'shiny_scan_policy', 'smart_encounter_validation',
     'auto_throw_controller', 'map_auto_throw_controller',
     'auto_max_policy', 'stamp_rally_policy', 'egg_preview_model',
-    'quest_preview_policy',
+    'quest_preview_policy', 'quest_card',
 )
 
 
@@ -44,10 +44,11 @@ def main(argv=None):
     failed = []
     # Check the production leaf sources against the actual renamed native headers.
     # This is syntax/type checking, not a linked Android runtime or device test.
-    for source in ('auto_max.cpp', 'stamp_rally.cpp', 'egg_preview.cpp', 'quest_preview.cpp'):
+    for source in ('auto_max.cpp', 'stamp_rally.cpp', 'egg_preview.cpp', 'quest_preview.cpp',
+                       'quest_card.cpp'):
         try:
             flags=[]
-            if source == 'egg_preview.cpp':
+            if source in ('egg_preview.cpp', 'quest_card.cpp'):
                 from native_build import ensure_dobby
                 dependency=ensure_dobby(NATIVE.parent, download=args.download_deps)
                 flags=['-I'+str(dependency/'include')]

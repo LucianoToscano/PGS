@@ -7,6 +7,7 @@
 #include "runtime_transport.h"
 #include "shared_metadata.h"
 #include <cstring>
+#include <mutex>
 #include <dlfcn.h>
 #include <map>
 #include <string>
@@ -33,6 +34,28 @@
 //     display) only, so those stay absent rather than being filled in from the task template.
 //   * the accumulated ("limbo") selection is a manual tick keyed on the quest id; nothing here starts,
 //     claims or discards an encounter.
+// ---- what the card hook may draw ---------------------------------------------------------------
+// One row per quest instance whose encounter reward is exactly one readable species: the only case the
+// reader can prove. A quest with an unknown, absent or ambiguous encounter is absent here, so the card
+// hook has nothing to draw and the game's own question mark stays. Replaced wholesale on each scan: a
+// scan that is disabled or fails publishes nothing, so a stale species never outlives the setting.
+namespace published {
+struct Table {
+  std::mutex lock;
+  std::vector<std::pair<std::string, int>> rows;
+};
+Table &table() { static Table t; return t; }
+}  // namespace published
+
+int pgs_quest_preview_species(const char *quest_id, int *species) {
+  if (!quest_id || !species) return 0;
+  std::lock_guard<std::mutex> guard(published::table().lock);
+  const std::string id = std::string("q:") + quest_id;
+  for (const auto &r : published::table().rows)
+    if (r.first == id) { *species = r.second; return 1; }
+  return 0;
+}
+
 namespace {
 using namespace pgs_shared_meta;
 using namespace pgs_quest_preview;
@@ -221,12 +244,21 @@ void read_reward(void *reward,RewardInput &out,void *i18n){
  out.encounter=encounter?READ:FAILED;
 }
 
+
+// ---- what the card hook may draw ---------------------------------------------------------------
+// One row per quest instance whose encounter reward is exactly one readable species: the only case the
+// reader can prove. A quest with an unknown, absent or ambiguous encounter is absent here, so the card
+// hook has nothing to draw and the game's own question mark stays. Replaced wholesale on each scan; a
+// scan that fails or is disabled clears it, so a stale species can never outlive the setting.
 void scan(uint64_t tid) {
  (void)tid;
  if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);
   require(md&&api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
  const uint64_t now=clock_ms();if(now<next_scan)return;next_scan=now+kScanMs;
- const std::string session=enabled();if(session!=name_session){names.clear();name_session=session;}if(session.empty())return;
+ const std::string session=enabled();if(session!=name_session){names.clear();name_session=session;}
+ // A failed scan publishes nothing below; the card hook keeps the previous rows in that case.
+ std::vector<std::pair<std::string,int>> scanned;
+ if(session.empty()){std::lock_guard<std::mutex> guard(published::table().lock);published::table().rows.clear();return;}
  Root quests(service("Niantic.Holoholo.Quests","IQuestService"));require(bool(quests),"Quest service unavailable");
  require(class_name(quests.get())=="QuestService","Quest service identity");
  Root i18n(service("Niantic.Holoholo.Internationalization","II18n"));
@@ -285,6 +317,9 @@ void scan(uint64_t tid) {
    }catch(const Failure&){in.rewards=FAILED;in.list=nullptr;in.count=0;}
   }
   const pgs_quest_preview::Report report=pgs_quest_preview::analyze(in);
+  // Only an unambiguous, actually-read species is remembered for the card hook.
+  if(report.kind==pgs_quest_preview::K_SPECIES&&report.species_count==1&&report.species[0]>=1)
+   scanned.emplace_back(std::string("q:")+scratch.id,report.species[0]);
   append_quest_rows(quest_rows,in,report,i);
  }
  // The waiting quest encounters the game already lists for the research screen.
@@ -314,6 +349,7 @@ void scan(uint64_t tid) {
    quest_rows.truncated||limbo_rows.truncated,session,now);
  // A scan crossing a session change must not publish into the new session.
  if(frame.size()>kMaxFrameBytes||enabled()!=session)return;
+ {std::lock_guard<std::mutex> guard(published::table().lock);published::table().rows.swap(scanned);}
  event(frame);
 }
 }  // namespace

@@ -30,15 +30,17 @@ class QuestCardWire(unittest.TestCase):
         settings=(java/"SettingsPanel.java").read_text(encoding="utf-8")
         self.assertIn('switchRow(research, "Show reward Pokemon on research cards")',settings)
         self.assertIn("ResearchSettings.setPreview(checked)",settings)
-    def test_label_is_clone_of_stock_font_in_reward_rect(self):
+    def test_no_added_text_or_mutation_of_original_labels(self):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
-        for token in ('"PGSQuestPreviewLabel"','"Instantiate"','"set_resizeTextForBestFit"','"set_preserveAspect"','"set_anchorMin"','"Destroy"'):
+        for token in ('show_label','PGSQuestPreviewLabel','itemName','set_text','UnityEngine.UI","Text','set_resizeTextForBestFit','iv_label(','c.label','c.name','c.ivs','name_for('):
+            self.assertNotIn(token,s)
+        for token in ('"Instantiate"','"set_preserveAspect"','"set_anchorMin"','"Destroy"'):
             self.assertIn(token,s)
-        self.assertNotIn('set_ref(source,"set_text"',s)
         self.assertNotIn("reveal_by_species",s)
+        self.assertIn('status("ready","Quest card: sprite displayed")',s)
     def test_reference_layout_and_exact_ivs(self):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
-        for token in ('"set_anchorMin",-0.30f,-0.76f','"set_anchorMax",1.30f,-0.24f','"QuestPokemonEncounter"','same_id(id.get(),entry_id.get())','count!=1||!matched','slot.get()==reward','matches==1&&valid_species(candidate_species)','if(valid_ivs(candidate))out.ivs=candidate','species!=out.species','"individualAttack_"','"individualDefense_"','"individualStamina_"','iv_label(c.ivs)'):
+        for token in ('fit_preview_icon(t)','"QuestPokemonEncounter"','same_id(id.get(),entry_id.get())','count!=1||!matched','slot.get()==reward','matches==1&&valid_species(candidate_species)','if(valid_ivs(candidate))out.ivs=candidate','species!=out.species','"individualAttack_"','"individualDefense_"','"individualStamina_"'):
             self.assertIn(token,s)
         self.assertNotIn("ivs_of(",s)
         self.assertIn("int species=species_field(pokemon.get());",s)
@@ -47,7 +49,7 @@ class QuestCardWire(unittest.TestCase):
         self.assertNotIn('field<int>(pokemon.get(),"pokemonId_","System.Int32")',s)
     def test_native_art_uses_egg_construction_without_stock_sprite_gate(self):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
-        for token in ('assignable(marker,"UnityEngine.UI","Image")','new_preview_object(stock.transform)','"System.Type[]"','"SetParent"','"gc_wbarrier_set_field"','hidden.a=0.f','set_color(marker,c.marker_before)','remove_clone(c.art)','assignable(source,"UnityEngine.UI","Text")','reference_kind(kind,','Quest card: species not disclosed'):
+        for token in ('assignable(marker,"UnityEngine.UI","Image")','new_preview_object(stock.transform)','"System.Type[]"','"SetParent"','"gc_wbarrier_set_field"','hidden.a=0.f','set_color(marker,c.marker_before)','remove_clone(c.art)','reference_kind(kind,','Quest card: species not disclosed'):
             self.assertIn(token,s)
         stock=s.split("Stock find_stock(",1)[1].split("bool name_is(",1)[0]
         self.assertNotIn("get_sprite",stock)
@@ -79,23 +81,29 @@ class QuestCardWire(unittest.TestCase):
         self.assertNotIn('{"quest-card",11}',card)
         self.assertIn('assignable(marker,"UnityEngine.UI","Image")',card)
         self.assertIn('new_preview_object(stock.transform)',card)
-    def test_background_grass_and_enlarged_unscaled_label(self):
+    def test_background_grass_and_contained_sprite_only(self):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
-        for token in ('name_is(sprite,"ic_grass")','if(original_visible){remove_clone(c.grass);return;}','ensure_background_grass(stock,c)','remove_clone(c.grass)','float enlarged[3]={kSpriteScale,kSpriteScale,1.f}','call(call(image,"get_transform"),"get_parent")'):
+        for token in ('name_is(sprite,"ic_grass")','if(original_visible){remove_clone(c.grass);return;}','ensure_background_grass(stock,c)','remove_clone(c.grass)','fit_preview_icon(t)'):
             self.assertIn(token,s)
         grass=s.split("void ensure_background_grass(",1)[1].split("void order_preview_layers(",1)[0]
-        order=s.split("void order_preview_layers(",1)[1].split("void *new_preview_object(",1)[0]
+        order=s.split("void order_preview_layers(",1)[1].split("void fit_preview_icon(",1)[0]
+        fit=s.split("void fit_preview_icon(",1)[1].split("void *new_preview_object(",1)[0]
         draw=s.split("void draw(Card &c)",1)[1].split("void fault(",1)[0]
         self.assertIn('call(call(clone.get(),"get_transform"),"SetAsFirstSibling")',grass)
         self.assertIn('call(t,"SetAsLastSibling");call(art.get(),"set_enabled",1,y)',draw)
         self.assertNotIn('call(t,"SetAsFirstSibling")',s)
         self.assertNotIn('ensure_foreground_grass',s)
         self.assertEqual(draw.count('order_preview_layers(stock,c)'),2)
-        self.assertIn('art_index!=count-2||label_index!=count-1',order)
-        self.assertLess(order.index('call(t,"SetAsLastSibling");'),order.index('call(lt,"SetAsLastSibling");'))
+        self.assertIn('if(art_index!=count-1)call(t,"SetAsLastSibling")',order)
+        self.assertIn('const auto box=quest_icon_box()',fit)
+        self.assertIn('set_vec2(t,"set_anchorMin",box.left,box.bottom)',fit)
+        self.assertIn('set_vec2(t,"set_anchorMax",box.right,box.top)',fit)
+        self.assertIn('float unit[3]={1.f,1.f,1.f}',fit)
+        self.assertIn('set_vec2(t,"set_anchoredPosition",0,0)',fit)
+        self.assertNotIn('kSpriteScale',s)
         self.assertNotIn('set_color(grass,',s)
         self.assertNotIn('set_active(grass_go',s)
-        self.assertIn('kSpriteScale=1.6f',(NATIVE/"quest_card_policy.h").read_text())
+        self.assertIn('return {0.11f,0.20f,0.89f,0.98f}',(NATIVE/"quest_card_policy.h").read_text())
     def test_card_context_expansion_does_not_expand_automation(self):
         s=(NATIVE/"quest_preview.cpp").read_text(encoding="utf-8")
         card=s.split("bool pgs_quest_preview_read_card(",1)[1].split("void pgs_quest_preview_tick",1)[0]

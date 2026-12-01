@@ -3,7 +3,15 @@
 #include <cstdio>
 int main(){
  using namespace pgs_quest_card;
- static_assert(kSpriteScale>=1.5f&&kSpriteScale<=1.75f,"requested enlargement");
+ constexpr auto box=quest_icon_box();
+ static_assert(contained_icon(box),"no overflow beyond original reward marker");
+ static_assert(box.right-box.left>0.77f&&box.right-box.left<0.79f,"circle-size width");
+ static_assert(box.top-box.bottom>0.77f&&box.top-box.bottom<0.79f,"circle-size height");
+ static_assert((box.left+box.right)*0.5f>0.499f&&(box.left+box.right)*0.5f<0.501f,"center horizontally");
+ static_assert((box.bottom+box.top)*0.5f>0.58f&&(box.bottom+box.top)*0.5f<0.60f,"slight upward shift");
+ assert(!contained_icon({0.f,-0.01f,1.f,1.f}));
+ assert(!contained_icon({0.f,0.f,1.01f,1.f}));
+ assert(!contained_icon({0.7f,0.2f,0.6f,0.8f}));
  assert(may_replace(147,true,true,true));
  assert(!may_replace(0,true,true,true));
  assert(!may_replace(4097,true,true,true));

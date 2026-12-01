@@ -16,12 +16,6 @@
 #include <string>
 #include <time.h>
 
-namespace pgs_pvp {
-int species_count() __attribute__((weak));
-int species_dex(int index) __attribute__((weak));
-const char *species_name(int index) __attribute__((weak));
-bool species_base(int index) __attribute__((weak));
-}
 // One hook, per actual QuestRewardItem receiver. Never search a different card by species.
 namespace {
 struct Failure {const char *where;};
@@ -144,14 +138,7 @@ int species_field(void *pokemon){
  return value;
 }
 bool boolean(void *value){require(exact(value,"System","Boolean"),"boolean return");return unbox<uint8_t>(value)!=0;}
-std::string name_for(int dex){
- if(pgs_pvp::species_count&&pgs_pvp::species_dex&&pgs_pvp::species_name&&pgs_pvp::species_base){
-  for(int i=0,n=pgs_pvp::species_count();i<n;i++)if(pgs_pvp::species_dex(i)==dex&&pgs_pvp::species_base(i)){
-   const char *n=pgs_pvp::species_name(i);if(n&&*n)return n;}
- }
- return "#"+std::to_string(dex);
-}
-struct Reward {int species=0;void *display=nullptr;IvTriplet ivs{};std::string name;};
+struct Reward {int species=0;void *display=nullptr;IvTriplet ivs{};};
 bool same_id(void *a,void *b){
  if(!exact(a,"System","String")||!exact(b,"System","String"))return false;
  int n=fn<int(*)(void*)>(exp("string_length"))(a);
@@ -225,7 +212,7 @@ Reward read_reward(void *data){
  if(!pgs_quest_preview_read_card(owner,md,active_session,quest.get(),reward.get(),result)){
   status("waiting","Quest card: reward not matched by research reader");return out;
  }
- out.species=result.species;out.display=result.display;out.name=result.name;
+ out.species=result.species;out.display=result.display;
  out.ivs={result.attack,result.defense,result.stamina};
  // Only use a full existing encounter for the identical reward when it is available.
  if(quest.get()){
@@ -262,14 +249,12 @@ void *loaded_icon(void *request){
 }
 struct Color4 {float r,g,b,a;};
 struct Card {
- uintptr_t cell=0,display=0,request=0,shown=0,marker=0,art=0,grass=0,label=0;
+ uintptr_t cell=0,display=0,request=0,shown=0,marker=0,art=0,grass=0;
  int species=0;
- IvTriplet ivs{};
- std::string name;
  Color4 marker_before{};
  bool marker_hidden=false;
 };
-void *instantiate_label=nullptr,*destroy_object=nullptr,*new_game_object=nullptr,*set_parent=nullptr;
+void *instantiate_grass=nullptr,*destroy_object=nullptr,*new_game_object=nullptr,*set_parent=nullptr;
 std::deque<Card> cards;
 constexpr size_t kCards=64;
 void set_ref(void *o,const char *setter,void *value){void *a[]={value};call(o,setter,1,a);}
@@ -296,7 +281,7 @@ void restore(Card &c){
   }
  }catch(...){}
  c.marker_hidden=false;
- remove_clone(c.label);remove_clone(c.grass);remove_clone(c.art);free_handle(c.marker);free_handle(c.shown);
+ remove_clone(c.grass);remove_clone(c.art);free_handle(c.marker);free_handle(c.shown);
 }
 void release(Card &c){
  restore(c);
@@ -317,58 +302,6 @@ void *object_overload(const char *name,const char *p0,const char *p1=nullptr){
   if(param(0)==p0&&(!p1||param(1)==p1))return m;
  }
  return nullptr;
-}
-// Clone the actual reward font as Egg Preview does; never edit the original itemName.
-void show_label(void *cell,Card &c){
- if(c.label)return;
- try{
-  void *source=reference_field(cell,"itemName");
-  void *image=target(c.art);
-  // Actual ItemName is HoloText : UnityEngine.UI.Text (serialized script 5700).
-  if(!assignable(source,"UnityEngine.UI","Text")||!image)return;
-  void *parent=call(call(image,"get_transform"),"get_parent");
-  if(!exact(parent,"UnityEngine","RectTransform"))return;
-  if(!instantiate_label)instantiate_label=object_overload("Instantiate","UnityEngine.Object","UnityEngine.Transform");
-  if(!destroy_object)destroy_object=object_overload("Destroy","UnityEngine.Object");
-  if(!instantiate_label||!destroy_object)return;
-  std::string name=c.name.empty()?name_for(c.species):c.name;
-  if(void *display=target(c.display)){
-   try{
-    const void *type=fn<void*(*)(void*)>(boot.meta.field_get_type)(field_info(display,"Gender"));
-    const std::string type_name=typename_of(type);
-    if(enum_is(display,"Gender",type_name.c_str(),"Male"))name+=" \u2642";
-    else if(enum_is(display,"Gender",type_name.c_str(),"Female"))name+=" \u2640";
-   }catch(const Failure&){}
-  }
-  name+=iv_label(c.ivs); // Same percentage and tier colors as the egg labels; empty when unavailable.
-  void *args[]={source,parent};Root label(invoke(instantiate_label,nullptr,args));
-  if(!label.get())return;
-  c.label=strong(label.get());require(c.label,"label handle");
-  require(klass(label.get())==klass(source),"label clone type");
-  void *go=call(label.get(),"get_gameObject");
-  set_ref(go,"set_name",managed_string("PGSQuestPreviewLabel"));
-  bool no=false,yes=true;void *n[]={&no},*y[]={&yes};
-  call(label.get(),"set_raycastTarget",1,n);call(label.get(),"set_supportRichText",1,y);
-  // Cloned decoration must not intercept taps or retain unrelated descendants.
-  void *clone_transform=call(label.get(),"get_transform");
-  int children=unbox<int>(call(clone_transform,"get_childCount"));require(children>=0&&children<=16,"label children");
-  for(int i=0;i<children;i++){void *idx[]={&i};set_active(call(call(clone_transform,"GetChild",1,idx),"get_gameObject"),false); }
-  call(label.get(),"set_enabled",1,y);
-  void *t=call(label.get(),"get_transform");
-  // Separate, unscaled label below the enlarged Pokemon. Never cover the delete control.
-  set_vec2(t,"set_anchorMin",-0.30f,-0.76f);set_vec2(t,"set_anchorMax",1.30f,-0.24f);
-  set_vec2(t,"set_pivot",0.5f,0.5f);set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
-  float one[3]={1,1,1};void *scale[]={one};call(t,"set_localScale",1,scale);
-  int middle=4;void *align[]={&middle};call(label.get(),"set_alignment",1,align);
-  int base_font=unbox<int>(call(source,"get_fontSize"));
-  int max_font=base_font<10?10:base_font>40?40:base_font,min_font=8;
-  void *maxargs[]={&max_font},*minargs[]={&min_font};
-  call(label.get(),"set_resizeTextForBestFit",1,y);
-  call(label.get(),"set_resizeTextMinSize",1,minargs);call(label.get(),"set_resizeTextMaxSize",1,maxargs);
-  float dark[4]={0.20f,0.24f,0.26f,1};void *color[]={dark};call(label.get(),"set_color",1,color);
-  call(t,"SetAsLastSibling");set_active(go,true);
-  set_ref(label.get(),"set_text",managed_string(name));
- }catch(const Failure&){remove_clone(c.label);status("warning","Quest card: label unavailable");}
 }
 // Same exact constructor and parenting overloads as Egg Preview.
 void *instance_overload(const char *owner,const char *name,const char *p0,const char *p1=nullptr){
@@ -436,7 +369,7 @@ void ensure_background_grass(const Stock &stock,Card &c){
   if(c.grass)return;
   // Clone only the verified leaf Image (no unrelated children) and keep it noninteractive.
   if(unbox<int>(call(call(grass,"get_transform"),"get_childCount"))!=0)return;
-  void *args[]={grass,stock.transform};Root clone(invoke(instantiate_label,nullptr,args));
+  void *args[]={grass,stock.transform};Root clone(invoke(instantiate_grass,nullptr,args));
   if(!clone.get())return;
   c.grass=strong(clone.get());require(c.grass,"grass handle");
   require(exact(clone.get(),"UnityEngine.UI","Image"),"grass clone type");
@@ -447,24 +380,26 @@ void ensure_background_grass(const Stock &stock,Card &c){
   call(call(clone.get(),"get_transform"),"SetAsFirstSibling");set_active(go,true);
  }catch(...){remove_clone(c.grass);}
 }
-// Unity UI draws later siblings on top. Preserve stock sibling order; move only our own
-// preview objects. Recheck after asynchronous children appear or the card is refreshed.
+// Unity UI draws later siblings on top. Move only our art, never stock text or grass.
+// Recheck on refresh because stock children can arrive asynchronously.
 void order_preview_layers(const Stock &stock,Card &c){
  void *art=target(c.art);if(!art)return;
  void *t=call(art,"get_transform");
- void *label=target(c.label);
- void *lt=label?call(label,"get_transform"):nullptr;
- if(lt&&call(lt,"get_parent")!=stock.transform)lt=nullptr;
+ if(call(t,"get_parent")!=stock.transform)return;
  int count=unbox<int>(call(stock.transform,"get_childCount"));
  if(count<1)return;
  int art_index=unbox<int>(call(t,"GetSiblingIndex"));
- if(lt){
-  int label_index=unbox<int>(call(lt,"GetSiblingIndex"));
-  if(art_index!=count-2||label_index!=count-1){
-   call(t,"SetAsLastSibling");
-   call(lt,"SetAsLastSibling");
-  }
- }else if(art_index!=count-1)call(t,"SetAsLastSibling");
+ if(art_index!=count-1)call(t,"SetAsLastSibling");
+}
+// A contained icon box in the active marker RectTransform, independent of card size.
+// Keep the original marker and all existing text geometry intact.
+void fit_preview_icon(void *t){
+ const auto box=quest_icon_box();
+ set_vec2(t,"set_anchorMin",box.left,box.bottom);
+ set_vec2(t,"set_anchorMax",box.right,box.top);
+ set_vec2(t,"set_pivot",0.5f,0.5f);
+ set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
+ float unit[3]={1.f,1.f,1.f};void *scale[]={unit};call(t,"set_localScale",1,scale);
 }
 void *new_preview_object(void *parent){
  // Egg Preview's GameObject(string, Type[]) pattern with the managed array write barrier.
@@ -500,7 +435,7 @@ void draw(Card &c){
   if(target(c.marker)==stock.marker&&art&&call(art,"get_sprite")==target(c.shown)){
    Color4 current=unbox<Color4>(call(stock.marker,"get_color"));
    if(current.a>0.f){c.marker_before=current;current.a=0.f;set_color(stock.marker,current);c.marker_hidden=true;}
-   ensure_background_grass(stock,c);show_label(cell,c);order_preview_layers(stock,c);return;
+   ensure_background_grass(stock,c);order_preview_layers(stock,c);return;
   }
   restore(c);
  }
@@ -518,17 +453,14 @@ void draw(Card &c){
   call(art.get(),"set_raycastTarget",1,n);call(art.get(),"set_preserveAspect",1,y);
   set_color(art.get(),Color4{1,1,1,1});set_ref(art.get(),"set_sprite",sprite);
   void *t=call(art.get(),"get_transform");
-  set_vec2(t,"set_anchorMin",0,0);set_vec2(t,"set_anchorMax",1,1);
-  set_vec2(t,"set_pivot",0.5f,0.5f);set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
-  float enlarged[3]={kSpriteScale,kSpriteScale,1.f};void *scale[]={enlarged};call(t,"set_localScale",1,scale);
+  fit_preview_icon(t);
   call(t,"SetAsLastSibling");call(art.get(),"set_enabled",1,y);set_active(go.get(),true);
   // Hide only the original question-mark graphic after the new sprite is ready.
   c.marker_before=unbox<Color4>(call(stock.marker,"get_color"));
   Color4 hidden=c.marker_before;hidden.a=0.f;set_color(stock.marker,hidden);c.marker_hidden=true;
   ensure_background_grass(stock,c);
-  show_label(cell,c);
   order_preview_layers(stock,c);
-  status("ready",valid_ivs(c.ivs)?"Quest card: sprite and IVs displayed":"Quest card: sprite displayed; IVs not disclosed");
+  status("ready","Quest card: sprite displayed");
  }catch(...){if(!c.art){try{void *args[]={go.get()};invoke(destroy_object,nullptr,args);}catch(...){}}throw;}
 }
 void fault(const char *why){
@@ -551,7 +483,7 @@ void hook_do_update(void *self,void *data,const void *info){
   Root data_root(data);
   Reward r=read_reward(data_root.get());if(!valid_species(r.species))return;
   if(cards.size()>=kCards){release(cards.front());cards.pop_front();}
-  cards.emplace_back();Card &c=cards.back();c.cell=weak(self);c.species=r.species;c.ivs=r.ivs;c.name=r.name;c.display=strong(r.display);
+  cards.emplace_back();Card &c=cards.back();c.cell=weak(self);c.species=r.species;c.display=strong(r.display);
   require(c.cell,"cell handle");draw(c);failures=0;
  }catch(const Failure &f){forget(self);fault(f.where);}
  catch(...){forget(self);fault("native failure");}
@@ -578,9 +510,9 @@ void install(){
  new_game_object=instance_overload("GameObject",".ctor","System.String","System.Type[]");
  set_parent=instance_overload("Transform","SetParent","UnityEngine.Transform","System.Boolean");
  marker_get_component=instance_overload("Component","GetComponent","System.Type");
- instantiate_label=object_overload("Instantiate","UnityEngine.Object","UnityEngine.Transform");
+ instantiate_grass=object_overload("Instantiate","UnityEngine.Object","UnityEngine.Transform");
  destroy_object=object_overload("Destroy","UnityEngine.Object");
- require(new_game_object&&set_parent&&marker_get_component&&instantiate_label&&destroy_object&&boot.runtime.array_new&&boot.runtime.object_new,"preview art construction");
+ require(new_game_object&&set_parent&&marker_get_component&&instantiate_grass&&destroy_object&&boot.runtime.array_new&&boot.runtime.object_new,"preview art construction");
  // No second hook: there is no partial two-hook install and the real MethodInfo is forwarded.
  void *orig=nullptr;const int hr=pgs_hook(const_cast<void*>(r.code),reinterpret_cast<void*>(hook_do_update),&orig);
  if(orig)original_update.store(reinterpret_cast<Update>(orig),std::memory_order_release);

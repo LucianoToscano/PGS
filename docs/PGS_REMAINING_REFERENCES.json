@@ -3,13 +3,13 @@
   "tracked_files": 2263,
   "text_files": 1176,
   "remaining_files": 1092,
-  "remaining_occurrences": 33193,
+  "remaining_occurrences": 33194,
   "remaining_by_category": {
     "documentation": 1715,
     "java": 135,
     "javascript": 9,
     "legal": 6,
-    "native": 26197,
+    "native": 26198,
     "other": 3195,
     "release_history": 61,
     "tests": 1203,
@@ -1870,7 +1870,7 @@
     {
       "path": "pgs/native/quest_card.cpp",
       "category": "native",
-      "occurrences": 43
+      "occurrences": 44
     },
     {
       "path": "pgs/native/quest_card.h",

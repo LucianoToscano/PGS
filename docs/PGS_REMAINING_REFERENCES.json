@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2207,
-  "text_files": 1123,
-  "remaining_files": 1048,
-  "remaining_occurrences": 32406,
+  "tracked_files": 2209,
+  "text_files": 1125,
+  "remaining_files": 1050,
+  "remaining_occurrences": 32412,
   "remaining_by_category": {
     "documentation": 1517,
     "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26084,
-    "other": 2795,
+    "other": 2801,
     "release_history": 61,
     "tests": 1174,
     "workflows": 625
@@ -4990,7 +4990,12 @@
     {
       "path": "tools/liveshare/cloudflare/README.md",
       "category": "other",
-      "occurrences": 9
+      "occurrences": 12
+    },
+    {
+      "path": "tools/liveshare/cloudflare/homolog-smoke.mjs",
+      "category": "other",
+      "occurrences": 1
     },
     {
       "path": "tools/liveshare/cloudflare/worker.mjs",
@@ -5004,6 +5009,11 @@
     },
     {
       "path": "tools/liveshare/cloudflare/wrangler.example.json",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
+      "path": "tools/liveshare/cloudflare/wrangler.homolog.json",
       "category": "other",
       "occurrences": 2
     },

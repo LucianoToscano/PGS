@@ -203,11 +203,29 @@ std::string label(void *quest,const std::string &id,const std::string &templ,int
  if(complete){if(st.labels.size()>=pgs_research::kMaxTemplates)st.labels.clear();st.labels[templ]=out;}
  return out;
 }
+// Preview reads the current quest instance, not the historical template catalog. Never claims or starts an encounter.
+std::string preview_row(void *quest,const pgs_research::Quest &q){
+ bool encounter=false;std::string reward=reward_label(quest,encounter);
+ if(!encounter)return {};
+ std::string task=q.templ;
+ try{Root id=managed_string(q.id);void *args[]={id.get()};Root display(call(st.quests.get(),"GetQuestDisplayProto",1,args));
+  if(display){const std::string key=text(object_field(display.get(),"Description","System.String"));
+   if(!key.empty()){const std::string local=localized(key);if(!local.empty()&&local!=key)task=local;}
+   const auto at=task.find("{0}");if(at!=std::string::npos)task.replace(at,3,std::to_string(q.target));}
+ }catch(const Failure&){}
+ return std::string("{\"d\":")+quote(task)+",\"r\":"+quote(reward)+",\"ready\":"+(q.target>0&&q.progress>=q.target?"true":"false")+"}";
+}
+void publish_preview(const std::string &rows,bool truncated){
+ auto tr=transport();if(!tr)return;
+ const std::string json=std::string("{\"rows\":[")+rows+"],\"truncated\":"+(truncated?"true":"false")+"}";
+ PgsRuntimeTransportString args[]={{"quest-preview",13},{json.c_str(),uint32_t(json.size())}};
+ tr->emit(19,nullptr,0,args,2);
+}
 // Active field research, read from the game's own quest cache.
-std::vector<pgs_research::Quest> field_research(){
+std::vector<pgs_research::Quest> field_research(bool preview){
  Root qp(call(st.quests.get(),"get_QuestsProto"));require(bool(qp)&&class_name(qp.get())=="QuestsProto","Quest list identity");
  Root list(object_field(qp.get(),"Quest","Niantic.Protobuf.Collections.RepeatedField<Holoholo.Rpc.QuestProto>"));require(bool(list),"Quest list");
- const int n=count(list.get(),kMaxQuests);std::vector<pgs_research::Quest> out;std::string catalog;
+ const int n=count(list.get(),kMaxQuests);std::vector<pgs_research::Quest> out;std::string catalog,preview_rows;unsigned preview_count=0;bool preview_truncated=false;
  for(int i=0;i<n;i++){
   Root q=item(list.get(),i);require(q&&class_name(q.get())=="QuestProto","Quest identity");
   void *context_class=nullptr,*status_class=nullptr;pgs_research::Quest f;
@@ -221,11 +239,18 @@ std::vector<pgs_research::Quest> field_research(){
   if(void *goal=object_field(q.get(),"Goal","Holoholo.Rpc.QuestGoalProto")){Root g(goal);f.target=field<int>(g.get(),"Target","System.Int32");}
   bool valid=!f.templ.empty()&&f.templ.size()<=pgs_research::kMaxTemplateBytes;for(char c:f.templ)valid=valid&&pgs_research::template_char(c);
   if(!valid)continue;
+  if(preview&&f.status==st.active&&!f.id.empty()){
+   try{const std::string row=preview_row(q.get(),f);if(!row.empty()){
+    if(preview_count>=32||preview_rows.size()+row.size()+1>12000)preview_truncated=true;
+    else{if(!preview_rows.empty())preview_rows+=',';preview_rows+=row;++preview_count;}
+   }}catch(const Failure&){preview_truncated=true;}
+  }
   if(!f.bonus){const std::string l=label(q.get(),f.id,f.templ,f.target);const auto bar=l.find('|');
    catalog+=(catalog.empty()?"":",")+std::string("{\"t\":")+quote(f.templ)+",\"d\":"+quote(l.substr(1,bar-1))+",\"r\":"+quote(l.substr(bar+1))+",\"c\":\""+l[0]+"\"}";}
   out.push_back(f);
  }
  if(catalog!=st.catalog){st.catalog=catalog;event("{\"kind\":\"research\",\"phase\":\"catalog\",\"tasks\":["+catalog+"]}");}
+ if(preview)publish_preview(preview_rows,preview_truncated);
  return out;
 }
 void submit(const pgs_research::Quest &q,pgs_research::Action action){
@@ -370,7 +395,7 @@ void step(uint64_t tid){
  // A switched account rebuilds every service and forgets its quests. Checked with each scan (every 2 s),
  // not every frame: a managed call and a string copy per frame for something that rarely changes.
  if(text(call(st.player.get(),"get_PlayerId"))!=st.account){st=State{};return;}
- const auto c=config();const auto quests=field_research();
+ const auto c=config();const auto quests=field_research(c.valid&&c.preview);
  if(!c.valid||(!c.claim&&!c.remove&&!c.catch_encounters)||now<st.next_action)return;
  if(now-st.window>=kWindowMs){st.window=now;st.actions=0;st.capped=false;}
  if(st.actions>=kMaxActionsPerWindow){

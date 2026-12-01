@@ -40,7 +40,7 @@ struct Failure {const char *where;};
 void require(bool ok,const char *where){if(!ok)throw Failure{where};}
 template<class F>F fn(void *p){require(p,"missing runtime export");return reinterpret_cast<F>(p);}
 PgsBootBinding boot{};const PgsSharedMetadataOutput *md=nullptr;
-bool ready=false,busy=false,was_on=false;uint64_t owner=0,next_scan=0;
+bool ready=false,busy=false;uint64_t owner=0,next_scan=0;
 constexpr uint64_t kScanMs=3000;  // display only, and a little slower than the research scan
 constexpr uint64_t kRetryMs=15000;
 uint64_t clock_ms(){timespec t{};clock_gettime(CLOCK_BOOTTIME,&t);return uint64_t(t.tv_sec)*1000+t.tv_nsec/1000000;}
@@ -130,14 +130,14 @@ void event(const std::string &json){auto tr=transport();if(!tr)return;PgsRuntime
 
 // The same read-only gate the research coordinator uses: a fresh, unfaulted snapshot whose config
 // carries the preview flag. A stale snapshot is "do not publish", never "publish nothing".
-bool enabled(){
- auto tr=transport();if(!tr)return false;
+std::string enabled(){
+ auto tr=transport();if(!tr)return {};
  PGSRuntimeTransportSample a{},z{};
- if(tr->sample(&a)||!a.snapshot_fresh||a.fault)return false;
- char s[pgs_research::kMaxTemplates*(pgs_research::kMaxTemplateBytes+1)+24];uint32_t n=0;
- if(tr->get_string(13,s,sizeof(s),&n)||n>=sizeof(s))return false;
- if(tr->sample(&z)||!z.snapshot_fresh||z.fault||a.snapshot_seq!=z.snapshot_seq)return false;
- pgs_research::Config c;return n!=0&&pgs_research::parse(s,n,c)&&c.valid&&c.preview;
+ if(tr->sample(&a)||!a.snapshot_fresh||a.fault)return {};
+ char s[pgs_research::kMaxTemplates*(pgs_research::kMaxTemplateBytes+1)+32];uint32_t n=0;
+ if(tr->get_string(13,s,sizeof(s),&n)||n>=sizeof(s))return {};
+ if(tr->sample(&z)||!z.snapshot_fresh||z.fault||a.snapshot_seq!=z.snapshot_seq)return {};
+ pgs_research::Config c;return n!=0&&pgs_research::parse(s,n,c)&&c.valid&&c.preview?c.preview_session:std::string();
 }
 
 // ---- the game's services ---------------------------------------------------------------------
@@ -218,18 +218,12 @@ void read_reward(void *reward,RewardInput &out,void *i18n){
  out.encounter=encounter?READ:FAILED;
 }
 
-void publish_off(){
- if(!was_on)return;
- was_on=false;
- event("{\"v\":1,\"rows\":[],\"truncated\":false}");
-}
-
 void scan(uint64_t tid) {
  (void)tid;
  if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);
   require(md&&api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
  const uint64_t now=clock_ms();if(now<next_scan)return;next_scan=now+kScanMs;
- if(!enabled()){publish_off();return;}
+ const std::string session=enabled();if(session.empty())return;
  Root quests(service("Niantic.Holoholo.Quests","IQuestService"));require(bool(quests),"Quest service unavailable");
  require(class_name(quests.get())=="QuestService","Quest service identity");
  Root i18n(service("Niantic.Holoholo.Internationalization","II18n"));
@@ -313,10 +307,10 @@ void scan(uint64_t tid) {
   }catch(const Failure&){limbo_rows.truncated=true;}
  }
  const std::string frame=pgs_quest_preview::frame(quest_rows.out,quest_rows.len,limbo_rows.out,limbo_rows.len,
-   quest_rows.truncated||limbo_rows.truncated);
- if(frame.size()>kMaxFrameBytes){event("{\"v\":1,\"rows\":[],\"truncated\":true}");was_on=true;return;}
+   quest_rows.truncated||limbo_rows.truncated,session,now);
+ // A scan crossing a session change must not publish into the new session.
+ if(frame.size()>kMaxFrameBytes||enabled()!=session)return;
  event(frame);
- was_on=true;
 }
 }  // namespace
 
@@ -333,6 +327,6 @@ void pgs_quest_preview_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata
 }
 void pgs_quest_preview_stop(uint64_t tid){
  if(owner&&owner!=tid)return;
- was_on=false;names.clear();
+ names.clear();
  next_scan=0;
 }

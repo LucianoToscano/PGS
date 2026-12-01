@@ -79,10 +79,20 @@ class QuestCardWire(unittest.TestCase):
         self.assertNotIn('{"quest-card",11}',card)
         self.assertIn('assignable(marker,"UnityEngine.UI","Image")',card)
         self.assertIn('new_preview_object(stock.transform)',card)
-    def test_foreground_grass_and_enlarged_unscaled_label(self):
+    def test_background_grass_and_enlarged_unscaled_label(self):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
-        for token in ('name_is(sprite,"ic_grass")','if(original_visible){remove_clone(c.grass);return;}','ensure_foreground_grass(stock,c)','remove_clone(c.grass)','call(t,"SetAsFirstSibling")','float enlarged[3]={kSpriteScale,kSpriteScale,1.f}','call(call(image,"get_transform"),"get_parent")'):
+        for token in ('name_is(sprite,"ic_grass")','if(original_visible){remove_clone(c.grass);return;}','ensure_background_grass(stock,c)','remove_clone(c.grass)','float enlarged[3]={kSpriteScale,kSpriteScale,1.f}','call(call(image,"get_transform"),"get_parent")'):
             self.assertIn(token,s)
+        grass=s.split("void ensure_background_grass(",1)[1].split("void order_preview_layers(",1)[0]
+        order=s.split("void order_preview_layers(",1)[1].split("void *new_preview_object(",1)[0]
+        draw=s.split("void draw(Card &c)",1)[1].split("void fault(",1)[0]
+        self.assertIn('call(call(clone.get(),"get_transform"),"SetAsFirstSibling")',grass)
+        self.assertIn('call(t,"SetAsLastSibling");call(art.get(),"set_enabled",1,y)',draw)
+        self.assertNotIn('call(t,"SetAsFirstSibling")',s)
+        self.assertNotIn('ensure_foreground_grass',s)
+        self.assertEqual(draw.count('order_preview_layers(stock,c)'),2)
+        self.assertIn('art_index!=count-2||label_index!=count-1',order)
+        self.assertLess(order.index('call(t,"SetAsLastSibling");'),order.index('call(lt,"SetAsLastSibling");'))
         self.assertNotIn('set_color(grass,',s)
         self.assertNotIn('set_active(grass_go',s)
         self.assertIn('kSpriteScale=1.6f',(NATIVE/"quest_card_policy.h").read_text())

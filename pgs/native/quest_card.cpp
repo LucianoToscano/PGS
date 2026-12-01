@@ -410,9 +410,10 @@ bool name_is(void *o,const char *name){
  return true;
 }
 // In the inspected 0.439.0 prefab the stock Hidding root has a separate Pokemon/Image
-// child with ic_grass. Keep the original foreground when visible; if it is inactive,
-// copy only that verified graphic. Missing or ambiguous grass never blocks the art.
-void ensure_foreground_grass(const Stock &stock,Card &c){
+// child with ic_grass. The owner explicitly requires grass BEHIND the Pokemon.
+// Keep the original background when visible; otherwise copy only that verified graphic.
+// Missing or ambiguous grass never blocks the art.
+void ensure_background_grass(const Stock &stock,Card &c){
  try{
   void *grass=nullptr;int count=unbox<int>(call(stock.transform,"get_childCount"));
   if(count<1||count>16)return;
@@ -431,7 +432,7 @@ void ensure_foreground_grass(const Stock &stock,Card &c){
   Color4 color=unbox<Color4>(call(grass,"get_color"));
   const bool original_visible=boolean(call(grass_go,"get_activeInHierarchy"))&&
    boolean(call(grass,"get_enabled"))&&color.a>0.f;
-  if(original_visible){remove_clone(c.grass);return;} // art stays first sibling
+  if(original_visible){remove_clone(c.grass);return;} // original grass stays untouched
   if(c.grass)return;
   // Clone only the verified leaf Image (no unrelated children) and keep it noninteractive.
   if(unbox<int>(call(call(grass,"get_transform"),"get_childCount"))!=0)return;
@@ -443,8 +444,27 @@ void ensure_foreground_grass(const Stock &stock,Card &c){
   bool no=false,yes=true;void *n[]={&no},*y[]={&yes};
   call(clone.get(),"set_raycastTarget",1,n);call(clone.get(),"set_enabled",1,y);
   color.a=1.f;set_color(clone.get(),color);
-  call(call(clone.get(),"get_transform"),"SetAsLastSibling");set_active(go,true);
+  call(call(clone.get(),"get_transform"),"SetAsFirstSibling");set_active(go,true);
  }catch(...){remove_clone(c.grass);}
+}
+// Unity UI draws later siblings on top. Preserve stock sibling order; move only our own
+// preview objects. Recheck after asynchronous children appear or the card is refreshed.
+void order_preview_layers(const Stock &stock,Card &c){
+ void *art=target(c.art);if(!art)return;
+ void *t=call(art,"get_transform");
+ void *label=target(c.label);
+ void *lt=label?call(label,"get_transform"):nullptr;
+ if(lt&&call(lt,"get_parent")!=stock.transform)lt=nullptr;
+ int count=unbox<int>(call(stock.transform,"get_childCount"));
+ if(count<1)return;
+ int art_index=unbox<int>(call(t,"GetSiblingIndex"));
+ if(lt){
+  int label_index=unbox<int>(call(lt,"GetSiblingIndex"));
+  if(art_index!=count-2||label_index!=count-1){
+   call(t,"SetAsLastSibling");
+   call(lt,"SetAsLastSibling");
+  }
+ }else if(art_index!=count-1)call(t,"SetAsLastSibling");
 }
 void *new_preview_object(void *parent){
  // Egg Preview's GameObject(string, Type[]) pattern with the managed array write barrier.
@@ -480,7 +500,7 @@ void draw(Card &c){
   if(target(c.marker)==stock.marker&&art&&call(art,"get_sprite")==target(c.shown)){
    Color4 current=unbox<Color4>(call(stock.marker,"get_color"));
    if(current.a>0.f){c.marker_before=current;current.a=0.f;set_color(stock.marker,current);c.marker_hidden=true;}
-   ensure_foreground_grass(stock,c);show_label(cell,c);return;
+   ensure_background_grass(stock,c);show_label(cell,c);order_preview_layers(stock,c);return;
   }
   restore(c);
  }
@@ -501,12 +521,13 @@ void draw(Card &c){
   set_vec2(t,"set_anchorMin",0,0);set_vec2(t,"set_anchorMax",1,1);
   set_vec2(t,"set_pivot",0.5f,0.5f);set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
   float enlarged[3]={kSpriteScale,kSpriteScale,1.f};void *scale[]={enlarged};call(t,"set_localScale",1,scale);
-  call(t,"SetAsFirstSibling");call(art.get(),"set_enabled",1,y);set_active(go.get(),true);
+  call(t,"SetAsLastSibling");call(art.get(),"set_enabled",1,y);set_active(go.get(),true);
   // Hide only the original question-mark graphic after the new sprite is ready.
   c.marker_before=unbox<Color4>(call(stock.marker,"get_color"));
   Color4 hidden=c.marker_before;hidden.a=0.f;set_color(stock.marker,hidden);c.marker_hidden=true;
-  ensure_foreground_grass(stock,c);
+  ensure_background_grass(stock,c);
   show_label(cell,c);
+  order_preview_layers(stock,c);
   status("ready",valid_ivs(c.ivs)?"Quest card: sprite and IVs displayed":"Quest card: sprite displayed; IVs not disclosed");
  }catch(...){if(!c.art){try{void *args[]={go.get()};invoke(destroy_object,nullptr,args);}catch(...){}}throw;}
 }

@@ -1,15 +1,15 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2174,
-  "text_files": 1090,
-  "remaining_files": 1020,
-  "remaining_occurrences": 32102,
+  "tracked_files": 2179,
+  "text_files": 1095,
+  "remaining_files": 1025,
+  "remaining_occurrences": 32159,
   "remaining_by_category": {
-    "documentation": 1488,
+    "documentation": 1491,
     "java": 134,
     "javascript": 9,
     "legal": 6,
-    "native": 26003,
+    "native": 26057,
     "other": 2650,
     "release_history": 61,
     "tests": 1150,
@@ -271,6 +271,11 @@
       "path": "docs/PGS_UPDATE_POLICY.md",
       "category": "documentation",
       "occurrences": 59
+    },
+    {
+      "path": "docs/PGS_UPSTREAM_V0310.md",
+      "category": "documentation",
+      "occurrences": 3
     },
     {
       "path": "docs/PGS_UPSTREAM_V039.md",
@@ -1223,6 +1228,26 @@
       "occurrences": 55
     },
     {
+      "path": "pgs/native/egg_preview.cpp",
+      "category": "native",
+      "occurrences": 40
+    },
+    {
+      "path": "pgs/native/egg_preview.h",
+      "category": "native",
+      "occurrences": 5
+    },
+    {
+      "path": "pgs/native/egg_preview_model.h",
+      "category": "native",
+      "occurrences": 2
+    },
+    {
+      "path": "pgs/native/egg_preview_model_test.cpp",
+      "category": "native",
+      "occurrences": 3
+    },
+    {
       "path": "pgs/native/encounter_berries.cpp",
       "category": "native",
       "occurrences": 107
@@ -1240,7 +1265,7 @@
     {
       "path": "pgs/native/encounter_host.cpp",
       "category": "native",
-      "occurrences": 515
+      "occurrences": 517
     },
     {
       "path": "pgs/native/encounter_host.h",
@@ -1290,7 +1315,7 @@
     {
       "path": "pgs/native/game_bindings.h",
       "category": "native",
-      "occurrences": 1117
+      "occurrences": 1119
     },
     {
       "path": "pgs/native/gift_batch.cpp",
@@ -5120,12 +5145,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 5688,
-      "lowercase": 3978,
-      "uppercase": 16318
+      "camelcase": 5697,
+      "lowercase": 4006,
+      "uppercase": 16324
     },
-    "remaining_files": 552,
-    "remaining_occurrences": 25984,
+    "remaining_files": 556,
+    "remaining_occurrences": 26027,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -5139,6 +5164,7 @@
       "docs/PGS_OFFICIAL_LOGOS.md",
       "docs/PGS_REPOSITORY_SETTINGS.md",
       "docs/PGS_UPDATE_POLICY.md",
+      "docs/PGS_UPSTREAM_V0310.md",
       "docs/PGS_UPSTREAM_V039.md",
       "docs/PGS_V009_P0_BACKUP_INVENTORY.md",
       "docs/PGS_V039_LOCALIZATION.md",
@@ -5650,12 +5676,12 @@
         "path": "pgs/diagnostics/camera-probe.js"
       },
       {
+        "path": "pgs/native/CMakeLists.txt",
+        "occurrences": 15,
         "by_form": {
           "lowercase": 12,
           "uppercase": 3
-        },
-        "occurrences": 15,
-        "path": "pgs/native/CMakeLists.txt"
+        }
       },
       {
         "by_form": {
@@ -6605,6 +6631,37 @@
         "path": "pgs/native/details_recovery_test.cpp"
       },
       {
+        "path": "pgs/native/egg_preview.cpp",
+        "occurrences": 29,
+        "by_form": {
+          "camelcase": 7,
+          "lowercase": 18,
+          "uppercase": 4
+        }
+      },
+      {
+        "path": "pgs/native/egg_preview.h",
+        "occurrences": 5,
+        "by_form": {
+          "camelcase": 2,
+          "lowercase": 3
+        }
+      },
+      {
+        "path": "pgs/native/egg_preview_model.h",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/egg_preview_model_test.cpp",
+        "occurrences": 3,
+        "by_form": {
+          "lowercase": 3
+        }
+      },
+      {
         "by_form": {
           "lowercase": 26,
           "uppercase": 80
@@ -6630,13 +6687,13 @@
         "path": "pgs/native/encounter_berries_test.cpp"
       },
       {
+        "path": "pgs/native/encounter_host.cpp",
+        "occurrences": 499,
         "by_form": {
           "camelcase": 108,
-          "lowercase": 123,
+          "lowercase": 125,
           "uppercase": 266
-        },
-        "occurrences": 497,
-        "path": "pgs/native/encounter_host.cpp"
+        }
       },
       {
         "by_form": {
@@ -6714,20 +6771,20 @@
         "path": "pgs/native/evolve_transfer_runtime_test.cpp"
       },
       {
+        "path": "pgs/native/game_bindings.h",
+        "occurrences": 1108,
         "by_form": {
-          "uppercase": 1106
-        },
-        "occurrences": 1106,
-        "path": "pgs/native/game_bindings.h"
+          "uppercase": 1108
+        }
       },
       {
+        "path": "pgs/native/gift_batch.cpp",
+        "occurrences": 26,
         "by_form": {
           "camelcase": 13,
           "lowercase": 11,
           "uppercase": 2
-        },
-        "occurrences": 26,
-        "path": "pgs/native/gift_batch.cpp"
+        }
       },
       {
         "by_form": {
@@ -6738,13 +6795,13 @@
         "path": "pgs/native/gift_batch.h"
       },
       {
+        "path": "pgs/native/gift_batch_test.cpp",
+        "occurrences": 23,
         "by_form": {
           "camelcase": 6,
           "lowercase": 12,
           "uppercase": 5
-        },
-        "occurrences": 23,
-        "path": "pgs/native/gift_batch_test.cpp"
+        }
       },
       {
         "by_form": {
@@ -8127,13 +8184,13 @@
         "path": "pgs/native/runtime_transport.cpp"
       },
       {
+        "path": "pgs/native/runtime_transport.h",
+        "occurrences": 82,
         "by_form": {
           "camelcase": 14,
           "lowercase": 2,
           "uppercase": 66
-        },
-        "occurrences": 82,
-        "path": "pgs/native/runtime_transport.h"
+        }
       },
       {
         "by_form": {
@@ -8218,12 +8275,12 @@
         "path": "pgs/native/schema/game/0.437.0.json"
       },
       {
+        "path": "pgs/native/schema/game/0.439.0.json",
+        "occurrences": 18,
         "by_form": {
           "lowercase": 11,
           "uppercase": 7
-        },
-        "occurrences": 18,
-        "path": "pgs/native/schema/game/0.439.0.json"
+        }
       },
       {
         "by_form": {

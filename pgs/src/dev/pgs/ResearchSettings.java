@@ -104,7 +104,8 @@ public final class ResearchSettings {
     /** A card label for this quest instance's first revealed reward, or "" to keep the game's "?". */
     public static String cardLabel(String questId) {
         if (!currentPreview()) return "";
-        return QuestPreviewData.label(previewData.reveal("q:" + questId));
+        List<QuestPreviewData.Row> rows=previewData.rowsFor("q:"+questId);
+        return rows.size()==1?QuestPreviewData.label(rows.get(0)):"";
     }
 
     private static boolean currentPreview() {

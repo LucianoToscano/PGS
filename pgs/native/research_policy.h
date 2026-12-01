@@ -7,7 +7,7 @@
 // Pure field research policy: the Java wire config and the per-quest decision. No game calls.
 namespace pgs_research {
 constexpr size_t kMaxTemplates=300,kMaxTemplateBytes=96;
-struct Config {bool valid=false,remove=false,claim=false,catch_encounters=false,preview=false;std::set<std::string> templates;};
+struct Config {bool valid=false,remove=false,claim=false,catch_encounters=false,preview=false;std::set<std::string> templates;std::string preview_session;};
 // Template ids are the game's quest template keys, e.g. CHALLENGE_CATCH_EASY_POKEMON.
 inline bool template_char(char c){return (c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_';}
 // "R2|remove|claim|catch|T1,T2,..." with 0/1 flags and an optional, duplicate-free template list.
@@ -36,8 +36,15 @@ inline bool parse_body(const char *s,size_t n,size_t at,Config &out){
 }  // namespace detail
 inline bool parse(const char *s,size_t n,Config &out){
  out=Config{};
- if(!s||n<9||n>kMaxTemplates*(kMaxTemplateBytes+1)+12)return false;
+ if(!s||n<9||n>kMaxTemplates*(kMaxTemplateBytes+1)+28)return false;
  if(!std::memcmp(s,"R2|",3))return detail::parse_body(s,n,3,out);
+ // A tagged preview session is ephemeral and independent of the action flags.
+ if(!std::memcmp(s,"R4|",3)){
+  if(n<26||s[19]!='|')return false;
+  for(size_t i=3;i<19;++i)if(!((s[i]>='0'&&s[i]<='9')||(s[i]>='a'&&s[i]<='f')))return false;
+  Config c;if(!detail::parse_body(s,n,20,c))return false;
+  c.preview=true;c.preview_session.assign(s+3,16);out=c;return true;
+ }
  if(!std::memcmp(s,"R3|",3)){
   Config c;
   if(n<11||!flag(s[3])||s[4]!='|')return false;

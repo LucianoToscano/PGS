@@ -34,9 +34,13 @@ function event(raw,user,now) {
   if(!isObject(raw)||typeof raw.eid!=="string"||!/^[a-f0-9]{16}$/.test(raw.eid)||!int(raw.ts,now-CATCH_TTL,now+30))return null;
   const common=["eid","type","ts"], e={eid:raw.eid,type:raw.type,ts:Math.min(raw.ts,now)};
   if(raw.type==="bye"&&keys(raw,common))return e;
-  if(!coords(raw))return null;
-  e.lat=rounded(raw.lat);e.lon=rounded(raw.lon);
-  if(raw.type==="pos"&&user.share_position===1&&raw.ts>=now-POSITION_TTL&&keys(raw,[...common,"lat","lon","activity"])&&ACTIVITIES.has(raw.activity)){
+  const hasLocation = "lat" in raw || "lon" in raw;
+  if (hasLocation && !coords(raw)) return null;
+  if (user.share_position === 1 && hasLocation) {
+    e.lat = rounded(raw.lat);
+    e.lon = rounded(raw.lon);
+  }
+  if(raw.type==="pos"&&hasLocation&&user.share_position===1&&raw.ts>=now-POSITION_TTL&&keys(raw,[...common,"lat","lon","activity"])&&ACTIVITIES.has(raw.activity)){
     e.activity=raw.activity;return e;
   }
   if(raw.type==="catch"&&user.share_catches===1&&keys(raw,[...common,"lat","lon","dex","form","costume","shiny","iv","cp","level","kind"])&&int(raw.dex,1,1025)&&int(raw.form,0,65535)&&int(raw.costume,0,65535)&&typeof raw.shiny==="boolean"&&Array.isArray(raw.iv)&&raw.iv.length===3&&raw.iv.every(x=>int(x,0,15))&&int(raw.cp,10,10000)&&finite(raw.level,1,55)&&Number.isInteger(raw.level*2)&&TYPES.has(raw.kind)){

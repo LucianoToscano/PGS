@@ -1,19 +1,19 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2196,
-  "text_files": 1112,
-  "remaining_files": 1038,
-  "remaining_occurrences": 32198,
+  "tracked_files": 2199,
+  "text_files": 1115,
+  "remaining_files": 1041,
+  "remaining_occurrences": 32216,
   "remaining_by_category": {
     "documentation": 1491,
     "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26057,
-    "other": 2668,
+    "other": 2674,
     "release_history": 61,
     "tests": 1170,
-    "workflows": 601
+    "workflows": 613
   },
   "tracked_name_matches": [],
   "files": [
@@ -41,6 +41,11 @@
       "path": ".github/workflows/discord-release.yml",
       "category": "workflows",
       "occurrences": 7
+    },
+    {
+      "path": ".github/workflows/liveshare-ci.yml",
+      "category": "workflows",
+      "occurrences": 12
     },
     {
       "path": ".github/workflows/pgs-authorized-updater-publish.yml",
@@ -3538,6 +3543,11 @@
       "occurrences": 6
     },
     {
+      "path": "pgs/src/dev/pgs/PgsLiveShareCapture.java",
+      "category": "other",
+      "occurrences": 3
+    },
+    {
       "path": "pgs/src/dev/pgs/PlaceSearchClient.java",
       "category": "other",
       "occurrences": 3
@@ -4943,6 +4953,11 @@
       "occurrences": 7
     },
     {
+      "path": "tools/liveshare/android/PgsCaptureCheck.java",
+      "category": "other",
+      "occurrences": 3
+    },
+    {
       "path": "tools/liveshare/cloudflare/README.md",
       "category": "other",
       "occurrences": 6
@@ -5210,12 +5225,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 5697,
+      "camelcase": 5706,
       "lowercase": 4006,
       "uppercase": 16325
     },
-    "remaining_files": 557,
-    "remaining_occurrences": 26028,
+    "remaining_files": 560,
+    "remaining_occurrences": 26037,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -5250,6 +5265,8 @@
       "pgs/pgs_candidate.py",
       "pgs/pgs_rebrand.py",
       "pgs/pgs_update.py",
+      "pgs/src/dev/pgs/PgsLiveShareCapture.java",
+      "tools/liveshare/android/PgsCaptureCheck.java",
       "tools/pgs_authorized_updater_publish.py",
       "tools/pgs_branding_audit.py",
       "tools/pgs_build_request.py",
@@ -5275,6 +5292,13 @@
         },
         "occurrences": 7,
         "path": ".github/workflows/discord-release.yml"
+      },
+      {
+        "path": ".github/workflows/liveshare-ci.yml",
+        "occurrences": 5,
+        "by_form": {
+          "camelcase": 5
+        }
       },
       {
         "by_form": {
@@ -9436,6 +9460,13 @@
         }
       },
       {
+        "path": "pgs/src/dev/pgs/PgsLiveShareCapture.java",
+        "occurrences": 2,
+        "by_form": {
+          "camelcase": 2
+        }
+      },
+      {
         "path": "pgs/src/dev/pgs/Updater.java",
         "occurrences": 1,
         "by_form": {
@@ -9687,11 +9718,18 @@
         "path": "tools/game_update.py"
       },
       {
+        "path": "tools/liveshare/android/PgsCaptureCheck.java",
+        "occurrences": 2,
+        "by_form": {
+          "camelcase": 2
+        }
+      },
+      {
+        "path": "tools/liveshare/cloudflare/README.md",
+        "occurrences": 1,
         "by_form": {
           "uppercase": 1
-        },
-        "occurrences": 1,
-        "path": "tools/liveshare/cloudflare/README.md"
+        }
       },
       {
         "by_form": {

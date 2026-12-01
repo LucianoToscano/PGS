@@ -59,3 +59,38 @@ test("bounded payload and unknown routes",async()=>{
  assert.equal((await f.call("/v1/events","POST",{v:1,events:["x".repeat(70000)]},u.secret)).status,413);
  assert.equal((await f.call("/v1/public/map")).status,404);
 });
+
+test("catch history works without coordinates and respects position consent", async () => {
+  const f = fixture();
+  const {lat, lon, ...capture} = f.cat;
+  for (const position of [false, true]) {
+    const user = await (await f.reg(position, true)).json();
+    const batch = [capture, {...f.cat, eid: "1000000000000002"}, {...capture, lat}];
+    const result = await (await f.send(user.secret, batch)).json();
+    assert.equal(result.accepted, 2);
+    assert.equal(result.rejected, 1);
+    const history = await (await f.call("/v1/me", "GET", undefined, user.secret)).json();
+    for (const item of history.catches) {
+      const located = position && item.eid === batch[1].eid;
+      assert.equal(item.lat, located ? lat : undefined);
+      assert.equal(item.lon, located ? lon : undefined);
+    }
+  }
+});
+
+test("migration removes old capture coordinates for catches-only installations", async () => {
+  const f = fixture();
+  for (const position of [false, true]) {
+    const user = await (await f.reg(position, true)).json();
+    f.raw.prepare("INSERT INTO catches VALUES(?,?,?,?)").run(user.id, f.cat.eid, f.now, JSON.stringify(f.cat));
+  }
+  f.raw.exec(readFileSync(new URL("./migrations/0002.sql", import.meta.url), "utf8"));
+  const rows = f.raw.prepare("SELECT share_position,data FROM catches JOIN installs ON install_id=id").all();
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    const {lat, lon, ...rest} = JSON.parse(row.data);
+    assert.equal(lat, row.share_position ? f.cat.lat : undefined);
+    assert.equal(lon, row.share_position ? f.cat.lon : undefined);
+    assert.equal(rest.eid, f.cat.eid);
+  }
+});

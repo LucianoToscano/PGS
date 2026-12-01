@@ -3,10 +3,12 @@ on:
   pull_request:
     paths:
       - 'tools/liveshare/**'
+      - 'pgs/src/dev/pgs/PgsLiveShareCapture.java'
       - '.github/workflows/liveshare-ci.yml'
   push:
     paths:
       - 'tools/liveshare/**'
+      - 'pgs/src/dev/pgs/PgsLiveShareCapture.java'
       - '.github/workflows/liveshare-ci.yml'
   workflow_dispatch:
 permissions:
@@ -23,3 +25,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tools/liveshare/cloudflare/worker.test.mjs tools/liveshare/cloudflare/radar-policy.test.mjs
+      - name: Check private capture encoding
+        run: |
+          javac -d "$RUNNER_TEMP" pgs/src/dev/pgs/PgsLiveShareCapture.java tools/liveshare/android/PgsCaptureCheck.java
+          java -ea -cp "$RUNNER_TEMP" dev.pgs.PgsCaptureCheck

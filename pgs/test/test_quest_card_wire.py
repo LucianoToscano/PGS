@@ -178,6 +178,17 @@ class QuestCardGateTests(unittest.TestCase):
         self.assertIn("r.param_count==1", source)
         self.assertIn("r.flags&0x10", source)
 
+    def test_new_symbol_stays_inside_the_module(self):
+        # Native validation requires the .so to export exactly {JNI_OnLoad, pgs_native_api}
+        # (native_build.EXPECTED_EXPORTS). The reader's new entry point must therefore stay internal:
+        # the version script's `local: *` is what guarantees it, so it must not be relaxed.
+        script = (NATIVE / "pgs.map").read_text(encoding="utf-8")
+        self.assertIn("local:", script)
+        self.assertRegex(script, r"local:\s*\*")
+        globals_section = script.split("local:")[0]
+        self.assertNotIn("pgs_quest_preview_reveal", globals_section)
+        self.assertNotIn("pgs_quest_preview_species", globals_section)
+
     def test_generated_binding_matches_the_validated_metadata(self):
         header = (NATIVE / "game_bindings.h").read_text(encoding="utf-8")
         # RVA and prologue come from the schema and were control-validated against the game's metadata

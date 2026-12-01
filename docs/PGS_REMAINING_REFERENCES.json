@@ -3,7 +3,7 @@
   "tracked_files": 2245,
   "text_files": 1158,
   "remaining_files": 1080,
-  "remaining_occurrences": 32942,
+  "remaining_occurrences": 32946,
   "remaining_by_category": {
     "documentation": 1641,
     "java": 135,
@@ -12,7 +12,7 @@
     "native": 26202,
     "other": 3030,
     "release_history": 61,
-    "tests": 1216,
+    "tests": 1220,
     "workflows": 642
   },
   "tracked_name_matches": [],
@@ -4880,7 +4880,7 @@
     {
       "path": "pgs/test/test_quest_card_wire.py",
       "category": "tests",
-      "occurrences": 20
+      "occurrences": 24
     },
     {
       "path": "pgs/test/test_quest_preview_java.py",
@@ -5420,10 +5420,10 @@
   ],
   "abbreviations": {
     "remaining_files": 580,
-    "remaining_occurrences": 26275,
+    "remaining_occurrences": 26278,
     "by_form": {
       "camelcase": 5768,
-      "lowercase": 4120,
+      "lowercase": 4123,
       "uppercase": 16387
     },
     "tracked_name_matches": [
@@ -9988,10 +9988,10 @@
       },
       {
         "path": "pgs/test/test_quest_card_wire.py",
-        "occurrences": 17,
+        "occurrences": 20,
         "by_form": {
           "camelcase": 1,
-          "lowercase": 14,
+          "lowercase": 17,
           "uppercase": 2
         }
       },

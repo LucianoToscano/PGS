@@ -237,21 +237,20 @@ void ensure_ready(){
  if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);
   require(md&&api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
 }
-bool challenge_quest(void *q){
- if(!q||class_name(q)!="QuestProto")return false;
- void *k=nullptr;int context=enum_field(q,"QuestContext","Holoholo.Rpc.QuestProto.Types.Context",&k);
- return literal_name(k,context)=="ChallengeQuest";
+bool card_quest(void *q){
+ // UI presentation only. Do not expand the field-research automation/scan.
+ return q&&klass(q)==cls("Holoholo.Rpc","QuestProto");
 }
 // Some UI Data instances have no AssociatedQuest. Resolve only the exact managed reward
-// object in the current field-research list. No species, task text or template matching.
-bool current_field_reward(void *reward){
+// object in the current quest list across contexts. No species, task text or template matching.
+bool current_card_reward(void *reward){
  Root quests(service("Niantic.Holoholo.Quests","IQuestService"));if(!quests)return false;
  Root qp(call(quests.get(),"get_QuestsProto"));if(!qp||class_name(qp.get())!="QuestsProto")return false;
  Root list(object_field(qp.get(),"Quest","Niantic.Protobuf.Collections.RepeatedField<Holoholo.Rpc.QuestProto>"));if(!list)return false;
  int n=count(list.get(),kMaxQuests);
  UniqueRewardMatch match;
  for(int i=0;i<n;i++){
-  Root q=item(list.get(),i);if(!challenge_quest(q.get()))continue;
+  Root q=item(list.get(),i);if(!card_quest(q.get()))continue;
   Root rewards(object_field(q.get(),"QuestRewards","Niantic.Protobuf.Collections.RepeatedField<Holoholo.Rpc.QuestRewardProto>"));
   if(!rewards)continue;
   for(int j=0,rn=count(rewards.get(),kMaxRewardsPerQuest);j<rn;j++){
@@ -370,8 +369,8 @@ bool pgs_quest_preview_read_card(uint64_t tid,const PgsSharedMetadataOutput *met
   ensure_ready();
   Root reward_root(reward),quest_root(quest);
   if(!reward_root||class_name(reward_root.get())!="QuestRewardProto")return false;
-  if(quest_root){if(!challenge_quest(quest_root.get()))return false;}
-  else if(!current_field_reward(reward_root.get()))return false;
+  if(quest_root){if(!card_quest(quest_root.get()))return false;}
+  else if(!current_card_reward(reward_root.get()))return false;
   if(session!=name_session){names.clear();name_session=session;}
   Root i18n(optional_value<Failure>([&]{return service("Niantic.Holoholo.Internationalization","II18n");}));
   RewardInput input;std::string name;void *display=nullptr;

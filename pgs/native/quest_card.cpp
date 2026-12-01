@@ -129,6 +129,20 @@ bool enum_is(void *o,const char *name,const char *type,const char *literal){
  fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(constant,&want);
  return value==want;
 }
+// PokemonProto.pokemonId_ is a managed enum in the inspected game. Like the shared reader,
+ // accept only Int32 or an actual Int32-backed enum, not an arbitrary object representation.
+int species_field(void *pokemon){
+ void *f=field_info(pokemon,"pokemonId_");
+ const void *type=fn<void*(*)(void*)>(boot.meta.field_get_type)(f);
+ if(typename_of(type)!="System.Int32"){
+  void *k=fn<void*(*)(const void*)>(boot.meta.class_from_type)(type);
+  require(k&&fn<bool(*)(void*)>(exp("class_is_enum"))(k),"PokemonId enum");
+  const void *under=fn<void*(*)(void*)>(boot.meta.class_enum_basetype)(k);
+  require(under&&typename_of(under)=="System.Int32","PokemonId underlying type");
+ }
+ int32_t value=0;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(pokemon,f,&value);
+ return value;
+}
 bool boolean(void *value){require(exact(value,"System","Boolean"),"boolean return");return unbox<uint8_t>(value)!=0;}
 std::string name_for(int dex){
  if(pgs_pvp::species_count&&pgs_pvp::species_dex&&pgs_pvp::species_name&&pgs_pvp::species_base){
@@ -184,7 +198,7 @@ void read_existing_encounter(void *quest,void *reward,Reward &out){
    if(field<bool>(entry.get(),"IsHiddenDitto","System.Boolean"))return;
    Root pokemon(typed_reference(entry.get(),"Pokemon","Holoholo.Rpc","PokemonProto"));
    if(!pokemon.get())return;
-   int species=field<int>(pokemon.get(),"pokemonId_","System.Int32");
+   int species=species_field(pokemon.get());
    int cp=field<int>(pokemon.get(),"cp_","System.Int32");
    if(!valid_species(species)||(out.species>0&&species!=out.species)||cp<=0)return;
    candidate_species=species;
@@ -214,7 +228,12 @@ Reward read_reward(void *data){
  out.species=result.species;out.display=result.display;out.name=result.name;
  out.ivs={result.attack,result.defense,result.stamina};
  // Only use a full existing encounter for the identical reward when it is available.
- if(quest.get())read_existing_encounter(quest.get(),reward.get(),out);
+ if(quest.get()){
+  try{
+   if(enum_is(quest.get(),"QuestContext","Holoholo.Rpc.QuestProto.Types.Context","ChallengeQuest"))
+    read_existing_encounter(quest.get(),reward.get(),out);
+  }catch(const Failure&){} // Do not apply field encounter assumptions to other contexts.
+ }
  if(!valid_species(out.species))status("waiting","Quest card: species not disclosed");
  return out;
 }
@@ -243,7 +262,7 @@ void *loaded_icon(void *request){
 }
 struct Color4 {float r,g,b,a;};
 struct Card {
- uintptr_t cell=0,display=0,request=0,shown=0,marker=0,art=0,label=0;
+ uintptr_t cell=0,display=0,request=0,shown=0,marker=0,art=0,grass=0,label=0;
  int species=0;
  IvTriplet ivs{};
  std::string name;
@@ -277,7 +296,7 @@ void restore(Card &c){
   }
  }catch(...){}
  c.marker_hidden=false;
- remove_clone(c.label);remove_clone(c.art);free_handle(c.marker);free_handle(c.shown);
+ remove_clone(c.label);remove_clone(c.grass);remove_clone(c.art);free_handle(c.marker);free_handle(c.shown);
 }
 void release(Card &c){
  restore(c);
@@ -307,7 +326,7 @@ void show_label(void *cell,Card &c){
   void *image=target(c.art);
   // Actual ItemName is HoloText : UnityEngine.UI.Text (serialized script 5700).
   if(!assignable(source,"UnityEngine.UI","Text")||!image)return;
-  void *parent=call(image,"get_transform");
+  void *parent=call(call(image,"get_transform"),"get_parent");
   if(!exact(parent,"UnityEngine","RectTransform"))return;
   if(!instantiate_label)instantiate_label=object_overload("Instantiate","UnityEngine.Object","UnityEngine.Transform");
   if(!destroy_object)destroy_object=object_overload("Destroy","UnityEngine.Object");
@@ -336,8 +355,8 @@ void show_label(void *cell,Card &c){
   for(int i=0;i<children;i++){void *idx[]={&i};set_active(call(call(clone_transform,"GetChild",1,idx),"get_gameObject"),false); }
   call(label.get(),"set_enabled",1,y);
   void *t=call(label.get(),"get_transform");
-  // Reference layout: text centered ABOVE the original marker, sprite in front of the grass.
-  set_vec2(t,"set_anchorMin",-0.20f,0.95f);set_vec2(t,"set_anchorMax",1.20f,1.50f);
+  // Separate, unscaled label below the enlarged Pokemon. Never cover the delete control.
+  set_vec2(t,"set_anchorMin",-0.30f,-0.76f);set_vec2(t,"set_anchorMax",1.30f,-0.24f);
   set_vec2(t,"set_pivot",0.5f,0.5f);set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
   float one[3]={1,1,1};void *scale[]={one};call(t,"set_localScale",1,scale);
   int middle=4;void *align[]={&middle};call(label.get(),"set_alignment",1,align);
@@ -380,6 +399,73 @@ Stock find_stock(void *cell){
  // No stock sprite load, child name or grass sprite gate. Preserve all stock children.
  out.root=root;out.transform=t;out.marker=marker;return out;
 }
+bool name_is(void *o,const char *name){
+ if(!o)return false;
+ Root s(call(o,"get_name"));if(!exact(s.get(),"System","String"))return false;
+ int n=fn<int(*)(void*)>(exp("string_length"))(s.get());
+ if(n<0||size_t(n)!=std::strlen(name))return false;
+ auto p=fn<const uint16_t*(*)(void*)>(boot.runtime.string_chars)(s.get());
+ if(!p)return false;
+ for(int i=0;i<n;i++)if(p[i]!=uint8_t(name[i]))return false;
+ return true;
+}
+// In the inspected 0.439.0 prefab the stock Hidding root has a separate Pokemon/Image
+// child with ic_grass. The owner explicitly requires grass BEHIND the Pokemon.
+// Keep the original background when visible; otherwise copy only that verified graphic.
+// Missing or ambiguous grass never blocks the art.
+void ensure_background_grass(const Stock &stock,Card &c){
+ try{
+  void *grass=nullptr;int count=unbox<int>(call(stock.transform,"get_childCount"));
+  if(count<1||count>16)return;
+  for(int i=0;i<count;i++){
+   void *args[]={&i};void *child=call(stock.transform,"GetChild",1,args);
+   if(!name_is(call(child,"get_gameObject"),"Pokemon"))continue;
+   void *image=marker_component(child);
+   if(!exact(image,"UnityEngine.UI","Image"))continue;
+   void *sprite=call(image,"get_overrideSprite");if(!sprite)sprite=call(image,"get_sprite");
+   if(!name_is(sprite,"ic_grass"))continue;
+   if(grass){remove_clone(c.grass);return;}
+   grass=image;
+  }
+  if(!grass){remove_clone(c.grass);return;}
+  void *grass_go=call(grass,"get_gameObject");
+  Color4 color=unbox<Color4>(call(grass,"get_color"));
+  const bool original_visible=boolean(call(grass_go,"get_activeInHierarchy"))&&
+   boolean(call(grass,"get_enabled"))&&color.a>0.f;
+  if(original_visible){remove_clone(c.grass);return;} // original grass stays untouched
+  if(c.grass)return;
+  // Clone only the verified leaf Image (no unrelated children) and keep it noninteractive.
+  if(unbox<int>(call(call(grass,"get_transform"),"get_childCount"))!=0)return;
+  void *args[]={grass,stock.transform};Root clone(invoke(instantiate_label,nullptr,args));
+  if(!clone.get())return;
+  c.grass=strong(clone.get());require(c.grass,"grass handle");
+  require(exact(clone.get(),"UnityEngine.UI","Image"),"grass clone type");
+  void *go=call(clone.get(),"get_gameObject");set_ref(go,"set_name",managed_string("PGSQuestPreviewGrass"));
+  bool no=false,yes=true;void *n[]={&no},*y[]={&yes};
+  call(clone.get(),"set_raycastTarget",1,n);call(clone.get(),"set_enabled",1,y);
+  color.a=1.f;set_color(clone.get(),color);
+  call(call(clone.get(),"get_transform"),"SetAsFirstSibling");set_active(go,true);
+ }catch(...){remove_clone(c.grass);}
+}
+// Unity UI draws later siblings on top. Preserve stock sibling order; move only our own
+// preview objects. Recheck after asynchronous children appear or the card is refreshed.
+void order_preview_layers(const Stock &stock,Card &c){
+ void *art=target(c.art);if(!art)return;
+ void *t=call(art,"get_transform");
+ void *label=target(c.label);
+ void *lt=label?call(label,"get_transform"):nullptr;
+ if(lt&&call(lt,"get_parent")!=stock.transform)lt=nullptr;
+ int count=unbox<int>(call(stock.transform,"get_childCount"));
+ if(count<1)return;
+ int art_index=unbox<int>(call(t,"GetSiblingIndex"));
+ if(lt){
+  int label_index=unbox<int>(call(lt,"GetSiblingIndex"));
+  if(art_index!=count-2||label_index!=count-1){
+   call(t,"SetAsLastSibling");
+   call(lt,"SetAsLastSibling");
+  }
+ }else if(art_index!=count-1)call(t,"SetAsLastSibling");
+}
 void *new_preview_object(void *parent){
  // Egg Preview's GameObject(string, Type[]) pattern with the managed array write barrier.
  Root types(fn<void*(*)(void*,uintptr_t)>(boot.runtime.array_new)(class_of("System","Type"),2));
@@ -414,7 +500,7 @@ void draw(Card &c){
   if(target(c.marker)==stock.marker&&art&&call(art,"get_sprite")==target(c.shown)){
    Color4 current=unbox<Color4>(call(stock.marker,"get_color"));
    if(current.a>0.f){c.marker_before=current;current.a=0.f;set_color(stock.marker,current);c.marker_hidden=true;}
-   show_label(cell,c);return;
+   ensure_background_grass(stock,c);show_label(cell,c);order_preview_layers(stock,c);return;
   }
   restore(c);
  }
@@ -434,12 +520,14 @@ void draw(Card &c){
   void *t=call(art.get(),"get_transform");
   set_vec2(t,"set_anchorMin",0,0);set_vec2(t,"set_anchorMax",1,1);
   set_vec2(t,"set_pivot",0.5f,0.5f);set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
-  float one[3]={1,1,1};void *scale[]={one};call(t,"set_localScale",1,scale);
+  float enlarged[3]={kSpriteScale,kSpriteScale,1.f};void *scale[]={enlarged};call(t,"set_localScale",1,scale);
   call(t,"SetAsLastSibling");call(art.get(),"set_enabled",1,y);set_active(go.get(),true);
   // Hide only the original question-mark graphic after the new sprite is ready.
   c.marker_before=unbox<Color4>(call(stock.marker,"get_color"));
   Color4 hidden=c.marker_before;hidden.a=0.f;set_color(stock.marker,hidden);c.marker_hidden=true;
+  ensure_background_grass(stock,c);
   show_label(cell,c);
+  order_preview_layers(stock,c);
   status("ready",valid_ivs(c.ivs)?"Quest card: sprite and IVs displayed":"Quest card: sprite displayed; IVs not disclosed");
  }catch(...){if(!c.art){try{void *args[]={go.get()};invoke(destroy_object,nullptr,args);}catch(...){}}throw;}
 }

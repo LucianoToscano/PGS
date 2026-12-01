@@ -3,6 +3,7 @@
 #include <cstdio>
 int main(){
  using namespace pgs_quest_card;
+ static_assert(kSpriteScale>=1.5f&&kSpriteScale<=1.75f,"requested enlargement");
  assert(may_replace(147,true,true,true));
  assert(!may_replace(0,true,true,true));
  assert(!may_replace(4097,true,true,true));

@@ -14,7 +14,7 @@ class QuestCardWire(unittest.TestCase):
         s=(NATIVE/"quest_card.cpp").read_text()
         for token in ('"hiddenPokemonRoot"','new_preview_object(stock.transform)','"PGSQuestPreviewSprite"','set_ref(art.get(),"set_sprite",sprite)','hidden.a=0.f','restore(c)','free_handle(c.request)','session!=active_session','forget(self)'):
             self.assertIn(token,s)
-        self.assertNotIn('set_active(grass',s)
+        self.assertNotIn('set_active(grass_go',s)
         host=(NATIVE/"encounter_host.cpp").read_text()
         self.assertIn('pgs_quest_card_tick(os_tid, &g_md)',host)
         self.assertIn('pgs_quest_card_stop(',host)
@@ -38,14 +38,18 @@ class QuestCardWire(unittest.TestCase):
         self.assertNotIn("reveal_by_species",s)
     def test_reference_layout_and_exact_ivs(self):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
-        for token in ('"set_anchorMin",-0.20f,0.95f','"set_anchorMax",1.20f,1.50f','"QuestPokemonEncounter"','same_id(id.get(),entry_id.get())','count!=1||!matched','slot.get()==reward','matches==1&&valid_species(candidate_species)','if(valid_ivs(candidate))out.ivs=candidate','species!=out.species','"individualAttack_"','"individualDefense_"','"individualStamina_"','iv_label(c.ivs)'):
+        for token in ('"set_anchorMin",-0.30f,-0.76f','"set_anchorMax",1.30f,-0.24f','"QuestPokemonEncounter"','same_id(id.get(),entry_id.get())','count!=1||!matched','slot.get()==reward','matches==1&&valid_species(candidate_species)','if(valid_ivs(candidate))out.ivs=candidate','species!=out.species','"individualAttack_"','"individualDefense_"','"individualStamina_"','iv_label(c.ivs)'):
             self.assertIn(token,s)
         self.assertNotIn("ivs_of(",s)
+        self.assertIn("int species=species_field(pokemon.get());",s)
+        self.assertIn('typename_of(under)=="System.Int32"',s)
+        self.assertIn('fn<bool(*)(void*)>(exp("class_is_enum"))(k)',s)
+        self.assertNotIn('field<int>(pokemon.get(),"pokemonId_","System.Int32")',s)
     def test_native_art_uses_egg_construction_without_stock_sprite_gate(self):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
         for token in ('assignable(marker,"UnityEngine.UI","Image")','new_preview_object(stock.transform)','"System.Type[]"','"SetParent"','"gc_wbarrier_set_field"','hidden.a=0.f','set_color(marker,c.marker_before)','remove_clone(c.art)','assignable(source,"UnityEngine.UI","Text")','reference_kind(kind,','Quest card: species not disclosed'):
             self.assertIn(token,s)
-        stock=s.split("Stock find_stock(",1)[1].split("void *new_preview_object(",1)[0]
+        stock=s.split("Stock find_stock(",1)[1].split("bool name_is(",1)[0]
         self.assertNotIn("get_sprite",stock)
         self.assertNotIn("ic_grass",stock)
         self.assertNotIn('"AddressablesImage"',stock)
@@ -75,4 +79,31 @@ class QuestCardWire(unittest.TestCase):
         self.assertNotIn('{"quest-card",11}',card)
         self.assertIn('assignable(marker,"UnityEngine.UI","Image")',card)
         self.assertIn('new_preview_object(stock.transform)',card)
+    def test_background_grass_and_enlarged_unscaled_label(self):
+        s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
+        for token in ('name_is(sprite,"ic_grass")','if(original_visible){remove_clone(c.grass);return;}','ensure_background_grass(stock,c)','remove_clone(c.grass)','float enlarged[3]={kSpriteScale,kSpriteScale,1.f}','call(call(image,"get_transform"),"get_parent")'):
+            self.assertIn(token,s)
+        grass=s.split("void ensure_background_grass(",1)[1].split("void order_preview_layers(",1)[0]
+        order=s.split("void order_preview_layers(",1)[1].split("void *new_preview_object(",1)[0]
+        draw=s.split("void draw(Card &c)",1)[1].split("void fault(",1)[0]
+        self.assertIn('call(call(clone.get(),"get_transform"),"SetAsFirstSibling")',grass)
+        self.assertIn('call(t,"SetAsLastSibling");call(art.get(),"set_enabled",1,y)',draw)
+        self.assertNotIn('call(t,"SetAsFirstSibling")',s)
+        self.assertNotIn('ensure_foreground_grass',s)
+        self.assertEqual(draw.count('order_preview_layers(stock,c)'),2)
+        self.assertIn('art_index!=count-2||label_index!=count-1',order)
+        self.assertLess(order.index('call(t,"SetAsLastSibling");'),order.index('call(lt,"SetAsLastSibling");'))
+        self.assertNotIn('set_color(grass,',s)
+        self.assertNotIn('set_active(grass_go',s)
+        self.assertIn('kSpriteScale=1.6f',(NATIVE/"quest_card_policy.h").read_text())
+    def test_card_context_expansion_does_not_expand_automation(self):
+        s=(NATIVE/"quest_preview.cpp").read_text(encoding="utf-8")
+        card=s.split("bool pgs_quest_preview_read_card(",1)[1].split("void pgs_quest_preview_tick",1)[0]
+        self.assertIn('card_quest(quest_root.get())',card)
+        self.assertIn('current_card_reward(reward_root.get())',card)
+        self.assertNotIn("ChallengeQuest",card)
+        self.assertIn("match.observe(reward,slot.get())",s)
+        scan=s.split("void scan(",1)[1].split("}  // namespace",1)[0]
+        self.assertIn("ChallengeQuest",scan)
+        self.assertIn('if(!input.is_encounter||input.encounter!=READ||enabled()!=session)return false;',card)
 if __name__=="__main__": unittest.main()

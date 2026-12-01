@@ -3,16 +3,16 @@
   "tracked_files": 2215,
   "text_files": 1131,
   "remaining_files": 1056,
-  "remaining_occurrences": 32502,
+  "remaining_occurrences": 32513,
   "remaining_by_category": {
     "documentation": 1543,
     "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26084,
-    "other": 2862,
+    "other": 2871,
     "release_history": 61,
-    "tests": 1175,
+    "tests": 1177,
     "workflows": 627
   },
   "tracked_name_matches": [],
@@ -3430,12 +3430,12 @@
     {
       "path": "pgs/src/dev/pgs/LiveShare.java",
       "category": "other",
-      "occurrences": 8
+      "occurrences": 4
     },
     {
       "path": "pgs/src/dev/pgs/LiveShareDialog.java",
       "category": "other",
-      "occurrences": 5
+      "occurrences": 15
     },
     {
       "path": "pgs/src/dev/pgs/LocalTimeClock.java",
@@ -3760,7 +3760,7 @@
     {
       "path": "pgs/src/dev/pgs/SettingsPanel.java",
       "category": "other",
-      "occurrences": 19
+      "occurrences": 18
     },
     {
       "path": "pgs/src/dev/pgs/SettingsSearch.java",
@@ -4645,7 +4645,7 @@
     {
       "path": "pgs/test/test_liveshare_client_policy.py",
       "category": "tests",
-      "occurrences": 2
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_local_time_java.py",
@@ -5010,7 +5010,7 @@
     {
       "path": "tools/liveshare/cloudflare/README.md",
       "category": "other",
-      "occurrences": 17
+      "occurrences": 18
     },
     {
       "path": "tools/liveshare/cloudflare/homolog-smoke.mjs",
@@ -5030,7 +5030,7 @@
     {
       "path": "tools/liveshare/cloudflare/worker.test.mjs",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 7
     },
     {
       "path": "tools/liveshare/cloudflare/wrangler.example.json",
@@ -5299,10 +5299,10 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 565,
-    "remaining_occurrences": 26105,
+    "remaining_files": 566,
+    "remaining_occurrences": 26107,
     "by_form": {
-      "camelcase": 5711,
+      "camelcase": 5713,
       "lowercase": 4042,
       "uppercase": 16352
     },
@@ -9520,6 +9520,13 @@
         "occurrences": 2,
         "by_form": {
           "lowercase": 2
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/LiveShare.java",
+        "occurrences": 2,
+        "by_form": {
+          "camelcase": 2
         }
       },
       {

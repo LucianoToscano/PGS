@@ -150,6 +150,16 @@ Modified:
 | `Control` ↔ test stubs | symbol check of every `Control.java` member reference against the shell classes in `test_control_java.py` | found `ResearchSettings.publishPreview/ resetPreview` and `AccountProfiles.currentId` missing from the shells; **added**, now complete |
 | Syntax checks | `g++ -fsyntax-only` on `quest_preview.cpp`, `research.cpp`; `encounter_host.cpp` with a stub `dobby.h` | clean (`-Wall -Wextra -Wpedantic`) |
 
+### CI (GitHub Actions, same branch)
+
+| Job | Result |
+|---|---|
+| Standalone C++ fixtures (Linux) | **pass** |
+| Native regressions (Linux) | **pass** |
+| Tracked legacy identity inventory | **pass** |
+| Hundo Worker tests | **pass** |
+| `check` (`tools/check.py`, includes `javac` + `pgs/build.py`) | **fail** — and the failure is *not yet read*. The log endpoint is unreachable from this sandbox (Azure blob `EOF`) and the check-run annotations only carry the workflow line that exited 1. The two causes found by inspection were fixed (catalog-size pin, missing test shells); this run started before the second fix in one case and its cause is still unconfirmed. |
+
 **Not run here, because this sandbox has no `javac`, no Android SDK and no device:**
 
 * `javac` compilation of the Java changes, and therefore `ResearchPreferencesTest` and

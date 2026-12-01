@@ -47,6 +47,7 @@
 #include "heal.h"
 #include "auto_boost.h"
 #include "egg_preview.h"
+#include "quest_card.h"
 #include "shundo.h"
 #include "shiny_scan.h"
 #include "battery.h"
@@ -2596,6 +2597,8 @@ static int api_tick(uint64_t proven_tid) {
   }
   pgs_storage_iv_tick(os_tid, &g_md);
   pgs_egg_preview_tick(os_tid, &g_md);
+  // Labels the game's own research card. Reads only what the preview already published.
+  pgs_quest_card_tick(os_tid, &g_md);
   pgs_cutscene_skip_tick(os_tid, &g_md);
   pgs_rocket_swap_tick(os_tid);
   pgs_smart_battle_tick(os_tid, &g_md);
@@ -2661,7 +2664,8 @@ static int api_stop(uint64_t proven_tid) {
       pgs_gym_stop(tid);
       pgs_evolution_stop(tid);
       pgs_evolve_transfer_stop(tid);
-      pgs_heal_stop(tid);pgs_auto_boost_stop(tid);pgs_egg_preview_stop(tid);pgs_quest_preview_stop(tid);
+      pgs_heal_stop(tid);pgs_auto_boost_stop(tid);pgs_egg_preview_stop(tid);
+  pgs_quest_card_stop(tid);pgs_quest_preview_stop(tid);
       pgs_shundo_stop(tid);
       pgs_shiny_scan_stop(tid);
       pgs_battery_stop(tid);

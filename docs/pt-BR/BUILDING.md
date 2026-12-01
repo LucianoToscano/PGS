@@ -8,17 +8,17 @@ Este guia cobre apenas os instaladores **PGS — Pokémon GO Spoofers**. O códi
 
 | Campo | Valor |
 |---|---|
-| PGS | **v0.0.14** (publicada) |
+| PGS | **v0.0.15** (publicada) |
 | Jogo-base | Pokémon GO `0.439.0` (ARM64) |
 | Nome instalado | **Pokémon GO** |
 | Package | `com.nianticlabs.pokemongo` |
-| Android `versionCode` | `2026111621` |
+| Android `versionCode` | `2026111622` |
 | Certificado SHA-256 | `D9:5C:6B:DF:CB:D9:1D:C5:C9:CD:E6:98:48:7C:88:E4:99:47:71:A4:75:E4:EF:DE:45:67:B8:D5:F4:4E:96:CF` |
 | APK de distribuição | `PGS.apk` |
-| Asset do release | `PGS.v0.0.14.apk` |
-| SHA-256 do APK | `2eb4741b959417d37d4d86c6e5072f0dbda48382e20a2daacc2900c0d207096a` |
+| Asset do release | `PGS.v0.0.15.apk` |
+| SHA-256 do APK | `4c7b485bb8d929227f466779432499a0a8b51f6c7ca37e2337dc3cf19a3b8adc` |
 
-**Release publicado:** https://github.com/LucianoToscano/PGS/releases/tag/v0.0.14
+**Release publicado:** https://github.com/LucianoToscano/PGS/releases/tag/v0.0.15
 
 **Workflow permanente de candidatas:** [PGS AUTO BUILD](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) · [contrato do pedido](../PGS_AUTO_BUILD.md). `release.yml` apenas verifica identidade; workflows por versão são históricos.
 
@@ -50,7 +50,7 @@ A assinatura usa exclusivamente a **chave PGS existente**. Nunca crie outra chav
 
 O workflow exige os segredos de assinatura PGS já configurados, verifica a assinatura final, o mesmo package e o crescimento de `versionCode`. Uma compilação de prévia assinada por chave de desenvolvimento não deve ser distribuída como versão funcional.
 
-A política completa está em [PGS_UPDATE_POLICY.md](PGS_UPDATE_POLICY.md). O próximo APK após `v0.0.14` deve seguir o registro de versões e usar `versionCode` de pelo menos `2026111622`.
+A política completa está em [PGS_UPDATE_POLICY.md](PGS_UPDATE_POLICY.md). O próximo APK após `v0.0.15` deve seguir o registro de versões e usar `versionCode` de pelo menos `2026111623`.
 
 ## Publicação segura
 

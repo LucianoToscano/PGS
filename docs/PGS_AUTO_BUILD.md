@@ -103,3 +103,7 @@ Owner-authorized updater acceptance candidate, release ID 464575748, build 46621
 ## Publication record / Registro de publicação v0.0.14
 
 Owner-authorized updater acceptance candidate, release ID 464620249, build 46628146550, source f5af2c816f69224cd485d9fccf2833acc8c602e5, Android code 2026111621; E5 remains pending. Historical drafts and receipts unchanged. Build request disabled.
+
+## Publication record / Registro de publicação v0.0.15
+
+Owner-authorized updater acceptance candidate, release ID 464669399, build 46634747842, source aafd5065151f64a45cd85e32a79da7c292013343, Android code 2026111622; E5 remains pending. Historical drafts and receipts unchanged. Build request disabled.

@@ -110,6 +110,8 @@ public final class QuestPreviewDataTest {
         require(data.reveal("q:QID-9", 2) == null, "the gap between rewards is not filled");
         require("Pidgey".equals(QuestPreviewData.label(data.reveal("q:QID-9"))), "the card uses the first slot");
         require(data.rowsFor("q:QID-9").size() == 2, "both reward rows are listed");
+        data.apply(frame(1200, quest("QID-9",1,QuestPreviewData.STATE_UNKNOWN,0),quest("QID-9",3,QuestPreviewData.STATE_SPECIES,19,"n","Rattata")));
+        require(!QuestPreviewData.revealed(data.rowsFor("q:QID-9").get(0)) && "Rattata".equals(QuestPreviewData.label(data.rowsFor("q:QID-9").get(1))), "unknown first slot cannot borrow second slot reveal");
         require(data.firstRow("q:QID-9") != null && data.firstRow("q:QID-9").slot == 1, "the first row of a quest");
 
         // ---- stale and cross-account frames are dropped -------------------------------------

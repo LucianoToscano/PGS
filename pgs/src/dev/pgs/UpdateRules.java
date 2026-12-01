@@ -9,6 +9,19 @@ final class UpdateRules {
     /** Automatic foreground checks and retries; manual checks bypass only the local cadence. */
     static final long CHECK_MS = 60 * 60_000L, RETRY_MS = 30 * 60_000L;
 
+    /** Fallback is scoped to one release and only to a failed install before any user prompt. */
+    static final class InstallFallback {
+        private String fallbackTag="";
+        private boolean prompted;
+        synchronized void begin(){prompted=false;}
+        synchronized void prompt(){prompted=true;}
+        synchronized void fail(String tag, boolean blockedOrAborted){
+            if(blockedOrAborted&&!prompted&&parse(tag)!=null)fallbackTag=tag;
+        }
+        synchronized boolean useDownloads(String tag){return tag!=null&&!fallbackTag.isEmpty()&&fallbackTag.equals(tag);}
+        synchronized void clear(){fallbackTag="";prompted=false;}
+    }
+
     /** Monotonic-clock scheduling; access under the caller's lock. No overlapping requests. */
     static final class CheckSchedule {
         private long nextAuto, nextAllowed;

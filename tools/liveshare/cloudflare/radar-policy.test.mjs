@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeRadar,mergeRadar} from './radar-policy.mjs';
+const now=1800000000, options={now,approvedSources:new Set(['authorized','second'])};
+const spawn={kind:'spawn',id:'s1',source:'authorized',observedAt:now-10,expiresAt:now+180,lat:35,lon:139,dex:25,iv:[15,15,15],precision:'encounter'};
+const raid={kind:'raid',id:'r1',source:'authorized',observedAt:now-10,expiresAt:now+180,lat:35,lon:139,gymId:'gym1',phase:'boss',startsAt:now-100,tier:5,bossDex:386};
+test('validated spawn retains source and known IVs',()=>{assert.deepEqual(normalizeRadar(spawn,options).iv,[15,15,15]);assert.equal(normalizeRadar({...spawn,iv:undefined},options).iv,null);});
+test('private telemetry and unknown providers are excluded',()=>{for(const x of [{...spawn,kind:'catch'},{...spawn,shiny:true},{...spawn,account:'private'},{...spawn,source:'unknown'}])assert.equal(normalizeRadar(x,options),null);});
+test('expiration, coordinates and timestamp units fail closed',()=>{for(const x of [{...spawn,expiresAt:now+59},{...spawn,expiresAt:(now+180)*1000},{...spawn,lat:91},{...spawn,lat:0,lon:0}])assert.equal(normalizeRadar(x,options),null);});
+test('raid eggs and active bosses are separate; gym ID and end time required',()=>{assert.equal(normalizeRadar(raid,options).bossDex,386);assert.equal(normalizeRadar({...raid,phase:'egg',startsAt:now+30,bossDex:null},options).bossDex,null);for(const x of [{...raid,gymId:undefined},{...raid,phase:'egg'},{...raid,phase:'egg',bossDex:null},{...raid,startsAt:now+1},{...raid,expiresAt:undefined}])assert.equal(normalizeRadar(x,options),null);});
+test('dedupe only within same source and stable id',()=>{const merged=mergeRadar([spawn,{...spawn,observedAt:now,iv:[14,15,15]},{...spawn,source:'second'}],options);assert.equal(merged.length,2);assert.deepEqual(merged.find(x=>x.source==='authorized').iv,[14,15,15]);});

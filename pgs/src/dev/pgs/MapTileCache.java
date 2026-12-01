@@ -6,7 +6,6 @@ import android.util.LruCache;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -25,6 +24,7 @@ final class MapTileCache {
     private static final long CACHE_LIMIT = 64L * 1024 * 1024;
     private static final int TILE_BYTE_LIMIT = 512 * 1024;
 
+    private static final Object DISK_LOCK = new Object();
     private final File directory;
     private final AtomicInteger writes = new AtomicInteger();
 
@@ -34,42 +34,52 @@ final class MapTileCache {
     void remember(String key, Bitmap bitmap) { MEMORY.put(key, bitmap); }
 
     void ensureDirectory() throws IOException {
-        if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("Cannot create map cache");
+        if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) throw new IOException("Cannot create map cache");
     }
 
     /** Fresh on-disk tile decoded to a bitmap, or null when missing/stale; a corrupt file is dropped. */
     Bitmap readDisk(String key) throws IOException {
-        File file = new File(directory, key + ".png");
-        if (file.isFile() && System.currentTimeMillis() - file.lastModified() < CACHE_TTL) {
-            try (InputStream stream = new FileInputStream(file)) { return decode(readBounded(stream)); }
-            catch (IOException e) { file.delete(); }
+        synchronized (DISK_LOCK) {
+            File file = new File(directory, key + ".png");
+            if (file.isFile() && System.currentTimeMillis() - file.lastModified() < CACHE_TTL) {
+                try (InputStream stream = new FileInputStream(file)) { return decode(readBounded(stream)); }
+                catch (IOException e) { file.delete(); }
+            }
+            return null;
         }
-        return null;
     }
 
     /** Persist raw tile bytes through a temporary file, then bound disk use. A disk failure never discards a usable tile. */
     void writeDisk(String key, byte[] bytes) {
-        File file = new File(directory, key + ".png");
-        File temporary = new File(directory, key + ".part");
-        try {
-            try (FileOutputStream out = new FileOutputStream(temporary)) { out.write(bytes); }
-            if (file.exists()) file.delete();
-            if (!temporary.renameTo(file)) temporary.delete();
-            // Bound disk use even if the user keeps changing viewport before a batch finishes; listing and
-            // sorting the whole directory after every tile slowed loading, so only every 32nd write.
-            if (writes.incrementAndGet() % 32 == 0) trim();
-        } catch (IOException e) { temporary.delete(); }
+        synchronized (DISK_LOCK) {
+            try {
+                ensureDirectory();
+                MapTileFile.replace(new File(directory, key + ".png"), bytes, TILE_BYTE_LIMIT);
+                // Bound disk use without listing the whole directory on every write.
+                if (writes.incrementAndGet() % 32 == 0) trim();
+            } catch (IOException | SecurityException ignored) {
+                // Cache failures never invalidate an already decoded bitmap or remove the old tile.
+            }
+        }
     }
 
     /** Evict the oldest files until within the byte and count ceilings. */
-    synchronized void trim() {
-        File[] files = directory.listFiles(); if (files == null) return;
-        Arrays.sort(files, Comparator.comparingLong(File::lastModified));
-        long total = 0; for (File file : files) total += file.length();
-        int remaining = files.length;
-        for (File file : files) {
-            if (total <= CACHE_LIMIT && remaining <= 1024) break;
-            long length = file.length(); if (file.delete()) { total -= length; remaining--; }
+    void trim() {
+        synchronized (DISK_LOCK) {
+            File[] files = directory.listFiles((dir,name) -> name.endsWith(".png") || name.endsWith(".part"));
+            if (files == null) return;
+            // A crash can leave a temporary file; only discard old ones, never a live write.
+            long now=System.currentTimeMillis();
+            for(File file:files)if(file.getName().endsWith(".part") && now-file.lastModified()>CACHE_TTL)file.delete();
+            files=directory.listFiles((dir,name)->name.endsWith(".png"));
+            if(files==null)return;
+            Arrays.sort(files, Comparator.comparingLong(File::lastModified));
+            long total = 0; for (File file : files) total += file.length();
+            int remaining = files.length;
+            for (File file : files) {
+                if (total <= CACHE_LIMIT && remaining <= 1024) break;
+                long length = file.length(); if (file.delete()) { total -= length; remaining--; }
+            }
         }
     }
 

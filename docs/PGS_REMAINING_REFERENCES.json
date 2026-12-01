@@ -3,9 +3,9 @@
   "tracked_files": 2225,
   "text_files": 1141,
   "remaining_files": 1066,
-  "remaining_occurrences": 32662,
+  "remaining_occurrences": 32665,
   "remaining_by_category": {
-    "documentation": 1600,
+    "documentation": 1603,
     "java": 135,
     "javascript": 9,
     "legal": 6,
@@ -355,7 +355,7 @@
     {
       "path": "docs/engineering/quest-tweaks-preview-525.md",
       "category": "documentation",
-      "occurrences": 57
+      "occurrences": 60
     },
     {
       "path": "docs/engineering/updater-policy-505.md",

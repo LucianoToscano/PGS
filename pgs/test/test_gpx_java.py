@@ -25,6 +25,12 @@ public class Context {
 
 
 class GpxJavaTests(unittest.TestCase):
+    def test_export_preflight_before_provider_write(self):
+        dialog = (ROOT / 'src/dev/pgs/GpxRouteDialog.java').read_text(encoding='utf-8')
+        export = dialog.split("private static void writeExport(", 1)[1].split("// ---- saved routes", 1)[0]
+        self.assertLess(export.index("GpxCodec.encode(route)"), export.index("LogExport.writeVerifiedDocument"))
+        self.assertIn("out -> out.write(encoded)", export)
+
     def test_codec_and_route(self):
         compiler, runtime = java_tools()
         with tempfile.TemporaryDirectory(prefix='pgs-gpx-codec-') as directory:

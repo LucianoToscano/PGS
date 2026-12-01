@@ -20,6 +20,9 @@
 #include <cstdio>
 #include <android/log.h>
 #include <vector>
+
+// Live map catch record (auto_raid.cpp); weak so harnesses without it still link.
+extern "C" void pgs_catch_record(void *response, void *target, const char *kind) __attribute__((weak));
 #include <map>
 #include <algorithm>
 #include <time.h>
@@ -626,6 +629,7 @@ void tickPending(const PgsVgpControllerTick *in, PgsVgpControllerOut *o, uint64_
   // expire), as map tap-to-catch found; remove a caught one the same way, wild spawns included.
   if (isCatch && success) {
     void *target = rootGet(pend.target);
+    if (pgs_catch_record && value) pgs_catch_record(rootGet(value), target, nullptr);
     const PgsVgpIncense *kind = pgs_vgp_kind_where([&](void *k) { return exactClass(target, k); });
     void *destroy = kind ? kind->m_destroy
                          : exactClass(target, cfg.class_wild) ? g_pgs_vgp_wild_destroy.load(std::memory_order_acquire) : nullptr;

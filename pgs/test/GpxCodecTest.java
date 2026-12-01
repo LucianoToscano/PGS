@@ -30,6 +30,20 @@ public final class GpxCodecTest {
         try { GpxCodec.read(new ByteArrayInputStream(utf16.getBytes(StandardCharsets.UTF_16)),"bad");throw new AssertionError("UTF16 DTD accepted"); }
         catch(IOException expected) {}
 
+        rejects("foreign namespace", "<gpx xmlns='urn:foreign'><wpt lat='1' lon='2'/></gpx>");
+        Thread.currentThread().interrupt();
+        try {
+            GpxCodec.read(new InputStream(){public int read(){throw new AssertionError("Read after cancellation");}}, "Cancel");
+            throw new AssertionError("Cancellation ignored");
+        } catch (java.io.InterruptedIOException expected) {} finally { Thread.interrupted(); }
+        try {
+            GpxCodec.read(new InputStream(){public int read(){Thread.currentThread().interrupt();return -1;}}, "Cancel");
+            throw new AssertionError("EOF cancellation ignored");
+        } catch (java.io.InterruptedIOException expected) {} finally { Thread.interrupted(); }
+        check(read("<gpx><rte><name>\u00a0\u2003\u200b</name><rtept lat='1' lon='2'/></rte></gpx>").get(0).name.equals("Fallback"), "Invisible name uses fallback");
+        String longName = "a".repeat(GpxRoute.NAME_LIMIT - 1) + "\uD83D\uDE80";
+        check(read("<gpx><rte><name>" + longName + "</name><rtept lat='1' lon='2'/></rte></gpx>").get(0).name.equals("a".repeat(GpxRoute.NAME_LIMIT - 1)), "Name limit never splits surrogate pair");
+
         // --- Waypoint fallback, non-namespaced, order preserved (shape of the user sample) ---
         List<GpxRoute> wpt = read("<gpx version=\"1.1\"><wpt lat=\"41.1\" lon=\"2.1\"/>"
             + "<wpt lat=\"41.2\" lon=\"2.2\"/><wpt lat=\"41.3\" lon=\"2.3\"/></gpx>");
@@ -104,11 +118,30 @@ public final class GpxCodecTest {
             throw new AssertionError("Expected rejection: oversized input");
         } catch (IOException expected) { }
 
+        // --- Preflight rejects invalid XML characters and oversized exports before writing. ---
+        double[][] extreme = new double[GpxCodec.MAX_POINTS][2];
+        for (double[] point : extreme) { point[0] = Double.MIN_VALUE; point[1] = -Double.MIN_VALUE; }
+        for (GpxRoute invalid : new GpxRoute[]{
+                new GpxRoute("Extremo", extreme),
+                new GpxRoute("\uD800", new double[][]{{1, 2}}),
+                new GpxRoute("\uFFFE", new double[][]{{1, 2}})}) {
+            ByteArrayOutputStream untouched = new ByteArrayOutputStream();
+            untouched.write(7);
+            try { GpxCodec.encode(invalid); throw new AssertionError("Invalid preflight accepted"); }
+            catch (IOException expected) { }
+            try { GpxCodec.write(untouched, invalid); throw new AssertionError("Invalid export accepted"); }
+            catch (IOException expected) { }
+            check(untouched.size() == 1 && untouched.toByteArray()[0] == 7, "Invalid export leaves destination untouched");
+        }
+
         // --- Round trip: write then read reproduces name and ordered points exactly ---
         double[][] points = {{41.384210, 2.179990}, {-41.5, -2.25}, {0.0, 123.456789}};
         GpxRoute original = new GpxRoute("Trip & <friends>", points);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         GpxCodec.write(out, original);
+        check(java.util.Arrays.equals(out.toByteArray(), GpxCodec.encode(original)), "Preflight and stream export match");
+        GpxRoute unicode = new GpxRoute("Rota \uD83D\uDE80", points);
+        check(GpxCodec.read(new ByteArrayInputStream(GpxCodec.encode(unicode)), "ignored").get(0).name.equals(unicode.name), "Supplementary Unicode round-trips");
         List<GpxRoute> back = GpxCodec.read(new ByteArrayInputStream(out.toByteArray()), "ignored");
         check(back.size() == 1, "Written GPX reads back as one route");
         check(back.get(0).name.equals("Trip & <friends>"), "Name escaping round-trips");

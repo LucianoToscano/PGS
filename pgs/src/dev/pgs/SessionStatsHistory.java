@@ -31,8 +31,34 @@ public final class SessionStatsHistory {
     public static final class Change {
         public final double[] values;
         public final long coveredMs, updatedAt;
-        Change(double[] values, long coveredMs, long updatedAt) { this.values = values; this.coveredMs = coveredMs; this.updatedAt = updatedAt; }
+        public final boolean dustObserved;
+        Change(double[] values, long coveredMs, long updatedAt) { this(values, coveredMs, updatedAt, false); }
+        Change(double[] values, long coveredMs, long updatedAt, boolean dustObserved) {
+            this.values = values.clone(); this.coveredMs = coveredMs; this.updatedAt = updatedAt;
+            this.dustObserved = dustObserved;
+        }
         public double get(int index) { return values[index]; }
+    }
+
+    /** Only aggregate values and relative coverage; no account key, location or absolute time. */
+    static String exportSummary(Change c, long window, String title, String period, String[] labels) {
+        if (c == null || c.coveredMs <= 0 || window <= 0 || labels.length != 7) return null;
+        long covered = Math.min(c.coveredMs, window);
+        String minutes = covered < 60_000 ? "<1" : Long.toString(covered / 60_000);
+        StringBuilder out = new StringBuilder(title).append(" — ").append(period)
+            .append(" (").append(minutes).append('/').append(window / 60_000).append(" min)");
+        int[] indices = {XP, DUST, CAUGHT, SEEN, STOPS, KM, HATCHED};
+        for (int i = 0; i < indices.length; i++) {
+            double value = c.get(indices[i]);
+            out.append('\n').append(labels[i]).append(": ");
+            if (!finite(value) || value < 0 || (i == 1 && !c.dustObserved)) out.append("–");
+            else if (i == 5) out.append(String.format(Locale.ROOT, "%.2f km", value));
+            else {
+                if (i == 1) out.append("≈");
+                out.append(String.format(Locale.ROOT, "%,d", Math.round(value)));
+            }
+        }
+        return out.toString();
     }
 
     private static boolean finite(double x) { return !Double.isNaN(x) && !Double.isInfinite(x); }
@@ -107,7 +133,11 @@ public final class SessionStatsHistory {
         }
         double[] out = new double[DUST_SPENT + 1];
         for (int i = 0; i < out.length; i++) out[i] = Math.max(0, latest[i] - base[i]);
-        return new Change(out, Math.max(0, covered), latestAt);
+        // Unknown legacy baselines must not be presented as an observed zero gain.
+        boolean dustObserved = covered > 0 && latest[BALANCE] >= 0 && base[BALANCE] >= 0
+            && (before == null || before[BALANCE + 1] >= 0)
+            && (after == null || before == null || after[BALANCE + 1] >= 0);
+        return new Change(out, Math.max(0, covered), latestAt, dustObserved);
     }
     /** {@code at:v0;v1;...|...} for storage, oldest first, with the newest reading last. */
     public synchronized String save() {

@@ -48,7 +48,7 @@ public final class GpxRouteDialog {
     public static void importGpx(Activity activity, String where, Selection selection) {
         if (!alive(activity) || selection == null) return;
         GpxDocuments.open(activity, new GpxDocuments.Callback() {
-            public void onPicked(Uri uri) { readImport(activity, uri, where, selection); }
+            public void onPicked(Uri uri) { whenResumed(activity, () -> readImport(activity, uri, where, selection)); }
             public void onCancelled() { }
         });
     }
@@ -98,7 +98,19 @@ public final class GpxRouteDialog {
 
     private static void readImport(Activity activity, Uri uri, String where, Selection selection) {
         if (!alive(activity)) return;
-        run(() -> {
+        java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean();
+        Thread[] task = new Thread[1];
+        Runnable cancel = () -> {
+            cancelled.set(true);
+            if (task[0] != null) task[0].interrupt();
+        };
+        AlertDialog progress = new AlertDialog.Builder(MapTheme.wrap(activity))
+            .setTitle(I18n.t("Import GPX")).setMessage(I18n.t("Collecting…"))
+            .setNegativeButton(I18n.t("Cancel"), (dialog, which) -> cancel.run()).create();
+        progress.setOnCancelListener(dialog -> cancel.run());
+        DialogLifecycle.bind(activity, progress, cancel);
+        progress.show();
+        task[0] = run(() -> {
             List<GpxRoute> routes = null;
             String error = null;
             try {
@@ -111,7 +123,8 @@ public final class GpxRouteDialog {
             final List<GpxRoute> result = routes;
             final String err = error;
             MAIN.post(() -> {
-                if (!alive(activity)) return;
+                if (!alive(activity) || cancelled.get() || !progress.isShowing()) return;
+                progress.dismiss();
                 if (result == null) { note(activity, err); return; }
                 if (result.isEmpty()) { note(activity, I18n.t("No routes were found in that GPX file.")); return; }
                 if (result.size() == 1) deliverImported(activity, result.get(0), where, selection);
@@ -144,7 +157,8 @@ public final class GpxRouteDialog {
         run(() -> {
             String error = null;
             try {
-                LogExport.writeVerifiedDocument(activity, uri, out -> GpxCodec.write(out, route));
+                byte[] encoded = GpxCodec.encode(route);
+                LogExport.writeVerifiedDocument(activity, uri, out -> out.write(encoded));
             } catch (IOException | RuntimeException e) { error = message(e, I18n.t("Could not export that route.")); }
             final String err = error;
             MAIN.post(() -> { if (alive(activity)) note(activity, err == null ? "Exported “" + route.name + "”." : err); });
@@ -304,10 +318,11 @@ public final class GpxRouteDialog {
     private static boolean alive(Activity a) { return a != null && !a.isFinishing() && !a.isDestroyed(); }
 
     /** One bounded off-main worker per operation; the codec/store cap the stream, so each run is short. */
-    private static void run(Runnable io) {
+    private static Thread run(Runnable io) {
         Thread thread = new Thread(io, "pgs-gpx-io");
         thread.setDaemon(true);
         thread.start();
+        return thread;
     }
 
     private static void present(Activity activity, AlertDialog dialog) {

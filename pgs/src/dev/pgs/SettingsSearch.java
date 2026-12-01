@@ -282,6 +282,7 @@ final class SettingsSearch {
         put(DESCRIPTIONS, "Accounts", "Switch, add or manage game accounts.");
         put(DESCRIPTIONS, "Export / import settings", "Back up or restore every saved setting.");
         put(DESCRIPTIONS, "Run log / export", "Open the run log and export it as text.");
+        put(DESCRIPTIONS, "Live map sharing", "Temporary external live map: virtual position and catches only. Turn off at any time.");
         put(DESCRIPTIONS, "Diagnostics", "Camera and catch or spin capture diagnostics.");
 
         put(DESCRIPTIONS, "Keep legendary / mythical / Ultra Beasts", "Never auto-transfer legendary, mythical or Ultra Beast Pokémon.");
@@ -328,6 +329,7 @@ final class SettingsSearch {
         put(SYNONYMS, "Low graphics quality", "graphics quality battery performance shadows");
         put(SYNONYMS, "Export / import settings", "backup restore settings");
         put(SYNONYMS, "Run log / export", "log txt diagnostics export");
+        put(SYNONYMS, "Live map sharing", "live feed radar compartilhar mapa apelido privacidade");
         put(SYNONYMS, "Shiny Scanner (Experimental)", "shiny scan scanner notification");
         put(SYNONYMS, "Shundo Sniper (Experimental)", "shundo sniper teleport shiny");
     }

@@ -900,6 +900,9 @@ final class SettingsPanel {
             else activity.startActivity(new Intent(activity,LogActivity.class).putExtra("settingsBackup",true));
         });
         launch(data, "Run log / export", () -> LogActivity.open(activity));
+        LinearLayout live = group(page, "Live map");
+        caption(live, "Temporary external live map: virtual position and catches only. Turn off at any time.");
+        launch(live, "Live map sharing", () -> LiveShare.show(activity));
 
         // ----- Diagnostics (status plumbing kept out of everyday settings) -----
         LinearLayout diag = section(page, "Diagnostics", false);

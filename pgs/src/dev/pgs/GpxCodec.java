@@ -57,6 +57,7 @@ public final class GpxCodec {
      *                     an invalid coordinate, or a route that exceeds {@link #MAX_POINTS} points.
      */
     public static List<GpxRoute> read(InputStream in, String fallbackName) throws IOException {
+        checkCancelled();
         if (in == null) throw new IOException("No GPX input was provided.");
         byte[] data = readBounded(in);
         // Primary defence is the parser configuration below; this guaranteed net covers parsers
@@ -86,9 +87,13 @@ public final class GpxCodec {
         } catch (ParserConfigurationException e) {
             throw new IOException("No XML parser is available.", e);
         } catch (SAXException e) {
+            checkCancelled();
             throw new IOException("This file is not valid GPX: " + message(e), e);
         }
-        return handler.finish();
+        checkCancelled();
+        List<GpxRoute> result = handler.finish();
+        checkCancelled();
+        return result;
     }
 
     /**
@@ -97,7 +102,21 @@ public final class GpxCodec {
      */
     public static void write(OutputStream out, GpxRoute route) throws IOException {
         if (out == null) throw new IOException("No GPX destination was provided.");
+        out.write(encode(route));
+        out.flush();
+    }
+
+    /** Prepare the complete, bounded XML document before a provider opens its destination. */
+    public static byte[] encode(GpxRoute route) throws IOException {
         if (route == null) throw new IOException("No route to write.");
+        for (int i = 0; i < route.name.length();) {
+            int cp = route.name.codePointAt(i);
+            if (!(cp == 0x9 || cp == 0xA || cp == 0xD ||
+                    (cp >= 0x20 && cp <= 0xD7FF) || (cp >= 0xE000 && cp <= 0xFFFD) ||
+                    (cp >= 0x10000 && cp <= 0x10FFFF)))
+                throw new IOException("Route name contains an invalid XML character.");
+            i += Character.charCount(cp);
+        }
         StringBuilder xml = new StringBuilder();
         xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         xml.append("<gpx version=\"1.1\" creator=\"PGS\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n");
@@ -105,8 +124,18 @@ public final class GpxCodec {
         for (double[] point : route.points())
             xml.append("<rtept lat=\"").append(coord(point[0])).append("\" lon=\"").append(coord(point[1])).append("\"></rtept>\n");
         xml.append("</rte>\n</gpx>\n");
-        out.write(xml.toString().getBytes(StandardCharsets.UTF_8));
-        out.flush();
+        byte[] encoded = xml.toString().getBytes(StandardCharsets.UTF_8);
+        if (encoded.length > MAX_BYTES)
+            throw new IOException("GPX files larger than 2 MB are not supported.");
+        return encoded;
+    }
+
+    private static void checkCancelled() throws java.io.InterruptedIOException {
+        if (Thread.currentThread().isInterrupted()) throw new java.io.InterruptedIOException("Import cancelled.");
+    }
+
+    private static void checkSaxCancelled() throws SAXException {
+        if (Thread.currentThread().isInterrupted()) throw new SAXException("Import cancelled.");
     }
 
     private static byte[] readBounded(InputStream in) throws IOException {
@@ -114,7 +143,12 @@ public final class GpxCodec {
         byte[] chunk = new byte[8192];
         long total = 0;
         int n;
-        while ((n = in.read(chunk)) != -1) {
+        while (true) {
+            checkCancelled();
+            n = in.read(chunk);
+            checkCancelled();
+            if (n == -1) break;
+            if (n == 0) throw new IOException("Input stream made no progress.");
             total += n;
             if (total > MAX_BYTES) throw new IOException("GPX files larger than 2 MB are not supported.");
             buffer.write(chunk, 0, n);
@@ -178,11 +212,13 @@ public final class GpxCodec {
         Handler(String fallback) { this.fallback = fallback; }
 
         @Override public void startElement(String uri, String localName, String qName, Attributes attributes) throws SAXException {
+            checkSaxCancelled();
             String element = local(localName, qName);
             String parent = stack.peek();
             if(stack.isEmpty() && !"gpx".equals(element))throw new SAXException("Expected a GPX document.");
             if(stack.size()>128)throw new SAXException("GPX nesting is too deep.");
             boolean knownNamespace=uri==null||uri.isEmpty()||uri.equals("http://www.topografix.com/GPX/1/1")||uri.equals("http://www.topografix.com/GPX/1/0");
+            if(stack.isEmpty() && !knownNamespace)throw new SAXException("Unexpected GPX namespace.");
             if(!knownNamespace || !(stack.isEmpty() ||
                 ((element.equals("trk")||element.equals("rte")||element.equals("wpt"))&&"gpx".equals(parent)) ||
                 (element.equals("trkseg")&&"trk".equals(parent)) ||
@@ -205,11 +241,13 @@ public final class GpxCodec {
             stack.push(element);
         }
 
-        @Override public void characters(char[] chars, int start, int length) {
+        @Override public void characters(char[] chars, int start, int length) throws SAXException {
+            checkSaxCancelled();
             if (captureName != 0 && nameText != null) nameText.append(chars, start, length);
         }
 
         @Override public void endElement(String uri, String localName, String qName) throws SAXException {
+            checkSaxCancelled();
             String element = stack.peek();
             switch (element) {
                 case "trkseg":
@@ -247,7 +285,10 @@ public final class GpxCodec {
             if (routes.isEmpty() && !waypoints.isEmpty()) {
                 if (waypoints.size() > MAX_POINTS) throw new IOException("This file has more than " + MAX_POINTS + " waypoints.");
                 List<double[]> points = new ArrayList<>(waypoints.size());
-                for (String[] raw : waypoints) points.add(coordinate(raw[0], raw[1]));
+                for (String[] raw : waypoints) {
+                    checkCancelled();
+                    points.add(coordinate(raw[0], raw[1]));
+                }
                 routes.add(buildIo(resolveName(null), points));
             }
             return Collections.unmodifiableList(routes);
@@ -288,27 +329,38 @@ public final class GpxCodec {
         }
 
         private String resolveName(String candidate) {
-            String name = candidate == null ? "" : candidate.trim();
-            if (name.isEmpty()) {
-                name = fallback == null ? "" : fallback.trim();
-                if (name.isEmpty()) name = "Imported route";
-            }
-            return clip(sanitize(name));
+            String name = candidate == null ? "" : sanitize(candidate);
+            if (!visible(name)) name = fallback == null ? "" : sanitize(fallback);
+            if (!visible(name)) name = "Imported route";
+            return clip(name);
+        }
+
+        private static boolean visible(String text) {
+            return text.codePoints().anyMatch(cp -> !Character.isWhitespace(cp)
+                && !Character.isSpaceChar(cp) && Character.getType(cp) != Character.FORMAT
+                && !Character.isISOControl(cp));
         }
 
         private static String sanitize(String text) {
             StringBuilder out = new StringBuilder(text.length());
-            for (int i = 0; i < text.length(); i++) {
-                char c = text.charAt(i);
-                out.append(Character.isISOControl(c) ? ' ' : c);
+            for (int i = 0; i < text.length();) {
+                int cp = text.codePointAt(i);
+                if (Character.isISOControl(cp) || (cp >= 0xD800 && cp <= 0xDFFF)
+                    || cp == 0xFFFE || cp == 0xFFFF) out.append(' ');
+                else out.appendCodePoint(cp);
+                i += Character.charCount(cp);
             }
             return out.toString().trim();
         }
 
         private static String clip(String text) {
             String trimmed = text.trim();
-            if (trimmed.isEmpty()) trimmed = "Imported route";
-            return trimmed.length() > GpxRoute.NAME_LIMIT ? trimmed.substring(0, GpxRoute.NAME_LIMIT).trim() : trimmed;
+            if (trimmed.length() > GpxRoute.NAME_LIMIT) {
+                int end = GpxRoute.NAME_LIMIT;
+                if (Character.isHighSurrogate(trimmed.charAt(end - 1))) end--;
+                trimmed = trimmed.substring(0, end).trim();
+            }
+            return visible(trimmed) ? trimmed : "Imported route";
         }
 
         private static String local(String localName, String qName) {

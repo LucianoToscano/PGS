@@ -1,9 +1,9 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2194,
-  "text_files": 1110,
-  "remaining_files": 1040,
-  "remaining_occurrences": 32360,
+  "tracked_files": 2195,
+  "text_files": 1111,
+  "remaining_files": 1041,
+  "remaining_occurrences": 32361,
   "remaining_by_category": {
     "documentation": 1517,
     "java": 135,
@@ -12,7 +12,7 @@
     "native": 26084,
     "other": 2761,
     "release_history": 61,
-    "tests": 1174,
+    "tests": 1175,
     "workflows": 613
   },
   "tracked_name_matches": [],
@@ -4846,6 +4846,11 @@
       "path": "pgs/test/test_ui_viewport_policy_java.py",
       "category": "tests",
       "occurrences": 3
+    },
+    {
+      "path": "pgs/test/test_update_center_compact.py",
+      "category": "tests",
+      "occurrences": 1
     },
     {
       "path": "pgs/test/test_vgp_trigger_preferences_java.py",

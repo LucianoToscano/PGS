@@ -20,6 +20,8 @@ final class ItemRulePreview {
         }
         int excess(){return count<0?-1:Math.max(0,count-limit);}
         boolean zero(){return limit==0;}
+        // Unknown counts and positive surplus require review regardless of the configured limit.
+        boolean requiresAttention(){return zero()||count<0||excess()>0;}
     }
     static List<Row> describe(Map<Integer,Integer> limits,Set<Integer> checked,String catalog){
         Map<Integer,Row> available=new HashMap<>();

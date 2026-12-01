@@ -39,6 +39,12 @@ final class BackupInventorySafetyTest {
         check(rows.get(3).count==-1,"ambiguous count not trusted");
         check(rows.get(4).excess()==0,"no negative surplus");
         check(ItemRulePreview.containsZero(rows),"zero aggregate");
+        check(rows.get(0).requiresAttention(),"positive surplus with a nonzero limit must be visible");
+        check(rows.get(1).requiresAttention(),"zero limit must be visible");
+        check(rows.get(2).requiresAttention()&&rows.get(3).requiresAttention(),"missing or ambiguous counts must be visible");
+        check(!rows.get(4).requiresAttention(),"known no surplus can be summarized");
+        check(new ItemRulePreview.Row(7,0,0,"Empty").requiresAttention(),"zero limit remains a future risk");
+        check(!new ItemRulePreview.Row(8,10,10,"Equal").requiresAttention(),"equal count and nonzero limit is ordinary");
         check(ItemRulePreview.describe(limits,checked,null).get(0).count==-1,"null catalog unknown");
         check(limits.size()==6&&checked.size()==5,"read only");
         System.out.println("PASS: BackupInventorySafety");

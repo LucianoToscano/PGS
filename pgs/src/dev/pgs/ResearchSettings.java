@@ -45,14 +45,27 @@ public final class ResearchSettings {
             try {
                 JSONObject o = new JSONObject(detail);
                 JSONArray rows = o.getJSONArray("rows");
-                if (rows.length() > 32 || detail.length() > 16000) throw new IllegalArgumentException("Preview bounds");
+                if (rows.length() > 82 || detail.length() > 16000) throw new IllegalArgumentException("Preview bounds");
                 StringBuilder out = new StringBuilder();
+                boolean limboHeading = false;
                 for (int i = 0; i < rows.length(); i++) {
                     JSONObject row = rows.getJSONObject(i);
                     String task = row.getString("d"), reward = row.getString("r");
-                    if (task.length() > 512 || reward.length() > 4096 || reward.isEmpty()) throw new IllegalArgumentException("Preview row");
+                    String kind = row.optString("k", ""); int slot = row.optInt("slot", 0), species = row.optInt("species", -1);
+                    boolean limbo = "limbo".equals(kind);
+                    if ((!limbo && !"reward".equals(kind)) || slot < 1 || slot > (limbo ? 200 : 16) ||
+                        species < 0 || task.length() > 512 || reward.length() > 512 ||
+                        (species > 0 && reward.isEmpty()) || (limboHeading && !limbo))
+                        throw new IllegalArgumentException("Preview row");
                     if (out.length() > 0) out.append("\n\n");
-                    out.append(row.optBoolean("ready") ? "✓ " : "• ").append(task).append('\n').append(reward);
+                    if (limbo && !limboHeading) {
+                        out.append(tr("Accumulated encounters (Limbo)", "Encontros acumulados (Limbo)")).append("\n");
+                        limboHeading = true;
+                    }
+                    if (limbo) out.append('#').append(slot).append(" · ");
+                    else out.append(row.optBoolean("ready") ? "✓ " : "• ").append(task).append("\n")
+                        .append(tr("Reward ", "Recompensa ")).append(slot).append(" · ");
+                    out.append(species == 0 ? tr("Unknown Pokémon", "Pokémon desconhecido") : reward);
                 }
                 if (out.length() == 0) out.append(tr("No active encounter rewards found.", "Nenhuma recompensa de encontro ativa encontrada."));
                 if (o.optBoolean("truncated")) out.append("\n").append(tr("Some rewards could not be read.", "Algumas recompensas não puderam ser lidas."));
@@ -121,8 +134,8 @@ public final class ResearchSettings {
         preview.setText(tr("Quest Preview (experimental)", "Prévia de recompensas (experimental)"));
         preview.setChecked(false); body.addView(preview);
         TextView previewHelp = new TextView(ui);
-        previewHelp.setText(tr("Shows current field research encounters when already known. Does not claim rewards. The game's button is unchanged.",
-            "Mostra encontros das pesquisas de campo atuais quando conhecidos. Não resgata recompensas. O botão do jogo não é alterado."));
+        previewHelp.setText(tr("Shows current field rewards and accumulated encounters when known. Read-only: no claim or encounter. The game's button is unchanged.",
+            "Mostra recompensas de campo e encontros acumulados quando conhecidos. Somente leitura: não resgata nem inicia encontros. O botão do jogo não é alterado."));
         body.addView(previewHelp);
         TextView previewResult = new TextView(ui); previewResult.setVisibility(android.view.View.GONE); body.addView(previewResult);
         preview.setOnCheckedChangeListener((v, on) -> {

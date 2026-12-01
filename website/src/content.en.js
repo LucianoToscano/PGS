@@ -3,7 +3,7 @@
 
 export const links = {
   releasesLatest: 'https://github.com/LucianoToscano/PGS/releases/latest',
-  releasesCurrent: 'https://github.com/LucianoToscano/PGS/releases/tag/v0.0.10',
+  releasesCurrent: 'https://github.com/LucianoToscano/PGS/releases/tag/v0.0.11',
   github: 'https://github.com/LucianoToscano/PGS',
   discord: 'https://discord.gg/SdwU4VnfW',
 };
@@ -98,7 +98,7 @@ export const steps = [
   {
     n: '01',
     title: 'Download',
-    body: 'Open the PGS release, download PGS.v0.0.10.apk and check SHA256SUMS.txt. Do not install a source archive or a preview package.',
+    body: 'Open the PGS release, download PGS.v0.0.11.apk and check SHA256SUMS.txt. Do not install a source archive or a preview package.',
   },
   {
     n: '02',
@@ -115,7 +115,7 @@ export const steps = [
 export const faqs = [
   {
     q: 'What does it run on?',
-    a: 'PGS targets ARM64 Android phones and the MuMu emulator without root. A separate Root installer and module are available in v0.0.10.',
+    a: 'PGS targets ARM64 Android phones and the MuMu emulator without root. A separate Root installer and module are available in v0.0.11.',
   },
   {
     q: 'Can I install it over the Play Store app?',
@@ -123,7 +123,7 @@ export const faqs = [
   },
   {
     q: 'Is a PGS Root build available?',
-    a: 'Yes. v0.0.10 includes PGS-Root.apk and PGS-Root-module.zip with a separate build receipt and checksums. Automated packaging checks passed. Owner-authorized updater testing is available; physical acceptance remains pending.',
+    a: 'Yes. v0.0.11 includes PGS-Root.apk and PGS-Root-module.zip with a separate build receipt and checksums. Automated packaging checks passed. Owner-authorized updater testing is available; physical acceptance remains pending.',
   },
   {
     q: 'Is LivePokeMap included?',

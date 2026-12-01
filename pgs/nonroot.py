@@ -293,6 +293,7 @@ def package(source, *,research_runtime=False,panel_only=False,download=False,pre
     assets['assets/' + build.LAUNCHER_BRANDING_ASSET] = build.launcher_branding_asset()
     for icon_name,icon_path in build.map_icon_assets().items(): assets['assets/pgs/map-icons/'+icon_name]=icon_path
     for icon_name,icon_path in build.feed_icon_assets().items(): assets['assets/pgs/feed-icons/pokemon/'+icon_name]=icon_path
+    for name,path in build.joystick_assets().items(): assets['assets/'+name]=path
     certificates=[]
     for path,_ in rows:
         verified=command(build.android_tool('apksigner'),'verify','--print-certs',path,capture=True)

@@ -1468,5 +1468,18 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "„%1$s“ wird entfernt. Ein laufender Spaziergang bleibt unverändert.",
   "✨ Shiny %1$s": "✨ Shiny %1$s",
   "✨ Shiny caught": "✨ Shiny gefangen",
-  "✨ Shiny found": "✨ Shiny gefunden"
+  "✨ Shiny found": "✨ Shiny gefunden",
+  "Show reward Pokemon on research cards": "Belohnungs-Pokémon auf Forschungs-Karten anzeigen",
+  "Read-only. Shows the Pokemon a current field research card will reward, with its sprite, before you claim it. Shows form, gender, shiny, IVs and CP only when the game sends them. Unknown or ambiguous rewards keep the game's question mark. It never claims, deletes, starts or catches anything.": "Nur Lesen. Zeigt das Pokémon, das eine aktuelle Feldforschungs-Karte als Belohnung gibt, mit Sprite, bevor du sie einlöst. Form, Geschlecht, Shiny, IVs und WP werden nur angezeigt, wenn das Spiel sie sendet. Unbekannte oder mehrdeutige Belohnungen behalten das Fragezeichen des Spiels. Es wird nie etwas eingelöst, gelöscht, gestartet oder gefangen.",
+  "Other encounter": "Andere Begegnung",
+  "Unknown Pokémon": "Unbekanntes Pokémon",
+  "Accumulated encounters (Limbo)": "Angesammelte Begegnungen (Limbo)",
+  "No accumulated encounters listed.": "Keine angesammelten Begegnungen gelistet.",
+  "No revealed reward yet: open Research in the game so its cards are read.": "Noch keine Belohnung aufgedeckt: Öffne die Forschung im Spiel, damit die Karten gelesen werden.",
+  "Preview paused: the PGS panel is not in the foreground.": "Vorschau pausiert: Das PGS-Panel ist nicht im Vordergrund.",
+  "Some rewards could not be read; those cards keep the question mark.": "Einige Belohnungen konnten nicht gelesen werden; diese Karten behalten das Fragezeichen.",
+  "Waiting for the current research data…": "Warte auf die aktuellen Forschungsdaten…",
+  "Reward not identified": "Belohnung nicht erkannt",
+  "No field research listed right now.": "Derzeit keine Feldforschung gelistet.",
+  "No reward could be identified; those cards keep the question mark.": "Die Belohnung konnte nicht erkannt werden; diese Karten behalten das Fragezeichen."
 }

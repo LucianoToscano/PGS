@@ -128,6 +128,7 @@ public class AccountProfiles {
  public static void sessionEnded(){}
  public static void logoutComplete(){}
  public static void logoutFailed(){} static void signInResetComplete(){} static void sessionSaved(){}
+ static String currentId(){return "";}
 }""",
     'dev/pgs/Pad.java': '''package dev.pgs;
 public class Pad {public final android.app.Activity activity; public Pad(android.app.Activity a){activity=a;} public void close(){} public void confirmStopRoute(){} public void confirmMapTeleport(double lat,double lon,int mode,int epoch){}}''',
@@ -170,6 +171,10 @@ public final class ResearchSettings {
  private static final ResearchPreferences prefs=new ResearchPreferences();
  public static String config(){return prefs.config();}
  public static void publish(String detail){}
+ // Control resets the read-only card preview when the account session ends or the app leaves the
+ // foreground; the preview itself is never exercised through this shell.
+ public static void resetPreview(){}
+ public static void publishPreview(String detail){}
  public static void read(java.util.Properties p){prefs.read(p);}
  public static void write(java.util.Properties p){prefs.write(p);}
 }''',

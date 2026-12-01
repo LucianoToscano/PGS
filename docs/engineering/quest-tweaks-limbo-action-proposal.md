@@ -1,12 +1,19 @@
-# Limbo operacional — proposta técnica (PGS #525 / issue #124)
+# Limbo operacional — contrato `R5` isolado e bloqueio explícito de UI 0.439.0 (PGS #525 / issue #124)
 
-Status: **proposta, nenhum código de ação escrito.** O que existe hoje é somente-leitura (PR #129).
-Este documento descreve o próximo passo para fechar o item "Limbo operacional" da ficha de progresso,
-com as decisões que precisam da sua aprovação antes de qualquer linha ser escrita.
+Status: **transporte/política `R5`, arbitragem com auto-catch, guarda nativa fail-closed e sonda de metadados `quest-ui-probe.js` implementados pós-auditoria de 01/12/2026; botão de abertura permanece oculto até confirmação do método interativo real da `QuestService` em 0.439.0.**
+
+## Atualização pós-auditoria (01/12/2026)
+
+A auditoria técnica da proposta original identificou dois bloqueadores críticos que foram corrigidos no código:
+
+1. **Conflito de versão no transporte (`R4` → `R5`)**: `R4|<session>|...` já transporta a sessão opaca de 16 hexadecimais introduzida na auditoria da PR #131. O contrato manual de Limbo foi versionado como **`R5|<session>|<origin_ms>|<nonce>|<exact_id>|<remove>|<claim>|<catch>|<templates>`**, preservando compatibilidade integral com `R2`, `R3` e `R4`.
+2. **Proibição de reusar `begin_encounter()` / `BeginQuestEncounter` RPC bruto**: `begin_encounter()` em `research.cpp` pertence à máquina de estados do auto-catch (`poll_encounter()` chama `throw_ball()` após `QuestEncounterSuccess` e encaminha ao `vgp_transfer`), enquanto o RPC `BeginQuestEncounter` isolado não comprova abertura da tela interativa de encontro no Unity.
+   - Em `research_policy.h` (`evaluate_limbo_request`, `auto_catch_blocked_by_limbo`), `QuestPreviewData.java` (`actionableTarget`, `limboWire`) e `research.cpp` (`handle_manual_limbo`), o caminho manual `R5` foi **totalmente separado** do auto-catch: janela estrita de **10 s** medida pelo carimbo de origem (`origin_ms`), `nonce` monotônico consumido uma única vez, cancelamento em rotação de sessão/logout, arbitragem explícita impedindo o auto-catch de disputar o `QuestId` alvo, **zero consumo de bola, zero chamada a `CatchPokemon`/`throw_ball()`, zero transferência e zero log de `QuestId`**, mesmo com Auto Catch ligado.
+   - Como o `Il2CppDumper` externo falhou na versão 39 de metadados da build `0.439.0`, não há evidência estática verificada no repositório para o método interativo de abertura de encontro em `Niantic.Holoholo.Quests.QuestService` nem para o controlador visual do cartão original (`?`). Em conformidade estrita com a regra de não adivinhar assinaturas `il2cpp`, `handle_manual_limbo` falha fechado (`limbo-unverified-ui`) sem tocar no encontro, e foi adicionada a sonda somente-leitura **`pgs/diagnostics/quest-ui-probe.js`** (`PGSQuestUiProbe.start({ enabled: true })`, zero hooks e zero `runtime_invoke`) para extrair diretamente em memória os tipos, campos, assinaturas e RVAs de `Niantic.Holoholo.Quests.*` no aparelho autorizado.
 
 ---
 
-## 1. O que já está pronto e o que falta
+## 1. Registro histórico da proposta inicial e estado atual
 
 | Peça | Estado |
 |---|---|

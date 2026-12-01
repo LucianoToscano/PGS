@@ -1,5 +1,6 @@
 #include "research.h"
 #include "game_bindings.h"
+#include "quest_preview.h"
 #include "research_policy.h"
 #include "shared_metadata.h"
 #include "runtime_bootstrap.h"
@@ -106,7 +107,7 @@ void status(const char *phase,const std::string &message,const std::string &temp
 pgs_research::Config config(){
  pgs_research::Config c;auto tr=transport();if(!tr)return c;PGSRuntimeTransportSample a{},z{};
  if(tr->sample(&a)||!a.snapshot_fresh||a.fault)return c;
- static char s[pgs_research::kMaxTemplates*(pgs_research::kMaxTemplateBytes+1)+32];uint32_t n=0;
+ static char s[pgs_research::kMaxWireBytes+1];uint32_t n=0;
  if(tr->get_string(13,s,sizeof(s),&n)||n>=sizeof(s))return c;
  if(tr->sample(&z)||!z.snapshot_fresh||z.fault||a.snapshot_seq!=z.snapshot_seq)return c;
  pgs_research::Config parsed;if(n&&pgs_research::parse(s,n,parsed))c=parsed;return c;
@@ -138,6 +139,7 @@ struct State {
  std::string catalog;uint64_t next_scan=0,next_action=0,retry=0,window=0,recheck=0;unsigned actions=0;
  bool claims_waiting=false;  // logged once each time claims start waiting on the game
  bool capped=false;          // the action limit pause was reported for this window
+ std::string limbo_session;uint64_t limbo_last_nonce=0;  // isolated R5 manual Limbo tracking
 };
 State st;
 constexpr uint64_t kRecheckMs=60000;
@@ -250,7 +252,7 @@ void finish(bool ok,const std::string &message){
  }
  status(ok?(claim?"claimed":"removed"):"error",msg,st.pending_templ);
  st.promise.reset();st.pending=pgs_research::NONE;st.pending_templ.clear();st.pending_id.clear();
- st.next_action=clock_ms()+kGapMs;st.next_scan=0;
+ st.next_action=clock_ms()+kGapMs;st.next_scan=0;pgs_quest_preview_nudge();
 }
 void poll(uint64_t tid){
  auto api=static_cast<const PgsVgpResultsApi*>(pgs_vgp_results_api(1));require(api,"Promise observer unavailable");
@@ -270,7 +272,35 @@ Root waiting_encounters(){
 }
 void enc_done(const std::string &message,bool ok){
  st.promise.reset();st.encounter.reset();st.catch_response.reset();st.enc=E_IDLE;st.throws=0;
- status(ok?"caught":"error",message);st.next_action=clock_ms()+kGapMs;st.next_scan=0;
+ status(ok?"caught":"error",message);st.next_action=clock_ms()+kGapMs;st.next_scan=0;pgs_quest_preview_nudge();
+}
+// Isolated manual R5 Limbo request handler: never calls BeginQuestEncounter RPC without UI proof,
+// never checks or consumes balls, never calls CatchPokemon/throw_ball(), never transfers, and never logs QuestId.
+bool handle_manual_limbo(const pgs_research::Config &cfg,uint64_t now){
+ const auto decision=pgs_research::evaluate_limbo_request(cfg,now,st.limbo_session,st.limbo_last_nonce);
+ if(decision==pgs_research::LIMBO_NONE)return false;
+ if(decision==pgs_research::LIMBO_STALE){
+  status("limbo-stale","Manual Limbo request expired before native evaluation");
+  return true;
+ }
+ Root list=waiting_encounters();
+ if(!list){status("limbo-gone","Selected Limbo encounter is no longer listed");return true;}
+ const int n=count(list.get(),50);
+ bool matched=false,field_ok=false;
+ for(int i=0;i<n;i++){
+  Root e=item(list.get(),i);require(e&&class_name(e.get())=="QuestPokemonEncounterProto","Encounter identity");
+  const std::string id=text(object_field(e.get(),"QuestId","System.String"));
+  if(id!=cfg.limbo_id)continue;
+  matched=true;
+  void *k=nullptr;const int type=enum_field(e.get(),"EncounterType","Holoholo.Rpc.EncounterType",&k);
+  field_ok=(type==literal(k,"ChallengeQuest"));
+  break;
+ }
+ if(!matched){status("limbo-gone","Selected Limbo encounter is no longer listed");return true;}
+ if(!field_ok){status("limbo-refused","Only field research Limbo encounters are eligible");return true;}
+ // Fail closed until the 0.439.0 interactive encounter UI method on QuestService is verified via metadata.
+ status("limbo-unverified-ui","Interactive Limbo encounter UI method is not yet verified for 0.439.0; encounter left untouched");
+ return true;
 }
 // The VGP+ ball when the bag has one, else the next regular ball; 0 when none are left.
 int available_ball(int preferred){
@@ -279,11 +309,12 @@ int available_ball(int preferred){
  return 0;
 }
 // Starts one waiting field research encounter through the game's quest RPC service.
-bool begin_encounter(){
+bool begin_encounter(const pgs_research::Config &cfg,uint64_t now){
  Root list=waiting_encounters();if(!list)return false;const int n=count(list.get(),50);
  for(int i=0;i<n;i++){
   Root e=item(list.get(),i);require(e&&class_name(e.get())=="QuestPokemonEncounterProto","Encounter identity");
-  const std::string id=text(object_field(e.get(),"QuestId","System.String"));if(id.empty()||st.enc_handled.count(id))continue;
+  const std::string id=text(object_field(e.get(),"QuestId","System.String"));
+  if(id.empty()||st.enc_handled.count(id)||pgs_research::auto_catch_blocked_by_limbo(cfg,now,id))continue;
   void *k=nullptr;const int type=enum_field(e.get(),"EncounterType","Holoholo.Rpc.EncounterType",&k);
   if(type!=literal(k,"ChallengeQuest"))continue;  // field research rewards only; weekly/party and other encounters stay manual
   Root pokemon(object_field(e.get(),"Pokemon","Holoholo.Rpc.PokemonProto"));require(bool(pokemon),"Encounter Pokemon");
@@ -371,8 +402,10 @@ void step(uint64_t tid){
  // not every frame: a managed call and a string copy per frame for something that rarely changes.
  if(text(call(st.player.get(),"get_PlayerId"))!=st.account){st=State{};return;}
  // The scan always runs: it feeds the settings catalog and, while the read-only preview flag is on,
- // the card preview (quest_preview.cpp). The preview never reaches the action path below.
+ // the card preview (quest_preview.cpp). Manual R5 Limbo requests are evaluated on an isolated path
+ // that never invokes auto-catch, ball throws or transfers.
  const auto c=config();const auto quests=field_research();
+ if(c.valid&&handle_manual_limbo(c,now))return;
  if(!c.valid||(!c.claim&&!c.remove&&!c.catch_encounters)||now<st.next_action)return;
  if(now-st.window>=kWindowMs){st.window=now;st.actions=0;st.capped=false;}
  if(st.actions>=kMaxActionsPerWindow){
@@ -400,7 +433,7 @@ void step(uint64_t tid){
  st.claims_waiting=claims_wait;
  // Then the waiting research encounters, one at a time. VGP may run alongside: the caught
  // Pokemon waits for the shared transfer slot to be free.
- if(c.catch_encounters)begin_encounter();
+ if(c.catch_encounters)begin_encounter(c,now);
 }
 }  // namespace
 void pgs_research_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata){
@@ -411,6 +444,6 @@ void pgs_research_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata){
  catch(const Failure &e){
   if(st.enc!=E_IDLE)enc_done(e.where,false);else if(st.pending!=pgs_research::NONE)finish(false,e.where);else status("error",e.where);
   st.next_scan=clock_ms()+kRetryMs;
- }catch(...){st.promise.reset();st.pending=pgs_research::NONE;st.enc=E_IDLE;st.encounter.reset();st.catch_response.reset();status("error","Research stopped: native failure");st.next_scan=clock_ms()+kRetryMs;}
+ }catch(...){st.promise.reset();st.pending=pgs_research::NONE;st.enc=E_IDLE;st.encounter.reset();st.catch_response.reset();st.limbo_session.clear();st.limbo_last_nonce=0;status("error","Research stopped: native failure");st.next_scan=clock_ms()+kRetryMs;}
 }
-void pgs_research_stop(){if(owner&&owner!=uint64_t(gettid()))return;if(!busy){st.promise.reset();st.pending=pgs_research::NONE;st.enc=E_IDLE;st.encounter.reset();st.catch_response.reset();}}
+void pgs_research_stop(){if(owner&&owner!=uint64_t(gettid()))return;if(!busy){st.promise.reset();st.pending=pgs_research::NONE;st.enc=E_IDLE;st.encounter.reset();st.catch_response.reset();st.limbo_session.clear();st.limbo_last_nonce=0;}}

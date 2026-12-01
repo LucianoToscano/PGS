@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2240,
-  "text_files": 1153,
-  "remaining_files": 1075,
-  "remaining_occurrences": 32842,
+  "tracked_files": 2242,
+  "text_files": 1155,
+  "remaining_files": 1076,
+  "remaining_occurrences": 32858,
   "remaining_by_category": {
-    "documentation": 1637,
+    "documentation": 1639,
     "java": 135,
     "javascript": 9,
     "legal": 6,
-    "native": 26126,
-    "other": 3030,
+    "native": 26135,
+    "other": 3035,
     "release_history": 61,
     "tests": 1196,
     "workflows": 642
@@ -360,7 +360,7 @@
     {
       "path": "docs/engineering/quest-tweaks-limbo-action-proposal.md",
       "category": "documentation",
-      "occurrences": 6
+      "occurrences": 8
     },
     {
       "path": "docs/engineering/quest-tweaks-preview-525.md",
@@ -644,6 +644,11 @@
     },
     {
       "path": "pgs/diagnostics/nativebridge-info.js",
+      "category": "other",
+      "occurrences": 4
+    },
+    {
+      "path": "pgs/diagnostics/quest-ui-probe.js",
       "category": "other",
       "occurrences": 4
     },
@@ -1825,12 +1830,12 @@
     {
       "path": "pgs/native/quest_preview.cpp",
       "category": "native",
-      "occurrences": 31
+      "occurrences": 32
     },
     {
       "path": "pgs/native/quest_preview.h",
       "category": "native",
-      "occurrences": 4
+      "occurrences": 5
     },
     {
       "path": "pgs/native/quest_preview_policy.h",
@@ -1920,7 +1925,7 @@
     {
       "path": "pgs/native/research.cpp",
       "category": "native",
-      "occurrences": 67
+      "occurrences": 74
     },
     {
       "path": "pgs/native/research.h",
@@ -3710,7 +3715,7 @@
     {
       "path": "pgs/src/dev/pgs/QuestPreviewData.java",
       "category": "other",
-      "occurrences": 3
+      "occurrences": 4
     },
     {
       "path": "pgs/src/dev/pgs/QuickLocationDialogs.java",
@@ -5394,11 +5399,11 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 575,
-    "remaining_occurrences": 26195,
+    "remaining_files": 576,
+    "remaining_occurrences": 26205,
     "by_form": {
       "camelcase": 5750,
-      "lowercase": 4075,
+      "lowercase": 4085,
       "uppercase": 16370
     },
     "tracked_name_matches": [
@@ -7796,19 +7801,19 @@
       },
       {
         "path": "pgs/native/quest_preview.cpp",
-        "occurrences": 25,
+        "occurrences": 26,
         "by_form": {
           "camelcase": 7,
-          "lowercase": 17,
+          "lowercase": 18,
           "uppercase": 1
         }
       },
       {
         "path": "pgs/native/quest_preview.h",
-        "occurrences": 4,
+        "occurrences": 5,
         "by_form": {
           "camelcase": 2,
-          "lowercase": 2
+          "lowercase": 3
         }
       },
       {
@@ -7957,10 +7962,10 @@
       },
       {
         "path": "pgs/native/research.cpp",
-        "occurrences": 63,
+        "occurrences": 70,
         "by_form": {
           "camelcase": 13,
-          "lowercase": 43,
+          "lowercase": 50,
           "uppercase": 7
         }
       },
@@ -9713,6 +9718,13 @@
         "occurrences": 2,
         "by_form": {
           "camelcase": 2
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/QuestPreviewData.java",
+        "occurrences": 1,
+        "by_form": {
+          "lowercase": 1
         }
       },
       {

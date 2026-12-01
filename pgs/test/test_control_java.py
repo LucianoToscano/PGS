@@ -170,6 +170,7 @@ public final class ResearchSettings {
  private static final ResearchPreferences prefs=new ResearchPreferences();
  public static String config(){return prefs.config();}
  public static void publish(String detail){}
+ public static void publishPreview(String detail){}
  public static void read(java.util.Properties p){prefs.read(p);}
  public static void write(java.util.Properties p){prefs.write(p);}
 }''',

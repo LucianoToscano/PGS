@@ -3,7 +3,7 @@ package dev.pgs;
 // Lock gesture thresholds and state machine, shared by Pad and JoystickLockTest.
 final class JoystickLock {
     static final double CENTER_RADIUS = 0.36;
-    static final double CENTER_DRAG_MIN = 0.15;
+    static final double CENTER_DRAG_MIN = CENTER_RADIUS;
     static final long CENTER_HOLD_MS = 1500;
     static final double PADLOCK_OFFSET = 0.65;
     static final double PADLOCK_HIT_RADIUS = 0.50;
@@ -20,6 +20,7 @@ final class JoystickLock {
         boolean unlockHolding;
         double lockAngle;
         int pointer = -1;
+        long centerDeadline = -1;
 
         boolean isOnPadlock(double normX, double normY) {
             if (!isLocked) return false;
@@ -37,10 +38,23 @@ final class JoystickLock {
                 return true;
             }
             pointer = pointerId;
+            centerDeadline = -1;
             centerArmed = false;
             centerDragged = false;
             holdingCenter = Math.hypot(normX, normY) <= CENTER_RADIUS;
             return true;
+        }
+
+        /** Event time shares Android's uptime clock with the View timer; no delayed callback is required. */
+        boolean onDownAt(int pointerId, double normX, double normY, long eventTime) {
+            boolean accepted = onDown(pointerId, normX, normY);
+            if (accepted && !isLocked && holdingCenter && eventTime >= 0)
+                centerDeadline = eventTime + CENTER_HOLD_MS;
+            return accepted;
+        }
+
+        boolean armIfDue(long uptime) {
+            return centerDeadline >= 0 && uptime >= centerDeadline && onCenterTimerFired();
         }
 
         /** Tracks pointer movement while locked; returns false once the finger leaves the padlock hit target. */
@@ -53,12 +67,13 @@ final class JoystickLock {
         /** Updates drag state; leaves center hold active only while the finger stays inside the centre knob. */
         void onMove(double dist, double angle) {
             if (isLocked || pointer < 0) return;
-            if (holdingCenter && dist > CENTER_RADIUS) holdingCenter = false;
+            if (holdingCenter && dist > CENTER_RADIUS) { holdingCenter = false; centerDeadline = -1; }
             if (centerArmed) {
                 if (dist >= CENTER_DRAG_MIN) {
                     centerDragged = true;
                     lockAngle = angle;
-                } else if (dist < 0.08) {
+                } else if (dist < CENTER_RADIUS) {
+                    // A lift anywhere on the resting knob is not a directional drag.
                     centerDragged = false;
                 }
             }
@@ -67,6 +82,7 @@ final class JoystickLock {
         boolean onCenterTimerFired() {
             if (pointer >= 0 && holdingCenter && !isLocked && !centerArmed) {
                 holdingCenter = false;
+                centerDeadline = -1;
                 centerArmed = true;
                 centerDragged = false;
                 return true;
@@ -89,6 +105,7 @@ final class JoystickLock {
             centerDragged = false;
             unlockHolding = false;
             lockAngle = angle;
+            centerDeadline = -1;
             pointer = -1;
         }
 
@@ -102,6 +119,7 @@ final class JoystickLock {
             centerArmed = false;
             centerDragged = false;
             unlockHolding = false;
+            centerDeadline = -1;
             pointer = -1;
         }
 

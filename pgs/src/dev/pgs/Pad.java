@@ -86,7 +86,7 @@ public final class Pad {
     private void applyTheme(){
         settings.applyTheme();
         if(launcher!=null)launcher.invalidate();
-        if(joystickOverlay!=null){joystickOverlay.setBackground(null);stick.setAlpha(0.78f);styleTree(joystickOverlay);joystickOverlay.getChildAt(0).invalidate();stick.invalidate();}
+        if(joystickOverlay!=null){joystickOverlay.setBackground(null);stick.setAlpha(1f);styleTree(joystickOverlay);joystickOverlay.getChildAt(0).invalidate();stick.invalidate();}
         if(encounterBerry!=null)encounterBerry.invalidate();
         if(cooldownTimer!=null)cooldownTimer.setBackground(SettingsUi.pillBackground(activity));
         if(localTime!=null)localTime.applyTheme();
@@ -184,15 +184,17 @@ public final class Pad {
             private final Paint gripPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(Canvas canvas) {
                 super.onDraw(canvas);
-                float cx = getWidth() / 2f, cy = getHeight() / 2f;
-                float halfWidth = Math.min(dp(19), getWidth() * .25f);
-                gripPaint.setColor(Control.darkTheme() ? 0xb3b9bec4 : 0xb36b727a);
-                canvas.drawRoundRect(cx-halfWidth, cy-dp(2), cx+halfWidth, cy+dp(2), dp(2), dp(2), gripPaint);
+                float cy = getHeight() / 2f;
+                float diameter = Math.max(0f, getWidth() - 2f*dp(12));
+                float left = dp(9), width = diameter * .29f, thickness = diameter * .035f;
+                gripPaint.setColor(Color.WHITE);
+                canvas.drawRect(left, cy-2f*thickness, left+width, cy-thickness, gripPaint);
+                canvas.drawRect(left, cy, left+width, cy+thickness, gripPaint);
             }
         };
         grip.setContentDescription(I18n.t("Drag to reposition"));
-        joystickOverlay.addView(grip, new LinearLayout.LayoutParams(-1, dp(28)));
-        joystickOverlay.addView(stick, new LinearLayout.LayoutParams(dp(136), dp(136))); draggable(grip, joystickOverlay, false);
+        joystickOverlay.addView(grip, new LinearLayout.LayoutParams(-1, dp(40)));
+        joystickOverlay.addView(stick, new LinearLayout.LayoutParams(dp(100), dp(100))); draggable(grip, joystickOverlay, false);
 
         // The settings panel is a full-screen modal; it consumes taps so the game behind it stays inert.
         parent.addView(settings.view(), new FrameLayout.LayoutParams(-1, -1));
@@ -203,7 +205,7 @@ public final class Pad {
         blackScreen.setOnClickListener(v->{ShundoSniper.setDark(false);refresh();});
         parent.addView(blackScreen,parent.indexOfChild(overlays),new FrameLayout.LayoutParams(-1,-1));
 
-        FrameLayout.LayoutParams joyLayout=new FrameLayout.LayoutParams(dp(136),-2,Gravity.LEFT|Gravity.BOTTOM);joyLayout.leftMargin=dp(16);joyLayout.bottomMargin=dp(96);overlays.addView(joystickOverlay,joyLayout);
+        FrameLayout.LayoutParams joyLayout=new FrameLayout.LayoutParams(dp(100),-2,Gravity.LEFT|Gravity.BOTTOM);joyLayout.leftMargin=dp(16);joyLayout.bottomMargin=dp(96);overlays.addView(joystickOverlay,joyLayout);
 
         // Compact catching-berry overlay; the popup chooses owned berries and Off.
         encounterBerry=new BerryOverlay(activity,this::refresh);
@@ -685,12 +687,15 @@ public final class Pad {
         boolean gestureCamera;
         final Runnable centerLockRunnable = () -> {
             if (!joystickAllowed()) { release(true); return; }
-            if (lockState.onCenterTimerFired()) {
+            armCenterIfDue(SystemClock.uptimeMillis());
+        };
+        private void armCenterIfDue(long uptime) {
+            if (lockState.armIfDue(uptime)) {
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 showStickBanner(I18n.t("Drag and release to lock direction"));
                 invalidate();
             }
-        };
+        }
         final Runnable unlockRunnable = () -> {
             if (lockState.onUnlockTimerFired()) {
                 release(false);
@@ -829,22 +834,23 @@ public final class Pad {
             int rim = dark ? 0xe59ca0a5 : 0xe5e8eaed;
             int white = enabled ? 0xffffffff : 0xffd6d9dd;
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(base);
-            canvas.drawCircle(cx, cy, radius, paint);
             boolean originals = baseSprite != null && knobSprite != null && arrowSprite != null;
             float magnitude = (float)Math.hypot(x, y);
             float kx = cx+x*radius*(float)JoystickLock.PADLOCK_OFFSET;
             float ky = cy+y*radius*(float)JoystickLock.PADLOCK_OFFSET;
-            float knobRadius = originals ? radius * (50f/300f) : radius * .27f;
+            float knobRadius = radius * .36f;
             int knobColor = dark ? 0xff55595e : 0xff8b9095;
             if (originals) {
+                // Source art is transparent. Darken the map without painting a gray disc.
+                paint.setColor(0x44000000);
+                canvas.drawCircle(cx, cy, radius, paint);
                 spritePaint.setAlpha(enabled ? 255 : 180);
                 drawSprite(canvas, baseSprite, cx, cy, radius);
                 if (magnitude > 0f && enabled) {
                     // The source arrow is left-facing in its 588px square.
                     // Rotate the complete image around its original centre, preserving the trace.
                     float angle = (float)Math.toDegrees(Math.atan2(y,x)) + 180f;
-                    float arrowRadius = Math.min(Math.min(cx,cy), radius*1.16f);
+                    float arrowRadius = Math.min(Math.min(cx,cy), radius*1.23f);
                     canvas.save();
                     canvas.rotate(angle,cx,cy);
                     drawSprite(canvas,arrowSprite,cx,cy,arrowRadius);
@@ -857,6 +863,8 @@ public final class Pad {
                 }
                 drawSprite(canvas,knobSprite,kx,ky,knobRadius);
             } else {
+                paint.setColor(base);
+                canvas.drawCircle(cx, cy, radius, paint);
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setColor(rim);
                 paint.setStrokeWidth(radius * .035f);
@@ -944,9 +952,9 @@ public final class Pad {
                 }
                 removeCallbacks(centerLockRunnable);
                 removeCallbacks(unlockRunnable);
-                lockState.onDown(e.getPointerId(0), rawDownX, rawDownY);
+                lockState.onDownAt(e.getPointerId(0), rawDownX, rawDownY, e.getEventTime());
                 if (lockState.holdingCenter) {
-                    postDelayed(centerLockRunnable, JoystickLock.CENTER_HOLD_MS);
+                    postDelayed(centerLockRunnable, Math.max(0L, lockState.centerDeadline - SystemClock.uptimeMillis()));
                 }
                 gestureCamera = Control.cameraRelative();
                 cameraGesture = gestureCamera ? Control.beginCameraGesture() : -1;
@@ -968,6 +976,8 @@ public final class Pad {
                     invalidate();
                     return true;
                 }
+                // A busy UI may deliver the hold deadline and final lift together.
+                armCenterIfDue(e.getEventTime());
                 // Android may deliver the final finger position only in the lift event.
                 int upIndex = e.getActionIndex();
                 float upX = (e.getX(upIndex) - cx) / radius;
@@ -992,6 +1002,8 @@ public final class Pad {
                 }
                 return true;
             }
+            // Evaluate the hold before processing the new direction; the timer is only a visual cue.
+            armCenterIfDue(e.getEventTime());
             float dist = (float) Math.hypot(rawX, rawY);
             float length = Math.max(1f, dist);
             x = rawX / length;
@@ -1000,6 +1012,8 @@ public final class Pad {
 
             boolean wasHoldingCenter = lockState.holdingCenter;
             lockState.onMove(dist, Math.atan2(y, x));
+            // The resting knob stays centered during the hold and until a real drag begins.
+            if (lockState.holdingCenter || (lockState.centerArmed && !lockState.centerDragged)) x = y = 0;
             if (wasHoldingCenter && !lockState.holdingCenter) {
                 removeCallbacks(centerLockRunnable);
             }

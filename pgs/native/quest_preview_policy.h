@@ -36,7 +36,7 @@ constexpr size_t kMaxFrameBytes = 16384;
 static_assert(kMaxQuestBytes + kMaxLimboBytes + 64 <= kMaxFrameBytes, "the two groups must fit one frame");
 // One row must always fit the row buffer: header + identity + name + task text + fixed numbers.
 static_assert(kMaxQuestId + 32 + kMaxName + kMaxTaskText + 160 <= kMaxRowBytes * 2, "a row must fit the row scratch buffer");
-constexpr int kMaxIvs = 16, kMinIvs = 0, kMaxCp = 20000;
+constexpr int kMaxIvs = 15, kMinIvs = 0, kMaxCp = 20000;
 
 // A field read succeeded, failed, or was never attempted. FAILED is not "absent": a quest whose
 // encounter object could not be read must not be reported as "no encounter reward".
@@ -160,8 +160,7 @@ inline Reward reward_of(const RewardInput &in, int slot) {
 inline std::string identity(const QuestInput &q, int index) {
   if (q.id && *q.id) {
     std::string id(q.id);
-    if (id.size() > kMaxQuestId) id.resize(kMaxQuestId);
-    bool ok = true;
+    bool ok = id.size() <= kMaxQuestId;
     for (char c : id) if (!printable(c)) ok = false;
     if (ok) return "q:" + id;
   }
@@ -201,15 +200,26 @@ inline void put_json(Batch &b, const char *s, size_t max) {
   if (!b.out) { b.truncated = true; return; }
   std::string v;
   const size_t n = s ? std::strlen(s) : 0;
-  for (size_t i = 0; i < n && v.size() < max; ++i) {
+  for (size_t i = 0; i < n && v.size() < max;) {
     const unsigned char c = static_cast<unsigned char>(s[i]);
-    if (c < 0x20) v += ' ';
-    else if (c == '"' || c == '\\') { v += '\\'; v += c; }
-    else v += static_cast<char>(c);
+    if (c < 0x80) {
+      const bool escape = c == '"' || c == '\\';
+      if (max - v.size() < (escape ? 2u : 1u)) break;
+      if (escape) v += '\\';
+      v += c < 0x20 ? ' ' : static_cast<char>(c);
+      ++i; continue;
+    }
+    size_t width = c >= 0xc2 && c <= 0xdf ? 2 : c >= 0xe0 && c <= 0xef ? 3 : c >= 0xf0 && c <= 0xf4 ? 4 : 0;
+    bool valid = width && width <= n-i;
+    if (valid) {
+      for (size_t j=1;j<width;++j) if ((static_cast<unsigned char>(s[i+j]) & 0xc0) != 0x80) valid=false;
+      const unsigned char second=static_cast<unsigned char>(s[i+1]);
+      if ((c==0xe0&&second<0xa0)||(c==0xed&&second>=0xa0)||(c==0xf0&&second<0x90)||(c==0xf4&&second>=0x90)) valid=false;
+    }
+    if (!valid) { v += ' '; ++i; continue; }
+    if (width > max-v.size()) break;
+    v.append(s+i,width); i+=width;
   }
-  // Drop a truncated trailing multi-byte sequence.
-  while (!v.empty() && (static_cast<unsigned char>(v.back()) & 0xc0) == 0x80) v.pop_back();
-  if (!v.empty() && (static_cast<unsigned char>(v.back()) & 0x80)) v.pop_back();
   put_lit(b, "\"");
   put(b, v.data(), v.size());
   put_lit(b, "\"");
@@ -255,11 +265,11 @@ inline bool append_quest(Batch &b, const QuestInput &q, const Reward &w, const R
   put_lit(t, ",\"state\":");
   put_int(t, static_cast<int>(w.kind));
   put_lit(t, ",\"n\":");
-  put_json(t, w.kind == K_SPECIES && w.name ? w.name : "", kMaxTaskText);
+  put_json(t, w.kind == K_SPECIES && w.name ? w.name : "", kMaxName);
   put_lit(t, ",\"d\":");
   put_json(t, q.task ? q.task : "", kMaxTaskText);
   put_lit(t, "}");
-  if (t.truncated) { b.truncated = true; return false; }
+  if (t.truncated || t.len >= kMaxRowBytes) { b.truncated = true; return false; }
   if (b.len + t.len + 2 > b.cap) { b.truncated = true; return false; }
   if (b.count) put_lit(b, ",");
   put(b, t.out, t.len);
@@ -310,8 +320,7 @@ inline Limbo limbo_of(const LimboInput &in) {
   Limbo l;
   if (in.quest_id && *in.quest_id) {
     std::string id(in.quest_id);
-    if (id.size() > kMaxQuestId) { l.listed = false; }
-    bool ok = !id.empty();
+    bool ok = !id.empty() && id.size() <= kMaxQuestId;
     for (char c : id) if (!printable(c)) ok = false;
     if (ok) l.id = id;
   }
@@ -345,8 +354,8 @@ inline bool append_limbo(Batch &b, const Limbo &l) {
 // {"v":1,"rows":[...],"truncated":bool}. Callers pass a quest batch and a limbo batch whose bytes
 // they already own; this only wraps them so the Java reader has one versioned object.
 inline std::string frame(const char *quest_rows, size_t quest_bytes, const char *limbo_rows, size_t limbo_bytes,
-                         bool truncated) {
-  std::string out = "{\"v\":1,\"rows\":[";
+                         bool truncated, const std::string &session="0123456789abcdef", uint64_t at=1) {
+  std::string out = "{\"v\":2,\"session\":\""+session+"\",\"at\":"+std::to_string(at)+",\"rows\":[";
   if (quest_rows && quest_bytes) out.append(quest_rows, quest_bytes);
   if (quest_rows && quest_bytes && limbo_rows && limbo_bytes) out += ',';
   if (limbo_rows && limbo_bytes) out.append(limbo_rows, limbo_bytes);

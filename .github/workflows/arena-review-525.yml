@@ -1,58 +1,42 @@
-name: PGS AI Bridge - Arena review 525
+name: PGS AI Bridge - Arena access diagnostic 525
 on:
   pull_request:
-    types: [opened]
+    types: [synchronize]
     branches: [main]
     paths: ['.github/workflows/arena-review-525.yml']
 permissions: {}
 jobs:
-  review:
+  diagnose:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'pgs/ai-bridge-arena-525'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 2
     steps:
-      - name: Request independent review (sanitized brief only)
+      - name: Inspect allowed models (no generation)
         env:
           ARENA_API_KEY: ${{ secrets.ARENA_API_KEY }}
         shell: bash
         run: |
           python3 - <<'PY'
-          import json, os, sys, urllib.request, urllib.error
-          from pathlib import Path
+          import json, os, re, sys, urllib.request, urllib.error
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self, req, fp, code, msg, headers, newurl):
                   return None
-          token = os.environ.get("ARENA_API_KEY", "")
+          token=os.environ.get("ARENA_API_KEY","")
           if not token:
-              sys.exit("ARENA_API_KEY unavailable to this workflow")
-          prompt = "You are an independent senior C++17, Android Java and Unity UI reviewer. Design a safe read-only reward preview for a simulated research-card application. Current prototype: an opt-in session-local Java dialog receives snapshots from a native reader, with 32 pending reward rows and 50 accumulated encounter rows and a 6-second expiry. Each reward has its slot, known species or unknown, task title and completion status. The old catalog is keyed by task template and MUST NOT establish an individual reward. Existing egg preview handles asynchronous local sprite requests, cell recycling and restores original visuals. Desired design: show known sprite/name in the original card; preserve unknown placeholder, keep manual reward claim unchanged. Reuse existing claim option independently; provide a separate accumulated encounter list and manual selection using stable identity, not row index. Audit: late callbacks after rebind, session/account change, stale queued transport, service recreation, distinct tasks with same template, multiple rewards, failed sprite load, UI restoration, privacy, limits. Propose an implementation-ready abstract C++/Java interface, state machine, pseudocode, and regression test cases. No invented game bindings, method names, addresses or offsets. Separate evidence required from hypotheses. No network calls or actions in read-only mode. Do not execute anything. Return compact Markdown with severity-ranked findings, design and acceptance tests."
-          data = json.dumps({"model":"coding-router-preview","messages":[{"role":"user","content":prompt}],"max_tokens":1800,"stream":False}).encode()
-          req = urllib.request.Request("https://api.arena.ai/v1/chat/completions", data=data, headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"}, method="POST")
-          opener = urllib.request.build_opener(NoRedirect)
+              sys.exit("ARENA_API_KEY unavailable")
+          def clean(value):
+              return str(value).replace(token,"[redacted]")[:180]
+          req=urllib.request.Request("https://api.arena.ai/v1/models",headers={"Authorization":"Bearer "+token},method="GET")
           try:
-              with opener.open(req, timeout=150) as response:
-                  body = response.read(524289)
-                  if len(body)>524288:
-                      sys.exit("Arena response exceeded safety limit")
-                  obj=json.loads(body)
-                  trace=response.headers.get("X-Arena-Trace-ID","")
+              with urllib.request.build_opener(NoRedirect).open(req,timeout=45) as r:
+                  obj=json.loads(r.read(262144))
+                  ids=[clean(v.get("id","")) for v in obj.get("data",[]) if isinstance(v,dict)]
+                  print("ARENA_DIAGNOSTIC "+json.dumps({"status":r.status,"models":ids[:100],"trace":clean(r.headers.get("X-Arena-Trace-ID",""))},ensure_ascii=True))
           except urllib.error.HTTPError as e:
-              print("Arena HTTP status:", e.code)
+              try: err=json.loads(e.read(8192)).get("error",{})
+              except Exception: err={}
+              print("ARENA_DIAGNOSTIC "+json.dumps({"status":e.code,"code":clean(err.get("code","")),"trace":clean(e.headers.get("X-Arena-Trace-ID",""))},ensure_ascii=True))
               sys.exit(1)
-          except (urllib.error.URLError, TimeoutError, ValueError):
-              sys.exit("Arena request failed or returned invalid JSON")
-          content=obj.get("choices",[{}])[0].get("message",{}).get("content")
-          if not isinstance(content,str) or not content.strip():
-              sys.exit("Arena returned no review text")
-          content=content.replace(token,"[redacted]")
-          out={"model":obj.get("model"),"trace_id":trace,"finish_reason":obj.get("choices",[{}])[0].get("finish_reason"),"review":content}
-          Path("arena-review.json").write_text(json.dumps(out,ensure_ascii=True,indent=2),encoding="utf-8")
-          print("ARENA_REVIEW_JSON "+json.dumps(out,ensure_ascii=True))
+          except (urllib.error.URLError,TimeoutError,ValueError):
+              sys.exit("Arena diagnostic request failed")
           PY
-      - name: Retain review for inspection
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: arena-review-525
-          path: arena-review.json
-          if-no-files-found: error
-          retention-days: 7

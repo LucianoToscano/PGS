@@ -1,0 +1,79 @@
+name: Arena API connection check
+on:
+  push:
+    branches:
+      - verify/pgs-arena-api-20261130
+    paths:
+      - .github/workflows/arena-connection-check.yml
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify the model catalog and send one short router request
+        env:
+          ARENA_API_KEY: ${{ secrets.ARENA_API_KEY }}
+        shell: python
+        run: |
+          import http.client
+          import json
+          import os
+          import re
+          
+          host = "api.arena.ai"
+          router = "coding-router-preview"
+          key = os.environ["ARENA_API_KEY"]
+          if not key:
+              raise SystemExit("ARENA_API_KEY is missing")
+          
+          def call(method, path, payload=None):
+              headers = {
+                  "Authorization": "Bearer " + key,
+                  "Accept": "application/json",
+                  "User-Agent": "PGS-AI-Bridge/1.0",
+              }
+              body = None
+              if payload is not None:
+                  headers["Content-Type"] = "application/json"
+                  body = json.dumps(payload)
+              connection = http.client.HTTPSConnection(host, timeout=65)
+              try:
+                  connection.request(method, path, body=body, headers=headers)
+                  response = connection.getresponse()
+                  status = response.status
+                  raw = response.read()
+                  print(f"{method} {path} HTTP {status}", flush=True)
+              finally:
+                  connection.close()
+          
+              if status != 200:
+                  try:
+                      error = json.loads(raw).get("error", {})
+                      code = (error.get("code") or error.get("type")) if isinstance(error, dict) else None
+                  except (ValueError, AttributeError):
+                      code = None
+                  if isinstance(code, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,63}", code):
+                      print("Arena error code:", code)
+                  raise SystemExit(1)
+              return json.loads(raw)
+          
+          catalog = call("GET", "/v1/models")
+          models = catalog.get("data")
+          if not isinstance(models, list):
+              raise SystemExit("Unexpected model catalog format")
+          print("Models in authenticated catalog:", len(models))
+          print("Router listed:", any(m.get("id") == router for m in models))
+          
+          completion = call("POST", "/v1/chat/completions", {
+              "model": router,
+              "messages": [{"role": "user", "content": "Reply with just OK."}],
+              "max_tokens": 96,
+          })
+          choices = completion.get("choices") or []
+          if not choices or not (choices[0].get("message", {}).get("content") or "").strip():
+              raise SystemExit("No generated text in the completion")
+          print("Received a nonempty completion for", router)
+          print("Arena returned the documented router identity:", completion.get("model") == "arena-router")

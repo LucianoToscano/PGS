@@ -3,7 +3,9 @@ package dev.pgs;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.graphics.drawable.ColorDrawable;
 import android.os.SystemClock;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.util.AtomicFile;
 import android.widget.Button;
@@ -24,7 +26,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -34,322 +35,417 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.HttpsURLConnection;
 
-/** Opt-in private LiveShare. No external fallback, physical location, automatic registration or persistent event queue. */
+/** One live map setting, private destination only. A new destination requires its own first-use notice. */
 final class LiveShareDialog {
     private static final String ORIGIN = "https://pgs-liveshare.lucianotoscano.workers.dev";
     private static final Object STATE = new Object(), NETWORK = new Object();
-    private static final AtomicBoolean busy = new AtomicBoolean(), autoPending = new AtomicBoolean();
+    private static final AtomicBoolean busy = new AtomicBoolean(), autoPending = new AtomicBoolean(), noticePosted = new AtomicBoolean();
     private static final ThreadPoolExecutor sends = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS,
         new ArrayBlockingQueue<Runnable>(32), r -> { Thread t = new Thread(r, "live-share-events"); t.setDaemon(true); return t; });
     static { sends.allowCoreThreadTimeOut(true); }
     private static Pair cached;
     private static boolean loaded;
-    private static volatile String lastStatus = "";
-    private static volatile long lastAuto;
+    private static volatile Choice choice;
+    private static volatile String lastStatus = "", displayName = "";
+    private static volatile long lastAuto, lastRegister, lastSentAt;
     private static volatile boolean autoMarker;
 
     private LiveShareDialog() {}
+    private static String tr(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
 
-    private static String tr(String en, String pt) { return "pt-BR".equals(I18n.language()) ? pt : I18n.t(en); }
+    static String summary(){return tr("PGS live map: virtual position and catches. Turn off at any time.","Mapa ao vivo PGS: posição virtual e capturas. Desative a qualquer momento.");}
+
+    private static String disclosure(){
+        return tr("Virtual position, activity and confirmed captures go to the PGS server while virtual mode is active. The operator can view these data and your optional nickname associated with a random installation ID; infrastructure may see your IP. No physical GPS, game account or credentials. Position expires in 120 seconds and captures in 7 days. Stop sharing or delete data at any time. Recovery backups may retain deleted data for 7–30 days.",
+            "Posição virtual, atividade e capturas confirmadas vão ao servidor PGS enquanto o modo virtual estiver ativo. O operador pode ver esses dados e seu apelido opcional associado a um ID aleatório; a infraestrutura pode ver seu IP. Sem GPS físico, conta ou credenciais do jogo. Posição expira em 120 segundos e capturas em 7 dias. Desative ou exclua os dados a qualquer momento. Backups de recuperação podem mantê-los por 7–30 dias.");
+    }
+
+    private static final class Choice {
+        final boolean enabled, noticed, position, catches;
+        final String name;
+        Choice(boolean enabled,boolean noticed,boolean position,boolean catches,String name){
+            this.enabled=enabled;this.noticed=noticed;this.position=position;this.catches=catches;this.name=name;
+        }
+        JSONObject json() throws Exception{return new JSONObject().put("enabled",enabled).put("noticed",noticed)
+            .put("position",position).put("catches",catches).put("name",name);}
+    }
 
     private static final class Pair {
         final String secret;
-        final boolean position, catches, automatic, deleting;
-        Pair(String secret, boolean position, boolean catches, boolean automatic, boolean deleting) {
-            this.secret=secret; this.position=position&&!deleting; this.catches=catches&&!deleting;
-            this.automatic=automatic&&this.position; this.deleting=deleting;
+        final boolean position,catches,automatic,deleting;
+        Pair(String secret,boolean position,boolean catches,boolean automatic,boolean deleting){
+            this.secret=secret;this.position=position&&!deleting;this.catches=catches&&!deleting;
+            this.automatic=automatic&&this.position;this.deleting=deleting;
         }
-        Pair stopPosition() { return new Pair(secret,false,catches,false,deleting); }
-        Pair stopCatches() { return new Pair(secret,position,false,automatic,deleting); }
-        Pair auto(boolean on) { return new Pair(secret,position,catches,on,deleting); }
-        Pair delete() { return new Pair(secret,false,false,false,true); }
-        JSONObject json() throws Exception {
-            return new JSONObject().put("secret",secret).put("position",position).put("catches",catches)
-                .put("automatic",automatic).put("deleting",deleting);
-        }
+        Pair stopPosition(){return new Pair(secret,false,catches,false,deleting);}
+        Pair stopCatches(){return new Pair(secret,position,false,automatic,deleting);}
+        Pair delete(){return new Pair(secret,false,false,false,true);}
+        JSONObject json() throws Exception{return new JSONObject().put("secret",secret).put("position",position)
+            .put("catches",catches).put("automatic",automatic).put("deleting",deleting);}
     }
-
-    private static AtomicFile credential(Context context) {
-        return new AtomicFile(new File(context.getNoBackupFilesDir(), "live-share-installation"));
+    private static AtomicFile file(Context c,String name){return new AtomicFile(new File(c.getNoBackupFilesDir(),name));}
+    private static AtomicFile credential(Context c){return file(c,"live-share-installation");}
+    private static AtomicFile preferences(Context c){return file(c,"live-share-choice-v2");}
+    private static void write(AtomicFile f,JSONObject o) throws Exception{
+        FileOutputStream out=f.startWrite();
+        try{out.write(o.toString().getBytes(StandardCharsets.UTF_8));f.finishWrite(out);}
+        catch(Exception e){f.failWrite(out);throw e;}
     }
-
-    private static Pair pair(Context context) throws Exception {
-        synchronized (STATE) {
-            if (loaded) return cached;
-            try {
-                String raw = new String(credential(context).readFully(), StandardCharsets.UTF_8);
-                if (raw.matches("[a-f0-9]{64}")) cached=new Pair(raw,true,false,false,false);
-                else {
-                    JSONObject o=new JSONObject(raw);
-                    String secret=o.getString("secret");
+    private static Pair pair(Context c) throws Exception{
+        synchronized(STATE){
+            if(loaded)return cached;
+            try{
+                String raw=new String(credential(c).readFully(),StandardCharsets.UTF_8);
+                if(raw.matches("[a-f0-9]{64}"))cached=new Pair(raw,true,false,false,false);
+                else{
+                    JSONObject o=new JSONObject(raw);String secret=o.getString("secret");
                     if(!secret.matches("[a-f0-9]{64}"))throw new IOException();
                     cached=new Pair(secret,o.getBoolean("position"),o.getBoolean("catches"),
                         o.optBoolean("automatic",false),o.optBoolean("deleting",false));
                 }
-            } catch(FileNotFoundException missing) { cached=null; }
-            loaded=true;
-            return cached;
+            }catch(FileNotFoundException missing){cached=null;}
+            loaded=true;return cached;
         }
     }
-
-    private static void store(Context context, Pair value) throws Exception {
-        synchronized (STATE) {
-            AtomicFile file=credential(context);
-            if(value==null) { file.delete(); cached=null; loaded=true; return; }
-            if(!value.secret.matches("[a-f0-9]{64}"))throw new IOException();
-            FileOutputStream out=file.startWrite();
-            try { out.write(value.json().toString().getBytes(StandardCharsets.UTF_8)); file.finishWrite(out); }
-            catch(Exception e) { file.failWrite(out); throw e; }
-            cached=value; loaded=true;
-        }
-    }
-
-    private static boolean same(Pair a, Pair b) { return a!=null&&b!=null&&a.secret.equals(b.secret); }
-
-    // Stop queued/local transmissions before sending a remote revocation. Keep the credential on network failure.
-    private static void stopLocally(Context context, Pair expected, String action) throws Exception {
-        synchronized (STATE) {
-            Pair current=pair(context);
-            if (!same(current,expected)) throw new IOException();
-            Pair stopped;
-            switch(action) {
-                case "position": stopped=current.stopPosition();break;
-                case "catches": stopped=current.stopCatches();break;
-                case "automatic": stopped=current.auto(false);break;
-                case "delete": stopped=current.delete();break;
-                default: throw new IOException();
-            }
-            cached=stopped; loaded=true;
-            sends.getQueue().clear();
-            autoPending.set(false);
-            if(!stopped.automatic) { autoMarker=false; lastAuto=0; }
-            store(context,stopped);
-        }
-    }
-
-    private static void enableAutomatic(Context context,Pair expected) throws Exception {
+    private static void store(Context c,Pair p) throws Exception{
         synchronized(STATE){
-            Pair current=pair(context);
-            if(!same(current,expected)||!current.position||current.deleting)throw new IOException();
-            store(context,current.auto(true));lastAuto=0;
+            if(p==null){credential(c).delete();cached=null;loaded=true;return;}
+            if(!p.secret.matches("[a-f0-9]{64}"))throw new IOException();
+            write(credential(c),p.json());cached=p;loaded=true;
         }
     }
-
-    private static boolean ready() { return LiveShare.ownSelected() && Control.liveShareReady() && Control.engine.enabled; }
-    private static double[] point() {
-        if(!ready()) return null;
-        final double lat,lon;
-        synchronized(Control.engine){lat=Control.engine.latitude;lon=Control.engine.longitude;}
+    private static Choice loadChoice(Context c) throws Exception{
+        synchronized(STATE){
+            if(choice!=null)return choice;
+            Choice next;
+            try{
+                JSONObject o=new JSONObject(new String(preferences(c).readFully(),StandardCharsets.UTF_8));
+                next=new Choice(o.getBoolean("enabled"),o.getBoolean("noticed"),o.getBoolean("position"),
+                    o.getBoolean("catches"),o.optString("name",""));
+            }catch(FileNotFoundException missing){
+                Pair p=pair(c);
+                // Preserve previous opt-out. A previously manual or limited pairing is never broadened silently.
+                boolean priorAuto=p!=null&&p.position&&p.catches&&p.automatic&&!p.deleting;
+                next=new Choice(p==null?LiveShare.previousEnabled():priorAuto,priorAuto,
+                    p==null||p.position,p==null||p.catches,LiveShare.previousName());
+                write(preferences(c),next.json());
+            }
+            choice=next;return next;
+        }
+    }
+    private static void saveChoice(Context c,Choice next) throws Exception{
+        synchronized(STATE){
+            if(!next.enabled||!next.noticed){choice=next;discardQueued();}
+            write(preferences(c),next.json());choice=next;
+        }
+    }
+    private static boolean same(Pair a,Pair b){return a!=null&&b!=null&&a.secret.equals(b.secret);}
+    static boolean enabled(){Choice s=choice;return s!=null&&s.enabled;}
+    static boolean needsMapNotice(){Choice s=choice;return s!=null&&s.enabled&&!s.noticed;}
+    private static boolean authorized(){Choice s=choice;return s!=null&&s.enabled&&s.noticed&&(s.position||s.catches);}
+    private static boolean ready(){return Control.liveShareReady()&&Control.engine.enabled;}
+    private static double[] point(){
+        if(!ready())return null;
+        double lat,lon;synchronized(Control.engine){lat=Control.engine.latitude;lon=Control.engine.longitude;}
         return ready()&&LiveShare.validCoordinates(lat,lon)?new double[]{lat,lon}:null;
     }
+    private static String activity(){
+        if(AutoRaid.running())return "auto-raid";
+        if(AutoRocket.running())return "rocket";
+        if(StampRally.running())return "tour";
+        if(ShundoSniper.active())return "snipe";
+        if(Control.routeRunning())return "route";
+        if(AutoMax.running()||OneShotAutomation.incenseRunning())return "other";
+        return Control.engine.walking?"walk":"idle";
+    }
     private static String eid(){return UUID.randomUUID().toString().replace("-","").substring(0,16);}
-    private static JSONObject event(String type) throws Exception {
-        return new JSONObject().put("type",type).put("eid",eid()).put("ts",System.currentTimeMillis()/1000);
+    private static JSONObject event(String type) throws Exception{return new JSONObject().put("type",type).put("eid",eid()).put("ts",System.currentTimeMillis()/1000);}
+    private static JSONObject marker(double[] p) throws Exception{return event("pos").put("lat",p[0]).put("lon",p[1]).put("activity",activity());}
+    private static boolean send(Pair p,JSONObject e) throws Exception{
+        return request("POST","/v1/events",p.secret,new JSONObject().put("v",1).put("events",new JSONArray().put(e)),202).optInt("accepted")==1;
     }
-    private static JSONObject marker(double[] p) throws Exception {
-        return event("pos").put("lat",p[0]).put("lon",p[1]).put("activity","other");
+    private static void status(String en,String pt){lastStatus=tr(en,pt);}
+    private static void discardQueued(){sends.getQueue().clear();autoPending.set(false);}
+    private static boolean submit(Runnable r){
+        try{sends.execute(r);return true;}
+        catch(RejectedExecutionException e){status("Queue full; event not sent.","Fila cheia; evento não enviado.");return false;}
     }
-    private static boolean send(Pair p,JSONObject event) throws Exception {
-        return request("POST","/v1/events",p.secret,null,new JSONObject().put("v",1)
-            .put("events",new JSONArray().put(event)),202).optInt("accepted")==1;
+    private static void unknown(Context c,Pair expected) throws Exception{
+        synchronized(STATE){if(same(pair(c),expected)){store(c,null);discardQueued();autoMarker=false;displayName="";lastSentAt=0;}}
+    }
+    private static void error(Context c,Pair p,Exception e){
+        if(e instanceof Status){
+            int code=((Status)e).code;
+            if(code==401&&p!=null)try{unknown(c,p);}catch(Exception ignored){}
+            lastStatus=tr("Server response: HTTP ","Resposta do servidor: HTTP ")+code;
+        }else status("No connection; retry later.","Sem conexão; nova tentativa posteriormente.");
     }
 
-    private static void status(String en,String pt){ lastStatus=tr(en,pt); }
-    private static void unknown(Context c,Pair expected) throws Exception {
-        synchronized(STATE){if(same(pair(c),expected)) { store(c,null); sends.getQueue().clear(); autoMarker=false; }}
+    /** Called only inside NETWORK after a saved consent and while virtual mode is active. */
+    private static Pair register(Context c) throws Exception{
+        Choice s=choice;
+        if(!authorized()||!ready()||s==null)return null;
+        long now=SystemClock.elapsedRealtime();
+        if(lastRegister!=0&&now-lastRegister<60000)return null;
+        lastRegister=now;
+        JSONObject consent=new JSONObject().put("version",1).put("position",s.position).put("catches",s.catches);
+        JSONObject body=new JSONObject().put("consent",consent);
+        JSONObject result=request("POST","/v1/register",null,body,201);
+        Pair p=new Pair(result.getString("secret"),s.position,s.catches,true,false);
+        try{store(c,p);}catch(Exception failure){try{request("DELETE","/v1/me",p.secret,null,200);}catch(Exception ignored){}throw failure;}
+        displayName=result.optString("display_name","");
+        status("Registered with PGS.","Cadastrado no servidor PGS.");
+        // The latest local choice wins if it changed during registration.
+        Choice latest=choice;
+        if(latest!=null&&authorized()&&ready()&&!latest.name.isEmpty()){
+            try{rename(p,latest.name);}catch(Exception ignored){}
+        }
+        return p;
     }
-    private static boolean submit(Runnable task){
-        try{sends.execute(task);return true;}catch(RejectedExecutionException full){status("Queue full; event not sent.","Fila cheia; evento não enviado.");return false;}
+    private static void rename(Pair p,String name) throws Exception{
+        JSONObject result=request("PATCH","/v1/me",p.secret,new JSONObject().put("name",name.isEmpty()?JSONObject.NULL:name),200);
+        displayName=result.optString("display_name",displayName);
     }
     private static void background(Context c,Pair expected,boolean capture,JSONObject e){
         synchronized(NETWORK){
             try{
-                Pair current=pair(c);
-                if(!same(current,expected)||current.deleting||!ready()||(capture?!current.catches:!current.position||!current.automatic))return;
-                if(send(current,e)){status("Event accepted.","Evento aceito."); if(!capture)autoMarker=true;}
+                Pair current=pair(c);Choice s=choice;
+                if(!same(current,expected)||current.deleting||!authorized()||!ready()
+                    ||s==null||(capture?(!s.catches||!current.catches):(!s.position||!current.position)))return;
+                if(send(current,e)){lastSentAt=System.currentTimeMillis();lastStatus="";if(!capture)autoMarker=true;}
                 else status("Event rejected.","Evento recusado.");
-            }catch(Status s){try{if(s.code==401)unknown(c,expected);}catch(Exception ignored){} status("Server rejected the request.","Servidor recusou a solicitação.");}
-            catch(Exception e1){status("No receipt; event not retried.","Sem recibo; evento não será reenviado.");}
+            }catch(Exception failure){error(c,expected,failure);}
         }
     }
 
-    /** Native catch record: only the consented, validated private history fields; no guessed encounter coordinates. */
     static void recordCatchJson(String raw,String encounterClass){
-        Context c=Control.application();
-        if(c==null||!ready())return;
+        Context c=Control.application();Choice s=choice;
+        if(c==null||s==null||!authorized()||!s.catches||!ready())return;
         try{
-            Pair p=pair(c);
-            if(p==null||p.deleting||!p.catches)return;
+            Pair p=pair(c);if(p==null||p.deleting||!p.catches)return;
             JSONObject o=new JSONObject(raw);JSONArray iv=o.getJSONArray("iv");
             Map<String,Object> fields=PgsLiveShareCapture.build(true,false,true,eid(),System.currentTimeMillis()/1000,
                 o.getInt("dex"),o.optInt("form",0),o.optInt("costume",0),o.optBoolean("shiny",false),
                 iv.getInt(0),iv.getInt(1),iv.getInt(2),o.getInt("cp"),o.optDouble("cpm",Double.NaN),
                 o.optString("kind","other"),encounterClass,Double.NaN,Double.NaN);
-            if(fields==null||!ready())return;
-            JSONObject e=new JSONObject(fields);
-            submit(()->background(c,p,true,e));
+            if(fields!=null&&authorized()&&ready()){JSONObject e=new JSONObject(fields);submit(()->background(c,p,true,e));}
         }catch(Exception ignored){}
     }
 
-    /** Automatic position is an additional opt-in; nothing is scheduled before a consented pairing. */
     static void tick(){
-        Context c=Control.application();
-        if(c==null||!LiveShare.ownSelected())return;
+        Context c=Control.application();if(c==null)return;
         try{
+            Choice s=loadChoice(c);
+            if(s.enabled&&!s.noticed&&ready()&&Control.vgpMapVisible()){
+                Activity a=Control.accountActivity();
+                if(a!=null&&!a.isFinishing()&&!a.isDestroyed()&&noticePosted.compareAndSet(false,true))
+                    a.runOnUiThread(()->notice(a,()->{},true));
+            }
+            boolean active=authorized()&&ready();
             Pair p=pair(c);
-            if(p==null||p.deleting||!p.position||!p.automatic)return;
+            if(!active&&!autoMarker)return;
+            if(p!=null&&p.deleting)return;
             long now=SystemClock.elapsedRealtime();
-            if(now-lastAuto<15000&&lastAuto!=0)return;
-            double[] current=point();
-            if(current==null&&!autoMarker)return;
+            if(lastAuto!=0&&now-lastAuto<15000)return;
             if(!autoPending.compareAndSet(false,true))return;
             lastAuto=now;
             if(!submit(()->{
-                try{
-                    synchronized(NETWORK){
-                        Pair latest=pair(c);
-                        if(!same(latest,p)||latest.deleting||!latest.position||!latest.automatic)return;
-                        double[] live=point();
-                        if(live!=null)background(c,p,false,marker(live));
-                        else if(autoMarker&&send(latest,event("bye")))autoMarker=false;
-                    }
-                }catch(Status s){try{if(s.code==401)unknown(c,p);}catch(Exception ignored){}}
-                catch(Exception ignored){status("No receipt; marker expires automatically.","Sem recibo; o marcador expira automaticamente.");}
+                Pair current=null;
+                try{synchronized(NETWORK){
+                    current=pair(c);
+                    if(current==null&&authorized()&&ready())current=register(c);
+                    Choice latest=choice;
+                    if(current==null||current.deleting||latest==null)return;
+                    double[] live=authorized()&&latest.position&&current.position?point():null;
+                    if(live!=null)background(c,current,false,marker(live));
+                    else if(autoMarker&&send(current,event("bye")))autoMarker=false;
+                }}catch(Exception failure){error(c,current,failure);}
                 finally{autoPending.set(false);}
             }))autoPending.set(false);
-        }catch(Exception ignored){}
+        }catch(Exception ignored){status("Private settings unavailable.","Configurações privadas indisponíveis.");}
     }
 
-    static void show(Activity activity){
-        if(activity==null||activity.isFinishing()||activity.isDestroyed())return;
-        if(busy.get()){tell(activity,tr("A request is running.","Há uma solicitação em andamento."));return;}
-        final Pair p;
-        try{p=pair(activity);}catch(Exception e){tell(activity,tr("Unable to read private pairing.","Falha ao ler o vínculo privado."));return;}
-        Context ui=MapTheme.wrap(activity);
-        LinearLayout body=new LinearLayout(ui);body.setOrientation(LinearLayout.VERTICAL);
-        int pad=MapTheme.dp(ui,16);body.setPadding(pad,pad,pad,pad);
-        ScrollView scroll=new ScrollView(ui);scroll.addView(body);
-        AlertDialog.Builder form=new AlertDialog.Builder(ui).setTitle("LiveShare PGS").setView(scroll)
-            .setNegativeButton(I18n.t("Close"),null);
-        if(p==null){
-            line(body,tr("The private server uses an individual invitation. Pairing stops external sharing even if the invitation fails. Old external data can still be deleted in its own screen.",
-                "O servidor próprio usa convite individual. Vincular desliga o compartilhamento externo mesmo se o convite falhar. Os dados antigos ainda podem ser excluídos na tela do servidor externo."));
-            line(body,tr("Only virtual game data is sent. No physical location or game credentials. Position expires after 120 s and catch history after 7 days. Deleted data may remain in restricted recovery backups for 7–30 days, depending on the Cloudflare plan.",
-                "Somente dados virtuais do jogo. Sem GPS físico ou credenciais do jogo. Posição expira em 120 s e histórico em 7 dias. Dados excluídos podem permanecer em backups restritos de recuperação por 7–30 dias, conforme o plano Cloudflare."));
-            CheckBox position=check(body,tr("Allow virtual position (manual by default)","Autorizar posição virtual (manual por padrão)"),false);
-            CheckBox catches=check(body,tr("Automatically send confirmed catches while virtual mode is active (no capture coordinates)","Enviar capturas confirmadas automaticamente no modo virtual (sem coordenadas de captura)"),false);
-            EditText invite=new EditText(ui);invite.setSingleLine(true);invite.setSaveEnabled(false);
-            invite.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
-            invite.setHint(tr("Individual invitation","Convite individual"));body.addView(invite);
-            form.setPositiveButton(tr("Pair","Vincular"),(d,w)->{
-                String code=invite.getText().toString().trim();invite.setText("");
-                boolean ps=position.isChecked(),cs=catches.isChecked();
-                if(!code.matches("[a-f0-9]{64}")||(!ps&&!cs)){tell(activity,tr("Valid invitation and consent required.","Convite válido e consentimento obrigatório."));return;}
-                run(activity,null,()->{
-                    if(pair(activity)!=null||!LiveShare.selectOwnServer())throw new IOException();
-                    JSONObject consent=new JSONObject().put("version",1).put("position",ps).put("catches",cs);
-                    JSONObject result=request("POST","/v1/register",null,code,new JSONObject().put("consent",consent),201);
-                    Pair linked=new Pair(result.getString("secret"),ps,cs,false,false);
-                    try{store(activity,linked);}catch(Exception failure){try{request("DELETE","/v1/me",linked.secret,null,null,200);}catch(Exception ignored){}throw failure;}
-                    return tr("Paired with the private server.","Vinculado ao servidor próprio.");
-                });
-            });
-        }else{
-            line(body,tr("Private server selected. External sharing cannot restart automatically.","Servidor próprio selecionado. O compartilhamento externo não será reativado automaticamente."));
-            line(body,tr("Position: ","Posição: ")+(p.position?tr("allowed","autorizada"):tr("off","desativada"))+"\n"+
-                tr("Catches: ","Capturas: ")+(p.catches?tr("allowed","autorizadas"):tr("off","desativadas"))+
-                "\n"+tr("Automatic position: ","Posição automática: ")+(p.automatic?tr("on","ligada"):tr("off","desligada"))+
-                (lastStatus.isEmpty()?"":"\n"+lastStatus));
-            if(!p.deleting){
-                final double[] selected=point();
-                if(p.position&&selected!=null){
-                    line(body,String.format(Locale.US,tr("Selected virtual point: %.6f, %.6f","Ponto virtual selecionado: %.6f, %.6f"),selected[0],selected[1]));
-                    button(body,tr("Send this point","Enviar este ponto"),()->run(activity,p,()->{
-                        Pair current=pair(activity);
-                        if(!same(current,p)||!current.position||!ready())return tr("Sending canceled.","Envio cancelado.");
-                        return send(current,marker(selected))?tr("Point accepted.","Ponto aceito."):tr("Point refused.","Ponto recusado.");
-                    }));
-                }
-                if(p.position)button(body,p.automatic?tr("Stop automatic position","Parar posição automática"):tr("Enable automatic position (every 15 s)","Ativar posição automática (a cada 15 s)"),()->{
-                    if(p.automatic){
-                        try{stopLocally(activity,p,"automatic");}catch(Exception e){tell(activity,tr("Local stop not saved; retry.","Parada local não salva; tente novamente."));return;}
-                        run(activity,p,()->{send(p,event("bye"));return tr("Automatic position stopped.","Posição automática desligada.");});
-                    }else{
-                        run(activity,p,()->{enableAutomatic(activity,p);return tr("Automatic position enabled.","Posição automática ativada.");});
-                    }
-                });
-                button(body,tr("Revoke position / retry","Revogar posição / repetir"),()->revoke(activity,p,true));
-                button(body,tr("Revoke catches / retry","Revogar capturas / repetir"),()->revoke(activity,p,false));
-                button(body,tr("My private history","Meu histórico privado"),()->run(activity,p,()->{
-                    JSONObject data=request("GET","/v1/me",p.secret,null,null,200);
-                    JSONArray history=data.optJSONArray("catches");
-                    final String summary=tr("Recent catches: ","Capturas recentes: ")+(history==null?0:history.length());
-                    StringBuilder details=new StringBuilder(summary);
-                    if(history!=null)for(int i=0;i<history.length();i++){JSONObject item=history.optJSONObject(i);if(item!=null)details.append("\n#").append(item.optInt("dex")).append("  CP ").append(item.optInt("cp")).append("  IV ").append(item.optJSONArray("iv")).append("  ").append(item.optString("kind"));}
-                    final String display=details.toString();
-                    activity.runOnUiThread(()->{if(!activity.isFinishing()&&!activity.isDestroyed()){AlertDialog dialog=new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(tr("Private history","Histórico privado")).setMessage(display).setPositiveButton(I18n.t("Close"),null).create();DialogLifecycle.bind(activity,dialog,null);dialog.show();}});
-                    return summary;
-                }));
-            }
-            button(body,tr("Delete my data / retry","Excluir meus dados / repetir"),()->{
-                AlertDialog confirm=new AlertDialog.Builder(ui).setTitle(tr("Delete private installation?","Excluir instalação privada?"))
-                    .setMessage(tr("Stops all sending now and requests deletion of active server data. Recovery backups may persist temporarily.","Interrompe todos os envios agora e solicita a exclusão dos dados ativos. Backups de recuperação podem permanecer temporariamente."))
-                    .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Delete"),(d,w)->{
-                        try{stopLocally(activity,p,"delete");}catch(Exception e){tell(activity,tr("Local stop not saved; retry.","Parada local não salva; tente novamente."));return;}
-                        run(activity,p,()->{request("DELETE","/v1/me",p.secret,null,null,200);unknown(activity,p);return tr("Installation deleted.","Instalação excluída.");});
-                    }).create();DialogLifecycle.bind(activity,confirm,null);confirm.show();
-            });
-            line(body,tr("Reopen this screen after changes. To grant a revoked scope again, delete the pairing and use a new invitation.","Reabra esta tela após alterações. Para autorizar novamente um escopo revogado, exclua o vínculo e use outro convite."));
+    private static boolean change(Activity a,boolean on,boolean accept){
+        Context c=Control.application();if(c==null)return false;
+        try{synchronized(STATE){
+            Choice s=loadChoice(c);Pair p=pair(c);
+            if(on&&(p!=null&&p.deleting||!s.position&&!s.catches))throw new IOException();
+            if(on&&!accept&&!s.noticed)return false;
+            saveChoice(c,new Choice(on,accept||s.noticed,s.position,s.catches,s.name));
+            lastAuto=0;lastRegister=0;lastStatus="";if(!on)lastSentAt=0;
         }
-        AlertDialog dialog=form.create();DialogLifecycle.bind(activity,dialog,null);
-        dialog.setOnShowListener(d->{MapTheme.style(body);MapTheme.styleButtons(dialog);});dialog.show();
+        if(!on){
+            submit(()->{synchronized(NETWORK){try{Pair p=pair(c);if(p!=null&&!p.deleting)send(p,event("bye"));autoMarker=false;}catch(Exception ignored){}}});
+        }
+        return true;
+        }catch(Exception e){tell(a,tr("Unable to change sharing; check privacy settings.","Não foi possível alterar o compartilhamento; confira as configurações de privacidade."));return false;}
     }
 
-    private static void revoke(Activity a,Pair p,boolean position){
-        // Check the current state rather than an older displayed snapshot so the other scope cannot be restored.
-        try{stopLocally(a,p,position?"position":"catches");}
-        catch(Exception e){tell(a,tr("Local revocation not saved; retry.","Revogação local não salva; tente novamente."));return;}
-        run(a,p,()->{request("DELETE",position?"/v1/me/position":"/v1/me/catches",p.secret,null,null,200);return tr("Scope revoked on server.","Escopo revogado no servidor.");});
+    private static void notice(Activity a,Runnable refresh,boolean automatic){
+        if(a.isFinishing()||a.isDestroyed()){noticePosted.set(false);return;}
+        Choice s=choice;
+        if(s==null||s.noticed||(automatic&&!s.enabled)){noticePosted.set(false);return;}
+        AlertDialog d=new AlertDialog.Builder(MapTheme.wrap(a)).setTitle(I18n.t("Live map sharing"))
+            .setMessage(disclosure())
+            .setPositiveButton(I18n.t("Continue"),(x,w)->{change(a,true,true);refresh.run();})
+            .setNegativeButton(I18n.t("Turn off"),(x,w)->{change(a,false,true);refresh.run();}).create();
+        DialogLifecycle.bind(a,d,()->noticePosted.set(false));
+        d.setOnShowListener(x->MapTheme.styleButtons(d));d.show();
+    }
+    private static String statusLine(Context c){
+        Choice s=choice;
+        if(s==null||!s.enabled){
+            try{Pair p=pair(c);if(p!=null&&p.deleting)return tr("Off · deletion pending","Desligado · exclusão pendente");}catch(Exception ignored){}
+            return I18n.t("Off");
+        }
+        if(!s.noticed)return tr("Starts after first-use notice.","Aguardando aviso inicial.");
+        String result;
+        try{
+            Pair p=pair(c);
+            if(p!=null&&p.deleting)return tr("Deletion pending.","Exclusão pendente.");
+            if(!lastStatus.isEmpty())result=lastStatus;
+            else if(!ready())result=tr("Paused: virtual mode is off.","Pausado: modo virtual desligado.");
+            else if(p==null)result=tr("Connecting to PGS server…","Conectando ao servidor PGS…");
+            else if(lastSentAt>0){
+                long ago=Math.max(0,(System.currentTimeMillis()-lastSentAt)/1000);
+                result=tr("Sharing · last update ","Compartilhando · última atualização há ")+(ago<60?ago+" s":ago/60+" min")+tr(" ago","");
+            }else result=tr("Connected; waiting for an event.","Conectado; aguardando evento.");
+            if(!displayName.isEmpty())result+="\n"+tr("Shown as ","Exibido como ")+displayName;
+            if(!s.position||!s.catches)result+="\n"+tr("Limited by previous privacy choices.","Limitado pelas escolhas de privacidade anteriores.");
+            return result;
+        }catch(Exception ignored){return tr("Private settings unavailable.","Configurações privadas indisponíveis.");}
     }
 
-    private static void line(LinearLayout body,String s){TextView t=new TextView(body.getContext());t.setText(s);body.addView(t);}
-    private static CheckBox check(LinearLayout body,String s,boolean checked){CheckBox b=new CheckBox(body.getContext());b.setText(s);b.setChecked(checked);body.addView(b);return b;}
-    private static void button(LinearLayout body,String s,Runnable action){Button b=new Button(body.getContext());b.setText(s);b.setOnClickListener(v->action.run());body.addView(b);}
+    static void show(Activity a){
+        if(a==null||a.isFinishing()||a.isDestroyed())return;
+        Context c=Control.application();if(c==null)return;
+        final Choice initial;
+        try{initial=loadChoice(c);pair(c);}catch(Exception e){tell(a,tr("Private settings unavailable.","Configurações privadas indisponíveis."));return;}
+        Context ui=MapTheme.wrap(a);LinearLayout body=new LinearLayout(ui);body.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ui,16);body.setPadding(pad,pad,pad,pad);
+        TextView about=new TextView(ui);about.setText(summary());body.addView(about);
+        CheckBox share=new CheckBox(ui);share.setText(I18n.t("Share on the live map"));share.setChecked(initial.enabled);body.addView(share);
+        TextView state=new TextView(ui);state.setText(statusLine(c));body.addView(state);
+        EditText name=new EditText(ui);name.setHint(I18n.t("Nickname (optional)"));name.setSingleLine(true);name.setInputType(InputType.TYPE_CLASS_TEXT);
+        name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});name.setText(initial.name);body.addView(name);
+        Button saveName=new Button(ui);saveName.setText(I18n.t("Save nickname"));body.addView(saveName);
+        Button delete=new Button(ui);delete.setText(I18n.t("Delete my data"));body.addView(delete);
+        TextView privacy=new TextView(ui);privacy.setText(disclosure());privacy.setTextSize(12);body.addView(privacy);
+        // Preserve the previous privacy and history controls without a second settings menu.
+        TextView details=new TextView(ui);details.setText(tr("Privacy and history ›","Privacidade e histórico ›"));details.setPadding(0,pad,0,pad);body.addView(details);
+        details.setOnClickListener(v->showDetails(a,c));
+        ScrollView scroll=new ScrollView(ui);scroll.addView(body);
+        AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(I18n.t("Live map sharing")).setView(scroll)
+            .setPositiveButton(I18n.t("Close"),null).create();
+        Runnable refresh=()->{share.setChecked(enabled());state.setText(statusLine(c));};
+        Runnable[] periodic=new Runnable[1];
+        periodic[0]=()->{if(dialog.isShowing()){refresh.run();state.postDelayed(periodic[0],1000);}};
+        share.setOnClickListener(v->{
+            if(!share.isChecked()){change(a,false,true);refresh.run();return;}
+            Choice s=choice;
+            if(s==null)return;
+            if(!s.noticed){share.setChecked(false);if(noticePosted.compareAndSet(false,true))notice(a,refresh,false);}
+            else{change(a,true,false);refresh.run();}
+        });
+        saveName.setOnClickListener(v->{
+            String value=name.getText().toString().trim();
+            if(!value.isEmpty()&&!value.matches("[\\p{L}\\p{N} _.-]{1,24}")){tell(a,tr("Invalid nickname.","Apelido inválido."));return;}
+            try{synchronized(STATE){Choice s=loadChoice(c);saveChoice(c,new Choice(s.enabled,s.noticed,s.position,s.catches,value));}}
+            catch(Exception e){tell(a,tr("Could not save nickname.","Não foi possível salvar o apelido."));return;}
+            run(a,c,()->{Pair p=pair(c);if(p!=null&&!p.deleting){rename(p,value);return tr("Nickname saved.","Apelido salvo.");}return tr("Saved; applied when sharing starts.","Salvo; será usado quando o compartilhamento iniciar.");});
+        });
+        delete.setOnClickListener(v->{
+            AlertDialog confirm=new AlertDialog.Builder(ui).setTitle(I18n.t("Delete my data"))
+                .setMessage(tr("Stops sharing and requests deletion from the PGS server and, if linked, the old external server. Recovery backups may remain temporarily.",
+                    "Desliga o compartilhamento e solicita a exclusão no servidor PGS e, se houver vínculo, no servidor externo antigo. Backups podem permanecer temporariamente."))
+                .setNegativeButton(I18n.t("Cancel"),null)
+                .setPositiveButton(I18n.t("Delete"),(d,w)->{
+                    try{synchronized(STATE){
+                        Choice s=loadChoice(c);saveChoice(c,new Choice(false,false,true,true,s.name));
+                        Pair p=pair(c);if(p!=null)store(c,p.delete());
+                        discardQueued();lastSentAt=0;autoMarker=false;
+                    }}catch(Exception e){tell(a,tr("Local stop not saved; retry.","Parada local não salva; tente novamente."));return;}
+                    refresh.run();
+                    run(a,c,()->{
+                        Pair p=pair(c);
+                        if(p!=null){try{request("DELETE","/v1/me",p.secret,null,200);}catch(Status e){if(e.code!=401)throw e;}unknown(c,p);}
+                        boolean old=!LiveShare.hasLegacyData()||LiveShare.deleteLegacyData();
+                        if(!old)return tr("PGS data deleted; old server deletion not confirmed. Retry.","Dados PGS excluídos; exclusão no servidor antigo não confirmada. Tente novamente.");
+                        return tr("Data deletion confirmed.","Exclusão de dados confirmada.");
+                    });
+                }).create();
+            DialogLifecycle.bind(a,confirm,null);confirm.setOnShowListener(d->MapTheme.styleButtons(confirm));confirm.show();
+        });
+        DialogLifecycle.bind(a,dialog,null);dialog.setOnShowListener(d->{MapTheme.style(body);MapTheme.styleButtons(dialog);
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(MapTheme.surface()));periodic[0].run();});dialog.show();
+    }
 
-    private interface Operation { String execute() throws Exception; }
-    private static void run(Activity activity,Pair paired,Operation operation){
-        if(!busy.compareAndSet(false,true)){tell(activity,tr("A request is running.","Há uma solicitação em andamento."));return;}
+    private static void showDetails(Activity a,Context c){
+        try{
+            Pair p=pair(c);if(p==null||p.deleting){tell(a,tr("No active private registration.","Não há cadastro privado ativo."));return;}
+            Context ui=MapTheme.wrap(a);LinearLayout body=new LinearLayout(ui);body.setOrientation(LinearLayout.VERTICAL);
+            int pad=MapTheme.dp(ui,16);body.setPadding(pad,pad,pad,pad);
+            Button history=new Button(ui);history.setText(tr("My private history","Meu histórico privado"));body.addView(history);
+            Button position=new Button(ui);position.setText(tr("Revoke position / retry","Revogar posição / repetir"));body.addView(position);
+            Button catches=new Button(ui);catches.setText(tr("Revoke catches / retry","Revogar capturas / repetir"));body.addView(catches);
+            position.setOnClickListener(v->revoke(a,c,p,true));catches.setOnClickListener(v->revoke(a,c,p,false));
+            history.setOnClickListener(v->run(a,c,()->{
+                if(!same(pair(c),p))throw new IOException();
+                JSONObject data=request("GET","/v1/me",p.secret,null,200);JSONArray rows=data.optJSONArray("catches");
+                StringBuilder text=new StringBuilder(tr("Recent catches: ","Capturas recentes: ")+(rows==null?0:rows.length()));
+                if(rows!=null)for(int i=0;i<rows.length();i++){JSONObject item=rows.optJSONObject(i);if(item!=null)text.append("\n#").append(item.optInt("dex")).append("  CP ").append(item.optInt("cp")).append("  IV ").append(item.optJSONArray("iv")).append("  ").append(item.optString("kind"));}
+                final String display=text.toString();
+                a.runOnUiThread(()->{if(!a.isFinishing()&&!a.isDestroyed()){
+                    AlertDialog d=new AlertDialog.Builder(ui).setTitle(tr("Private history","Histórico privado")).setMessage(display)
+                        .setPositiveButton(I18n.t("Close"),null).create();DialogLifecycle.bind(a,d,null);d.show();}});
+                return tr("History loaded.","Histórico carregado.");
+            }));
+            TextView detail=new TextView(ui);detail.setText(tr("To authorize a revoked scope again, delete the registration and explicitly enable sharing again.",
+                "Para autorizar novamente um escopo revogado, exclua o cadastro e ative o compartilhamento novamente."));body.addView(detail);
+            AlertDialog d=new AlertDialog.Builder(ui).setTitle(tr("Privacy and history","Privacidade e histórico")).setView(body)
+                .setPositiveButton(I18n.t("Close"),null).create();DialogLifecycle.bind(a,d,null);
+            d.setOnShowListener(v->{MapTheme.style(body);MapTheme.styleButtons(d);});d.show();
+        }catch(Exception e){tell(a,tr("Private settings unavailable.","Configurações privadas indisponíveis."));}
+    }
+    private static void revoke(Activity a,Context c,Pair expected,boolean position){
+        try{synchronized(STATE){
+            Pair p=pair(c);if(!same(p,expected)||p.deleting)throw new IOException();
+            Choice s=loadChoice(c);boolean ps=s.position&&!position,cs=s.catches&&position;
+            saveChoice(c,new Choice(s.enabled&&(ps||cs),s.noticed,ps,cs,s.name));
+            discardQueued();store(c,position?p.stopPosition():p.stopCatches());
+        }}catch(Exception e){tell(a,tr("Local revocation not saved; retry.","Revogação local não salva; tente novamente."));return;}
+        run(a,c,()->{
+            request("DELETE",position?"/v1/me/position":"/v1/me/catches",expected.secret,null,200);
+            if(position)autoMarker=false;
+            return tr("Scope revoked on server.","Escopo revogado no servidor.");
+        });
+    }
+
+    private interface Operation{String execute() throws Exception;}
+    private static void run(Activity a,Context c,Operation op){
+        if(!busy.compareAndSet(false,true)){tell(a,tr("A request is running; retry.","Há uma solicitação em andamento; tente novamente."));return;}
         new Thread(()->{
             String result;
-            try{synchronized(NETWORK){result=operation.execute();}}
-            catch(Status error){
-                if(error.code==401&&paired!=null){try{unknown(activity,paired);}catch(Exception ignored){}result=tr("Pairing expired. Use a new invitation.","Vínculo expirado. Use um novo convite.");}
-                else if(error.code==403)result=tr("Invitation invalid, used or expired.","Convite inválido, usado ou expirado.");
-                else if(error.code==429)result=tr("Temporary limit; retry later.","Limite temporário; tente mais tarde.");
-                else result=tr("Server unavailable (HTTP ","Servidor indisponível (HTTP ")+error.code+").";
-            }catch(Exception error){result=tr("Operation not confirmed; check the connection and retry.","Operação não confirmada; verifique a conexão e tente novamente.");}
+            try{synchronized(NETWORK){result=op.execute();}}
+            catch(Exception e){result=tr("Operation not confirmed; retry.","Operação não confirmada; tente novamente.");}
             finally{busy.set(false);}
             lastStatus=result;final String message=result;
-            activity.runOnUiThread(()->{if(!activity.isFinishing()&&!activity.isDestroyed())tell(activity,message);});
+            a.runOnUiThread(()->{if(!a.isFinishing()&&!a.isDestroyed())tell(a,message);});
         },"live-share-manual").start();
     }
-
     private static void tell(Activity a,String s){Toast.makeText(a,s,Toast.LENGTH_LONG).show();}
-    private static final class Status extends IOException {final int code;Status(int code){this.code=code;}}
-    private static JSONObject request(String method,String path,String secret,String invite,JSONObject body,int expected) throws Exception {
+    private static final class Status extends IOException{final int code;Status(int code){this.code=code;}}
+    private static JSONObject request(String method,String path,String secret,JSONObject body,int expected) throws Exception{
         HttpsURLConnection conn=(HttpsURLConnection)new URL(ORIGIN+path).openConnection();
         try{
             conn.setInstanceFollowRedirects(false);conn.setUseCaches(false);
             conn.setConnectTimeout(8000);conn.setReadTimeout(10000);conn.setRequestMethod(method);
             if(secret!=null)conn.setRequestProperty("Authorization","Bearer "+secret);
-            if(invite!=null)conn.setRequestProperty("X-PGS-Invite",invite);
-            if(body!=null){byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);
-                conn.setRequestProperty("Content-Type","application/json");conn.setDoOutput(true);
-                conn.setFixedLengthStreamingMode(bytes.length);try(OutputStream out=conn.getOutputStream()){out.write(bytes);}}
+            if(body!=null){byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);conn.setRequestProperty("Content-Type","application/json");
+                conn.setDoOutput(true);conn.setFixedLengthStreamingMode(bytes.length);try(OutputStream out=conn.getOutputStream()){out.write(bytes);}}
             int code=conn.getResponseCode();if(code!=expected)throw new Status(code);
             try(InputStream in=conn.getInputStream();ByteArrayOutputStream data=new ByteArrayOutputStream()){
-                byte[] chunk=new byte[1024];int count;
-                while((count=in.read(chunk))!=-1){if(data.size()+count>131072)throw new IOException();data.write(chunk,0,count);}
+                byte[] chunk=new byte[1024];int count;while((count=in.read(chunk))!=-1){if(data.size()+count>131072)throw new IOException();data.write(chunk,0,count);}
                 return new JSONObject(data.toString("UTF-8"));
             }
         }finally{conn.disconnect();}

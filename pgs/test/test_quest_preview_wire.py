@@ -4,7 +4,7 @@ The native fixture ``quest_preview_policy_test.cpp`` prints the exact bytes its 
 Java reader (``QuestPreviewData.row``) consumes an already parsed object and reads a fixed set of member
 names. This suite parses that same output with Python and asserts the contract both sides must agree on:
 
-* the frame header the Java collector requires (``v`` == 1, ``rows`` array, ``truncated`` boolean);
+* the frame header the Java collector requires (``v`` == 2, ``rows`` array, ``truncated`` boolean);
 * every member name the Java reader asks for exists in the native row, with the type it expects;
 * the bounds are identical on both sides, so neither can accept what the other refuses;
 * a revealed row carries the values, an unknown row keeps ``species 0``/``state 2`` and no name;
@@ -61,7 +61,9 @@ class QuestPreviewWireTests(unittest.TestCase):
         cls.policy = POLICY.read_text(encoding="utf-8")
 
     def test_frame_header_matches_the_java_reader(self):
-        self.assertEqual(self.frame.get("v"), 1, "the collector refuses any other version")
+        self.assertEqual(self.frame.get("v"), 2, "the collector refuses any other version")
+        self.assertRegex(self.frame["session"],r"^[0-9a-f]{16}$")
+        self.assertGreater(self.frame["at"],0)
         self.assertIsInstance(self.frame.get("rows"), list)
         self.assertIsInstance(self.frame.get("truncated"), bool)
         self.assertLessEqual(len(self.raw.encode("utf-8")), 16384, "the frame must fit the Java bound")

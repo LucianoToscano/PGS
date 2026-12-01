@@ -32,7 +32,9 @@ public final class QuestPreviewDataTest {
     }
 
     private static QuestPreviewData.Row quest(String id, int slot, int state, int species, Object... extra) {
-        Object[] base = {"k", "quest", "id", id, "slot", slot, "state", state, "species", species, "d", "Catch 5 Pokemon"};
+        // The native side sends its own identity, "q:" + QuestId (quest_preview_policy.h identity());
+        // the helper mirrors that so the test keys match what the wire actually carries.
+        Object[] base = {"k", "quest", "id", "q:" + id, "slot", slot, "state", state, "species", species, "d", "Catch 5 Pokemon"};
         Object[] all = Arrays.copyOf(base, base.length + extra.length);
         System.arraycopy(extra, 0, all, base.length, extra.length);
         return QuestPreviewData.row(values(all), false);
@@ -64,12 +66,12 @@ public final class QuestPreviewDataTest {
             quest("QID-B", 1, QuestPreviewData.STATE_UNKNOWN, 0)));
         require(listing.questKeys().size() == 2, "unknown quests are listed too: " + listing.questKeys());
         // The wire carries the identity the native side built ("q:" + QuestId), not the bare id.
-        require(listing.firstRow("q:q:QID-B") != null && !QuestPreviewData.revealed(listing.firstRow("q:q:QID-B")),
+        require(listing.firstRow("q:QID-B") != null && !QuestPreviewData.revealed(listing.firstRow("q:QID-B")),
             "the unknown card keeps its row but no reveal");
-        require(listing.firstRow("q:QID-B") == null, "a bare id is not the wire identity");
-        require(QuestPreviewData.displayName(listing.firstRow("q:q:QID-A")).equals("Pidgey"), "the game's name is printed");
+        require(listing.firstRow("QID-B") == null, "the bare id is not the wire identity");
+        require(QuestPreviewData.displayName(listing.firstRow("q:QID-A")).equals("Pidgey"), "the game's name is printed");
         listing.reset();
-        require(listing.questKeys().isEmpty() && listing.firstRow("q:q:QID-A") == null, "reset forgets the listing");
+        require(listing.questKeys().isEmpty() && listing.firstRow("q:QID-A") == null, "reset forgets the listing");
         require(!QuestPreviewData.revealed(unknown) && QuestPreviewData.label(unknown).isEmpty(), "unknown hidden");
         require(!QuestPreviewData.revealed(noReward), "a quest without an encounter reward is hidden too");
         require(!QuestPreviewData.revealed(quest("QID-1", 1, QuestPreviewData.STATE_SPECIES, 99999)),

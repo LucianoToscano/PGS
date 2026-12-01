@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_ko {
     private I18nCatalog_ko() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(2920);
+        Map<String, String> values = new HashMap<>(2940);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -406,13 +406,14 @@ final class I18nCatalog_ko {
         values.put("Delete\nRemove it from your Favorites", "삭제\n즐겨찾기에서 제거");
         values.put("Delete %1$s?", "%1$s을(를) 삭제할까요?");
         values.put("Delete favorite?", "즐겨찾기를 삭제할까요?");
+        values.put("Delete my data", "내 데이터 삭제");
         values.put("Delete saved account", "저장된 계정 삭제");
         values.put("Delete saved route?", "저장된 경로를 삭제할까요?");
         values.put("Delete tour?", "투어를 삭제할까요?");
         values.put("Deleted %1$s", "%1$s을(를) 삭제했습니다");
-        values.put("Deleted “%1$s”.", "“%1$s”을(를) 삭제했습니다.");
     }
     private static void fill3(Map<String, String> values) {
+        values.put("Deleted “%1$s”.", "“%1$s”을(를) 삭제했습니다.");
         values.put("Deletes unfinished field research whose task is ticked below. Gym bonus tasks are never deleted.", "아래에서 선택한 유형의 미완료 필드리서치를 삭제합니다. 체육관 보너스 과제는 삭제하지 않습니다.");
         values.put("Deploy declined", "배치가 거부됨");
         values.put("Deploying defender", "방어 포켓몬 배치 중");
@@ -540,9 +541,9 @@ final class I18nCatalog_ko {
         values.put("Game map tap: %1$s", "게임 지도 탭: %1$s");
         values.put("Game map tap: Do nothing", "게임 지도 탭: 아무 동작 안 함");
         values.put("General", "일반");
-        values.put("Get coords", "좌표 가져오기");
     }
     private static void fill4(Map<String, String> values) {
+        values.put("Get coords", "좌표 가져오기");
         values.put("Getting coords…", "좌표 가져오는 중…");
         values.put("Gigantamax (6-star)", "거다이맥스 (6성)");
         values.put("Global", "전체 지역");
@@ -670,9 +671,9 @@ final class I18nCatalog_ko {
         values.put("Language saved. Restart the game to apply.", "언어를 저장했습니다. 적용하려면 게임을 다시 시작하세요.");
         values.put("Last 24 hours", "지난 24시간");
         values.put("Last check: %1$s", "마지막 확인: %1$s");
-        values.put("Last hour", "지난 1시간");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Last hour", "지난 1시간");
         values.put("Last result: %1$s", "마지막 결과: %1$s");
         values.put("Latitude (-90 to 90)", "위도 (-90~90)");
         values.put("Latitude, longitude", "위도, 경도");
@@ -687,6 +688,8 @@ final class I18nCatalog_ko {
         values.put("Limit to 20 FPS", "20 FPS로 제한");
         values.put("Lists only Pokémon ranked within the max rank in a ticked league.", "선택한 리그에서 지정한 최대 순위 이내인 포켓몬만 표시합니다.");
         values.put("Little Cup", "리틀컵");
+        values.put("Live map", "실시간 지도");
+        values.put("Live map sharing", "실시간 지도 공유");
         values.put("LivePokeMap (sign-in)", "LivePokeMap (로그인)");
         values.put("LivePokeMap refresh", "LivePokeMap 새로고침");
         values.put("LivePokeMap refresh: %1$s", "LivePokeMap 새로고침: %1$s");
@@ -789,6 +792,7 @@ final class I18nCatalog_ko {
         values.put("Next", "다음");
         values.put("Next check (estimated): %1$s", "다음 확인(예정): %1$s");
         values.put("Nice", "나이스");
+        values.put("Nickname (optional)", "별명(선택 사항)");
         values.put("No Route running", "진행 중인 루트 없음");
         values.put("No Routes loaded yet.", "아직 루트를 불러오지 않았습니다.");
         values.put("No Routes loaded yet. Move around in-game to discover some.", "아직 루트를 불러오지 않았습니다. 게임에서 이동하여 찾아보세요.");
@@ -797,12 +801,12 @@ final class I18nCatalog_ko {
         values.put("No extra species protected", "추가 보호 종류 없음");
         values.put("No favorites yet. Add places from the World map or the Teleport dialog.", "즐겨찾기가 없습니다. 세계 지도 또는 텔레포트 창에서 장소를 추가하세요.");
         values.put("No favorites yet. Add the selected map destination to find it again later.", "즐겨찾기가 없습니다. 선택한 지도 목적지를 추가하면 나중에 쉽게 찾을 수 있습니다.");
+    }
+    private static void fill6(Map<String, String> values) {
         values.put("No feeding", "먹이 주지 않음");
         values.put("No field research seen yet. Tasks appear here as the game gives them to you while PGS runs.", "아직 필드리서치가 없습니다. PGS 실행 중 게임에서 받은 과제가 여기에 표시됩니다.");
         values.put("No file picker is available.", "사용 가능한 파일 선택기가 없습니다.");
         values.put("No limit", "제한 없음");
-    }
-    private static void fill6(Map<String, String> values) {
         values.put("No limit\nGo to the nearest Power Spot wherever it is", "제한 없음\n거리에 관계없이 가장 가까운 파워스폿으로 이동");
         values.put("No limit\nGo to the nearest Rocket stop wherever it is", "제한 없음\n거리에 관계없이 가장 가까운 로켓단 포켓스톱으로 이동");
         values.put("No limit\nJoin the nearest raid wherever it is", "제한 없음\n거리에 관계없이 가장 가까운 레이드에 참가");
@@ -927,12 +931,12 @@ final class I18nCatalog_ko {
         values.put("Pokémon not caught", "포켓몬을 잡지 못했습니다.");
         values.put("Pokémon stats IV display", "포켓몬 상세 화면 IV 표시");
         values.put("Pokémon stats screen: %1$s", "포켓몬 상세 화면: %1$s");
+    }
+    private static void fill7(Map<String, String> values) {
         values.put("Pokémon storage list: %1$s", "포켓몬 박스 목록: %1$s");
         values.put("Power Spot", "파워스폿");
         values.put("Power Spot filters", "파워스폿 필터");
         values.put("Power Spots", "파워스폿");
-    }
-    private static void fill7(Map<String, String> values) {
         values.put("Prefer GO Safari Balls for Mighty Pokemon. If Safari Balls are unavailable or not allowed, your normal ball settings apply.", "강한 포켓몬에게 GO사파리볼을 우선 사용합니다. 사파리볼이 없거나 허용되지 않으면 일반 볼 설정을 사용합니다.");
         values.put("Preset \"%1$s\" loaded. Apply to use it.", "“%1$s” 프리셋을 불러왔습니다. 적용을 눌러 사용하세요.");
         values.put("Preset \"%1$s\" updated.", "“%1$s” 프리셋을 업데이트했습니다.");
@@ -1053,16 +1057,17 @@ final class I18nCatalog_ko {
         values.put("Save current filters", "현재 필터 저장");
         values.put("Save failed: %1$s", "저장 실패: %1$s");
         values.put("Save log + settings (.zip)", "로그 및 설정 저장 (.zip)");
+        values.put("Save nickname", "별명 저장");
         values.put("Save route", "경로 저장");
         values.put("Save to \"%1$s\"", "\"%1$s\"에 저장");
         values.put("Save your current location to Favorites", "현재 위치를 즐겨찾기에 저장합니다.");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Save, import, or export a GPX route", "GPX 경로를 저장하거나 가져오거나 내보냅니다.");
         values.put("Saved %1$s to Favorites", "%1$s을(를) 즐겨찾기에 저장했습니다.");
         values.put("Saved presets are too large.", "저장된 프리셋이 너무 큽니다.");
         values.put("Saved presets…", "저장된 프리셋…");
         values.put("Saved routes", "저장된 경로");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Saved routes (%1$s)", "저장된 경로 (%1$s)");
         values.put("Saved to %1$s", "%1$s에 저장했습니다.");
         values.put("Saved “%1$s”.", "“%1$s”을(를) 저장했습니다.");
@@ -1116,6 +1121,7 @@ final class I18nCatalog_ko {
         values.put("Shadow Tier 2", "그림자 2등급");
         values.put("Shadow Tier 3", "그림자 3등급");
         values.put("Shadow Tier 4", "그림자 4등급");
+        values.put("Share on the live map", "실시간 지도에서 공유");
         values.put("Shinies & backgrounds", "이로치 및 배경");
         values.put("Shiny", "이로치");
         values.put("Shiny %1$s", "이로치 %1$s");
@@ -1185,14 +1191,14 @@ final class I18nCatalog_ko {
         values.put("Spawn booster (80 m)", "출현 범위 확장 (80 m)");
         values.put("Species", "종류");
         values.put("Species allowlist", "허용할 포켓몬 종류");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Species that receive Pinap berries.", "파인열매를 사용할 포켓몬 종류입니다.");
         values.put("Species to check", "확인할 종류");
         values.put("Species: %1$s", "종류: %1$s");
         values.put("Speed", "속도");
         values.put("Speed (0.5–30 km/h)", "속도 (0.5–30 km/h)");
         values.put("Speed is 0 km/h. Use the walking icon to resume travel.", "속도가 0 km/h입니다. 걷기 아이콘을 눌러 이동을 재개하세요.");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Speed up or skip the catch summary after a throw.", "볼을 던진 후 포획 결과 요약을 빠르게 표시하거나 건너뜁니다.");
         values.put("Speed: %1$s", "속도: %1$s");
         values.put("Spin PokéStops (waits for cooldown)", "포켓스톱 돌리기 (쿨다운 대기)");
@@ -1291,6 +1297,7 @@ final class I18nCatalog_ko {
         values.put("Teleported to the selected result.", "선택한 결과 위치로 순간 이동했습니다.");
         values.put("Teleporting to stop %1$s (%2$s)", "%1$s 지점으로 순간이동 (%2$s)");
         values.put("Teleports to 100% IV Pokémon and checks each for shiny. A shiny is held in its encounter until your cooldown ends, then caught. VGP+ pauses while this runs.", "IV 100% 포켓몬으로 순간 이동하여 이로치인지 하나씩 확인합니다. 이로치를 발견하면 조우 화면을 유지하다가 쿨다운이 끝난 후 잡습니다. 실행 중에는 VGP+가 일시 중지됩니다.");
+        values.put("Temporary external live map: virtual position and catches only. Turn off at any time.", "임시 외부 실시간 지도: 가상 위치와 포획 정보만 공유합니다. 언제든 끌 수 있습니다.");
         values.put("That doesn't look like a token (it starts with eyJ…).", "토큰 형식이 아닙니다. (eyJ…로 시작해야 함)");
         values.put("That preset no longer exists.", "해당 프리셋이 더 이상 없습니다.");
         values.put("That result has no valid location.", "해당 결과에 유효한 위치가 없습니다.");
@@ -1314,6 +1321,8 @@ final class I18nCatalog_ko {
         values.put("Tier 1", "1등급");
         values.put("Tier 2", "2등급");
         values.put("Tier 3", "3등급");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Tier 4", "4등급");
         values.put("Time at your spoofed location.", "모의 위치의 현지 시간입니다.");
         values.put("Time between teleports", "순간 이동 간격");
@@ -1321,8 +1330,6 @@ final class I18nCatalog_ko {
         values.put("Tools", "도구");
         values.put("Top %1$s", "상위 %1$s");
         values.put("Tours (%1$s)", "투어 (%1$s)");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Transfer new catches", "새로 잡은 포켓몬 보내기");
         values.put("Transfer new catches below the IV cutoff after the catch summary.", "포획 결과 요약 후 IV 기준 미만인 새 포켓몬을 박사에게 보냅니다.");
         values.put("Transfer on catch", "잡은 후 보내기");
@@ -1338,11 +1345,13 @@ final class I18nCatalog_ko {
         values.put("Try one or all available evolution stages.", "사용 가능한 진화 단계 하나 또는 모두를 시도합니다.");
         values.put("Turn back on below", "다음 횟수 미만에서 다시 켜기");
         values.put("Turn back on below (0 to the off value)", "이 값 미만이면 다시 켜기(0~끄기 값)");
+        values.put("Turn off", "끄기");
         values.put("Turn off at", "다음 횟수에서 끄기");
         values.put("Turn off at (1–%1$s)", "이 값에 도달하면 끄기(1–%1$s)");
         values.put("Turn off shadows, fog, reflections and other heavy effects.", "그림자, 안개, 반사 등 부하가 큰 효과를 끕니다.");
         values.put("Turns VGP off once the count below reaches the off value, and back on once it falls below the on value. The counts are the game's own, the same as Session stats, so they include raids, research, Rocket battles and play on other devices. The counts update about once a minute, so VGP can go slightly past the off value. An on value of 0 keeps VGP off until you change the trigger. You choose the limits; PGS does not know the game's caps.", "카운트가 끄기 값에 도달하면 VGP를 끄고 켜기 값 미만으로 내려가면 다시 켭니다. 카운트는 세션 통계와 같은 게임 자체 데이터로 레이드, 리서치, 로켓단 배틀, 다른 기기에서의 플레이도 포함합니다. 약 1분마다 갱신되므로 끄기 값을 조금 초과할 수 있습니다. 켜기 값이 0이면 조건을 변경할 때까지 VGP가 꺼진 상태로 유지됩니다. 한도는 사용자가 정하며 PGS는 게임의 한도를 알지 못합니다.");
         values.put("Turns off shadows, fog, water reflections, grass in encounters, HDR and anti-aliasing, and shows less far detail.", "그림자, 안개, 물 반사, 조우 화면의 풀, HDR 및 안티앨리어싱을 끄고 원거리 세부 표현을 줄입니다.");
+        values.put("Turns sharing off and deletes your data from the server.", "공유를 끄고 서버에서 데이터를 삭제합니다.");
         values.put("Type", "종류");
         values.put("Type a place or coordinates and tap Search.", "장소 또는 좌표를 입력하고 검색을 누르세요.");
         values.put("Type a radius in km, e.g. 2.5", "반경을 km 단위로 입력하세요. 예: 2.5");
@@ -1407,6 +1416,7 @@ final class I18nCatalog_ko {
         values.put("View ordered route stops and clear route", "순서대로 경유지 확인 및 경로 지우기");
         values.put("Virtual Go Plus", "Virtual Go Plus");
         values.put("Virtual Go Plus %1$s. %2$s", "Virtual Go Plus %1$s. %2$s");
+        values.put("Virtual position, activity and game catches are sent to live.faustusfoundry.com while the location override is active. Your optional nickname and a server-issued installation ID may be associated with this data. The external server may see your IP address. Real location, trainer name, game account and game credentials are not included. You can disable sharing or request deletion in Live map sharing. The external server is not audited by PGS.", "가상 위치 기능이 활성화된 동안 가상 위치, 게임 활동 및 포획 정보가 live.faustusfoundry.com으로 전송됩니다. 선택한 별명과 서버에서 발급한 설치 ID가 이 정보에 연결될 수 있습니다. 외부 서버는 IP 주소를 볼 수 있습니다. 실제 위치, 트레이너 이름, 게임 계정 및 로그인 정보는 포함되지 않습니다. 공유를 끄거나 삭제를 요청할 수 있습니다. PGS는 외부 서버를 감사하지 않았습니다.");
         values.put("Visit nearby PokéStops and Gyms, nearest first.", "가장 가까운 곳부터 주변 포켓스톱과 체육관을 방문합니다.");
         values.put("Visits a GPX list of PokéStops to stamp or spin them", "GPX 목록의 포켓스톱을 방문하여 스탬프 또는 스핀");
         values.put("WAITING FOR ADAPTER", "어댑터 대기 중");
@@ -1441,6 +1451,8 @@ final class I18nCatalog_ko {
         values.put("Walking to the selected result.", "선택한 결과 위치로 걷고 있습니다.");
         values.put("Walking to the start", "시작점으로 걷는 중");
         values.put("Walking “%1$s”%2$s: %3$s%4$s%5$s", "“%1$s” 걷는 중%2$s: %3$s%4$s%5$s");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Walks a straight line while Daily Adventure Incense is active", "산책향로 활성화 중 직선으로 걷기");
         values.put("Weather", "날씨");
         values.put("Weather filters", "날씨 필터");
@@ -1451,8 +1463,6 @@ final class I18nCatalog_ko {
         values.put("While any of these is on, the next Pokémon is picked automatically when one faints.", "이 중 하나라도 켜면 포켓몬이 기절했을 때 다음 포켓몬을 자동으로 선택합니다.");
         values.put("Wild Pokémon this account has encountered in the last 24 hours on this device while PGS was running, shown next to the PGS title. Encounters made elsewhere, and lure, incense, raid and research encounters, are not counted.", "이 기기에서 PGS가 실행되는 동안 지난 24시간에 이 계정이 만난 야생 포켓몬 수를 PGS 제목 옆에 표시합니다. 다른 곳에서 만난 포켓몬과 루어, 향로, 레이드 및 리서치 조우는 포함하지 않습니다.");
         values.put("Wild encounters. Combines with throw rating and curveball.", "야생 포켓몬 조우에 적용됩니다. 던지기 등급 및 커브볼과 함께 사용할 수 있습니다.");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Windy", "강풍");
         values.put("With a league ticked, each refresh searches one by one, 10 s apart: first by IV, then Great League, then Ultra League. All results are added to the feed.", "리그를 선택하면 새로고침할 때마다 10초 간격으로 IV, 슈퍼리그, 하이퍼리그 순서로 검색합니다. 모든 결과가 피드에 추가됩니다.");
         values.put("World", "세계");

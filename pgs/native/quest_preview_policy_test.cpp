@@ -199,7 +199,7 @@ int main() {
   // ---- frame is one versioned object with both groups -------------------------------------
   {
     const std::string f = frame("{\"a\":1}", 7, "{\"b\":2}", 7, true);
-    assert(f == "{\"v\":1,\"rows\":[{\"a\":1},{\"b\":2}],\"truncated\":true}");
+    assert(f == "{\"v\":2,\"session\":\"0123456789abcdef\",\"at\":1,\"rows\":[{\"a\":1},{\"b\":2}],\"truncated\":true}");
     assert(frame("", 0, "", 0, false) == "{\"v\":2,\"session\":\"0123456789abcdef\",\"at\":1,\"rows\":[],\"truncated\":false}");
     assert(kMaxRows <= 64 && kMaxLimboRows <= 32 && kMaxFrameBytes == 16384 && kMaxLimboBytes <= 4096);
   }

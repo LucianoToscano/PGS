@@ -1,0 +1,39 @@
+name: PGS v0.0.10 authorized updater acceptance
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pgs-v010-updater-acceptance.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pgs-v010-updater-acceptance
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'LucianoToscano/PGS' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify retained bytes, receipts, source CI and publish the exact candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B tools/pgs_v010_updater_publish.py
+      - name: Synchronize website after ledger publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(cat pgs/VERSION)" = 0.0.10
+          test "$(cat pgs/PGS_LAST_VERSION_CODE)" = 2026111617
+          gh workflow run pages.yml --ref main

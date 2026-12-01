@@ -1,4 +1,5 @@
 #include "quest_card.h"
+#include "quest_preview.h"
 #include "quest_card_policy.h"
 #include "game_bindings.h"
 #include "hook_engine.h"
@@ -85,7 +86,7 @@ void *service(const char *ns,const char *name){
  return invoke(handle(H_IL_RESOLVE_M),container.get(),resolve_args);}
 
 const PgsRuntimeTransportApi *transport(){return static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));}
-void event(const std::string &json){auto tr=transport();if(!tr)return;PgsRuntimeTransportString strings[]={{"quest-card",11},{json.c_str(),uint32_t(json.size())}};tr->emit(19,nullptr,0,strings,2);}
+void event(const std::string &json){auto tr=transport();if(!tr)return;PgsRuntimeTransportString strings[]={{"quest-card",uint32_t(sizeof("quest-card")-1)},{json.c_str(),uint32_t(json.size())}};tr->emit(19,nullptr,0,strings,2);}
 
 std::string last_card_status,last_card_error;
 void status(const char *state,const std::string &message){
@@ -142,7 +143,7 @@ std::string name_for(int dex){
  }
  return "#"+std::to_string(dex);
 }
-struct Reward {int species=0;void *display=nullptr;IvTriplet ivs{};};
+struct Reward {int species=0;void *display=nullptr;IvTriplet ivs{};std::string name;};
 bool same_id(void *a,void *b){
  if(!exact(a,"System","String")||!exact(b,"System","String"))return false;
  int n=fn<int(*)(void*)>(exp("string_length"))(a);
@@ -209,20 +210,17 @@ void read_existing_encounter(void *quest,void *reward,Reward &out){
 Reward read_reward(void *data){
  Reward out;
  if(!data||klass(data)!=data_class)return out;
- Root quest(typed_reference(data,"AssociatedQuest","Holoholo.Rpc","QuestProto"));
- if(!quest.get()||!enum_is(quest.get(),"QuestContext","Holoholo.Rpc.QuestProto.Types.Context","ChallengeQuest"))return out;
- Root reward(typed_reference(data,"Reward","Holoholo.Rpc","QuestRewardProto"));
- if(!reward.get()||!enum_is(reward.get(),"Type","Holoholo.Rpc.QuestRewardProto.Types.Type","PokemonEncounter"))return out;
- Root encounter(call(reward.get(),"get_PokemonEncounter"));
- if(!exact(encounter.get(),"Holoholo.Rpc","PokemonEncounterRewardProto"))return out;
- if(boolean(call(encounter.get(),"get_HasPokemonId"))){
-  Root id(call(encounter.get(),"get_PokemonId"));
-  if(exact(id.get(),"Holoholo.Rpc","HoloPokemonId")&&valid_species(unbox<int>(id.get())))out.species=unbox<int>(id.get());
+ Root quest(optional_reference_field(data,"AssociatedQuest"));
+ Root reward(reference_field(data,"Reward"));
+ if(!reward.get())return out;
+ PgsQuestCardRead result;
+ if(!pgs_quest_preview_read_card(owner,md,active_session,quest.get(),reward.get(),result)){
+  status("waiting","Quest card: reward not matched by research reader");return out;
  }
- // The actual proto contains PokemonDisplay, not a Pokemon field. Use a full Pokemon
- // only from a proven, existing encounter for the exact reward. Never request one.
- try { out.display=typed_reference(encounter.get(),"PokemonDisplay","Holoholo.Rpc","PokemonDisplayProto"); } catch(const Failure&) {}
- read_existing_encounter(quest.get(),reward.get(),out);
+ out.species=result.species;out.display=result.display;out.name=result.name;
+ out.ivs={result.attack,result.defense,result.stamina};
+ // Only use a full existing encounter for the identical reward when it is available.
+ if(quest.get())read_existing_encounter(quest.get(),reward.get(),out);
  if(!valid_species(out.species))status("waiting","Quest card: species not disclosed");
  return out;
 }
@@ -253,7 +251,8 @@ struct Card {
  uintptr_t cell=0,display=0,request=0,stock=0,shown=0,image=0,label=0;
  int species=0;
  IvTriplet ivs{};
- bool preserve_before=false,preserve_changed=false;
+ std::string name;
+ bool preserve_before=false,preserve_changed=false,override_sprite=false;
 };
 void *instantiate_label=nullptr,*destroy_object=nullptr;
 std::deque<Card> cards;
@@ -264,8 +263,10 @@ void set_active(void *go,bool value){void *a[]={&value};call(go,"SetActive",1,a)
 void restore(Card &c){
  try{
   void *image=target(c.image),*shown=target(c.shown);
-  if(image&&shown&&call(image,"get_sprite")==shown){
-   set_ref(image,"set_sprite",target(c.stock));
+  const char *getter=c.override_sprite?"get_overrideSprite":"get_sprite";
+  const char *setter=c.override_sprite?"set_overrideSprite":"set_sprite";
+  if(image&&shown&&call(image,getter)==shown){
+   set_ref(image,setter,target(c.stock));
    if(c.preserve_changed){bool p=c.preserve_before;void *a[]={&p};call(image,"set_preserveAspect",1,a);}
   }
  }catch(...){}
@@ -309,7 +310,7 @@ void show_label(void *cell,Card &c){
   if(!instantiate_label)instantiate_label=object_overload("Instantiate","UnityEngine.Object","UnityEngine.Transform");
   if(!destroy_object)destroy_object=object_overload("Destroy","UnityEngine.Object");
   if(!instantiate_label||!destroy_object)return;
-  std::string name=name_for(c.species);
+  std::string name=c.name.empty()?name_for(c.species):c.name;
   if(void *display=target(c.display)){
    try{
     const void *type=fn<void*(*)(void*)>(boot.meta.field_get_type)(field_info(display,"Gender"));
@@ -350,9 +351,12 @@ void show_label(void *cell,Card &c){
 // The original binary's QuestRewardItem.bdmy returns one of two image fields.
 // Never assume image is the active question mark. Use exact Sprite identity and
 // the actual visible hierarchy, with a single unambiguous match.
+void *effective_sprite(void *image){
+ void *active=try_call(image,"get_overrideSprite");return active?active:call(image,"get_sprite");
+}
 bool visible_marker(void *image,void *mark){
  if(!exact(image,"UnityEngine.UI","Image"))return false;
- void *current=call(image,"get_sprite");
+ void *current=effective_sprite(image);
  void *go=call(image,"get_gameObject");
  return current==mark&&exact(go,"UnityEngine","GameObject")&&
    boolean(call(go,"get_activeInHierarchy"))&&boolean(call(image,"get_enabled"));
@@ -378,6 +382,9 @@ void *find_marker(void *cell,void *grass,void *mark){
  };
  consider(typed_reference(cell,"image","UnityEngine.UI","Image"));
  consider(typed_reference(cell,"pokemonSilhouette","UnityEngine.UI","Image"));
+ // A unique directly bound marker is authoritative. Do not reject it because an unrelated
+ // decoration exceeds the bounded descendant walk.
+ if(ambiguous)return nullptr;if(found)return found;
  // Inspect only descendants of this exact hiddenPokemonRoot. Never walk to other cards.
  auto scan=[&](auto &&self,void *t,unsigned depth)->void{
   if(!t||!budget||depth>5||ambiguous)return;
@@ -400,7 +407,7 @@ void draw(Card &c){
  if(!mark||!grass||!boolean(call(grass,"get_activeInHierarchy")))return;
  if(c.shown){
   void *image=target(c.image);
-  if(image&&call(image,"get_sprite")==target(c.shown)){show_label(cell,c);return;}
+  if(image&&effective_sprite(image)==target(c.shown)){show_label(cell,c);return;}
   c.species=0;return;
  }
  void *image=find_marker(cell,grass,mark);
@@ -411,11 +418,13 @@ void draw(Card &c){
  require(exact(sprite,"UnityEngine","Sprite")&&sprite!=mark,"loaded sprite");
  // Recheck after the asynchronous request, and keep strong handles until restoration.
  if(!visible_marker(image,mark)){c.species=0;return;}
+ c.override_sprite=effective_sprite(image)!=call(image,"get_sprite");
  c.image=weak(image);c.stock=strong(mark);c.shown=strong(sprite);
  require(c.image&&c.stock&&c.shown,"sprite handles");
  c.preserve_before=boolean(call(image,"get_preserveAspect"));bool preserve=true;void *pa[]={&preserve};
  call(image,"set_preserveAspect",1,pa);c.preserve_changed=true;
- set_ref(image,"set_sprite",sprite);
+ if(c.override_sprite)set_ref(image,"set_overrideSprite",sprite);
+ else set_ref(image,"set_sprite",sprite);
  show_label(cell,c);
  status("ready",valid_ivs(c.ivs)?"Quest card: sprite and IVs displayed":"Quest card: sprite displayed; IVs not disclosed");
 }
@@ -435,10 +444,11 @@ void hook_do_update(void *self,void *data,const void *info){
  try{
   if(configured_session()!=active_session)return;
   if(klass(self)!=reward_class)return;
+  status("waiting","Quest card: original reward received");
   Root data_root(data);
   Reward r=read_reward(data_root.get());if(!valid_species(r.species))return;
   if(cards.size()>=kCards){release(cards.front());cards.pop_front();}
-  cards.emplace_back();Card &c=cards.back();c.cell=weak(self);c.species=r.species;c.ivs=r.ivs;c.display=strong(r.display);
+  cards.emplace_back();Card &c=cards.back();c.cell=weak(self);c.species=r.species;c.ivs=r.ivs;c.name=r.name;c.display=strong(r.display);
   require(c.cell,"cell handle");draw(c);failures=0;
  }catch(const Failure &f){forget(self);fault(f.where);}
  catch(...){forget(self);fault("native failure");}
@@ -454,7 +464,8 @@ void install(){
  q.return_type="System.Void";q.return_match=PGS_MD_MATCH_EXACT;q.param_count=1;
  q.expected_code=static_cast<const char*>(boot.module_base)+PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_RVA;
  q.prologue=bytes;q.prologue_len=sizeof(bytes);
- PGS_MetaMethodResult r{};require(api->validate_method(&q,&r)==0&&r.code,"DoUpdate metadata");
+ PGS_MetaMethodResult r{};const int rc=api->validate_method(&q,&r);
+ static std::string why;why="DoUpdate metadata (code "+std::to_string(rc)+")";require(rc==0&&r.code,why.c_str());
  const void *type=fn<const void*(*)(const void*,unsigned)>(exp("method_get_param"))(r.method,0);
  require(type&&!fn<bool(*)(const void*)>(exp("type_is_byref"))(type)&&fn<int(*)(const void*)>(exp("type_get_type"))(type)==0x12,"Data reference ABI");
  data_class=fn<void*(*)(const void*)>(boot.meta.class_from_type)(type);
@@ -474,10 +485,11 @@ void pgs_quest_card_tick(uint64_t tid,const void *metadata){
  struct Guard{Guard(){busy=true;}~Guard(){busy=false;}}guard;owner=tid;
  md=static_cast<const PgsSharedMetadataOutput*>(metadata);
  const std::string session=configured_session();
- if(session!=active_session){clear_cards();active_session=session;last_card_status.clear();}
+ if(session!=active_session){clear_cards();active_session=session;last_card_status.clear();
+  if(!session.empty()&&installed.load(std::memory_order_acquire))status("waiting","Quest card: waiting for original research cards");
+ }
  enabled.store(!session.empty(),std::memory_order_release);
- if(session.empty())return;
- if(faulted.load(std::memory_order_acquire)){status("error",last_card_error.empty()?"Quest card: stopped; restart required":last_card_error);return;}
+ if(faulted.load(std::memory_order_acquire)){if(!session.empty())status("error",last_card_error.empty()?"Quest card: stopped; restart required":last_card_error);return;}
  if(!installed.load(std::memory_order_acquire)){
   try{
    if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);require(api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
@@ -485,6 +497,7 @@ void pgs_quest_card_tick(uint64_t tid,const void *metadata){
   }catch(const Failure &f){faulted.store(true);status("error",std::string("Quest card preview unavailable: ")+f.where);return;}
   catch(...){faulted.store(true);status("error","Quest card preview unavailable");return;}
  }
+ if(session.empty())return;
  const uint64_t now=clock_ms();if(now<next_pass)return;next_pass=now+150;
  for(auto it=cards.begin();it!=cards.end();){
   if(!target(it->cell)||!valid_species(it->species)){release(*it);it=cards.erase(it);continue;}

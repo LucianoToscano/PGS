@@ -240,6 +240,7 @@ public final class ResearchSettings {
             previewVisible = false;
             synchronized (LOCK) { previewData.reset(); previewAt=0; } // clear only dialog rows and selection
             cardRows=null; limboRows=null; cardWaiting=null; limboWaiting=null;
+            cardDiagnostic=null;
             handler.removeCallbacks(refresh);
         });
         dialog.setOnShowListener(d -> {
@@ -278,6 +279,11 @@ public final class ResearchSettings {
         help.setText(I18n.t("Read-only. Shows the Pokemon a current field research card will reward, with its sprite, before you claim it. Shows form, gender, shiny, IVs and CP only when the game sends them. Unknown or ambiguous rewards keep the game's question mark. It never claims, deletes, starts or catches anything."));
         help.setTextSize(12f);
         box.addView(help);
+        TextView nativeStatus = new TextView(ui);
+        nativeStatus.setTextSize(12f);
+        nativeStatus.setText(cardStatus());
+        box.addView(nativeStatus);
+        cardDiagnostic=nativeStatus;
         LinearLayout rows = new LinearLayout(ui);
         rows.setOrientation(LinearLayout.VERTICAL);
         box.addView(rows);
@@ -297,9 +303,13 @@ public final class ResearchSettings {
     private static Runnable refreshable(Context ui, Activity activity) {
         return new Runnable() {
             long lastRevision=-1; boolean lastFresh,lastEnabled,lastAllowed;
+            String lastDiagnostic=null;
             public void run() {
                 boolean fresh=currentPreview(), enabled=preferences.preview(), allowed=Control.questPreviewAllowed();
                 long revision=previewData.revision();
+                String diagnostic=cardStatus();
+                if(cardDiagnostic!=null&&!diagnostic.equals(lastDiagnostic))cardDiagnostic.setText(diagnostic);
+                lastDiagnostic=diagnostic;
                 if (revision==lastRevision && fresh==lastFresh && enabled==lastEnabled && allowed==lastAllowed) return;
                 lastRevision=revision; lastFresh=fresh; lastEnabled=enabled; lastAllowed=allowed;
                 if (cardRows != null) refreshCards(cardRows, cardWaiting, ui, activity);
@@ -309,7 +319,7 @@ public final class ResearchSettings {
     }
     // Only referenced from the UI thread that built the dialog; cleared on dismiss with the labels.
     private static LinearLayout cardRows, limboRows;
-    private static TextView cardWaiting, limboWaiting;
+    private static TextView cardWaiting, limboWaiting, cardDiagnostic;
 
     /**
      * Rebuilds the card rows in place. A destroyed activity, a hidden overlay set or a stale frame all

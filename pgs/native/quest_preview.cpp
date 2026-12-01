@@ -25,9 +25,8 @@
 // are hidden, or when the host is not allowed.
 //
 // WHAT IS NOT CLAIMED, because it was not verified on an authorized device:
-//   * no hook on the game's own research card is installed. The sprite and name are shown on the PGS
-//     side from this frame (QuestPreviewData + the Research dialog). The game's card, its orange button
-//     and the claim flow are untouched.
+//   * the PGS dialog and the original reward card share this one reader. The card module owns only
+//     the Unity presentation and its lifecycle, not a second interpretation of reward species.
 //   * form, gender, shiny, IVs and CP are copied only when the encounter object carries them, with the
 //     field's exact managed type checked first. A quest reward usually carries the species (and its
 //     display) only, so those stay absent rather than being filled in from the task template.
@@ -105,6 +104,17 @@ bool field_int(void *o,const char *name,int &out){
  if(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&0x10)return false;
  if(typename_of(fn<void*(*)(void*)>(boot.meta.field_get_type)(f))!="System.Int32")return false;
  int v=0;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(o,f,&v);out=v;return true;}
+bool field_enum_int(void *o,const char *name,int &out){
+ if(!o)return false;
+ return optional_value<Failure>([&]{
+  void *f=field_info(o,name);void *t=fn<void*(*)(void*)>(boot.meta.field_get_type)(f);
+  void *k=fn<void*(*)(void*)>(boot.meta.class_from_type)(t);
+  if(!k||!fn<bool(*)(void*)>(exp("class_is_enum"))(k))return false;
+  void *under=fn<void*(*)(void*)>(boot.meta.class_enum_basetype)(k);
+  if(!under||typename_of(under)!="System.Int32")return false;
+  int value=0;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(o,f,&value);out=value;return true;
+ });
+}
 bool field_bool(void *o,const char *name,bool &out){
  if(!o)return false;
  void *f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(klass(o),name);if(!f)return false;
@@ -172,7 +182,8 @@ struct Scratch {
 
 // Reads one reward slot. The species decides whether a card can be revealed; everything else is
 // optional and is copied only after its exact managed type was checked.
-void read_reward(void *reward,RewardInput &out,void *i18n){
+void read_reward(void *reward,RewardInput &out,void *i18n,std::string &name,void **display_out=nullptr){
+ name.clear();if(display_out)*display_out=nullptr;
  void *type_class=nullptr;
  const int type=enum_field(reward,"Type","Holoholo.Rpc.QuestRewardProto.Types.Type",&type_class);
  if(literal_name(type_class,type)!="PokemonEncounter")return;
@@ -187,32 +198,33 @@ void read_reward(void *reward,RewardInput &out,void *i18n){
    if(klass(pokemon)==cls("Holoholo.Rpc","PokemonProto")){
     full_pokemon=true;
     int value=0;
-    if(species<=0&&field_int(pokemon,"pokemonId_",value))species=value;
+    if(species<=0&&(field_enum_int(pokemon,"pokemonId_",value)||field_int(pokemon,"pokemonId_",value)))species=value;
     if(field_int(pokemon,"cp_",value)&&value>0&&value<=kMaxCp)cp=value;
     int a=0,d=0,s=0;
     if(field_int(pokemon,"individualAttack_",a)&&field_int(pokemon,"individualDefense_",d)&&field_int(pokemon,"individualStamina_",s)&&
        a>=kMinIvs&&a<=kMaxIvs&&d>=kMinIvs&&d<=kMaxIvs&&s>=kMinIvs&&s<=kMaxIvs){attack=a;defense=d;stamina=s;}
     if(void *display=optional_value<Failure>([&]{return object_field(pokemon,"pokemonDisplay_","Holoholo.Rpc.PokemonDisplayProto");})){
+     if(display_out)*display_out=display;
      int form=0,gender=0;bool shiny=false;
-     if(field_int(display,"Form",form))out.form=form;
-     if(field_int(display,"Gender",gender))out.gender=gender;
+     if(field_enum_int(display,"Form",form)||field_int(display,"Form",form))out.form=form;
+     if(field_enum_int(display,"Gender",gender)||field_int(display,"Gender",gender))out.gender=gender;
      if(field_bool(display,"Shiny",shiny))out.shiny=shiny?1:0;
      out.has_display=true;
     }}}
   if(!full_pokemon){
-   if(void *display=optional_value<Failure>([&]{return try_call(encounter.get(),"get_PokemonDisplay");})){
+   if(void *display=optional_value<Failure>([&]{return object_field(encounter.get(),"PokemonDisplay","Holoholo.Rpc.PokemonDisplayProto");})){
     if(class_name(display)=="PokemonDisplayProto"){
+     if(display_out)*display_out=display;
      int form=0,gender=0;bool shiny=false;
-     if(field_int(display,"Form",form))out.form=form;
-     if(field_int(display,"Gender",gender))out.gender=gender;
+     if(field_enum_int(display,"Form",form)||field_int(display,"Form",form))out.form=form;
+     if(field_enum_int(display,"Gender",gender)||field_int(display,"Gender",gender))out.gender=gender;
      if(field_bool(display,"Shiny",shiny))out.shiny=shiny?1:0;
      out.has_display=true;
     }}}
   out.encounter=READ;
   if(species<1||species>kMaxSpecies){out.species=0;return;}   // unknown stays unknown
   out.species=species;
-  scratch.reward_names.push_back(optional_value<Failure>([&]{return species_name(i18n,species);}));
-  const std::string &name=scratch.reward_names.back();
+  name=optional_value<Failure>([&]{return species_name(i18n,species);});
   out.name=name.empty()?nullptr:name.c_str();
   out.cp=cp;out.attack=attack;out.defense=defense;out.stamina=stamina;
   return;
@@ -221,10 +233,38 @@ void read_reward(void *reward,RewardInput &out,void *i18n){
  out.encounter=encounter?READ:FAILED;
 }
 
-void scan(uint64_t tid) {
- (void)tid;
+void ensure_ready(){
  if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);
   require(md&&api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
+}
+bool challenge_quest(void *q){
+ if(!q||class_name(q)!="QuestProto")return false;
+ void *k=nullptr;int context=enum_field(q,"QuestContext","Holoholo.Rpc.QuestProto.Types.Context",&k);
+ return literal_name(k,context)=="ChallengeQuest";
+}
+// Some UI Data instances have no AssociatedQuest. Resolve only the exact managed reward
+// object in the current field-research list. No species, task text or template matching.
+bool current_field_reward(void *reward){
+ Root quests(service("Niantic.Holoholo.Quests","IQuestService"));if(!quests)return false;
+ Root qp(call(quests.get(),"get_QuestsProto"));if(!qp||class_name(qp.get())!="QuestsProto")return false;
+ Root list(object_field(qp.get(),"Quest","Niantic.Protobuf.Collections.RepeatedField<Holoholo.Rpc.QuestProto>"));if(!list)return false;
+ int n=count(list.get(),kMaxQuests);
+ UniqueRewardMatch match;
+ for(int i=0;i<n;i++){
+  Root q=item(list.get(),i);if(!challenge_quest(q.get()))continue;
+  Root rewards(object_field(q.get(),"QuestRewards","Niantic.Protobuf.Collections.RepeatedField<Holoholo.Rpc.QuestRewardProto>"));
+  if(!rewards)continue;
+  for(int j=0,rn=count(rewards.get(),kMaxRewardsPerQuest);j<rn;j++){
+   Root slot=item(rewards.get(),j);
+   match.observe(reward,slot.get());
+   if(match.count>1)return false;
+  }
+ }
+ return match.unique();
+}
+void scan(uint64_t tid) {
+ (void)tid;
+ ensure_ready();
  const uint64_t now=clock_ms();if(now<next_scan)return;next_scan=now+kScanMs;
  const std::string session=enabled();if(session!=name_session){names.clear();name_session=session;}if(session.empty())return;
  Root quests(service("Niantic.Holoholo.Quests","IQuestService"));require(bool(quests),"Quest service unavailable");
@@ -278,7 +318,8 @@ void scan(uint64_t tid) {
      Root reward=item(rewards.get(),r);
      if(!reward||class_name(reward.get())!="QuestRewardProto"){in.rewards=FAILED;break;}
      scratch.rewards.push_back(RewardInput{});
-     try{read_reward(reward.get(),scratch.rewards.back(),i18n.get());}
+     scratch.reward_names.emplace_back();
+     try{read_reward(reward.get(),scratch.rewards.back(),i18n.get(),scratch.reward_names.back());}
      catch(const Failure&){scratch.rewards.back().is_encounter=true;scratch.rewards.back().encounter=FAILED;}
     }
     in.list=scratch.rewards.empty()?nullptr:scratch.rewards.data();
@@ -302,7 +343,7 @@ void scan(uint64_t tid) {
     const std::string id=text(object_field(entry.get(),"QuestId","System.String"));
     int species=0;bool has_pokemon=false;std::string name;
     if(void *pokemon=object_field(entry.get(),"Pokemon","Holoholo.Rpc.PokemonProto")){
-     if(klass(pokemon)==cls("Holoholo.Rpc","PokemonProto")){has_pokemon=true;field_int(pokemon,"pokemonId_",species);}}
+     if(klass(pokemon)==cls("Holoholo.Rpc","PokemonProto")){has_pokemon=true;if(!field_enum_int(pokemon,"pokemonId_",species))field_int(pokemon,"pokemonId_",species);}}
     pgs_quest_preview::Limbo l=pgs_quest_preview::limbo_of({id.c_str(),type_name.c_str(),has_pokemon,species});
     if(l.species>0)name=optional_value<Failure>([&]{return species_name(i18n.get(),l.species);});
     l.name=name;
@@ -317,6 +358,32 @@ void scan(uint64_t tid) {
  event(frame);
 }
 }  // namespace
+
+bool pgs_quest_preview_read_card(uint64_t tid,const PgsSharedMetadataOutput *metadata,
+ const std::string &session,void *quest,void *reward,PgsQuestCardRead &out){
+ out=PgsQuestCardRead{};
+ if(busy||!tid||tid!=uint64_t(gettid())||(owner&&owner!=tid)||session.empty()||!reward)return false;
+ struct Guard{Guard(){busy=true;}~Guard(){busy=false;}}guard;
+ owner=tid;md=metadata;
+ try{
+  if(enabled()!=session)return false;
+  ensure_ready();
+  Root reward_root(reward),quest_root(quest);
+  if(!reward_root||class_name(reward_root.get())!="QuestRewardProto")return false;
+  if(quest_root){if(!challenge_quest(quest_root.get()))return false;}
+  else if(!current_field_reward(reward_root.get()))return false;
+  if(session!=name_session){names.clear();name_session=session;}
+  Root i18n(optional_value<Failure>([&]{return service("Niantic.Holoholo.Internationalization","II18n");}));
+  RewardInput input;std::string name;void *display=nullptr;
+  // This is exactly the reader used by scan(), not another PokemonId getter chain.
+  read_reward(reward_root.get(),input,i18n.get(),name,&display);
+  if(!input.is_encounter||input.encounter!=READ||enabled()!=session)return false;
+  const Reward value=reward_of(input,1);
+  out.species=value.species;out.name=name;out.display=display;out.gender=value.gender;
+  out.attack=value.attack;out.defense=value.defense;out.stamina=value.stamina;out.cp=value.cp;
+  return true;
+ }catch(...){out=PgsQuestCardRead{};return false;}
+}
 
 void pgs_quest_preview_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata){
  if(busy||!tid||tid!=uint64_t(gettid())||(owner&&owner!=tid))return;

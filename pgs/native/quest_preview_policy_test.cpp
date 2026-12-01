@@ -38,6 +38,21 @@ bool has(const std::string &h, const char *n) { return h.find(n) != std::string:
 }  // namespace
 
 int main() {
+  // Two missions can carry the same species; only the actual reward object identifies the slot.
+  {
+    int bulbasaur_a=1,bulbasaur_b=1,herdier=507;
+    pgs_quest_preview::UniqueRewardMatch match;
+    match.observe(&bulbasaur_a,&bulbasaur_b);
+    match.observe(&bulbasaur_a,&herdier);
+    assert(!match.unique());
+    match.observe(&bulbasaur_a,&bulbasaur_a);
+    assert(match.unique());
+    match.observe(&bulbasaur_a,&bulbasaur_a);
+    assert(!match.unique());
+    pgs_quest_preview::UniqueRewardMatch absent;
+    absent.observe(nullptr,nullptr);assert(!absent.unique());
+  }
+
   // ---- one instance, one reward ---------------------------------------------------------------
   {
     const RewardInput list[] = {item(), encounter(16)};

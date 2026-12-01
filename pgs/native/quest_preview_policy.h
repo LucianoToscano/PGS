@@ -38,6 +38,15 @@ static_assert(kMaxQuestBytes + kMaxLimboBytes + 128 <= kMaxFrameBytes, "the two 
 static_assert(kMaxQuestId + 32 + kMaxName + kMaxTaskText + 160 <= kMaxRowBytes * 2, "a row must fit the row scratch buffer");
 constexpr int kMaxIvs = 15, kMinIvs = 0, kMaxCp = 20000;
 
+// A fallback for UI Data without AssociatedQuest: exact object identity only, and unique.
+struct UniqueRewardMatch {
+ unsigned count=0;
+ void observe(const void *requested,const void *candidate){
+  if(requested&&requested==candidate&&count<2)++count;
+ }
+ bool unique()const{return count==1;}
+};
+
 // A field read succeeded, failed, or was never attempted. FAILED is not "absent": a quest whose
 // encounter object could not be read must not be reported as "no encounter reward".
 enum ReadState { UNREAD = 0, READ = 1, FAILED = 2 };

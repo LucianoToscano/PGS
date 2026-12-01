@@ -6,13 +6,13 @@ NATIVE=ROOT/"native"
 class QuestCardWire(unittest.TestCase):
     def test_reward_binding_and_abi(self):
         s=(NATIVE/"quest_card.cpp").read_text()
-        for token in ('"AssociatedQuest"','"Reward"','"get_HasPokemonId"','"get_PokemonEncounter"','"get_PokemonId"','class_get_declaring_type','type_is_byref','orig(self,data,info)','PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_FINGERPRINT'):
+        for token in ('"AssociatedQuest"','"Reward"','pgs_quest_preview_read_card(owner,md,active_session,quest.get(),reward.get(),result)','class_get_declaring_type','type_is_byref','orig(self,data,info)','PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_FINGERPRINT'):
             self.assertIn(token,s)
         for token in ('reveal_by_species','QuestSeed','QuestDistributionTemplateId','hook_reset_data','SetParent','new_object','BeginQuestEncounter','throw_ball'):
             self.assertNotIn(token,s)
     def test_stock_sprite_and_cleanup(self):
         s=(NATIVE/"quest_card.cpp").read_text()
-        for token in ('current==mark','"hiddenPokemonRoot"','"missingSpriteQuestionMark"','set_ref(image,"set_sprite",sprite)','restore(c)','free_handle(c.request)','session!=active_session','forget(self)'):
+        for token in ('current==mark','"get_overrideSprite"','"set_overrideSprite"','"hiddenPokemonRoot"','"missingSpriteQuestionMark"','set_ref(image,"set_sprite",sprite)','restore(c)','free_handle(c.request)','session!=active_session','forget(self)'):
             self.assertIn(token,s)
         self.assertNotIn('set_active(grass',s)
         host=(NATIVE/"encounter_host.cpp").read_text()
@@ -48,4 +48,17 @@ class QuestCardWire(unittest.TestCase):
         self.assertNotIn('call(mark,"get_gameObject")',s)
         control=(ROOT/"src/dev/pgs/Control.java").read_text(encoding="utf-8")
         self.assertIn('if("quest-card".equals(kind)){ResearchSettings.publishCardStatus(detail);return;}',control)
+    def test_same_reward_reader_and_diagnostic_length(self):
+        card=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
+        reader=(NATIVE/"quest_preview.cpp").read_text(encoding="utf-8")
+        self.assertNotIn('"get_PokemonEncounter"',card)
+        self.assertNotIn('"get_PokemonId"',card)
+        self.assertIn('read_reward(reward_root.get(),input,i18n.get(),name,&display)',reader)
+        self.assertIn('read_reward(reward.get(),scratch.rewards.back(),i18n.get(),scratch.reward_names.back())',reader)
+        self.assertIn('match.observe(reward,slot.get())',reader)
+        self.assertIn('match.unique()',reader)
+        self.assertIn('object_field(encounter.get(),"PokemonDisplay","Holoholo.Rpc.PokemonDisplayProto")',reader)
+        self.assertIn('{"quest-card",uint32_t(sizeof("quest-card")-1)}',card)
+        self.assertNotIn('{"quest-card",11}',card)
+        self.assertIn('if(ambiguous)return nullptr;if(found)return found;',card)
 if __name__=="__main__": unittest.main()

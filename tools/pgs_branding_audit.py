@@ -31,6 +31,11 @@ ACTIVE_TEXT = (
 PGS_CERT = "d95c6bdfcbd91dc5c9cde698487c88e4994771a475e4efde4567b8d5f44e96cf"
 
 
+def load_indexed_json(relative):
+    """Parse a JSON file from the Git index, so an unstaged checkout cannot decide the gate."""
+    return json.loads(subprocess.check_output(["git", "show", ":" + relative], cwd=ROOT).decode("utf-8"))
+
+
 def check():
     problems = []
     # Official assets are immutable across the website and packaged source.
@@ -56,10 +61,10 @@ def check():
             problems.append(path + ": project identity not present (expected PGS)")
     # Confirm all 11 translated catalogs carry exactly the same keys, so a string added to one
     # language cannot silently go missing from the others.
-    sizes = {}
-    for lang in LANGUAGES:
-        path = ROOT / "pgs/i18n" / (lang + ".json")
-        sizes[lang] = len(json.loads(path.read_text(encoding="utf-8")))
+    # Git-indexed content, not the checkout: files that are not staged yet would otherwise fail the
+    # identity check even though the committed tree is consistent (the inventory suite has the same
+    # rule, so both gates agree on what they are looking at).
+    sizes = {lang: len(load_indexed_json("pgs/i18n/%s.json" % lang)) for lang in LANGUAGES}
     for lang, size in sizes.items():
         if size != sizes[LANGUAGES[0]] or size < 1470:
             problems.append(

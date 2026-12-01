@@ -3,7 +3,7 @@
   "tracked_files": 2188,
   "text_files": 1104,
   "remaining_files": 1034,
-  "remaining_occurrences": 32182,
+  "remaining_occurrences": 32183,
   "remaining_by_category": {
     "documentation": 1491,
     "java": 135,
@@ -12,7 +12,7 @@
     "native": 26057,
     "other": 2653,
     "release_history": 61,
-    "tests": 1169,
+    "tests": 1170,
     "workflows": 601
   },
   "tracked_name_matches": [],
@@ -4205,7 +4205,7 @@
     {
       "path": "pgs/test/SettingsBackupRulesTest.java",
       "category": "tests",
-      "occurrences": 19
+      "occurrences": 20
     },
     {
       "path": "pgs/test/SettingsSearchTest.java",

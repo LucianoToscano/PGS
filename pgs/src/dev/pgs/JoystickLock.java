@@ -116,6 +116,14 @@ final class JoystickLock {
             release();
         }
 
+        /** Consume the final coordinates of the owning finger before deciding to lock. */
+        boolean onPointerUp(int pointerId, double normX, double normY) {
+            if (pointer == pointerId && centerArmed && !isLocked) {
+                onMove(Math.hypot(normX, normY), Math.atan2(normY, normX));
+            }
+            return onPointerUp(pointerId);
+        }
+
         /** Handles pointer lift; returns true when this lift engages the directional lock. */
         boolean onPointerUp(int pointerId) {
             if (pointer != pointerId) return false;

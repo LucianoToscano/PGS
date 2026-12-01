@@ -37,6 +37,26 @@ class DialogInputTests(unittest.TestCase):
                         }
                         double[] p=CoordinateInput.parse("-90,-180");check(p[0]==-90&&p[1]==-180);
                         double[] found=CoordinateInput.find("-33.8568 151.2153");check(found!=null&&found[0]==-33.8568&&found[1]==151.2153);
+                        double[] geo=CoordinateInput.parse("geo:-23.55052,-46.633308");check(geo[0]==-23.55052&&geo[1]==-46.633308);
+                        double[] geoQ=CoordinateInput.parse("geo:0,0?q=35.689487,139.691706(Shinjuku)");check(geoQ[0]==35.689487&&geoQ[1]==139.691706);
+                        double[] gPin=CoordinateInput.parse("https://www.google.com/maps/place/Spot/@35.680000,139.690000,15z/data=!3m1!4b1!4m5!3m4!1s0x0:0x0!8m2!3d35.689487!4d139.691706");
+                        check(gPin[0]==35.689487&&gPin[1]==139.691706);
+                        double[] chatUrl=CoordinateInput.parse("Raid starting now: https://www.google.com/maps?q=-23.587416,-46.657634.");
+                        check(chatUrl[0]==-23.587416&&chatUrl[1]==-46.657634);
+                        double[] osm=CoordinateInput.parse("https://www.openstreetmap.org/#map=17/48.858370/2.294481");
+                        check(osm[0]==48.858370&&osm[1]==2.294481);
+                        double[] apple=CoordinateInput.parse("https://maps.apple.com/?ll=40.785091,-73.968285&q=Central+Park");
+                        check(apple[0]==40.785091&&apple[1]==-73.968285);
+                        double[] waze=CoordinateInput.parse("https://waze.com/ul?ll=-5.794478,-35.211000&navigate=yes");
+                        check(waze[0]==-5.794478&&waze[1]==-35.211000);
+                        check("google_maps".equals(CoordinateInput.sourceKind("https://www.google.com/maps?q=10,20")));
+                        check("geo".equals(CoordinateInput.sourceKind("geo:10,20")));
+                        check("osm".equals(CoordinateInput.sourceKind("https://www.openstreetmap.org/?mlat=10&mlon=20")));
+                        check(CoordinateInput.shortLink("https://maps.app.goo.gl/AbCdEf12345"));
+                        check(CoordinateInput.find("https://maps.app.goo.gl/AbCdEf12345")==null);
+                        check(CoordinateInput.find("https://example.invalid/?q=10,20")==null);
+                        check(CoordinateInput.find("https://www.google.com.example.invalid/maps?q=10,20")==null);
+                        check(CoordinateInput.containsLink("https://example.invalid/?private=abc"));
                         for(String text:new String[]{"Central Park","1 Main Street","10 Downing Street, London","91 0","",null})check(CoordinateInput.find(text)==null);
                         for(String text:new String[]{"","1","1,2,3","1 2 3","1, 2 3","NaN,2","1,Infinity","91,0","0,-181","1,","0x1,2"}){
                             boolean rejected=false;try{CoordinateInput.parse(text);}catch(IllegalArgumentException e){rejected=true;}check(rejected);

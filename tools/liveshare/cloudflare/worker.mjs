@@ -1,4 +1,5 @@
 // PGS independent LiveShare protocol v1. No outgoing requests or telemetry.
+import {ADMIN_CSP, adminPanelHtml} from "./admin-panel.mjs";
 const INTERVAL = 15, POSITION_TTL = 120, CATCH_TTL = 7 * 86400, IDLE_TTL = 30 * 86400;
 const TYPES = new Set(["wild","raid","rocket","max","incense","lure","egg","photobomb","other"]);
 const ACTIVITIES = new Set(["auto-raid","rocket","tour","snipe","route","other","teleport","walk","idle"]);
@@ -155,8 +156,26 @@ async function admin(req,env,now){
   if(!bearer||!await matches(bearer[1],env.ADMIN_SECRET))return fail(401,"unauthorized");
   if(await limited(env.EVENT_LIMIT,"admin"))return fail(429,"rate_limit",{"Retry-After":"60"});
   const positions=await q(env.DB,"SELECT alias,lat,lon,activity,marker_ts AS ts FROM installs WHERE share_position=1 AND lat IS NOT NULL AND marker_ts>? ORDER BY marker_ts DESC LIMIT 500",now-POSITION_TTL).all();
-  const catches=await q(env.DB,"SELECT c.data FROM catches c JOIN installs i ON i.id=c.install_id WHERE i.share_catches=1 AND c.ts>? ORDER BY c.ts DESC LIMIT 500",now-CATCH_TTL).all();
-  return json({positions:positions.results,catches:catches.results.map(r=>JSON.parse(r.data)),as_of:now,limit:500});
+  const catches=await q(env.DB,"SELECT i.alias,c.data FROM catches c JOIN installs i ON i.id=c.install_id WHERE i.share_catches=1 AND c.ts>? ORDER BY c.ts DESC LIMIT 500",now-CATCH_TTL).all();
+  const total=await q(env.DB,"SELECT count(*) AS n FROM installs").first();
+  const items=catches.results.map(r=>({...JSON.parse(r.data),alias:r.alias}));
+  return json({
+    positions:positions.results,
+    catches:items,
+    stats:{installs_total:Number(total?.n||0),active_positions:positions.results.length,recent_catches:items.length,live_enabled:env.LIVE_ENABLED==="true"},
+    as_of:now,
+    limit:500
+  });
+}
+function adminPanel(){
+  return new Response(adminPanelHtml(),{status:200,headers:{
+    "Content-Type":"text/html; charset=utf-8",
+    "Cache-Control":"no-store",
+    "X-Content-Type-Options":"nosniff",
+    "Referrer-Policy":"no-referrer",
+    "X-Frame-Options":"DENY",
+    "Content-Security-Policy":ADMIN_CSP
+  }});
 }
 export async function cleanup(db,now=nowS()){
   await db.batch([
@@ -171,6 +190,7 @@ export default {
     try{
       const path=new URL(req.url).pathname,now=nowS();
       if(path==="/healthz"&&req.method==="GET")return json({ok:true,protocol:1});
+      if(path==="/admin")return req.method==="GET"?adminPanel():fail(405,"method_not_allowed");
       if(path==="/v1/admin/invites"&&req.method==="POST")return await invite(req,env,now);
       if(path==="/v1/register"&&req.method==="POST")return await register(req,env,now);
       if(path==="/v1/admin/map"&&req.method==="GET")return await admin(req,env,now);

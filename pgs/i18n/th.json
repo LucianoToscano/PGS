@@ -1468,5 +1468,18 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "จะลบ “%1$s” การเดินที่กำลังดำเนินอยู่จะไม่ได้รับผลกระทบ",
   "✨ Shiny %1$s": "✨ ไชนี %1$s",
   "✨ Shiny caught": "✨ จับไชนีได้แล้ว",
-  "✨ Shiny found": "✨ พบไชนี"
+  "✨ Shiny found": "✨ พบไชนี",
+  "Show reward Pokemon on research cards": "แสดงโปเกมอนรางวัลบนการ์ดงานวิจัย",
+  "Read-only. Shows the Pokemon a current field research card will reward, with its sprite, before you claim it. Shows form, gender, shiny, IVs and CP only when the game sends them. Unknown or ambiguous rewards keep the game's question mark. It never claims, deletes, starts or catches anything.": "อ่านเท่านั้น แสดงโปเกมอนที่การ์ดงานวิจัยภาคสนามปัจจุบันจะให้เป็นรางวัล พร้อมสไปรท์ ก่อนที่คุณจะรับรางวัล จะแสดงร่าง เพศ สีพิเศษ ค่า IV และ CP เฉพาะเมื่อเกมส่งข้อมูลมาเท่านั้น รางวัลที่ไม่รู้หรือกำกวมจะคงเครื่องหมายคำถามของเกมไว้ ไม่มีการรับ ลบ เริ่ม หรือจับใด ๆ",
+  "Other encounter": "การพบอื่น",
+  "Unknown Pokémon": "โปเกมอนที่ไม่รู้จัก",
+  "Accumulated encounters (Limbo)": "การพบที่สะสมไว้ (Limbo)",
+  "No accumulated encounters listed.": "ไม่มีการพบที่สะสมไว้",
+  "No revealed reward yet: open Research in the game so its cards are read.": "ยังไม่มีรางวัลที่เปิดเผย: เปิด Research ในเกมเพื่อให้อ่านการ์ด",
+  "Preview paused: the PGS panel is not in the foreground.": "หยุดแสดงตัวอย่าง: แผง PGS ไม่ได้อยู่เบื้องหน้า",
+  "Some rewards could not be read; those cards keep the question mark.": "บางรางวัลอ่านไม่ได้ การ์ดเหล่านั้นจะคงเครื่องหมายคำถามไว้",
+  "Waiting for the current research data…": "กำลังรอข้อมูลงานวิจัยปัจจุบัน…",
+  "Reward not identified": "ระบุรางวัลไม่ได้",
+  "No field research listed right now.": "ขณะนี้ไม่มีงานวิจัยภาคสนามในรายการ",
+  "No reward could be identified; those cards keep the question mark.": "ระบุรางวัลไม่ได้ การ์ดเหล่านั้นจะคงเครื่องหมายคำถามไว้"
 }

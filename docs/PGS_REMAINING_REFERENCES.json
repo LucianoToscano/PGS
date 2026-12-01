@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2272,
-  "text_files": 1185,
-  "remaining_files": 1100,
-  "remaining_occurrences": 33375,
+  "tracked_files": 2273,
+  "text_files": 1186,
+  "remaining_files": 1101,
+  "remaining_occurrences": 33379,
   "remaining_by_category": {
-    "documentation": 1767,
+    "documentation": 1768,
     "java": 135,
     "javascript": 9,
     "legal": 6,
-    "native": 26198,
+    "native": 26199,
     "other": 3302,
     "release_history": 61,
-    "tests": 1205,
+    "tests": 1207,
     "workflows": 692
   },
   "tracked_name_matches": [],
@@ -381,6 +381,11 @@
       "path": "docs/en/releases/v0.0.2.md",
       "category": "documentation",
       "occurrences": 13
+    },
+    {
+      "path": "docs/engineering/quest-card-v017-foreground.md",
+      "category": "documentation",
+      "occurrences": 1
     },
     {
       "path": "docs/engineering/quest-tweaks-limbo-action-proposal.md",
@@ -1900,7 +1905,7 @@
     {
       "path": "pgs/native/quest_card.cpp",
       "category": "native",
-      "occurrences": 44
+      "occurrences": 45
     },
     {
       "path": "pgs/native/quest_card.h",
@@ -4955,7 +4960,7 @@
     {
       "path": "pgs/test/test_quest_card_wire.py",
       "category": "tests",
-      "occurrences": 9
+      "occurrences": 11
     },
     {
       "path": "pgs/test/test_quest_preview_java.py",
@@ -5520,10 +5525,10 @@
   ],
   "abbreviations": {
     "remaining_files": 590,
-    "remaining_occurrences": 26356,
+    "remaining_occurrences": 26358,
     "by_form": {
       "camelcase": 5765,
-      "lowercase": 4146,
+      "lowercase": 4148,
       "uppercase": 16445
     },
     "tracked_name_matches": [
@@ -10133,9 +10138,9 @@
       },
       {
         "path": "pgs/test/test_quest_card_wire.py",
-        "occurrences": 4,
+        "occurrences": 6,
         "by_form": {
-          "lowercase": 3,
+          "lowercase": 5,
           "uppercase": 1
         }
       },

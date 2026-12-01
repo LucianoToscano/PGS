@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2250,
-  "text_files": 1163,
+  "tracked_files": 2251,
+  "text_files": 1164,
   "remaining_files": 1084,
-  "remaining_occurrences": 32992,
+  "remaining_occurrences": 32995,
   "remaining_by_category": {
     "documentation": 1663,
     "java": 135,
     "javascript": 9,
     "legal": 6,
-    "native": 26182,
+    "native": 26183,
     "other": 3085,
     "release_history": 61,
-    "tests": 1199,
+    "tests": 1201,
     "workflows": 652
   },
   "tracked_name_matches": [],
@@ -1840,7 +1840,7 @@
     {
       "path": "pgs/native/quest_card.cpp",
       "category": "native",
-      "occurrences": 40
+      "occurrences": 41
     },
     {
       "path": "pgs/native/quest_card.h",
@@ -4895,7 +4895,7 @@
     {
       "path": "pgs/test/test_quest_card_wire.py",
       "category": "tests",
-      "occurrences": 3
+      "occurrences": 5
     },
     {
       "path": "pgs/test/test_quest_preview_java.py",

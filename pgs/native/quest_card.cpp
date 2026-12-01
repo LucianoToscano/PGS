@@ -156,7 +156,7 @@ Reward read_reward(void *data){
  if(!valid_species(species))return out;
  out.species=species;
  // This proto has PokemonDisplay, not a whole PokemonProto. Never copy individual IVs from another quest.
- out.display=typed_reference(encounter.get(),"PokemonDisplay","Holoholo.Rpc","PokemonDisplayProto");
+ try { out.display=typed_reference(encounter.get(),"PokemonDisplay","Holoholo.Rpc","PokemonDisplayProto"); } catch(const Failure&) {}
  return out;
 }
 void *request_icon(int species,void *display){
@@ -180,10 +180,11 @@ void *loaded_icon(void *request){
  return reference_field(promise,"completedValue");
 }
 struct Card {
- uintptr_t cell=0,display=0,request=0,stock=0,shown=0,image=0,label=0,old_text=0,new_text=0,label_go=0;
+ uintptr_t cell=0,display=0,request=0,stock=0,shown=0,image=0,label=0;
  int species=0;
- bool label_was_active=false;
+ bool preserve_before=false,preserve_changed=false;
 };
+void *instantiate_label=nullptr,*destroy_object=nullptr;
 std::deque<Card> cards;
 constexpr size_t kCards=64;
 void set_ref(void *o,const char *setter,void *value){void *a[]={value};call(o,setter,1,a);}
@@ -192,45 +193,83 @@ void set_active(void *go,bool value){void *a[]={&value};call(go,"SetActive",1,a)
 void restore(Card &c){
  try{
   void *image=target(c.image),*shown=target(c.shown);
-  if(image&&shown&&call(image,"get_sprite")==shown)set_ref(image,"set_sprite",target(c.stock));
+  if(image&&shown&&call(image,"get_sprite")==shown){
+   set_ref(image,"set_sprite",target(c.stock));
+   if(c.preserve_changed){bool p=c.preserve_before;void *a[]={&p};call(image,"set_preserveAspect",1,a);}
+  }
  }catch(...){}
  try{
-  void *label=target(c.label),*ours=target(c.new_text);
-  if(label&&ours&&call(label,"get_text")==ours){
-   set_ref(label,"set_text",target(c.old_text));if(void *go=target(c.label_go))set_active(go,c.label_was_active);
+  if(void *label=target(c.label)){
+   void *go=call(label,"get_gameObject");set_active(go,false);
+   void *args[]={go};require(destroy_object,"Destroy");invoke(destroy_object,nullptr,args);
   }
  }catch(...){}
 }
 void release(Card &c){
  restore(c);
- free_handle(c.label_go);free_handle(c.new_text);free_handle(c.old_text);free_handle(c.label);
+ free_handle(c.label);
  free_handle(c.image);free_handle(c.shown);free_handle(c.stock);free_handle(c.request);free_handle(c.display);free_handle(c.cell);
 }
 void clear_cards(){for(auto &c:cards)release(c);cards.clear();free_handle(asset_manager);request_method=nullptr;}
 void forget(void *self){
  for(auto it=cards.begin();it!=cards.end();){if(!target(it->cell)||target(it->cell)==self){release(*it);it=cards.erase(it);}else ++it;}
 }
+void set_vec2(void *t,const char *setter,float x,float y){float v[2]={x,y};void *a[]={v};call(t,setter,1,a);}
+void *object_overload(const char *name,const char *p0,const char *p1=nullptr){
+ void *k=class_of("UnityEngine","Object"),*it=nullptr;
+ while(void *m=fn<void*(*)(const void*,void**)>(exp("class_get_methods"))(k,&it)){
+  if(std::strcmp(fn<const char*(*)(void*)>(exp("method_get_name"))(m),name)!=0)continue;
+  if(fn<bool(*)(void*)>(boot.meta.method_is_generic)(m)||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=(p1?2u:1u))continue;
+  uint32_t flags=0;if(!(fn<uint32_t(*)(void*,uint32_t*)>(boot.meta.method_get_flags)(m,&flags)&0x10))continue;
+  auto param=[&](unsigned i){return typename_of(fn<const void*(*)(void*,unsigned)>(exp("method_get_param"))(m,i));};
+  if(param(0)==p0&&(!p1||param(1)==p1))return m;
+ }
+ return nullptr;
+}
+// Clone the actual reward font as Egg Preview does; never edit the original itemName.
 void show_label(void *cell,Card &c){
- // Reuse the game's text component and font. An unavailable label never prevents a valid sprite.
+ if(c.label)return;
  try{
-  if(c.new_text)return;
-  void *label=typed_reference(cell,"itemName","UnityEngine.UI","Text");
-  if(!label)return;
-  void *go=call(label,"get_gameObject");
-  if(!exact(go,"UnityEngine","GameObject"))return;
+  void *source=typed_reference(cell,"itemName","UnityEngine.UI","Text");
+  void *image=target(c.image);
+  if(!source||!image)return;
+  void *parent=call(image,"get_transform");
+  if(!exact(parent,"UnityEngine","RectTransform"))return;
+  if(!instantiate_label)instantiate_label=object_overload("Instantiate","UnityEngine.Object","UnityEngine.Transform");
+  if(!destroy_object)destroy_object=object_overload("Destroy","UnityEngine.Object");
+  if(!instantiate_label||!destroy_object)return;
   std::string name=name_for(c.species);
   if(void *display=target(c.display)){
    try{
-    if(enum_is(display,"Gender","Holoholo.Rpc.PokemonDisplayProto.Types.Gender","Male"))name+=" \u2642";
-    else if(enum_is(display,"Gender","Holoholo.Rpc.PokemonDisplayProto.Types.Gender","Female"))name+=" \u2640";
+    const void *type=fn<void*(*)(void*)>(boot.meta.field_get_type)(field_info(display,"Gender"));
+    const std::string type_name=typename_of(type);
+    if(enum_is(display,"Gender",type_name.c_str(),"Male"))name+=" \u2642";
+    else if(enum_is(display,"Gender",type_name.c_str(),"Female"))name+=" \u2640";
    }catch(const Failure&){}
   }
-  Root next(managed_string(name));
-  c.label=weak(label);c.label_go=weak(go);c.old_text=strong(call(label,"get_text"));
-  c.new_text=strong(next.get());c.label_was_active=boolean(call(go,"get_activeSelf"));
-  require(c.new_text&&c.label&&c.label_go,"label handles");
-  set_ref(label,"set_text",next.get());set_active(go,true);
- }catch(const Failure&){}
+  // No individual IV/CP is exposed by the inspected encounter proto.
+  void *args[]={source,parent};Root label(invoke(instantiate_label,nullptr,args));
+  if(!label.get())return;
+  c.label=strong(label.get());require(c.label,"label handle");
+  require(klass(label.get())==klass(source),"label clone type");
+  void *go=call(label.get(),"get_gameObject");
+  set_ref(go,"set_name",managed_string("PGSQuestPreviewLabel"));
+  bool no=false,yes=true;void *n[]={&no},*y[]={&yes};
+  call(label.get(),"set_raycastTarget",1,n);call(label.get(),"set_supportRichText",1,y);
+  call(label.get(),"set_enabled",1,y);
+  void *t=call(label.get(),"get_transform");
+  set_vec2(t,"set_anchorMin",0.03f,0.02f);set_vec2(t,"set_anchorMax",0.97f,0.32f);
+  set_vec2(t,"set_pivot",0.5f,0.5f);set_vec2(t,"set_sizeDelta",0,0);set_vec2(t,"set_anchoredPosition",0,0);
+  float one[3]={1,1,1};void *scale[]={one};call(t,"set_localScale",1,scale);
+  int middle=4;void *align[]={&middle};call(label.get(),"set_alignment",1,align);
+  int base_font=unbox<int>(call(source,"get_fontSize"));
+  int max_font=base_font<10?10:base_font>40?40:base_font,min_font=8;
+  void *maxargs[]={&max_font},*minargs[]={&min_font};
+  call(label.get(),"set_resizeTextForBestFit",1,y);
+  call(label.get(),"set_resizeTextMinSize",1,minargs);call(label.get(),"set_resizeTextMaxSize",1,maxargs);
+  float dark[4]={0.20f,0.24f,0.26f,1};void *color[]={dark};call(label.get(),"set_color",1,color);
+  set_ref(label.get(),"set_text",managed_string(name));call(t,"SetAsLastSibling");set_active(go,true);
+ }catch(const Failure&){if(void *label=target(c.label)){try{void *go=call(label,"get_gameObject");set_active(go,false);if(destroy_object){void *a[]={go};invoke(destroy_object,nullptr,a);}}catch(...){}}free_handle(c.label);}
 }
 void draw(Card &c){
  void *cell=target(c.cell);if(!cell)return;
@@ -242,7 +281,7 @@ void draw(Card &c){
  if(!image||!mark||!grass)return;
  void *current=call(image,"get_sprite");
  if(c.shown){
-  if(current==target(c.shown))return;
+  if(current==target(c.shown)){show_label(cell,c);return;}
   // The game has updated this cell independently. Retire our binding rather than reapply stale art.
   c.species=0;return;
  }
@@ -254,6 +293,8 @@ void draw(Card &c){
  if(call(image,"get_sprite")!=mark){c.species=0;return;}
  c.image=weak(image);c.stock=strong(mark);c.shown=strong(sprite);
  require(c.image&&c.stock&&c.shown,"sprite handles");
+ c.preserve_before=boolean(call(image,"get_preserveAspect"));bool preserve=true;void *pa[]={&preserve};
+ call(image,"set_preserveAspect",1,pa);c.preserve_changed=true;
  set_ref(image,"set_sprite",sprite);
  show_label(cell,c);
 }

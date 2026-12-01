@@ -19,4 +19,21 @@ class QuestCardWire(unittest.TestCase):
         self.assertIn('pgs_quest_card_tick(os_tid, &g_md)',host)
         self.assertIn('pgs_quest_card_stop(',host)
         self.assertIn('quest_card.cpp',(NATIVE/"CMakeLists.txt").read_text())
+    def test_setting_survives_dialog_dismiss(self):
+        java=ROOT/"src/dev/pgs"
+        research=(java/"ResearchSettings.java").read_text(encoding="utf-8")
+        config=research.split("public static String config()",1)[1].split("static void resetPreview()",1)[0]
+        self.assertNotIn("previewVisible",config)
+        dismiss=research.split("DialogLifecycle.bind(activity, dialog, () -> {",1)[1].split("dialog.setOnShowListener",1)[0]
+        self.assertNotIn("resetPreview()",dismiss)
+        self.assertIn("previewData.reset()",dismiss)
+        settings=(java/"SettingsPanel.java").read_text(encoding="utf-8")
+        self.assertIn('switchRow(research, "Show reward Pokemon on research cards")',settings)
+        self.assertIn("ResearchSettings.setPreview(checked)",settings)
+    def test_label_is_clone_of_stock_font_in_reward_rect(self):
+        s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
+        for token in ('"PGSQuestPreviewLabel"','"Instantiate"','"set_resizeTextForBestFit"','"set_preserveAspect"','"set_anchorMin"','"Destroy"'):
+            self.assertIn(token,s)
+        self.assertNotIn('set_ref(source,"set_text"',s)
+        self.assertNotIn("reveal_by_species",s)
 if __name__=="__main__": unittest.main()

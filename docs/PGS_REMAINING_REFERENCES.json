@@ -3,16 +3,16 @@
   "tracked_files": 2245,
   "text_files": 1158,
   "remaining_files": 1080,
-  "remaining_occurrences": 32946,
+  "remaining_occurrences": 32961,
   "remaining_by_category": {
     "documentation": 1641,
     "java": 135,
     "javascript": 9,
     "legal": 6,
-    "native": 26202,
+    "native": 26215,
     "other": 3030,
     "release_history": 61,
-    "tests": 1220,
+    "tests": 1222,
     "workflows": 642
   },
   "tracked_name_matches": [],
@@ -1830,7 +1830,7 @@
     {
       "path": "pgs/native/quest_card.cpp",
       "category": "native",
-      "occurrences": 42
+      "occurrences": 51
     },
     {
       "path": "pgs/native/quest_card.h",
@@ -1845,12 +1845,12 @@
     {
       "path": "pgs/native/quest_preview.cpp",
       "category": "native",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/native/quest_preview.h",
       "category": "native",
-      "occurrences": 8
+      "occurrences": 10
     },
     {
       "path": "pgs/native/quest_preview_policy.h",
@@ -4880,7 +4880,7 @@
     {
       "path": "pgs/test/test_quest_card_wire.py",
       "category": "tests",
-      "occurrences": 24
+      "occurrences": 26
     },
     {
       "path": "pgs/test/test_quest_preview_java.py",
@@ -5420,11 +5420,11 @@
   ],
   "abbreviations": {
     "remaining_files": 580,
-    "remaining_occurrences": 26278,
+    "remaining_occurrences": 26289,
     "by_form": {
-      "camelcase": 5768,
-      "lowercase": 4123,
-      "uppercase": 16387
+      "camelcase": 5770,
+      "lowercase": 4127,
+      "uppercase": 16392
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -7828,11 +7828,11 @@
       },
       {
         "path": "pgs/native/quest_card.cpp",
-        "occurrences": 28,
+        "occurrences": 33,
         "by_form": {
           "camelcase": 10,
-          "lowercase": 13,
-          "uppercase": 5
+          "lowercase": 15,
+          "uppercase": 8
         }
       },
       {
@@ -7851,19 +7851,19 @@
       },
       {
         "path": "pgs/native/quest_preview.cpp",
-        "occurrences": 40,
+        "occurrences": 42,
         "by_form": {
-          "camelcase": 12,
-          "lowercase": 27,
+          "camelcase": 13,
+          "lowercase": 28,
           "uppercase": 1
         }
       },
       {
         "path": "pgs/native/quest_preview.h",
-        "occurrences": 8,
+        "occurrences": 10,
         "by_form": {
-          "camelcase": 4,
-          "lowercase": 4
+          "camelcase": 5,
+          "lowercase": 5
         }
       },
       {
@@ -9988,11 +9988,11 @@
       },
       {
         "path": "pgs/test/test_quest_card_wire.py",
-        "occurrences": 20,
+        "occurrences": 22,
         "by_form": {
           "camelcase": 1,
           "lowercase": 17,
-          "uppercase": 2
+          "uppercase": 4
         }
       },
       {

@@ -170,13 +170,27 @@ class QuestCardGateTests(unittest.TestCase):
         # The name is the game's own; a fallback never becomes a species claim.
         self.assertIn('"#"+std::to_string(r.species)', source)
 
-    def test_reset_data_argument_order_is_proved_before_hooking(self):
+    def test_both_hooks_prove_the_argument_order_before_installing(self):
         # `this` must be argument 0. A static method, or a different arity, would shift the receiver and
         # the hook would paint the wrong object -- so installation refuses unless the metadata agrees.
         source = CARD.read_text(encoding="utf-8")
         self.assertIn("method_get_flags", source)
         self.assertIn("r.param_count==1", source)
         self.assertIn("r.flags&0x10", source)
+        # Both methods are hooked, each validated against its own generated RVA and prologue.
+        for name in ("DoUpdate", "ResetData"):
+            self.assertIn(name, source)
+        self.assertIn("PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_RVA", source)
+        self.assertIn("PGS_GAME_QUEST_CARD_CPP_RESET_DATA_RVA", source)
+
+    def test_species_comes_from_the_reward_itself(self):
+        # The conversion the owner asked for: the reward's own encounter, read the way research.cpp
+        # reads it. Nothing is guessed from a template, a distribution id or a map.
+        source = CARD.read_text(encoding="utf-8")
+        self.assertIn('"get_PokemonEncounter"', source)
+        self.assertIn('"get_PokemonId"', source)
+        for forbidden in ("QuestDistributionTemplateId", "QuestSeed", "RewardPokemonIconUrl"):
+            self.assertNotIn(forbidden, source)
 
     def test_ui_objects_are_parented_the_same_way_as_the_egg(self):
         # A real defect that compiles and silently draws nothing: SetParent(receiver=child, arg=parent).

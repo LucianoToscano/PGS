@@ -21,3 +21,6 @@ struct PgsQuestCardReveal {
   char name[96];    // the game's own localized name, "" when it did not answer
 };
 int pgs_quest_preview_reveal(const char *quest_id, PgsQuestCardReveal *out);
+// The label data for a species the card already identified from its own reward. Used only to print the
+// name/gender/IVs the reader read; a miss leaves the sprite alone. Never a source of a species.
+int pgs_quest_preview_reveal_by_species(int species, PgsQuestCardReveal *out);

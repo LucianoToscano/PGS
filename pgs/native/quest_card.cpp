@@ -72,6 +72,28 @@ template<class T>T unbox(void *o){require(o,"boxed value");T v{};auto p=fn<void*
 int unbox_int(void *o){if(!o)return 0;try{return unbox<int>(o);}catch(const Failure&){return 0;}}
 void *class_of(const char *ns,const char *name);
 void status(const char *state,const std::string &message);
+// Every reward item the game is currently filling, keyed by its own Data object. The card's render()
+// walks its own reward list and asks this table, so nothing is matched by quest identity.
+struct Species {uintptr_t data=0;int species=0;};
+std::deque<Species> species_by_data;
+constexpr size_t kSpecies=128;
+int species_of_data(void *data);
+
+// Reads the species out of the reward's own Data, the same recipe research.cpp uses:
+// Data -> get_PokemonEncounter -> get_PokemonId. 0 when the game did not give one (distribution rewards).
+int species_of_reward_data(void *data){
+ if(!data)return 0;
+ void *encounter=try_call(data,"get_PokemonEncounter");
+ if(!encounter)return 0;
+ void *id=try_call(encounter,"get_PokemonId");
+ if(!id)return 0;
+ try{const int s=unbox<int>(id);return s>=1&&s<=1025?s:0;}catch(const Failure&){return 0;}}
+
+// DoUpdate(Data) and ResetData(Object) both take the receiver in register 0 and one by-value argument.
+using ResetData=void(*)(void*,void*);
+using DoUpdate=void(*)(void*,void*);
+std::atomic<ResetData> original{nullptr};
+std::atomic<DoUpdate> original_update{nullptr};
 void *managed_string(const std::string &s){void *v=fn<void*(*)(const char*)>(boot.runtime.string_new)(s.c_str());require(v,"string");return v;}
 // UTF-16 managed string to UTF-8, bounded. Only used for identities and names, never for tasks.
 std::string text_of(void *o){
@@ -113,6 +135,21 @@ void *view_class(){
  }
  require(false,"QuestListChallengeItemView");
  return nullptr;}
+
+// QuestRewardItem lives in the same assembly as the card view; the same hint-and-verify approach is used
+// so a wrong hint fails to find the type instead of selecting another one.
+void *reward_class(){
+ const auto *api=static_cast<const PGS_MetaApi*>(pgs_runtime_metadata_api(1));require(api,"metadata API");
+ static const char *const hints[]={"Niantic.Holoholo.Quests","Niantic.Holoholo","Niantic",""};
+ for(const char *hint:hints){
+  PGS_MetaClassQuery q{};q.version=1;q.size=sizeof(q);q.name_space=hint;q.name="QuestRewardItem";
+  q.canonical=".QuestRewardItem";q.canonical_match=PGS_MD_MATCH_SUFFIX;
+  PGS_MetaClassResult out{};
+  if(api->resolve_class(&q,&out)==0&&out.klass)return const_cast<void*>(out.klass);
+ }
+ require(false,"QuestRewardItem");
+ return nullptr;}
+
 const PgsSharedMetadataOutput *md=nullptr;
 struct Root {
  uintptr_t h=0;
@@ -344,89 +381,110 @@ void draw(void *view,Card &c,int species,const PgsQuestCardReveal &reveal){
  c.shown=true;
  set_question_mark(view,true);}
 
+// The card asks its own reward list which species DoUpdate recorded for that item. Nothing is matched
+// by quest identity: the reward the game itself filled carries the species.
 void render(void *view,Card *c){
  if(!enabled.load(std::memory_order_acquire)){if(c)hide_art(*c);set_question_mark(view,false);return;}
- // The card's own quest id is the identity the reader keyed the reveal on.
- std::string id;
+ int species=0;
  try{
-  void *data=optional_reference_field(view,"data");
-  if(data)id=text_of(optional_reference_field(data,"QuestId"));
- }catch(const Failure&){id.clear();}
- if(id.empty()){if(c)hide_art(*c);set_question_mark(view,false);return;}
- PgsQuestCardReveal reveal{};
- if(!pgs_quest_preview_reveal(id.c_str(),&reveal)||reveal.species<1){
-  if(c){hide_art(*c);}
-  set_question_mark(view,false);return;}
+  void *items=optional_reference_field(view,"rewardItems");
+  if(items){
+   const int n=unbox<int>(call(items,"get_Count"));
+   for(int i=0;i<n&&i<4;i++){int index=i;void *args[]={&index};
+    void *item=try_call(items,"get_Item",1,args);
+    const int s=species_of_data(optional_reference_field(item,"data"));
+    if(s>0){species=s;break;}}
+  }
+ }catch(const Failure&){species=0;}
+ if(species<1){if(c)hide_art(*c);set_question_mark(view,false);return;}
  if(!c)return;
- try{draw(view,*c,reveal.species,reveal);}
+ PgsQuestCardReveal reveal{};
+ if(!pgs_quest_preview_reveal_by_species(species,&reveal)){
+  // The reader did not publish a name/IV for this species: print the sprite alone rather than a guess.
+  reveal.species=species;
+ }
+ try{draw(view,*c,species,reveal);}
  catch(const Failure &f){
   hide_art(*c);set_question_mark(view,false);
   static std::string note;if(note!=f.where){note=f.where;status("warning",std::string("Reward sprite not drawn: ")+f.where);}
-  throw;}
-}
+  throw;}}
 
-// ResetData is an instance method, so its receiver (the view itself) arrives in the first argument
-// register. install() refuses anything else before it hooks, and hook_reset_data re-checks the identity
-// on the object it was handed: a card that is not a QuestListChallengeItemView is left untouched.
-// ResetData(Object): the receiver is the view, the single argument is passed through untouched.
-using ResetData=void(*)(void*,void*);
-std::atomic<ResetData> original{nullptr};
+void note_species(void *data,int species){
+ if(!data)return;
+ for(Species &s:species_by_data)if(target(s.data)==data){s.species=species;return;}
+ if(species_by_data.size()>=kSpecies){free_handle(species_by_data.front().data);species_by_data.pop_front();}
+ Species s{};s.data=weak(data);s.species=species;species_by_data.push_back(s);}
+int species_of_data(void *data){
+ if(!data)return 0;
+ for(const Species &s:species_by_data)if(target(s.data)==data)return s.species;
+ return 0;}
+
 void hook_reset_data(void *self,void *data){
- // ABI, written down because the order is what makes this correct: `this` is argument 0, then the
- // declared parameters (Object data) follow at +8 each. The replacement therefore takes the same two
- // arguments, passes both through untouched, and treats the FIRST as the view.
- void *view=self;
- // The receiver is the view. Reading any field of `data` here would be a layout guess: the metadata
- // survey reported it only as System.Object, so it is passed through and never inspected.
  original.load(std::memory_order_acquire)(self,data);
- if(!view||faulted.load(std::memory_order_acquire))return;
- try{Card *c=track_card(view);render(view,c);}
+ if(!self||faulted.load(std::memory_order_acquire))return;
+ try{render(self,track_card(self));}
  catch(const Failure &f){
   ++install_failures;
   if(install_failures>=3){faulted.store(true,std::memory_order_release);status("error",std::string("Quest Preview stopped: ")+f.where);}
- }catch(...){
-  ++install_failures;
-  if(install_failures>=3){faulted.store(true,std::memory_order_release);status("error","Quest Preview stopped: native failure");}
- }
+ }catch(...){++install_failures;}
 }
+
+void hook_do_update(void *self,void *data){
+ // ABI: `this` in register 0, the declared by-value Data at +8. Both pass through untouched.
+ original_update.load(std::memory_order_acquire)(self,data);
+ if(faulted.load(std::memory_order_acquire))return;
+ try{note_species(data,species_of_reward_data(data));}
+ catch(const Failure &f){
+  ++install_failures;
+  if(install_failures>=3){faulted.store(true,std::memory_order_release);status("error",std::string("Quest Preview stopped: ")+f.where);}
+ }catch(...){++install_failures;}
+}
+
+// One instance method, validated against the generated RVA and its 24-byte prologue, and refused unless
+// the metadata says the receiver really is register 0.
+void *hook_instance(void *owner,const char *name,const uint8_t *prologue,size_t prologue_len,
+                    uint64_t rva,void *replacement,void **original){
+ const auto *api=static_cast<const PGS_MetaApi*>(pgs_runtime_metadata_api(1));
+ require(api&&api->validate_method,"metadata API");
+ void *info=fn<void*(*)(void*,const char*,int)>(boot.meta.class_get_method_from_name)(owner,name,1);
+ require(info,name);
+ uint32_t iflags=0;const uint32_t mflags=fn<uint32_t(*)(void*,uint32_t*)>(boot.meta.method_get_flags)(info,&iflags);
+ require(!(mflags&0x10),name);
+ PGS_MetaMethodQuery q{};q.version=1;q.size=sizeof(q);q.owner=owner;q.name=name;
+ q.return_type="System.Void";q.return_match=PGS_MD_MATCH_EXACT;q.param_count=1;q.is_static=0;
+ q.expected_code=static_cast<const char*>(boot.module_base)+rva;
+ q.prologue=prologue;q.prologue_len=prologue_len;
+ PGS_MetaMethodResult r{};const int rc=api->validate_method(&q,&r);
+ static std::string why;why=std::string(name)+" signature (code "+std::to_string(rc)+")";
+ require(rc==0&&r.code,why.c_str());
+ require(r.param_count==1,name);
+ require(!(r.flags&0x10),name);
+ const int hr=pgs_hook(const_cast<void*>(r.code),replacement,original);
+ static std::string hook_why;hook_why=std::string(name)+" hook";
+ require(hr==0&&*original,hook_why.c_str());
+ return const_cast<void*>(r.code);}
 
 void install(){
  const auto *api=static_cast<const PGS_MetaApi*>(pgs_runtime_metadata_api(1));
- require(api&&api->resolve_class&&api->validate_method,"metadata API");
+ require(api&&api->validate_method,"metadata API");
  require(boot.module_base,"il2cpp module");
- void *owner_class=view_class();
- static const uint8_t prologue[]=PGS_GAME_QUEST_CARD_CPP_RESET_DATA_FINGERPRINT;
- static_assert(sizeof(prologue)==24,"24-byte prologue");
- // `this` must reach the replacement in the receiver register: an instance method only. The static flag
- // is read from the same MethodInfo the validator checks, exactly as account_host.cpp does.
- void *info=fn<void*(*)(void*,const char*,int)>(boot.meta.class_get_method_from_name)(owner_class,"ResetData",1);
- require(info,"ResetData");
- uint32_t iflags=0;const uint32_t mflags=fn<uint32_t(*)(void*,uint32_t*)>(boot.meta.method_get_flags)(info,&iflags);
- require(!(mflags&0x10),"ResetData must be an instance method");
- PGS_MetaMethodQuery q{};q.version=1;q.size=sizeof(q);q.owner=owner_class;q.name="ResetData";
- q.return_type="System.Void";q.return_match=PGS_MD_MATCH_EXACT;q.param_count=1;
- q.is_static=0;
- q.expected_code=static_cast<const char*>(boot.module_base)+PGS_GAME_QUEST_CARD_CPP_RESET_DATA_RVA;
- q.prologue=prologue;q.prologue_len=sizeof(prologue);
- PGS_MetaMethodResult r{};const int rc=api->validate_method(&q,&r);
- static std::string why;why="ResetData signature (code "+std::to_string(rc)+")";
- require(rc==0&&r.code,why.c_str());
- // The receiver must be register 0 and the declared by-value shape must be what the game documents:
- // an instance method taking exactly one parameter, so the replacement's (self, data) is exact.
- require(r.param_count==1,"ResetData takes one parameter");
- require(!(r.flags&0x10),"ResetData must be an instance method");
- const void *p0=fn<const void*(*)(const void*,unsigned)>(exp("method_get_param"))(r.method,0);
- // ResetData's only parameter was reported as System.Object by the metadata survey; accept object only.
- require(p0&&typename_of(p0)=="System.Object","ResetData parameter");
  require(boot.runtime.gchandle_new_weakref&&boot.runtime.gchandle_get_target&&boot.runtime.gchandle_free,"weak handles");
  // The same Unity entry points Egg Preview resolves, by exact parameter types.
  new_game_object=overload_n("UnityEngine","GameObject",".ctor",{"System.String","System.Type[]"});
  set_parent=overload_n("UnityEngine","Transform","SetParent",{"UnityEngine.Transform","System.Boolean"});
  get_component=overload_n("UnityEngine","Component","GetComponent",{"System.Type"});
  find_child=overload_n("UnityEngine","Transform","Find",{"System.String"});
- void *orig=nullptr;const int hr=pgs_hook(const_cast<void*>(r.code),reinterpret_cast<void*>(hook_reset_data),&orig);
- if(orig)original.store(reinterpret_cast<ResetData>(orig),std::memory_order_release);
- require(hr==0&&orig,"ResetData hook");
+ static const uint8_t update[]=PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_FINGERPRINT;
+ static const uint8_t reset[]=PGS_GAME_QUEST_CARD_CPP_RESET_DATA_FINGERPRINT;
+ static_assert(sizeof(update)==24,"24-byte prologue");
+ static_assert(sizeof(reset)==24,"24-byte prologue");
+ void *update_orig=nullptr,*reset_orig=nullptr;
+ hook_instance(reward_class(),"DoUpdate",update,sizeof(update),PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_RVA,
+               reinterpret_cast<void*>(hook_do_update),&update_orig);
+ hook_instance(view_class(),"ResetData",reset,sizeof(reset),PGS_GAME_QUEST_CARD_CPP_RESET_DATA_RVA,
+               reinterpret_cast<void*>(hook_reset_data),&reset_orig);
+ original_update.store(reinterpret_cast<DoUpdate>(update_orig),std::memory_order_release);
+ original.store(reinterpret_cast<ResetData>(reset_orig),std::memory_order_release);
  installed.store(true,std::memory_order_release);status("ready","Quest card preview ready");
 }
 }  // namespace

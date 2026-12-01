@@ -65,6 +65,14 @@ int pgs_quest_preview_species(const char *quest_id, int *species) {
   return 1;
 }
 
+int pgs_quest_preview_reveal_by_species(int species, PgsQuestCardReveal *out) {
+  if (!out || species < 1) return 0;
+  std::lock_guard<std::mutex> guard(published::table().lock);
+  for (const auto &r : published::table().rows)
+    if (r.reveal.species == species) { *out = r.reveal; return 1; }
+  return 0;
+}
+
 int pgs_quest_preview_reveal(const char *quest_id, PgsQuestCardReveal *out) {
   if (!out) return 0;
   std::lock_guard<std::mutex> guard(published::table().lock);

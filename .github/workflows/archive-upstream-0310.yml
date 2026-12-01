@@ -5,9 +5,10 @@ on:
     paths: ['.github/workflows/archive-upstream-0310.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   source:
-    if: github.head_ref == 'pgs/archive-upstream-v0310' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.action == 'opened' && github.head_ref == 'pgs/archive-upstream-v0310' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -42,7 +43,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   release:
-    if: github.head_ref == 'pgs/archive-upstream-v0310' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.action == 'opened' && github.head_ref == 'pgs/archive-upstream-v0310' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -84,3 +85,45 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+  split-release:
+    if: github.event.action == 'synchronize' && github.head_ref == 'pgs/archive-upstream-v0310' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Retrieve and split the existing verified release archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15446546553/zip" > PGRazor-v0.3.10-release-original-verified.zip
+          echo '58737d430aef360f03c5e83a6ed912595da5224144a4bcf61b1275850191d428  PGRazor-v0.3.10-release-original-verified.zip' | sha256sum -c -
+          mkdir -p parts
+          split -b 80M -d -a 2 PGRazor-v0.3.10-release-original-verified.zip parts/PGRazor-v0.3.10-release.zip.part-
+          (cd parts && sha256sum PGRazor-v0.3.10-release.zip.part-* > PARTS-SHA256SUMS.txt)
+          printf '%s\n' 'Extract each of the three artifact ZIPs into one directory.' 'Then verify: sha256sum -c PARTS-SHA256SUMS.txt' 'Reassemble: cat PGRazor-v0.3.10-release.zip.part-* > PGRazor-v0.3.10-release-original-verified.zip' 'Expected complete SHA256: 58737d430aef360f03c5e83a6ed912595da5224144a4bcf61b1275850191d428' > parts/README.txt
+          test "$(find parts -name 'PGRazor-v0.3.10-release.zip.part-*' | wc -l)" -eq 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-0310-release-part-00
+          path: |
+            parts/PGRazor-v0.3.10-release.zip.part-00
+            parts/README.txt
+            parts/PARTS-SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-0310-release-part-01
+          path: parts/PGRazor-v0.3.10-release.zip.part-01
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-0310-release-part-02
+          path: parts/PGRazor-v0.3.10-release.zip.part-02
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30

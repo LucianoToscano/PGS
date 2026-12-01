@@ -47,6 +47,33 @@ public final class GpxStoreTest {
             catch (IOException expected) { }
         }
 
+        // Find the canonical store without duplicating its directory name.
+        File directory = null;
+        for (File dir : context.getFilesDir().listFiles())
+            if (dir.isDirectory() && new File(dir, alpha.id + ".gpx").isFile()) directory = dir;
+        check(directory != null, "Canonical directory found");
+        String foreignId = "11111111-1111-1111-1111-111111111111";
+        File foreign = new File(directory, foreignId + ".gpx");
+        java.nio.file.Files.write(foreign.toPath(), ("<gpx><rte><rtept lat='1' lon='2'/></rte>"
+            + "<rte><rtept lat='3' lon='4'/></rte></gpx>").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        check(store.list().size() == 2, "Foreign multi-route file not silently truncated");
+        try { store.load(foreignId); throw new AssertionError("Multi-route file loaded"); } catch(IOException expected) {}
+        check(foreign.isFile(), "Foreign file preserved");
+        java.nio.file.Files.delete(foreign.toPath());
+        String linkId = "22222222-2222-2222-2222-222222222222";
+        File link = new File(directory, linkId + ".gpx");
+        File target = new File(directory, bravo.id + ".gpx");
+        boolean linked = false;
+        try { java.nio.file.Files.createSymbolicLink(link.toPath(), target.toPath().toAbsolutePath()); linked = true; }
+        catch (IOException | UnsupportedOperationException | SecurityException unavailable) { }
+        if (linked) {
+            check(store.list().size() == 2, "Even an internal symlink is excluded");
+            try { store.load(linkId); throw new AssertionError("Link loaded"); } catch(IOException expected) {}
+            try { store.delete(linkId); throw new AssertionError("Link deleted"); } catch(IOException expected) {}
+            check(target.isFile(), "Link target preserved");
+            java.nio.file.Files.delete(link.toPath());
+        }
+
         // Delete removes the route and is idempotent on a missing id.
         store.delete(alpha.id);
         check(store.list().size() == 1, "Delete removes the route");

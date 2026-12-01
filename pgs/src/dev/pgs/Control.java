@@ -40,7 +40,10 @@ public final class Control {
     public static void accountSignInResetComplete(){AccountProfiles.signInResetComplete();}
     public static void accountSessionSaved(){AccountProfiles.sessionSaved();}
     static Activity accountActivity(){return pad==null?null:pad.activity;}
+    /** The account the preview frame belongs to; empty when no identity is verified yet. */
+    static String accountId(){return AccountProfiles.currentId();}
     static void quiesceAccounts() throws IOException {
+        ResearchSettings.resetPreview();
         OneShotAutomation.reset();
         AutoRaid.reset();
         AutoRocket.reset();
@@ -1041,6 +1044,8 @@ public final class Control {
     public static boolean connected() { return !instrumented || android.os.SystemClock.elapsedRealtime() <= leaseDeadline; }
     /** Shared host gate: foreground, with a ready backend whose connection lease is still live. */
     private static boolean hostLive() { return foreground && backendReady && connected() && AccountProfiles.allowed(); }
+    /** The read-only card preview follows the same gate as every other gameplay read. */
+    static boolean questPreviewAllowed() { return hostLive() && !overlaysHidden; }
     public static synchronized void begin(Application app) {
         if (registered) return;
         registered = true;
@@ -1144,6 +1149,7 @@ public final class Control {
         gameRoutes.stop("App left foreground; check the active in-game Route before restarting");
         gameRoutesPlanning=false;gameRoutes.setPlanning(false);
         requestInteractionStop();
+        ResearchSettings.resetPreview();
         OneShotAutomation.reset();
         AutoRaid.reset();
         AutoRocket.reset();
@@ -1676,6 +1682,9 @@ public final class Control {
         if("remote-gym".equals(kind)||"incense-bird".equals(kind)||"incense-session".equals(kind)||"incense-open".equals(kind))OneShotAutomation.publish(kind,detail);
         if("batch-evolution".equals(kind))BatchEvolutionSettings.publish(detail);
         if("gift-batch".equals(kind))GiftBatchSettings.publish(detail);
+        // Ephemeral by contract: the card preview is never written to the log or shared on LiveShare.
+        if("quest-preview".equals(kind)){ResearchSettings.publishPreview(detail);return;}
+        if("quest-preview-diagnostics".equals(kind)){ResearchSettings.publishPreviewDiagnostics(detail);return;}
         if("research".equals(kind))ResearchSettings.publish(detail);
         if("session-stats".equals(kind))SessionStats.publish(detail);
         if("shundo-sniper".equals(kind)&&detail.startsWith("{"))ShundoSniper.publish(detail);

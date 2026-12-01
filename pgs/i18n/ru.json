@@ -1468,5 +1468,18 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "«%1$s» будет удалено. Это не повлияет на текущую ходьбу.",
   "✨ Shiny %1$s": "✨ Шайни %1$s",
   "✨ Shiny caught": "✨ Шайни пойман",
-  "✨ Shiny found": "✨ Найден шайни"
+  "✨ Shiny found": "✨ Найден шайни",
+  "Show reward Pokemon on research cards": "Показывать покемона-награду на картах исследований",
+  "Read-only. Shows the Pokemon a current field research card will reward, with its sprite, before you claim it. Shows form, gender, shiny, IVs and CP only when the game sends them. Unknown or ambiguous rewards keep the game's question mark. It never claims, deletes, starts or catches anything.": "Только чтение. Показывает покемона, которого даст текущая карта полевого исследования, вместе со спрайтом, до получения награды. Форма, пол, shiny, IV и CP показываются только если игра их передаёт. Неизвестные или неоднозначные награды сохраняют знак вопроса игры. Ничего не получает, не удаляет, не начинает и не ловит.",
+  "Other encounter": "Другая встреча",
+  "Unknown Pokémon": "Неизвестный покемон",
+  "Accumulated encounters (Limbo)": "Накопленные встречи (Limbo)",
+  "No accumulated encounters listed.": "Накопленных встреч нет.",
+  "No revealed reward yet: open Research in the game so its cards are read.": "Награды пока не раскрыты: откройте «Исследование» в игре, чтобы карты были прочитаны.",
+  "Preview paused: the PGS panel is not in the foreground.": "Предпросмотр приостановлен: панель PGS не на переднем плане.",
+  "Some rewards could not be read; those cards keep the question mark.": "Некоторые награды не удалось прочитать; на этих картах остаётся знак вопроса.",
+  "Waiting for the current research data…": "Ожидание текущих данных исследований…",
+  "Reward not identified": "Награда не распознана",
+  "No field research listed right now.": "Сейчас нет полевых исследований в списке.",
+  "No reward could be identified; those cards keep the question mark.": "Не удалось определить награду; на этих картах остаётся знак вопроса."
 }

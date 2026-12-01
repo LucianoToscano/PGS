@@ -59,6 +59,7 @@
 #include "auto_throw.h"
 #include "map_auto_throw.h"
 #include "research.h"
+#include "quest_preview.h"
 #include "session_stats.h"
 #include "route_gift.h"
 #include "storage_iv.h"
@@ -2588,6 +2589,8 @@ static int api_tick(uint64_t proven_tid) {
   if(!raid_block&&!rocket_block&&!max_block){
     pgs_gift_batch_tick(os_tid, &g_md);
     pgs_research_tick(os_tid, &g_md);
+    // Read-only and independent of the automation above: it only publishes what the quest list holds.
+    pgs_quest_preview_tick(os_tid, &g_md);
     pgs_session_stats_tick(os_tid, &g_md);
     pgs_route_gift_tick(os_tid, &g_md);
   }
@@ -2658,7 +2661,7 @@ static int api_stop(uint64_t proven_tid) {
       pgs_gym_stop(tid);
       pgs_evolution_stop(tid);
       pgs_evolve_transfer_stop(tid);
-      pgs_heal_stop(tid);pgs_auto_boost_stop(tid);pgs_egg_preview_stop(tid);
+      pgs_heal_stop(tid);pgs_auto_boost_stop(tid);pgs_egg_preview_stop(tid);pgs_quest_preview_stop(tid);
       pgs_shundo_stop(tid);
       pgs_shiny_scan_stop(tid);
       pgs_battery_stop(tid);

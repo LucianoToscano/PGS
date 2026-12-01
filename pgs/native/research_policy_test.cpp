@@ -15,7 +15,12 @@ int main(){
  Config c;
  assert(parses("R2|0|0|0|",c)&&c.valid&&!c.remove&&!c.claim&&c.templates.empty());
  assert(parses("R2|1|1|1|B_TWO,A_ONE",c)&&c.remove&&c.claim&&c.catch_encounters&&c.templates.size()==2&&c.templates.count("A_ONE"));
- assert(parses("R2|0|0|1|",c)&&c.catch_encounters&&!c.claim);
+ assert(parses("R2|0|0|1|",c)&&c.catch_encounters&&!c.claim&&!c.preview);
+ assert(parses("R3|1|0|0|0|",c)&&c.preview&&!c.claim&&!c.remove&&!c.catch_encounters);
+ assert(decide(quest(5,5),c,2,1)==NONE&&decide(quest(0,5),c,2,1)==NONE);
+ assert(parses("R3|1|1|0|1|A_ONE",c)&&c.preview&&c.remove&&!c.claim&&c.catch_encounters&&c.templates.count("A_ONE"));
+ assert(parses("R3|0|0|1|0|",c)&&!c.preview&&c.claim);
+ for(const char *bad:{"R3|","R3|2|0|0|0|","R3|1|0|0|","R3|1|0|0|2|","R3|1|0|0|0|A,A"})assert(!parses(bad,c)&&!c.valid&&!c.preview);
  for(const char *bad:{"","R2|","R1|1|1|","R2|2|0|0|","R2|1|1|1|A,","R2|1|1|1|,A","R2|1|1|1|A,,B","R2|1|1|1|A,A","R2|1|1|1|lower","R2|1|1|1|A B","R2|1|1|1","R2|1|1|2|"})
   assert(!parses(bad,c)&&!c.valid);
  assert(!parses("R2|1|1|0|"+std::string(kMaxTemplateBytes+1,'A'),c));

@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 namespace pgs_quest_card {
-// Only the exact reward's known species and the verified visible stock question-mark/grass hierarchy qualify.
+// Only the exact reward's known species and its active original encounter reward area qualify.
 struct IvTriplet {int attack=-1,defense=-1,stamina=-1;};
 inline bool valid_ivs(const IvTriplet &i){return i.attack>=0&&i.attack<=15&&i.defense>=0&&i.defense<=15&&i.stamina>=0&&i.stamina<=15;}
 inline std::string iv_label(const IvTriplet &i){

@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2267,
-  "text_files": 1180,
+  "tracked_files": 2268,
+  "text_files": 1181,
   "remaining_files": 1096,
-  "remaining_occurrences": 33285,
+  "remaining_occurrences": 33284,
   "remaining_by_category": {
     "documentation": 1741,
     "java": 135,
     "javascript": 9,
     "legal": 6,
     "native": 26198,
-    "other": 3250,
+    "other": 3247,
     "release_history": 61,
-    "tests": 1203,
+    "tests": 1205,
     "workflows": 682
   },
   "tracked_name_matches": [],
@@ -3810,7 +3810,7 @@
     {
       "path": "pgs/src/dev/pgs/ResearchSettings.java",
       "category": "other",
-      "occurrences": 7
+      "occurrences": 4
     },
     {
       "path": "pgs/src/dev/pgs/RootDiagnostics.java",
@@ -4940,7 +4940,7 @@
     {
       "path": "pgs/test/test_quest_card_wire.py",
       "category": "tests",
-      "occurrences": 7
+      "occurrences": 9
     },
     {
       "path": "pgs/test/test_quest_preview_java.py",

@@ -206,6 +206,7 @@ extern "C" int pgs_smart_plan(void *target,void *itemBag,uint64_t owner,PgsSmart
  // registered spawn kinds keep them on their stored *EncounterOutProto.Pokemon.
  Root response(field<void*>(map.get(),incense?incense->f_response:b.f_map_response));
  if(!response.h||!exact(response.get(),incense?incense->class_response:b.class_encounter_out))return PGS_SMART_ERR_IDENTITY;
+ if(field<int>(response.get(),incense?incense->f_result:b.f_encounter_status)!=(incense?incense->success:b.encounter_success))return PGS_SMART_ERR_SHAPE;
  Root wild_proto(incense?nullptr:field<void*>(response.get(),b.f_response_wild));
  if(!incense&&(!wild_proto.h||!exact(wild_proto.get(),b.class_wild_proto)))return PGS_SMART_ERR_IDENTITY;
  Root pokemon(incense?field<void*>(response.get(),incense->f_pokemon):field<void*>(wild_proto.get(),b.f_wild_pokemon));

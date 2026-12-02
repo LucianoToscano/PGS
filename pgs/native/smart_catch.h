@@ -149,7 +149,7 @@ static inline uint64_t pgs_smart_rescan_ms(int speed) { return speed == 2 ? 1000
 
 // "Catch only shinies" / "Catch only backgrounds": with neither on everything is wanted; with one or
 // both on, a Pokemon is wanted when it matches any switched-on one.
-static inline bool pgs_smart_rarity_wanted(const PgrSmartSettings *s, bool shiny, bool background) {
+static inline bool pgs_smart_rarity_wanted(const PgsSmartSettings *s, bool shiny, bool background) {
   if (!s || (!s->shiny_only && !s->background_only)) return true;
   return (s->shiny_only && shiny) || (s->background_only && background);
 }
@@ -248,11 +248,7 @@ struct PgsSmartBinding {
   void *m_req_ctor;         // UseItemEncounterProto .ctor()
 
   // Confirmed wild encounter data. Map previews/caches may lack IVs or shiny state.
-  void *class_encounter;
-  void *class_wild_proto;
-  void *f_encounter_status;
-  void *f_encounter_pokemon; // EncounterOutProto.Pokemon -> WildPokemonProto
-  void *f_wild_pokemon;      // WildPokemonProto.Pokemon -> PokemonProto
+  void *f_encounter_status; // EncounterOutProto.Status (validated runtime enum)
 
   // --- OPTIONAL GameMaster level group (5; all-null disables level) -----------------
   void *class_gm;           // GameMaster data class (f_bag_gm field class)

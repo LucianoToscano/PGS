@@ -7,9 +7,10 @@ import android.util.LruCache;
 import java.io.InputStream;
 
 /**
- * Shared Android-side artwork resolver for packaged fallback assets.
- * Unity Sprite requests stay on the game's owner thread; no native object or
- * gameplay data crosses into this cache. Missing art leaves the caller's fallback intact.
+ * Native-first Android artwork resolver. Only a verified owner-thread adapter may
+ * publish an immutable pixel snapshot; no Unity objects or pointers cross here.
+ * Until that adapter is proven, callers use the existing packaged or generic fallback.
+ * PGS-owned artwork stays local and is never overridden by game art.
  */
 final class PgsAssetManager {
     private static final int MAX_DEX = 1025;
@@ -23,7 +24,91 @@ final class PgsAssetManager {
         }
     };
 
+    // This is a cache ingress contract, NOT a native provider. No production caller
+    // opens a session until native metadata, identity and lifetime are verified.
+    enum GameArt {
+        ITEM, SPECIES_BASE, SPECIES_VARIANT, EGG, INCUBATOR, MEDAL, TYPE,
+        BUDDY, REWARD, TEAM, GYM, MAP_OBJECT, RAID, EFFECT_FRAME, MODEL_THUMBNAIL
+    }
+    static final class NativeSession {
+        private NativeSession() {}
+    }
+    private static NativeSession nativeSession;
+    private static long nativeRevision;
+    private static final String NATIVE_PREFIX = "native:";
+    private static final int MAX_NATIVE_EDGE = 512;
+    private static final int MAX_NATIVE_BYTES = 1024 * 1024;
+
     private PgsAssetManager() {}
+
+    /** The trusted adapter owns the token and must end it on version/session change. */
+    static synchronized NativeSession beginNativeSession() {
+        clearNative();
+        nativeSession = new NativeSession();
+        nativeRevision++;
+        return nativeSession;
+    }
+
+    static synchronized void endNativeSession(NativeSession session) {
+        if (session == null || session != nativeSession) return;
+        nativeSession = null;
+        clearNative();
+        nativeRevision++;
+    }
+
+    private static void clearNative() {
+        for (String key : CACHE.snapshot().keySet())
+            if (key.startsWith(NATIVE_PREFIX)) CACHE.remove(key);
+    }
+
+    static synchronized long nativeRevision() { return nativeRevision; }
+
+    private static String nativeKey(GameArt kind, String identity) {
+        if (kind == null || identity == null || identity.length() > 128 ||
+            !identity.matches("[A-Za-z0-9_-]+")) return null;
+        if (kind == GameArt.ITEM || kind == GameArt.SPECIES_BASE) {
+            try {
+                int id = Integer.parseInt(identity);
+                if (id <= 0 || !Integer.toString(id).equals(identity) ||
+                    (kind == GameArt.SPECIES_BASE && id > MAX_DEX)) return null;
+            } catch (NumberFormatException invalid) { return null; }
+        }
+        return NATIVE_PREFIX + kind.name() + ":" + identity;
+    }
+
+    /**
+     * Accept only exact identities and bounded, immutable ARGB pixel snapshots.
+     * The adapter must never recycle a published bitmap or reuse the token for
+     * another game version/session. Nothing is persisted or sent over the network.
+     */
+    static synchronized boolean publishNativeArt(NativeSession session, GameArt kind,
+                                                 String identity, Bitmap bitmap) {
+        String key = nativeKey(kind, identity);
+        if (session == null || session != nativeSession || key == null || bitmap == null ||
+            bitmap.isRecycled() || bitmap.isMutable() || bitmap.getConfig() != Bitmap.Config.ARGB_8888 ||
+            bitmap.getWidth() < 1 || bitmap.getHeight() < 1 ||
+            bitmap.getWidth() > MAX_NATIVE_EDGE || bitmap.getHeight() > MAX_NATIVE_EDGE ||
+            bitmap.getAllocationByteCount() > MAX_NATIVE_BYTES) return false;
+        Bitmap previous = CACHE.get(key);
+        if (previous != bitmap) {
+            CACHE.put(key, bitmap);
+            nativeRevision++;
+        }
+        return true;
+    }
+
+    /** Never blocks on Unity, downloads, reflection or a game RPC. */
+    static synchronized Bitmap nativeArt(GameArt kind, String identity) {
+        if (nativeSession == null) return null;
+        String key = nativeKey(kind, identity);
+        if (key == null) return null;
+        Bitmap bitmap = CACHE.get(key);
+        return bitmap == null || bitmap.isRecycled() ? null : bitmap;
+    }
+
+    private static Bitmap prefer(Bitmap nativeBitmap, Context context, String fallback, int sample) {
+        return nativeBitmap != null ? nativeBitmap : decode(context, fallback, sample);
+    }
 
     static String berryPath(int id) {
         switch (id) {
@@ -36,21 +121,43 @@ final class PgsAssetManager {
     }
 
     static Bitmap berry(Context context, int id) {
-        return decode(context, berryPath(id), 1);
+        return berryPath(id) == null ? null : item(context, id);
     }
 
     /** Only exact item IDs with verified fallback artwork; never guess from a label. */
     static Bitmap item(Context context, int id) {
-        if (id == 1401) return mapIcon(context, "auto-raid.png"); // Verified free raid ticket, not premium or remote.
-        return berry(context, id);
+        if (id <= 0) return null;
+        String fallback = id == 1401 ? "pgs/map-icons/auto-raid.png" : berryPath(id);
+        return prefer(nativeArt(GameArt.ITEM, Integer.toString(id)), context, fallback, 1);
     }
 
     static Bitmap species(Context context, int dexId) {
         if (dexId < 1 || dexId > MAX_DEX) return null;
         // Base-species artwork only. Do not use this to assert form, gender or shiny.
-        return decode(context, "pgs/feed-icons/pokemon/" + dexId + ".png", 1);
+        return prefer(nativeArt(GameArt.SPECIES_BASE, Integer.toString(dexId)), context,
+            "pgs/feed-icons/pokemon/" + dexId + ".png", 1);
     }
 
+    /** Only existing game-art identities, never arbitrary PGS/custom filenames. */
+    static Bitmap gameMapIcon(Context context, String name) {
+        if (name == null) return null;
+        GameArt kind;
+        switch (name) {
+            case "stop.png": kind = GameArt.MAP_OBJECT; break;
+            case "gym.png": kind = GameArt.GYM; break;
+            case "team-blue.png": case "team-red.png": case "team-yellow.png":
+                kind = GameArt.TEAM; break;
+            case "raid-normal.png": case "raid-rare.png": case "raid-legendary.png":
+            case "raid-primal.png": case "raid-ultra.png": case "raid-shadow.png":
+            case "raid-active.png": case "raid-mega-active.png": case "raid-primal-active.png":
+            case "raid-shadow-active.png": kind = GameArt.RAID; break;
+            default: return mapIcon(context, name);
+        }
+        return prefer(nativeArt(kind, name.substring(0, name.length()-4)), context,
+            "pgs/map-icons/" + name, 1);
+    }
+
+    /** PGS-owned/personalized art and explicitly retained packaged art. */
     static Bitmap mapIcon(Context context, String name) {
         return mapIcon(context, name, 1);
     }

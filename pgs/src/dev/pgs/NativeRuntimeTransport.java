@@ -535,6 +535,7 @@ public final class NativeRuntimeTransport {
     private static final class NativeExchange implements Exchange {
         private final int leaseMs, maxEvents, maxStringBytes, queueBudget;
         private long handle;
+        private boolean artworkStarted;
         NativeExchange(int leaseMs, int maxEvents, int maxStringBytes, int queueBudget) {
             this.leaseMs = leaseMs; this.maxEvents = maxEvents;
             this.maxStringBytes = maxStringBytes; this.queueBudget = queueBudget;
@@ -543,9 +544,14 @@ public final class NativeRuntimeTransport {
             if (handle == 0) handle = nativeInstall(leaseMs, maxEvents, maxStringBytes, queueBudget);
             return nativeExchange(handle, snapshot, length, events, events.capacity());
         }
-        public void stop() { PgsAssetManager.stopNativeBridge();if (handle != 0) nativeStop(handle); }
-        public void artworkTick(){PgsAssetManager.startNativeBridge();PgsAssetManager.pumpNativeBridge();}
-        public void artworkReset(){PgsAssetManager.resetNativeBridge();}
+        public void stop() { try{PgsAssetManager.stopNativeBridge();}catch(RuntimeException|LinkageError|OutOfMemoryError ignored){}if (handle != 0) nativeStop(handle); }
+        public void artworkTick(){
+            try {
+                if(!artworkStarted){artworkStarted=true;PgsAssetManager.startNativeBridge();}
+                PgsAssetManager.pumpNativeBridge();
+            } catch(RuntimeException|LinkageError|OutOfMemoryError unavailable) { /* Optional display only. */ }
+        }
+        public void artworkReset(){try{PgsAssetManager.resetNativeBridge();}catch(RuntimeException|LinkageError|OutOfMemoryError ignored){}}
         public long[] health(){return NativeCore.runtimeHealth();}
     }
 }

@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2325,
-  "text_files": 1238,
-  "remaining_files": 1148,
-  "remaining_occurrences": 33959,
+  "tracked_files": 2328,
+  "text_files": 1241,
+  "remaining_files": 1151,
+  "remaining_occurrences": 33970,
   "remaining_by_category": {
-    "documentation": 1935,
+    "documentation": 1939,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26292,
-    "other": 3543,
+    "other": 3544,
     "release_history": 61,
-    "tests": 1238,
+    "tests": 1244,
     "workflows": 730
   },
   "tracked_name_matches": [],
@@ -406,6 +406,11 @@
       "path": "docs/en/releases/v0.0.2.md",
       "category": "documentation",
       "occurrences": 13
+    },
+    {
+      "path": "docs/engineering/map-fullscreen-vector-558.md",
+      "category": "documentation",
+      "occurrences": 4
     },
     {
       "path": "docs/engineering/quest-card-v017-foreground.md",
@@ -3753,6 +3758,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/src/dev/pgs/MapRasterPalette.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/MapSearchDialog.java",
       "category": "other",
       "occurrences": 3
@@ -5016,6 +5026,11 @@
       "path": "pgs/test/test_map_tile_file_java.py",
       "category": "tests",
       "occurrences": 4
+    },
+    {
+      "path": "pgs/test/test_map_visual_558.py",
+      "category": "tests",
+      "occurrences": 6
     },
     {
       "path": "pgs/test/test_native_build.py",

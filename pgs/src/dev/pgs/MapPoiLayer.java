@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.os.Handler;
 import android.os.Looper;
@@ -63,6 +64,8 @@ final class MapPoiLayer {
     // Bundled POI art is decoded once and reused every frame; a null entry marks a tried-but-missing
     // asset so the vector fallback renders without re-hitting the AssetManager each draw.
     private final Map<String, Bitmap> markerIcons = new HashMap<>();
+    private final LiveFeedIcons speciesIcons;
+    private final Path gymFrame = new Path();
     // Raid-boss base-species id -> English game name, read once from the bundled table (null if unreadable).
     private Map<String, String> bossNames;
     private boolean bossNamesLoaded;
@@ -82,6 +85,7 @@ final class MapPoiLayer {
     MapPoiLayer(Context context, Context dialogContext, Projector projector, Snapshots snapshots, Runnable invalidate) {
         this.context = context; this.dialogContext = dialogContext; this.projector = projector;
         this.snapshots = snapshots; this.invalidate = invalidate;
+        this.speciesIcons = new LiveFeedIcons(context);
         for (String icon : new String[]{"stop.png","gym.png","raid-normal.png","raid-rare.png","raid-legendary.png","raid-primal.png","raid-ultra.png","raid-shadow.png","raid-active.png","raid-mega-active.png","raid-primal-active.png","raid-shadow-active.png"}) loadIcon(icon);
         // White glyphs on a dark outline keep the count legible over any street colour.
         labelFill.setColor(Color.WHITE); labelFill.setTextAlign(Paint.Align.CENTER); labelFill.setFakeBoldText(true);
@@ -128,19 +132,36 @@ final class MapPoiLayer {
         boolean stop = "stop".equals(point.optString("kind"));
         paint.setStyle(Paint.Style.FILL);
         if (showRaid) {
-            paint.setColor(Color.WHITE); canvas.drawCircle(x, y, radius + 3, paint);
-            if (!point.optBoolean("egg")) { // a hatched raid shows a solid accent ring; an egg stays plain
-                paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(Math.max(2, radius / 5f)); paint.setColor(Color.rgb(242, 110, 30));
-                canvas.drawCircle(x, y, radius + 2, paint); paint.setStyle(Paint.Style.FILL);
+            // Draw category frames procedurally; use only already bundled assets.
+            boolean egg = point.optBoolean("egg");
+            paint.setColor(0x35000000); canvas.drawCircle(x,y+dp(1),radius+dp(3),paint);
+            paint.setColor(0xffff813b); canvas.drawCircle(x,y,radius+dp(2),paint);
+            paint.setColor(Color.WHITE); canvas.drawCircle(x,y,radius-dp(1),paint);
+            String tier = point.optString("tier","");
+            // Snapshot has species but not a verified form. Show base art only for ordinary confirmed raids,
+            // never predict an egg boss or substitute a base sprite for Mega/Primal/Shadow/unknown tiers.
+            Bitmap icon = !egg && tier.matches("_?[135]") ? speciesIcons.species(point.optInt("boss",0)) : null;
+            if(icon==null)icon=loadIcon(raidIcon(point));
+            drawIconOrFallback(canvas,icon,x,y,radius*.76f,egg?"E":"R",0xfff47d38);
+            if(tier.matches("_?[13456]")){
+                int level=tier.charAt(tier.length()-1)-'0';
+                float dot=Math.max(dp(1),radius*.10f);
+                for(int k=0;k<level;k++){
+                    float dx=(k-(level-1)/2f)*dot*2.65f;
+                    paint.setColor(0xffff813b);canvas.drawCircle(x+dx,y+radius*.92f,dot+dp(1),paint);
+                    paint.setColor(Color.WHITE);canvas.drawCircle(x+dx,y+radius*.92f,dot,paint);
+                }
             }
-            drawIconOrFallback(canvas, loadIcon(raidIcon(point)), x, y, radius, point.optBoolean("egg") ? "E" : "R", Color.rgb(151, 65, 205));
-            if (point.optBoolean("egg")) { paint.setColor(Color.rgb(65, 45, 85)); canvas.drawCircle(x + radius * .8f, y + radius * .8f, radius * .45f, paint); paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(radius * .65f); canvas.drawText(I18n.t("E"), x + radius * .8f, y + radius * 1.02f, paint); }
         } else if (stop) {
             Bitmap stopIcon = loadIcon("stop.png");
             boolean rocket = rocketName(point, now) != null;
+            paint.setColor(0x28000000);canvas.drawCircle(x,y+dp(1),radius+dp(1),paint);
+            paint.setColor(Color.WHITE);canvas.drawCircle(x,y,radius+dp(1),paint);
+            paint.setColor(rocket?0xff424851:0xff7bcaf5);canvas.drawCircle(x,y,radius,paint);
+            paint.setColor(Color.WHITE);canvas.drawCircle(x,y,radius-dp(2),paint);
             if (stopIcon != null && stopIcon.getWidth() > 0 && stopIcon.getHeight() > 0) {
-                // PokeMiners pokestop_near art, aspect-fit within the marker diameter and centred; no white backing or halo.
-                float scale = Math.min(2 * radius / stopIcon.getWidth(), 2 * radius / stopIcon.getHeight());
+                // Original art centered within the procedural circular frame.
+                float scale = Math.min(1.5f * radius / stopIcon.getWidth(), 1.5f * radius / stopIcon.getHeight());
                 float halfW = stopIcon.getWidth() * scale / 2f, halfH = stopIcon.getHeight() * scale / 2f;
                 canvas.drawBitmap(stopIcon, null, new RectF(x - halfW, y - halfH, x + halfW, y + halfH), rocket ? rocketStopPaint : paint);
                 if (rocket) { // small red "R" badge, like the Team GO Rocket mark over an invaded stop
@@ -156,10 +177,18 @@ final class MapPoiLayer {
                 paint.setColor(Color.rgb(20, 157, 208)); canvas.drawCircle(x, y, radius, paint);
                 paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(radius * 1.25f); canvas.drawText(I18n.t("S"), x, y + radius * .43f, paint);
             }
-        } else { // gym: a team-colour ring sits behind the disc
-            paint.setColor(Color.WHITE); canvas.drawCircle(x, y, radius + 3, paint);
-            paint.setColor(teamColor(point.optString("team", null))); canvas.drawCircle(x, y, radius + 1, paint);
-            drawIconOrFallback(canvas, loadIcon("gym.png"), x, y, radius * 0.92f, "G", Color.rgb(223, 124, 35));
+        } else { // triangular team marker, with an existing emblem and no extra asset
+            int team=teamColor(point.optString("team",null));
+            gymFrame.reset();gymFrame.moveTo(x-radius*.90f,y-radius*.55f);
+            gymFrame.quadTo(x-radius,y-radius*.95f,x-radius*.55f,y-radius*.95f);
+            gymFrame.lineTo(x+radius*.55f,y-radius*.95f);
+            gymFrame.quadTo(x+radius,y-radius*.95f,x+radius*.90f,y-radius*.55f);
+            gymFrame.lineTo(x+radius*.23f,y+radius*.85f);
+            gymFrame.quadTo(x,y+radius*1.12f,x-radius*.23f,y+radius*.85f);
+            gymFrame.close();
+            paint.setColor(team);canvas.drawPath(gymFrame,paint);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(1.5f));paint.setColor(Color.WHITE);canvas.drawPath(gymFrame,paint);paint.setStyle(Paint.Style.FILL);
+            drawIconOrFallback(canvas,loadIcon("gym.png"),x,y-radius*.15f,radius*.56f,"G",team);
         }
         if (!stop) drawDefenderLabel(canvas, point, x, y, radius); // gyms and gym-hosted raids; never stops
     }
@@ -177,7 +206,9 @@ final class MapPoiLayer {
 
     private void drawIconOrFallback(Canvas canvas, Bitmap icon, float x, float y, float radius, String letter, int fallbackColor) {
         if (icon != null) {
-            RectF bounds = new RectF(x - radius, y - radius, x + radius, y + radius);
+            float scale=Math.min(2*radius/icon.getWidth(),2*radius/icon.getHeight());
+            float w=icon.getWidth()*scale/2f,h=icon.getHeight()*scale/2f;
+            RectF bounds = new RectF(x-w,y-h,x+w,y+h);
             canvas.drawBitmap(icon, null, bounds, paint); return;
         }
         paint.setStyle(Paint.Style.FILL); paint.setColor(fallbackColor); canvas.drawCircle(x, y, radius, paint);

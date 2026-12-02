@@ -12,17 +12,17 @@ class WorldMapFilterPanelTest(unittest.TestCase):
     def test_filters_and_search_share_toolbar(self):
         self.assertIn("searchRow.addView(search,", self.source)
         self.assertIn("searchRow.addView(filters,", self.source)
-        self.assertIn("layout.addView(searchRow);", self.source)
+        self.assertIn("top.addView(searchRow);", self.source)
         self.assertIn('button(ui, I18n.t("Filters"))', self.source)
         self.assertIn("filters.setMinHeight(dp(activity, 48));", self.source)
 
     def test_collapsed_by_default_and_can_reopen(self):
-        self.assertIn("layers.setVisibility(View.GONE);", self.source)
+        self.assertIn("advanced.setVisibility(View.GONE);", self.source)
         start = self.source.index("filters.setOnClickListener(v -> {")
         end = self.source.index("        });", start)
         action = self.source[start:end]
-        self.assertIn("layers.getVisibility() != View.VISIBLE", action)
-        self.assertIn("layers.setVisibility(open ? View.VISIBLE : View.GONE);", action)
+        self.assertIn("advanced.getVisibility() != View.VISIBLE", action)
+        self.assertIn("advanced.setVisibility(open ? View.VISIBLE : View.GONE);", action)
         self.assertIn('I18n.t(open ? "Close" : "Filters")', action)
         self.assertIn("filters.setSelected(open);", action)
         # Opening/collapsing must not alter layer selections, refresh, or move.
@@ -35,11 +35,27 @@ class WorldMapFilterPanelTest(unittest.TestCase):
         self.assertIn('String[] names={"Stops","Gyms","Raids"};', self.source)
         self.assertIn("preferences.getBoolean(names[i],false)", self.source)
         self.assertIn("preferences.edit().putBoolean(key,on).apply()", self.source)
-        self.assertIn("layout.addView(coverage);map.setPoiStatus(coverage);", self.source)
+        self.assertIn("bottom.addView(coverage); map.setPoiStatus(coverage);", self.source)
         self.assertNotIn("layers.addView(coverage)", self.source)
 
-    def test_responsive_layout_excludes_hidden_children(self):
-        self.assertIn("if (child == map || child.getVisibility() == View.GONE) continue;", self.source)
+    def test_full_viewport_map_and_floating_overlay(self):
+        self.assertIn("root.addView(map, new FrameLayout.LayoutParams(-1, -1));", self.source)
+        self.assertIn("root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));", self.source)
+        self.assertLess(self.source.index("root.addView(map,"), self.source.index("root.addView(overlay,"))
+        self.assertNotIn("class ResponsiveLayout", self.source)
+        self.assertIn("dialog.setView(root,0,0,0,0);", self.source)
+        self.assertIn("MapTheme.fullScreen(dialog);", self.source)
+        self.assertIn("close.setOnClickListener(v -> dialog.dismiss());", self.source)
+        self.assertIn("map.zoom(1)", self.source)
+        self.assertIn("map.zoom(-1)", self.source)
+        self.assertIn("TeleportDialog.confirm(activity,map.latitude,map.longitude", self.source)
+        self.assertIn("routes.toggleEditing()", self.source)
+        self.assertIn("class CappedScroll extends ScrollView", self.source)
+        self.assertIn("MapRasterPalette.matrix(MapTheme.dark())", self.source)
+        self.assertIn('preferences.getBoolean("classicMapStyle",false)', self.source)
+        self.assertIn("canvas.drawBitmap(bitmap, null, bounds, tilePaint)", self.source)
+        self.assertIn("bounds,tilePaint);return true", self.source)
+        self.assertIn("poiLayer.draw(canvas)", self.source)
 
 
 if __name__ == "__main__":

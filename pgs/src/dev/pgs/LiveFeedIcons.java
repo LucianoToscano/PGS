@@ -74,7 +74,7 @@ public final class LiveFeedIcons {
         }
     }
 
-    private Bitmap species(int dexId) {
+    Bitmap species(int dexId) {
         if (dexId < 1 || dexId > MAX_DEX) return null;
         return decode("pgs/feed-icons/pokemon/" + dexId + ".png");
     }

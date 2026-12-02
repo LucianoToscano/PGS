@@ -17,3 +17,7 @@ O workflow `PGS AUTO SYNC` consulta somente a referência pública `refs/heads/m
 ## English
 
 Read-only monitoring of the original public repository recorded in NOTICE. It queries the main ref, compares the reviewed SHA, and reports whether review is needed. Manual execution is available; daily scheduled checks are enabled by default. Set PGS_AUTO_SYNC_ENABLED=false to disable the schedule. Changes to the workflow on main trigger a verification run. For changed revisions, the report includes bounded public comparison metadata, commit-message category hints, changed files and local path review candidates. API truncation is flagged; no merge conflicts are claimed. No source download, branch write or merge is performed.
+
+## Monitoramento de forks e branches
+
+O mesmo agendamento também compara as referências públicas de branches com o inventário histórico de 27/11/2026, consulta até duas páginas de forks públicos e prioriza os repositórios já catalogados. Limites: 100 repositórios, 300 branches por repositório e seis consultas simultâneas. A variável opcional `PGS_FORK_WATCH_ADDITIONAL` aceita nomes públicos owner/repository separados por vírgulas. Não usar credenciais. Relatório completo no log do job; resumo com cobertura no Actions. `new`, `changed` e `not_listed` são sinais para auditoria; `unavailable` não prova remoção. Cobertura parcial é explícita se descoberta, acesso ou limites impedirem o levantamento. O inventário histórico não é reescrito nem considerado homologação. Não há download de código, merge ou publicação automática.

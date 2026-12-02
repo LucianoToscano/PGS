@@ -628,11 +628,12 @@ export const featureGuides = [
       'Open Settings > Display & Performance and find the Battery usage group.',
       'Turn on Lower resolution to draw the map and Pokémon at half resolution. Menus and text stay sharp.',
       'Turn on Limit to 20 FPS, or Low graphics quality to switch off shadows, fog, water reflections, encounter grass, HDR, and anti-aliasing.',
+      'Proximity pocket mode dims and covers the foreground display when the sensor stays covered. Uncover or tap to restore. Devices without a sensor cannot enable it.',
       'In Settings > Location & Map > Cooldown & time, turn on Show local time for a draggable clock showing the time at your spoofed location.',
     ],
     notes: [
       'Each battery option returns to the game’s own setting when you switch it off.',
-      'The three battery options are independent; combine them for the largest saving.',
+      'The three graphics options are independent. Pocket mode affects only the foreground display and does not physically power off the screen.',
       'The clock follows your spoofed location, not your phone’s time zone.',
     ],
   },

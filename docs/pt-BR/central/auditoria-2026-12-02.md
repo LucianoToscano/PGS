@@ -1,0 +1,7 @@
+# Central PGS — auditoria e evolução administrativa (02/12/2026)
+
+Base r711, catálogo r718: 548 tarefas; 525 ativas, 23 concluídas. Workers v37–v40 implantados; v40 100% ativo. A migração r715 preservou IDs, status e aceites e persistiu 548 descrições e 13 campos de evidências normalizados (84 referências). Filtros, contadores, preferências, privacidade, tratamento de conflitos, gate de entrega e aceite, comparação de revisões, saúde do catálogo e cache por hash foram aprimorados.
+
+O módulo de política do gate é versionado neste ramo para revisão. A configuração e os registros privados da Central não são publicados no GitHub. O código ativo foi submetido a 15 verificações isoladas de política e a verificações públicas de renderização em 393/320 px; não representam cobertura integrada autenticada. A revisão estrutural de 548 tarefas e 31 grupos foi preservada no acervo privado. A homologação de entrega e a confirmação humana permanecem separadas. As evidências de homologação históricas ainda precisam ser reconciliadas. Não há alteração de APK ou release Android neste lote.
+
+Worker v40: 585c58eb-dab3-414d-bd63-077654f6d8a4; implantação 3949f1a1-ba78-41a3-8a28-a85a8a019c6c. Consultar a Central para situação vigente.

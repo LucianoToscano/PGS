@@ -136,15 +136,26 @@ public final class WorldMapDialog {
             searchDialog[0]=MapSearchDialog.show(activity, MapProjection.latitude(map.centerY),
                 MapProjection.longitude(map.centerX), (lat,lon) -> map.select(lat,lon));
         });
-        LinearLayout layers=new LinearLayout(ui);
+        LinearLayout layers=new LinearLayout(ui); layers.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout poiRow=new LinearLayout(ui); layers.addView(poiRow);
         SharedPreferences preferences=AccountProfiles.preferences(activity,"pgs-map");
         String[] names={"Stops","Gyms","Raids"};
         for(int i=0;i<names.length;i++){
             final int bit=1<<i;CheckBox toggle=new CheckBox(ui);toggle.setText(I18n.t(names[i]));toggle.setTextSize(13);
             boolean enabled=preferences.getBoolean(names[i],false);if(enabled)map.setPoiLayer(bit,true);toggle.setChecked(enabled);
             final String key=names[i];toggle.setOnCheckedChangeListener((b,on)->{map.setPoiLayer(bit,on);preferences.edit().putBoolean(key,on).apply();map.refreshPois();});
-            layers.addView(toggle,new LinearLayout.LayoutParams(0,-2,1));
+            poiRow.addView(toggle,new LinearLayout.LayoutParams(0,-2,1));
         }
+        LinearLayout gridRow=new LinearLayout(ui); layers.addView(gridRow);
+        String[] gridLabels={"S2 L14 (blue)","S2 L17 (orange)"};
+        for(int i=0;i<gridLabels.length;i++){
+            final int level=i==0?14:17; final String key="s2Grid"+level;
+            CheckBox toggle=new CheckBox(ui); toggle.setText(I18n.t(gridLabels[i])); toggle.setTextSize(13);
+            boolean enabled=preferences.getBoolean(key,false); toggle.setChecked(enabled); map.setGridLayer(level,enabled);
+            toggle.setOnCheckedChangeListener((b,on)->{map.setGridLayer(level,on);preferences.edit().putBoolean(key,on).apply();});
+            gridRow.addView(toggle,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        layers.addView(label(ui,I18n.t("S2 grid only. Zoom in if lines are hidden."),12));
         // Collapsing changes only presentation, not the enabled layers or their saved settings.
         layers.setVisibility(View.GONE);
         layout.addView(layers);
@@ -538,6 +549,7 @@ public final class WorldMapDialog {
         private final int tileSize, slop;
         private final MapTileSource tiles;
         private final MapPoiLayer poiLayer;
+        private final S2GridLayer grid;
         private List<double[]> route = Collections.emptyList();
         /** For a route being walked: stops before this index are done; -1 for a draft. Labels: shown stop numbers. */
         private int routeVisited = -1;
@@ -576,6 +588,7 @@ public final class WorldMapDialog {
                 public void setOpen(boolean open) { Control.setMapPoiOpen(open); }
                 public String read() { return Control.mapPoiSnapshot(); }
             }, this::invalidate);
+            grid = new S2GridLayer(this);
             setContentDescription(I18n.t("World map. Blue dot is your current location; red pin is the destination. Drag to pan, pinch to zoom, tap to select destination."));
             // Use the activity hardware renderer; tile I/O stays on the worker.
             pinch=new ScaleGestureDetector(activity,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
@@ -595,6 +608,8 @@ public final class WorldMapDialog {
         }
 
         void setPoiLayer(int bit, boolean on) { poiLayer.setLayer(bit, on); }
+        void setGridLayer(int level, boolean on) { grid.set(level,on); updateGrid(); }
+        private void updateGrid() { grid.update(centerX,centerY,world(),getWidth(),getHeight()); }
         void setPoiStatus(TextView view) { poiLayer.setStatusView(view); }
         void refreshPois() { poiLayer.refresh(); }
 
@@ -647,6 +662,7 @@ public final class WorldMapDialog {
                 }
             }
             tiles.setViewport(placed);
+            updateGrid();
             invalidate();
         }
 
@@ -662,6 +678,7 @@ public final class WorldMapDialog {
                     paint.setColor(Color.rgb(202, 211, 216)); paint.setStyle(Paint.Style.STROKE); canvas.drawRect(bounds, paint); paint.setStyle(Paint.Style.FILL);
                 }
             }
+            grid.draw(canvas);
             poiLayer.draw(canvas);
             drawRoute(canvas,false);
             float markerX = (float)(getWidth() / 2.0 + MapProjection.deltaX(MapProjection.x(longitude), centerX) * world());
@@ -780,6 +797,7 @@ public final class WorldMapDialog {
             if (closed) return;
             closed = true;
             poiLayer.close();
+            grid.close();
             tiles.close();
         }
         protected void onDetachedFromWindow() { close(); super.onDetachedFromWindow(); }

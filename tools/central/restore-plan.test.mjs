@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { planRestore } from './restore-plan.mjs';
+const t=(id,status='pending',extra={})=>({id,title:'Fixture '+id,status,...extra});
+const current=()=>[t(1,'pending',{title:'New text'}),t(2,'done',{manualStage:{stage:'done'}}),t(3,'review',{maturity:'HOMOLOGAÇÃO',gate512Receipt:'retained'}),t(4),t(5,'pending',{verifiedBy:'GPT'}),t(6,'pending',{auditKey:'existing'}),t(7,'pending',{previousStatus:'done'})];
+const past=()=>[t(1,'ready',{title:'Old text'}),t(2),t(3),t(5),t(6,'pending',{auditKey:'existing'}),t(7),t(8),t(9,'done'),t(10,'pending',{related:[9]}),t(11,'pending',{auditKey:'existing'}),t(12,'pending',{title:'invalid'}),t(13,'pending',{related:[10]})];
+const plan=()=>planRestore(current(),past(),x=>{if(x.title==='invalid')throw Error('invalid fixture');return x});
+const get=(p,id)=>p.tasks.find(x=>x.id===id);
+test('restore ordinary record and stage',()=>{const p=plan();assert.equal(get(p,1).title,'Old text');assert.equal(get(p,1).status,'ready')});
+test('preserve acceptance and receipt',()=>{const p=plan();assert.equal(get(p,2).manualStage.stage,'done');assert.equal(get(p,3).gate512Receipt,'retained')});
+test('preserve additions, technical seal and reopening history',()=>{const p=plan();assert.ok(get(p,4));assert.equal(get(p,5).verifiedBy,'GPT');assert.equal(get(p,7).previousStatus,'done')});
+test('recover only unprotected historical records',()=>{const p=plan();assert.ok(get(p,8));assert.equal(get(p,9),undefined)});
+test('skip audit conflicts, invalid records and cascading broken links',()=>{const p=plan();for(const id of [10,11,12,13])assert.equal(get(p,id),undefined)});
+test('report all decisions',()=>{assert.deepEqual(plan().counts,{restore:1,recover:1,skipped:9,preserve:1,unchanged:1})});
+test('preserve original input and handle no-op',()=>{const c=current(),old=JSON.stringify(c);planRestore(c,past());assert.equal(JSON.stringify(c),old);assert.equal(planRestore(c,c).rows.length,0)});
+test('reject duplicate IDs',()=>{assert.throws(()=>planRestore([t(1),t(1)],past()))});

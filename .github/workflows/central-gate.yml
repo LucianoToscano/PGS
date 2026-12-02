@@ -1,0 +1,23 @@
+name: Central gate
+on:
+  pull_request:
+    paths:
+      - 'tools/central/**'
+      - '.github/workflows/central-gate.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/central/**'
+      - '.github/workflows/central-gate.yml'
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tools/central/*.test.mjs

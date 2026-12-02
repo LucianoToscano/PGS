@@ -55,6 +55,12 @@ inline bool free_claimable(const ShopItem &i){
  for(int p:i.prices)if(p!=0)return false;
  return i.limit>=1&&i.purchased>=0&&i.purchased<i.limit;
 }
+// Recheck the selected item's identity, current terms and known wallet immediately before Buy.
+inline bool free_submission_allowed(const ShopItem &current, const std::string &selected_sku,
+                                    const std::string &current_sku, bool catalog_loaded, int coins){
+ return catalog_loaded && coins >= 0 && !selected_sku.empty() && selected_sku == current_sku
+        && free_claimable(current);
+}
 // The same free item already bought up to its limit: today's box was claimed.
 inline bool free_claimed(const ShopItem &i){
  if(!i.box||i.vendor||i.web_sku||i.gift||i.coin_cost!=0)return false;

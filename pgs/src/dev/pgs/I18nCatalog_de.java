@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_de {
     private I18nCatalog_de() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3070);
+        Map<String, String> values = new HashMap<>(3108);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -20,6 +20,7 @@ final class I18nCatalog_de {
         fill9(values);
         fill10(values);
         fill11(values);
+        fill12(values);
         return values;
     }
     private static void fill0(Map<String, String> values) {
@@ -311,6 +312,7 @@ final class I18nCatalog_de {
         values.put("Check for updates on startup", "Beim Start nach Updates suchen");
         values.put("Check items to trim and set the maximum to keep. Saving applies to your current bag and future items. A limit of 0 removes all of that item. Unchecked items are kept.", "Wähle zu reduzierende Items aus und lege die maximale Restmenge fest. Speichern gilt für deinen aktuellen Beutel und künftige Items. Ein Limit von 0 entfernt alle Exemplare dieses Items. Nicht ausgewählte Items bleiben erhalten.");
         values.put("Check nearby wild Pokémon for shinies without catching.", "Wilde Pokémon in der Nähe auf Shinys prüfen, ohne sie zu fangen.");
+        values.put("Check the pattern and values. The preview must fit within 12 characters.", "Prüfe Vorlage und Werte. Die Vorschau darf höchstens 12 Zeichen lang sein.");
         values.put("Checking %s · %s · %d s", "Prüfe %s · %s · %d s");
         values.put("Checking for updates…", "Suche nach Updates…");
         values.put("Checks wild Pokémon within 80 m for shinies. Each check uses one encounter.", "Prüft wilde Pokémon im Umkreis von 80 m auf Shinys. Jede Prüfung verbraucht eine Begegnung.");
@@ -364,7 +366,9 @@ final class I18nCatalog_de {
         values.put("Coordinates", "Koordinaten");
         values.put("Coordinates & speed", "Koordinaten & Geschwindigkeit");
         values.put("Coordinates copied", "Koordinaten kopiert");
+        values.put("Copied to clipboard", "In die Zwischenablage kopiert");
         values.put("Copy", "Kopieren");
+        values.put("Copy failed", "Kopieren fehlgeschlagen");
         values.put("Copy my location", "Meinen Standort kopieren");
         values.put("Copy pin location", "Markierungsstandort kopieren");
         values.put("Copy your current coordinates", "Deine aktuellen Koordinaten kopieren");
@@ -403,16 +407,18 @@ final class I18nCatalog_de {
         values.put("Count", "Zähler");
         values.put("Count encounters", "Begegnungen zählen");
         values.put("Count wild encounters for this account in a rolling 24 hours.", "Wilde Begegnungen dieses Kontos in einem gleitenden 24-Stunden-Zeitraum zählen.");
+        values.put("Cover the proximity sensor to dim the display. Uncover or tap to restore.", "Decke den Näherungssensor ab, um das Display zu dimmen. Freilegen oder tippen, um es wiederherzustellen.");
         values.put("Create a separate profile, then sign in with Google or PTC.", "Erstelle ein separates Profil und melde dich dann mit Google oder PTC an.");
+        values.put("Current name (optional)", "Aktueller Name (optional)");
         values.put("Curve VGP+ throws.", "VGP+-Würfe als Curveball werfen.");
         values.put("Curve every automatic throw.", "Jeden automatischen Wurf als Curveball werfen.");
+    }
+    private static void fill3(Map<String, String> values) {
         values.put("Curveball", "Curveball");
         values.put("Custom keep list", "Eigene Behalten-Liste");
         values.put("Custom keep list (%1$s)", "Eigene Behalteliste (%1$s)");
         values.put("DEVICE LOCATION", "GERÄTESTANDORT");
         values.put("Dailies", "Tagesaufgaben");
-    }
-    private static void fill3(Map<String, String> values) {
         values.put("Daily", "Täglich");
         values.put("Daily Incense Session", "Tägliche Rauch-Runde");
         values.put("Daily Route", "Tägliche Route");
@@ -478,6 +484,7 @@ final class I18nCatalog_de {
         values.put("Enter a whole number from %1$s to %2$s.", "Gib eine ganze Zahl von %1$s bis %2$s ein.");
         values.put("Enter a whole number from 0 to 1000.", "Gib eine ganze Zahl von 0 bis 1000 ein.");
         values.put("Enter at least two characters to search.", "Gib zum Suchen mindestens zwei Zeichen ein.");
+        values.put("Enter the values shown in Pokémon details. Copy the preview to rename manually.", "Gib die Werte aus den Pokémon-Details ein. Kopiere die Vorschau zum manuellen Umbenennen.");
         values.put("Enter valid coordinates", "Gib gültige Koordinaten ein");
         values.put("Enter valid coordinates and speed (0.5–30).", "Gib gültige Koordinaten und eine Geschwindigkeit (0.5–30) ein.");
         values.put("Enter your username and password.", "Gib deinen Benutzernamen und dein Passwort ein.");
@@ -535,14 +542,14 @@ final class I18nCatalog_de {
         values.put("Feeding berries", "Beeren werden verfüttert");
         values.put("Feeding priority", "Fütterungspriorität");
         values.put("Feeding priority: %1$s", "Fütterungspriorität: %1$s");
+    }
+    private static void fill4(Map<String, String> values) {
         values.put("Feeds", "Feeds");
         values.put("Feeds the first selected berry with stock above its reserve. The reserve applies separately to every berry. Golden Razz and Silver Pinap are optional premium choices; none are selected by default. Clear the list to disable feeding.", "Verfüttert die erste ausgewählte Beere, deren Bestand über ihrer Reserve liegt. Die Reserve gilt für jede Beere einzeln. Goldene Razz und Silberne Pinap sind optionale Premium-Optionen; standardmäßig ist keine ausgewählt. Leere die Liste, um das Füttern zu deaktivieren.");
         values.put("Feeds the gyms you currently defend once, using surplus berries. Nanab is fed down to its reserve, then surplus Razz. Pinap is optional and off by default. A single batch runs now — there is no recurring schedule. The game's own server limits still apply, so some feeds may be declined. No dust or candy payout is promised.", "Füttert die Arenen, die du gerade verteidigst, einmal mit überschüssigen Beeren. Nanab werden bis zur Reserve verfüttert, danach überschüssige Razz. Pinap sind optional und standardmäßig aus. Jetzt wird ein einzelner Durchlauf ausgeführt – ohne wiederkehrenden Zeitplan. Die Servergrenzen des Spiels gelten weiterhin; einige Fütterungen können abgelehnt werden. Sternenstaub oder Bonbons werden nicht garantiert.");
         values.put("Feeds the gyms you defend with surplus berries", "Füttert Pokémon in verteidigten Arenen mit überschüssigen Beeren");
         values.put("Field research", "Feldforschung");
         values.put("Fill teams with counters and swap to the best counter.", "Teams mit Kontern besetzen und zum besten Konter wechseln.");
-    }
-    private static void fill4(Map<String, String> values) {
         values.put("Filter by", "Filtern nach");
         values.put("Filter presets", "Filtervorlagen");
         values.put("Filter the listed bosses by species group. Use Tier for Mega or Primal raids.", "Aufgelistete Bosse nach Artengruppe filtern. Nutze die Stufe für Mega- oder Proto-Raids.");
@@ -631,6 +638,7 @@ final class I18nCatalog_de {
         values.put("IV display", "IV-Anzeige");
         values.put("IV ≥90%: Ultra Ball + Golden Razz", "IV ≥90%: Hyperball + Goldene Himmihbeere");
         values.put("IVs shown", "Angezeigte IVs");
+        values.put("IVs: attack/defense/stamina (0–15)", "IVs: Angriff/Verteidigung/Ausdauer (0–15)");
         values.put("Idle", "Inaktiv");
         values.put("Idle walk", "Gehen im Leerlauf");
         values.put("Idle walking", "Gehen im Leerlauf");
@@ -651,6 +659,7 @@ final class I18nCatalog_de {
         values.put("Invalid update server response.", "Ungültige Antwort des Update-Servers.");
         values.put("Inventory counts are estimates and may be stale.", "Inventarbestände sind Schätzwerte und können veraltet sein.");
         values.put("Item", "Item");
+        values.put("Item bag full", "Item-Beutel voll");
         values.put("Item cleanup", "Item-Bereinigung");
         values.put("Items", "Items");
         values.put("Items: Always heal fully", "Items: immer vollständig heilen");
@@ -663,6 +672,8 @@ final class I18nCatalog_de {
         values.put("Joystick and coordinate controls, drawn with the same tokens as the in-game panel.\nThis preview does not change device GPS or connect to Pokémon GO. Movement pauses when you leave the app.", "Joystick- und Koordinatensteuerung im selben Design wie das Spielmenü.\nDiese Vorschau verändert weder das Geräte-GPS noch verbindet sie sich mit Pokémon GO. Die Bewegung pausiert, wenn du die App verlässt.");
         values.put("Joystick follows the camera", "Joystick folgt der Kamera");
         values.put("Joystick locked; hold the lock icon to stop", "Joystick fixiert; Sperrsymbol gedrückt halten zum Stoppen");
+    }
+    private static void fill5(Map<String, String> values) {
         values.put("Joystick unlocked", "Joystick entsperrt");
         values.put("KEEP", "BEHALTEN");
         values.put("Keep %1$s PvP IVs", "%1$s-PvP-IVs behalten");
@@ -671,8 +682,6 @@ final class I18nCatalog_de {
         values.put("Keep Dynamax Pokemon", "Dynamax-Pokémon behalten");
         values.put("Keep Gigantamax Pokemon", "Gigantamax-Pokémon behalten");
         values.put("Keep Great League PvP IVs", "Superliga-PvP-IVs behalten");
-    }
-    private static void fill5(Map<String, String> values) {
         values.put("Keep IV at or above", "Ab diesem IV-Wert behalten");
         values.put("Keep IV at or above, percent", "Ab diesem IV-Wert behalten, Prozent");
         values.put("Keep Master League PvP IVs", "Meisterliga-PvP-IVs behalten");
@@ -711,6 +720,7 @@ final class I18nCatalog_de {
         values.put("Let Virtual Go Plus catch nearby Pokémon.", "Virtual Go Plus Pokémon in der Nähe fangen lassen.");
         values.put("Let Virtual Go Plus spin nearby PokéStops.", "Virtual Go Plus PokéStops in der Nähe drehen lassen.");
         values.put("Level (none = any)", "Level (keine Auswahl = beliebig)");
+        values.put("Level (optional)", "Level (optional)");
         values.put("Light", "Hell");
         values.put("Limit to 20 FPS", "Auf 20 FPS begrenzen");
         values.put("Lists only Pokémon ranked within the max rank in a ticked league.", "Zeigt nur Pokémon, deren Rang in einer ausgewählten Liga höchstens dem festgelegten Rang entspricht.");
@@ -792,6 +802,8 @@ final class I18nCatalog_de {
         values.put("Minimum trainers in the lobby, including you (%1$s-%2$s)", "Mindestzahl Trainer in der Lobby, einschließlich dir (%1$s-%2$s)");
         values.put("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet.", "Bewegung und Automatisierung werden gestoppt. Das Spiel startet mit der gespeicherten Anmeldung und dem Standort dieses Kontos neu. Melde dich an, falls dieses Konto noch nicht gespeichert wurde.");
         values.put("My Shinies filters", "Filter für „Meine Shinys“");
+    }
+    private static void fill6(Map<String, String> values) {
         values.put("Mythical", "Mysteriös");
         values.put("NEWS · LAST SEARCH", "NEUIGKEITEN · LETZTE SUCHE");
         values.put("Name this preset", "Diese Vorlage benennen");
@@ -801,8 +813,6 @@ final class I18nCatalog_de {
         values.put("Nearby", "In der Nähe");
         values.put("Nearby PokéStops", "PokéStops in der Nähe");
         values.put("Nearby Pokémon", "Pokémon in der Nähe");
-    }
-    private static void fill6(Map<String, String> values) {
         values.put("Nearby Routes are unavailable right now.", "Routen in der Nähe sind derzeit nicht verfügbar.");
         values.put("Nearby here (%1$s)", "Hier in der Nähe (%1$s)");
         values.put("Nearby locations are unavailable right now.", "Orte in der Nähe sind derzeit nicht verfügbar.");
@@ -823,6 +833,7 @@ final class I18nCatalog_de {
         values.put("Next check (estimated): %1$s", "Nächste Prüfung (voraussichtlich): %1$s");
         values.put("Nice", "Klasse");
         values.put("Nickname (optional)", "Spitzname (optional)");
+        values.put("Nickname pattern", "Spitznamenvorlage");
         values.put("No Route running", "Keine Route aktiv");
         values.put("No Routes loaded yet.", "Noch keine Routen geladen.");
         values.put("No Routes loaded yet. Move around in-game to discover some.", "Noch keine Routen geladen. Bewege dich im Spiel, um welche zu entdecken.");
@@ -921,6 +932,8 @@ final class I18nCatalog_de {
         values.put("Paused while Auto Rocket runs", "Pausiert, während Auto Rocket läuft");
         values.put("Paused while Auto-Raid runs", "Pausiert, während automatische Raids laufen");
         values.put("Paused while Shundo Sniper runs", "Pausiert, während Shundo Sniper läuft");
+    }
+    private static void fill7(Map<String, String> values) {
         values.put("Paused while VGP+ is on", "Pausiert, während VGP+ aktiv ist");
         values.put("Pauses while VGP+, Shundo Sniper or Auto-Raid runs.", "Pausiert, während VGP+, Shundo Sniper oder automatische Raids laufen.");
         values.put("Perfect (100% IV)", "Perfekt (100% IV)");
@@ -931,8 +944,6 @@ final class I18nCatalog_de {
         values.put("Pick a random throw quality for each throw.", "Für jeden Wurf eine zufällige Wurfqualität wählen.");
         values.put("Pick the cheapest ball that reaches your target catch chance.", "Günstigsten Ball wählen, der deine Ziel-Fangchance erreicht.");
         values.put("Picks counters for the Pokémon you are fighting: fills your team before gym, raid and Rocket battles, and swaps to your best counter during gym and Rocket battles.", "Wählt Konter für das gegnerische Pokémon: stellt dein Team vor Arena-, Raid- und Rocket-Kämpfen zusammen und wechselt während Arena- und Rocket-Kämpfen zum besten Konter.");
-    }
-    private static void fill7(Map<String, String> values) {
         values.put("Pin location copied", "Markierungsstandort kopiert");
         values.put("Pin postcards for Vivillon medal", "Postkarten für die Vivillon-Medaille anheften");
         values.put("Pinap", "Pinap");
@@ -948,6 +959,8 @@ final class I18nCatalog_de {
         values.put("PoGoCoordinates", "PoGoCoordinates");
         values.put("PoGoCoordinates (slow)", "PoGoCoordinates (langsam)");
         values.put("Pokemon", "Pokémon");
+        values.put("Pokemon storage and item bag full", "Pokémon-Lager und Item-Beutel voll");
+        values.put("Pokemon storage full", "Pokémon-Lager voll");
         values.put("Poké Ball", "Pokéball");
         values.put("PokéCoin", "PokéMünze");
         values.put("PokéCoin amount", "PokéMünzen-Anzahl");
@@ -963,6 +976,7 @@ final class I18nCatalog_de {
         values.put("Pokémon (none = any)", "Pokémon (keine Auswahl = beliebig)");
         values.put("Pokémon caught", "Pokémon gefangen");
         values.put("Pokémon filters", "Pokémon-Filter");
+        values.put("Pokémon nickname generator", "Pokémon-Spitznamengenerator");
         values.put("Pokémon not caught", "Pokémon nicht gefangen");
         values.put("Pokémon stats IV display", "IV-Anzeige in Pokémon-Statistiken");
         values.put("Pokémon stats screen: %1$s", "Pokémon-Statistikbildschirm: %1$s");
@@ -984,10 +998,13 @@ final class I18nCatalog_de {
         values.put("Primal-capable", "Zur Protomorphose fähig");
         values.put("Priority: %1$s distance", "Priorität: %1$s Distanz");
         values.put("Priority: shortest distance", "Priorität: kürzeste Distanz");
+        values.put("Proximity pocket mode", "Taschenmodus mit Näherungssensor");
+        values.put("Proximity sensor unavailable on this device.", "Auf diesem Gerät ist kein Näherungssensor verfügbar.");
         values.put("Push notifications", "Push-Benachrichtigungen");
         values.put("PvP", "PvP");
         values.put("PvP keeps a catch whose IVs rank within the chosen top in a league that is on, for it or anything it evolves into. That species must be in PvPoke's top %1$s for the league, and it must still fit under the league's CP cap. Ranks allow levels up to 50.", "PvP behält einen Fang, dessen IVs innerhalb der gewählten Spitzenränge einer aktiven Liga liegen – für ihn selbst oder eine seiner Entwicklungen. Diese Art muss in den Top %1$s von PvPoke für die Liga stehen und unter deren CP-Grenze bleiben. Die Ränge berücksichtigen Level bis 50.");
         values.put("PvP only (ignore IV, level and size)", "Nur PvP (IV, Level und Größe ignorieren)");
+        values.put("PvP rank (optional)", "PvP-Rang (optional)");
         values.put("Quest", "Aufgabe");
         values.put("Quest filters", "Aufgabenfilter");
         values.put("Quests", "Aufgaben");
@@ -1045,6 +1062,8 @@ final class I18nCatalog_de {
         values.put("Reset progress", "Fortschritt zurücksetzen");
         values.put("Reset progress?", "Fortschritt zurücksetzen?");
         values.put("Reset sign-in choices", "Anmeldeauswahl zurücksetzen");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Reset sign-in choices?", "Anmeldeauswahl zurücksetzen?");
         values.put("Resize the joystick and map overlays.", "Größe von Joystick und Karteneinblendungen ändern.");
         values.put("Restart", "Neustarten");
@@ -1061,8 +1080,6 @@ final class I18nCatalog_de {
         values.put("Return to nearby PoI planning", "Zur Planung naher Orte zurückkehren");
         values.put("Return to previous account", "Zum vorherigen Konto zurückkehren");
         values.put("Review recent cooldown actions and locations.", "Kürzliche Abklingzeitaktionen und Standorte ansehen.");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Revive fainted Pokémon", "Besiegte Pokémon wiederbeleben");
         values.put("Revive fainted Pokémon during Smart healing.", "Besiegte Pokémon beim intelligenten Heilen wiederbeleben.");
         values.put("Reward Pokémon", "Belohnungs-Pokémon");
@@ -1085,6 +1102,9 @@ final class I18nCatalog_de {
         values.put("Runs the checked dailies one after another. Ones already done today are skipped, unless only those are checked.", "Führt die ausgewählten Tagesaufgaben nacheinander aus. Heute erledigte Aufgaben werden übersprungen, außer wenn nur diese ausgewählt sind.");
         values.put("Runs your daily tasks in one go", "Führt deine Tagesaufgaben in einem Durchgang aus");
         values.put("S", "S");
+        values.put("S2 L14 (blue)", "S2 L14 (blau)");
+        values.put("S2 L17 (orange)", "S2 L17 (orange)");
+        values.put("S2 grid only. Zoom in if lines are hidden.", "Nur S2-Raster. Vergrößern, wenn Linien nicht sichtbar sind.");
         values.put("SEEN · BY DISTANCE", "GESEHEN · NACH ENTFERNUNG");
         values.put("STOPPED", "GESTOPPT");
         values.put("SYNTHETIC CONSUMER", "SIMULIERTER EMPFÄNGER");
@@ -1172,6 +1192,8 @@ final class I18nCatalog_de {
         values.put("Shiny Scanner on", "Shiny-Scanner an");
         values.put("Shiny fled", "Shiny geflohen");
         values.put("Shiny only", "Nur Shinys");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "Shiny oder IV ≥90%: Hyperball + Goldene Razz");
         values.put("Shiny: Ultra Ball + Golden Razz", "Schillernd: Hyperball + Goldene Himmihbeere");
         values.put("Show %1$s on the map", "%1$s auf der Karte anzeigen");
@@ -1191,8 +1213,6 @@ final class I18nCatalog_de {
         values.put("Show on map\nPut the pin here", "Auf Karte zeigen\nMarkierung hier setzen");
         values.put("Show reward Pokemon on research cards", "Belohnungs-Pokémon auf Forschungs-Karten anzeigen");
         values.put("Show the Pokémon and IVs each egg will hatch into.", "Zeigt das Pokémon und die IV, die für jedes Ei erwartet werden.");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show the Virtual Go Plus button and status on the map.", "Virtual-Go-Plus-Schaltfläche und Status auf der Karte anzeigen.");
         values.put("Show the buddy excitement status overlay.", "Einblendung zum Begeisterungsstatus des Kumpels anzeigen.");
         values.put("Show the catch chance during an encounter.", "Fangchance während einer Begegnung anzeigen.");
@@ -1302,6 +1322,8 @@ final class I18nCatalog_de {
         values.put("Stopped", "Gestoppt");
         values.put("Stopped editing the preset; the filters stay as they are.", "Vorlagenbearbeitung beendet; die Filter bleiben unverändert.");
         values.put("Stops", "Stopps");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Stops (loading):", "Stopps (werden geladen):");
         values.put("Stops (none nearby):", "Stopps (keine in der Nähe):");
         values.put("Storage list IV display", "IV-Anzeige in der Lagerliste");
@@ -1321,8 +1343,6 @@ final class I18nCatalog_de {
         values.put("System", "System");
         values.put("Tag name (for example, Evolve)", "Tag-Name (zum Beispiel Entwickeln)");
         values.put("Takes effect after restarting the game.", "Wird nach einem Neustart des Spiels wirksam.");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Tap berries in the order to try them. Uncheck and reselect a berry to move it to the end. Premium berries require an explicit selection.", "Tippe Beeren in der gewünschten Reihenfolge an. Wähle eine Beere ab und erneut aus, um sie ans Ende zu setzen. Premium-Beeren müssen ausdrücklich ausgewählt werden.");
         values.put("Tap to download", "Zum Herunterladen tippen");
         values.put("Tap to download and install", "Zum Herunterladen und Installieren tippen");
@@ -1432,6 +1452,8 @@ final class I18nCatalog_de {
         values.put("Update check timed out.", "Zeitüberschreitung bei der Updateprüfung.");
         values.put("Use Max attacks automatically in Dynamax battles.", "Dyna-Attacken in Dynamax-Kämpfen automatisch einsetzen.");
         values.put("Use Premium Battle passes", "Premium-Kampf-Pässe verwenden");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use Safari Balls in Auto Ball", "Safaribälle bei automatischer Ballwahl verwenden");
         values.put("Use Safari Balls in VGP+", "Safaribälle in VGP+ verwenden");
         values.put("Use a Golden Razz Berry on bonus catches", "Goldene Razz-Beere bei Bonusfängen verwenden");
@@ -1451,8 +1473,6 @@ final class I18nCatalog_de {
         values.put("Use the free daily raid pass", "Täglichen kostenlosen Raid-Pass verwenden");
         values.put("Use the premium ball and berry above this CP.", "Ab diesem CP den Premiumball und die Premiumbeere verwenden.");
         values.put("Use the premium ball and berry above this level.", "Ab diesem Level den Premiumball und die Premiumbeere verwenden.");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use the spoofed location instead of the device GPS.", "Simulierten Standort statt Geräte-GPS verwenden.");
         values.put("Use this route", "Diese Route verwenden");
         values.put("Use token", "Token verwenden");
@@ -1562,6 +1582,8 @@ final class I18nCatalog_de {
         values.put("place", "Ort");
         values.put("rolling", "fortlaufend");
         values.put("running", "läuft");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("seen", "gesehen");
         values.put("seen · %d%% caught", "gesehen · %d%% gefangen");
         values.put("selected species only", "nur ausgewählte Arten");

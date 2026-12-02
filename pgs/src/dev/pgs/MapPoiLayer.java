@@ -220,7 +220,8 @@ final class MapPoiLayer {
         };
         order.setOnItemSelectedListener(filterChange);category.setOnItemSelectedListener(filterChange);tier.setOnItemSelectedListener(filterChange);
         AlertDialog dialog=new AlertDialog.Builder(dialogContext).setTitle(tr("Nearby resources","Recursos próximos"))
-            .setView(content).setNegativeButton(I18n.t("Close"),null).setNeutralButton(tr("Refresh","Atualizar"),null).create();
+            .setView(content).setNegativeButton(I18n.t("Close"),null).setNeutralButton(tr("Refresh","Atualizar"),null)
+            .setPositiveButton(tr("Batch route","Rota em lote"),null).create();
         list.setOnItemClickListener((parent,view,position,id)->{
             if(position<0||position>=rows.size())return;
             JSONObject row=rows.get(position),p=findPoi(row.optString("id",""));
@@ -231,8 +232,70 @@ final class MapPoiLayer {
             }
             dialog.dismiss();selectPoint(p);reveal.accept(p);
         });
-        dialog.setOnShowListener(d->{MapTheme.style(content);MapTheme.styleButtons(dialog);dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{refresh();rebuild.run();});});
+        dialog.setOnShowListener(d->{
+            MapTheme.style(content);MapTheme.styleButtons(dialog);
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{refresh();rebuild.run();});
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                if(!(context instanceof android.app.Activity)||closed)return;
+                int cat=categoryValues[Math.max(0,category.getSelectedItemPosition())],level=Math.max(0,tier.getSelectedItemPosition());
+                String needle=query.getText().toString().trim().toLowerCase(Locale.ROOT);
+                chooseBatch((android.app.Activity)context,dialog,new ArrayList<>(rows),cat,level,needle,rebuild);
+            });
+        });
         registerPoiDialog(dialog);dialog.show();rebuild.run();
+    }
+
+    private void chooseBatch(android.app.Activity activity,AlertDialog parent,List<JSONObject> displayed,int category,int level,String needle,Runnable rebuild){
+        if(closed)return;
+        if(displayed.isEmpty()){android.widget.Toast.makeText(context,tr("No results to select.","Nenhum resultado para selecionar."),android.widget.Toast.LENGTH_SHORT).show();return;}
+        if(displayed.size()>GpxCodec.MAX_POINTS){android.widget.Toast.makeText(context,tr("Narrow your filters before creating a route.","Refine os filtros antes de criar uma rota."),android.widget.Toast.LENGTH_SHORT).show();return;}
+        long now=System.currentTimeMillis();
+        List<RoutePlanner.SnapshotPoint> shown=new ArrayList<>();List<String> labels=new ArrayList<>();
+        java.util.Set<String> seen=new java.util.HashSet<>();
+        for(JSONObject row:displayed){
+            String id=row.optString("id","");
+            if(id.isEmpty()||!validPoint(row)||!seen.add(id))continue;
+            shown.add(new RoutePlanner.SnapshotPoint(id,row.optDouble("lat"),row.optDouble("lon")));
+            labels.add(displayName(row,now)+"\n"+CoordinateClipboard.text(row.optDouble("lat"),row.optDouble("lon")));
+        }
+        if(shown.isEmpty()){android.widget.Toast.makeText(context,tr("No identified resources to select.","Nenhum recurso identificado para selecionar."),android.widget.Toast.LENGTH_SHORT).show();return;}
+        boolean[] selected=new boolean[shown.size()];
+        String title=(snapshots.demo()?tr("Demo: ","Demonstração: "):"")+tr("Select route stops","Selecionar paradas da rota");
+        AlertDialog chooser=new AlertDialog.Builder(dialogContext).setTitle(title)
+            .setMultiChoiceItems(labels.toArray(new String[0]),selected,(d,which,on)->selected[which]=on)
+            .setNegativeButton(I18n.t("Cancel"),null).setNeutralButton(tr("Select all / clear","Marcar todos / limpar"),null)
+            .setPositiveButton(tr("Review","Revisar"),null).create();
+        chooser.setOnShowListener(d->{
+            MapTheme.styleButtons(chooser);
+            chooser.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+                boolean all=true;for(boolean value:selected)all&=value;
+                for(int i=0;i<selected.length;i++){selected[i]=!all;chooser.getListView().setItemChecked(i,!all);}
+            });
+            chooser.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                if(closed||!parent.isShowing())return;
+                int total=0;for(boolean value:selected)if(value)total++;
+                if(total==0){android.widget.Toast.makeText(context,tr("Select at least one resource.","Selecione pelo menos um recurso."),android.widget.Toast.LENGTH_SHORT).show();return;}
+                // Read current snapshot at confirmation, reapplying all active filters and exact coordinates.
+                refresh();long freshNow=System.currentTimeMillis();Map<String,RoutePlanner.SnapshotPoint> eligible=new HashMap<>();
+                for(int i=0;i<pois.length();i++){
+                    JSONObject p=pois.optJSONObject(i);
+                    if(p==null||!validPoint(p)||!MapPoiFilter.matches(availableCategories(p,freshNow),category,level,p.optString("tier","")))continue;
+                    String text=displayName(p,freshNow)+" "+poiShortLabel(p,freshNow)+" "+CoordinateClipboard.text(p.optDouble("lat"),p.optDouble("lon"));
+                    String id=p.optString("id","");
+                    if(!id.isEmpty()&&text.toLowerCase(Locale.ROOT).contains(needle))
+                        eligible.putIfAbsent(id,new RoutePlanner.SnapshotPoint(id,p.optDouble("lat"),p.optDouble("lon")));
+                }
+                GpxRoute route;
+                try{route=RoutePlanner.fromSnapshotSelection(tr("Filtered resources","Recursos filtrados"),shown,selected,eligible);}
+                catch(IllegalArgumentException changed){
+                    chooser.dismiss();rebuild.run();
+                    android.widget.Toast.makeText(context,tr("A selected resource changed. Review the refreshed list.","Um recurso selecionado mudou. Revise a lista atualizada."),android.widget.Toast.LENGTH_LONG).show();return;
+                }
+                chooser.dismiss();parent.dismiss();
+                GpxRouteDialog.reviewBatch(activity,route,snapshots.demo());
+            });
+        });
+        registerPoiDialog(chooser);chooser.show();
     }
     void setStatusView(TextView status) { poiStatus = status; }
 

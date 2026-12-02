@@ -37,6 +37,27 @@ final class RoutePlanner {
         }
         return new GpxRoute(name,points.toArray(new double[0][]));
     }
+    /** A point shown in a user-reviewed snapshot. Identifiers are never persisted in route exports. */
+    static final class SnapshotPoint {
+        final String id;final double latitude,longitude;
+        SnapshotPoint(String id,double latitude,double longitude){this.id=id;this.latitude=latitude;this.longitude=longitude;}
+    }
+    /** Preserve visible order, reject a changed/missing selection rather than silently dropping stops. */
+    static GpxRoute fromSnapshotSelection(String name,List<SnapshotPoint> shown,boolean[] checked,java.util.Map<String,SnapshotPoint> eligible){
+        if(shown==null||checked==null||eligible==null||shown.size()!=checked.length||shown.size()>GpxCodec.MAX_POINTS)
+            throw new IllegalArgumentException("Invalid batch selection.");
+        List<double[]> points=new ArrayList<>();Set<String> seen=new HashSet<>();
+        for(int i=0;i<checked.length;i++){
+            if(!checked[i])continue;
+            SnapshotPoint old=shown.get(i);
+            if(old==null||old.id==null||old.id.isEmpty()||!seen.add(old.id))throw new IllegalArgumentException("Invalid or repeated resource id.");
+            SnapshotPoint fresh=eligible.get(old.id);
+            if(fresh==null||!old.id.equals(fresh.id)||Double.compare(old.latitude,fresh.latitude)!=0||Double.compare(old.longitude,fresh.longitude)!=0)
+                throw new IllegalArgumentException("The selected resource changed. Refresh and review again.");
+            points.add(new double[]{fresh.latitude,fresh.longitude});
+        }
+        return new GpxRoute(name,points.toArray(new double[0][]));
+    }
     /** Exact repeated positions; +/-180 and signed zero represent the same coordinate. */
     static int duplicates(GpxRoute route) {
         Set<String> seen=new HashSet<>();

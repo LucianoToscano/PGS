@@ -121,6 +121,12 @@ public final class ExportFixture {
             self.assertIn('promptSave(activity,copy)',edit)
             self.assertNotIn('selection.onRoute',edit)
             self.assertNotIn('GpxStore',edit)
+            poi=(ROOT/'src/dev/pgs/MapPoiLayer.java').read_text(encoding='utf-8')
+            self.assertIn('RoutePlanner.fromSnapshotSelection',poi)
+            self.assertIn('GpxRouteDialog.reviewBatch(activity,route,snapshots.demo())',poi)
+            batch=dialog.split('static void reviewBatch(',1)[1].split('/** Save the caller',1)[0]
+            self.assertIn('if(!demo)builder.setPositiveButton',batch)
+            self.assertNotIn('selection.onRoute',batch)
 
     def test_store(self):
         compiler, runtime = java_tools()

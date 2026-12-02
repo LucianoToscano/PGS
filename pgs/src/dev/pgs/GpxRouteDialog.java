@@ -59,6 +59,21 @@ public final class GpxRouteDialog {
         loadList(activity, selection);
     }
 
+    /** Explicit review of selected points. No movement or automatic writes, and demo data is not exported. */
+    static void reviewBatch(Activity activity,GpxRoute route,boolean demo){
+        if(!alive(activity)||route==null)return;
+        String summary=route.size()+" "+tr("stops","paradas")+" · "+RoutePlanner.duplicates(route)+" "+tr("repeated positions","posições repetidas")+"\n"+
+            tr("Straight-line distance: ","Distância em linha reta: ")+RouteStart.distance(RoutePlanner.distance(route,false))+"\n"+
+            tr("Preserves the selected list order; no movement starts.","Mantém a ordem selecionada da lista; nenhum movimento será iniciado.");
+        AlertDialog.Builder builder=new AlertDialog.Builder(MapTheme.wrap(activity))
+            .setTitle(tr("Review selected route","Revisar rota selecionada"))
+            .setMessage(demo?summary+"\n"+tr("Fictional demo points: preview only.","Pontos fictícios da demonstração: apenas prévia."):summary)
+            .setNegativeButton(I18n.t("Close"),null);
+        if(!demo)builder.setPositiveButton(I18n.t("Save route"),(d,w)->saveRoute(activity,()->route))
+            .setNeutralButton(I18n.t("Export route"),(d,w)->exportRoute(activity,()->route));
+        present(activity,builder.create());
+    }
+
     /** Save the caller's current route under a user-entered name. */
     public static void saveRoute(Activity activity, Source source) {
         if (!alive(activity)) return;

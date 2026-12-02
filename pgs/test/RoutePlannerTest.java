@@ -52,6 +52,18 @@ public final class RoutePlannerTest {
         double[][] many=new double[GpxCodec.MAX_POINTS][2];many[0][1]=1;
         RoutePlanner.Editor full=new RoutePlanner.Editor(new GpxRoute("full",many));full.move(0,full.size()-1);
         check(full.size()==GpxCodec.MAX_POINTS&&full.point(full.size()-1)[1]==1,"maximum point count");
+        java.util.List<RoutePlanner.SnapshotPoint> shown=java.util.Arrays.asList(
+            new RoutePlanner.SnapshotPoint("a",0,1),new RoutePlanner.SnapshotPoint("b",0,2),new RoutePlanner.SnapshotPoint("c",0,1));
+        java.util.Map<String,RoutePlanner.SnapshotPoint> eligible=new java.util.HashMap<>();
+        for(RoutePlanner.SnapshotPoint p:shown)eligible.put(p.id,p);
+        GpxRoute batch=RoutePlanner.fromSnapshotSelection("batch",shown,new boolean[]{true,false,true},eligible);
+        check(batch.size()==2&&RoutePlanner.duplicates(batch)==1,"selected order and repeat position");
+        check(batch.points()[0][1]==1&&batch.points()[1][1]==1,"selected coordinates");
+        eligible.remove("a");
+        try{RoutePlanner.fromSnapshotSelection("batch",shown,new boolean[]{true,false,true},eligible);throw new AssertionError("missing point");}catch(IllegalArgumentException expected){}
+        eligible.put("a",new RoutePlanner.SnapshotPoint("a",0,9));
+        try{RoutePlanner.fromSnapshotSelection("batch",shown,new boolean[]{true,false,false},eligible);throw new AssertionError("changed point");}catch(IllegalArgumentException expected){}
+        try{RoutePlanner.fromSnapshotSelection("batch",shown,new boolean[3],eligible);throw new AssertionError("empty batch");}catch(IllegalArgumentException expected){}
         double[][] large=new double[RoutePlanner.MAX_OPTIMIZE+1][2];
         try{RoutePlanner.optimize(new GpxRoute("large",large),false);throw new AssertionError("cap");}catch(IllegalArgumentException expected){}
         Thread.currentThread().interrupt();

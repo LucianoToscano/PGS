@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_nl {
     private I18nCatalog_nl() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3102);
+        Map<String, String> values = new HashMap<>(3108);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -659,6 +659,7 @@ final class I18nCatalog_nl {
         values.put("Invalid update server response.", "Ongeldig antwoord van de updateserver.");
         values.put("Inventory counts are estimates and may be stale.", "Inventarisaantallen zijn schattingen en kunnen verouderd zijn.");
         values.put("Item", "Voorwerp");
+        values.put("Item bag full", "Itemtas vol");
         values.put("Item cleanup", "Voorwerpen opruimen");
         values.put("Items", "Voorwerpen");
         values.put("Items: Always heal fully", "Voorwerpen: altijd volledig genezen");
@@ -671,9 +672,9 @@ final class I18nCatalog_nl {
         values.put("Joystick and coordinate controls, drawn with the same tokens as the in-game panel.\nThis preview does not change device GPS or connect to Pokémon GO. Movement pauses when you leave the app.", "Joystick- en coördinatenbediening met dezelfde vormgeving als het paneel in het spel.\nDit voorbeeld verandert de GPS van het apparaat niet en maakt geen verbinding met Pokémon GO. Beweging pauzeert wanneer je de app verlaat.");
         values.put("Joystick follows the camera", "Joystick volgt de camera");
         values.put("Joystick locked; hold the lock icon to stop", "Joystick vergrendeld; houd het slotpictogram ingedrukt om te stoppen");
-        values.put("Joystick unlocked", "Joystick ontgrendeld");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Joystick unlocked", "Joystick ontgrendeld");
         values.put("KEEP", "BEWAREN");
         values.put("Keep %1$s PvP IVs", "%1$s-PvP-IV’s bewaren");
         values.put("Keep 0% IV (0/0/0)", "0% IV (0/0/0) bewaren");
@@ -801,9 +802,9 @@ final class I18nCatalog_nl {
         values.put("Minimum trainers in the lobby, including you (%1$s-%2$s)", "Minimum aantal Trainers in de lobby, inclusief jezelf (%1$s-%2$s)");
         values.put("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet.", "Beweging en automatisering stoppen. Het spel start opnieuw met de opgeslagen aanmelding en locatie van dit account. Meld je aan als dit account nog niet is opgeslagen.");
         values.put("My Shinies filters", "Filters voor Mijn shiny’s");
-        values.put("Mythical", "Mythisch");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("Mythical", "Mythisch");
         values.put("NEWS · LAST SEARCH", "NIEUWS · LAATSTE ZOEKOPDRACHT");
         values.put("Name this preset", "Geef deze voorinstelling een naam");
         values.put("Nanab", "Nanab");
@@ -931,9 +932,9 @@ final class I18nCatalog_nl {
         values.put("Paused while Auto Rocket runs", "Gepauzeerd terwijl Auto Rocket actief is");
         values.put("Paused while Auto-Raid runs", "Gepauzeerd terwijl automatische raids actief zijn");
         values.put("Paused while Shundo Sniper runs", "Gepauzeerd terwijl Shundo Sniper actief is");
-        values.put("Paused while VGP+ is on", "Gepauzeerd terwijl VGP+ aanstaat");
     }
     private static void fill7(Map<String, String> values) {
+        values.put("Paused while VGP+ is on", "Gepauzeerd terwijl VGP+ aanstaat");
         values.put("Pauses while VGP+, Shundo Sniper or Auto-Raid runs.", "Pauzeert terwijl VGP+, Shundo Sniper of automatische raids actief zijn.");
         values.put("Perfect (100% IV)", "Perfect (100% IV)");
         values.put("Periodically", "Periodiek");
@@ -958,6 +959,8 @@ final class I18nCatalog_nl {
         values.put("PoGoCoordinates", "PoGoCoordinates");
         values.put("PoGoCoordinates (slow)", "PoGoCoordinates (langzaam)");
         values.put("Pokemon", "Pokémon");
+        values.put("Pokemon storage and item bag full", "Pokémon-opslag en itemtas vol");
+        values.put("Pokemon storage full", "Pokémon-opslag vol");
         values.put("Poké Ball", "Poké Ball");
         values.put("PokéCoin", "PokéCoin");
         values.put("PokéCoin amount", "Aantal PokéCoins");
@@ -1059,11 +1062,11 @@ final class I18nCatalog_nl {
         values.put("Reset progress", "Voortgang resetten");
         values.put("Reset progress?", "Voortgang resetten?");
         values.put("Reset sign-in choices", "Aanmeldkeuzes terugzetten");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Reset sign-in choices?", "Aanmeldkeuzes terugzetten?");
         values.put("Resize the joystick and map overlays.", "De joystick en zwevende kaartvensters vergroten of verkleinen.");
         values.put("Restart", "Opnieuw starten");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Restart to load settings?", "Opnieuw starten om instellingen te laden?");
         values.put("Restoring backup...", "Back-up herstellen...");
         values.put("Result", "Resultaat");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_nl {
         values.put("Shiny Scanner on", "Shiny-scanner aan");
         values.put("Shiny fled", "Shiny gevlucht");
         values.put("Shiny only", "Alleen shiny’s");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "Shiny of IV ≥90%: Ultra Ball + Golden Razz");
         values.put("Shiny: Ultra Ball + Golden Razz", "Shiny: Ultra Ball + Golden Razz Berry");
         values.put("Show %1$s on the map", "%1$s op de kaart tonen");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "%s in het snelmenu tonen.");
         values.put("Show EP overlay", "Zwevend EP-venster tonen");
         values.put("Show IV details in the Pokémon storage list.", "IV-details in de Pokémon-opslaglijst tonen.");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_nl {
         values.put("Stopped", "Gestopt");
         values.put("Stopped editing the preset; the filters stay as they are.", "Bewerken van de voorinstelling gestopt; de filters blijven ongewijzigd.");
         values.put("Stops", "Stops");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Stops (loading):", "Stops (laden):");
         values.put("Stops (none nearby):", "Stops (geen in de buurt):");
         values.put("Storage list IV display", "IV-weergave in de opslaglijst");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "Zonnig");
         values.put("Super Mega", "Super Mega");
         values.put("Switch", "Wisselen");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_nl {
         values.put("Update check timed out.", "Time-out bij updatecontrole.");
         values.put("Use Max attacks automatically in Dynamax battles.", "Automatisch Max-aanvallen in Dynamax-gevechten gebruiken.");
         values.put("Use Premium Battle passes", "Premium Battle Passes gebruiken");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use Safari Balls in Auto Ball", "Safari Balls bij automatische balkeuze gebruiken");
         values.put("Use Safari Balls in VGP+", "Safari Balls in VGP+ gebruiken");
         values.put("Use a Golden Razz Berry on bonus catches", "Een Golden Razz-bes bij bonusvangsten gebruiken");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "Een geluksei gebruiken wanneer er geen actief is.");
         values.put("Use a Razz Berry on bonus catches", "Een Razz-bes bij bonusvangsten gebruiken");
         values.put("Use a Star Piece whenever none is active.", "Een sterrenstuk gebruiken wanneer er geen actief is.");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_nl {
         values.put("place", "locatie");
         values.put("rolling", "doorlopend");
         values.put("running", "actief");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("seen", "gezien");
         values.put("seen · %d%% caught", "gezien · %d%% gevangen");
         values.put("selected species only", "alleen geselecteerde soorten");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "verzenden en openen");
         values.put("shortest", "kortste");
         values.put("since %1$s", "sinds %1$s");

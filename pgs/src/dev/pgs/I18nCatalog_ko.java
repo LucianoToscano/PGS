@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_ko {
     private I18nCatalog_ko() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3102);
+        Map<String, String> values = new HashMap<>(3108);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -659,6 +659,7 @@ final class I18nCatalog_ko {
         values.put("Invalid update server response.", "업데이트 서버 응답이 올바르지 않습니다.");
         values.put("Inventory counts are estimates and may be stale.", "가방의 아이템 수량은 추정치이며 최신 정보가 아닐 수 있습니다.");
         values.put("Item", "도구");
+        values.put("Item bag full", "도구 가방이 가득 찼습니다");
         values.put("Item cleanup", "도구 정리");
         values.put("Items", "도구");
         values.put("Items: Always heal fully", "도구: 항상 완전히 회복");
@@ -671,9 +672,9 @@ final class I18nCatalog_ko {
         values.put("Joystick and coordinate controls, drawn with the same tokens as the in-game panel.\nThis preview does not change device GPS or connect to Pokémon GO. Movement pauses when you leave the app.", "게임 내 패널과 같은 디자인으로 표시되는 조이스틱 및 좌표 컨트롤입니다.\n이 미리보기는 기기 GPS를 변경하거나 Pokémon GO에 연결하지 않습니다. 앱을 벗어나면 이동이 일시 중지됩니다.");
         values.put("Joystick follows the camera", "조이스틱이 카메라 방향을 따릅니다");
         values.put("Joystick locked; hold the lock icon to stop", "조이스틱이 고정되었습니다. 자물쇠 아이콘을 길게 누르면 중지합니다");
-        values.put("Joystick unlocked", "조이스틱 고정을 해제했습니다");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Joystick unlocked", "조이스틱 고정을 해제했습니다");
         values.put("KEEP", "보관");
         values.put("Keep %1$s PvP IVs", "%1$s PvP IV 보관");
         values.put("Keep 0% IV (0/0/0)", "IV 0% (0/0/0) 보관");
@@ -801,9 +802,9 @@ final class I18nCatalog_ko {
         values.put("Minimum trainers in the lobby, including you (%1$s-%2$s)", "대기실 최소 트레이너 수(본인 포함, %1$s-%2$s)");
         values.put("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet.", "이동과 자동화가 중지됩니다. 이 계정에 저장된 로그인 정보와 위치로 게임이 다시 시작됩니다. 아직 저장하지 않은 계정이면 로그인하세요.");
         values.put("My Shinies filters", "내 이로치 필터");
-        values.put("Mythical", "환상");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("Mythical", "환상");
         values.put("NEWS · LAST SEARCH", "소식 · 마지막 검색");
         values.put("Name this preset", "프리셋 이름 지정");
         values.put("Nanab", "나나");
@@ -931,9 +932,9 @@ final class I18nCatalog_ko {
         values.put("Paused while Auto Rocket runs", "자동 로켓단 실행 중 일시 중지");
         values.put("Paused while Auto-Raid runs", "자동 레이드 실행 중 일시 중지");
         values.put("Paused while Shundo Sniper runs", "Shundo 스나이퍼 실행 중 일시 중지");
-        values.put("Paused while VGP+ is on", "VGP+가 켜져 있는 동안 일시 중지");
     }
     private static void fill7(Map<String, String> values) {
+        values.put("Paused while VGP+ is on", "VGP+가 켜져 있는 동안 일시 중지");
         values.put("Pauses while VGP+, Shundo Sniper or Auto-Raid runs.", "VGP+, Shundo Sniper 또는 자동 레이드 실행 중에는 일시 중지됩니다.");
         values.put("Perfect (100% IV)", "완벽 (IV 100%)");
         values.put("Periodically", "주기적으로");
@@ -958,6 +959,8 @@ final class I18nCatalog_ko {
         values.put("PoGoCoordinates", "PoGoCoordinates");
         values.put("PoGoCoordinates (slow)", "PoGoCoordinates (느림)");
         values.put("Pokemon", "포켓몬");
+        values.put("Pokemon storage and item bag full", "포켓몬 박스와 도구 가방이 모두 가득 찼습니다");
+        values.put("Pokemon storage full", "포켓몬 박스가 가득 찼습니다");
         values.put("Poké Ball", "몬스터볼");
         values.put("PokéCoin", "포켓코인");
         values.put("PokéCoin amount", "포켓코인 수량");
@@ -1059,11 +1062,11 @@ final class I18nCatalog_ko {
         values.put("Reset progress", "진행 상황 초기화");
         values.put("Reset progress?", "진행 상황을 초기화할까요?");
         values.put("Reset sign-in choices", "로그인 선택 초기화");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Reset sign-in choices?", "로그인 선택을 초기화할까요?");
         values.put("Resize the joystick and map overlays.", "조이스틱과 지도 오버레이의 크기를 조절합니다.");
         values.put("Restart", "다시 시작");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Restart to load settings?", "설정을 불러오려면 다시 시작할까요?");
         values.put("Restoring backup...", "백업 복원 중…");
         values.put("Result", "결과");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_ko {
         values.put("Shiny Scanner on", "이로치 스캐너 켜짐");
         values.put("Shiny fled", "이로치가 도망갔습니다.");
         values.put("Shiny only", "이로치만");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "이로치 또는 IV ≥90%: 하이퍼볼 + 황금라즈열매");
         values.put("Shiny: Ultra Ball + Golden Razz", "색이 다른: 하이퍼볼 + 황금 라즈열매");
         values.put("Show %1$s on the map", "지도에 %1$s 표시");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "빠른 메뉴에 %s을(를) 표시합니다.");
         values.put("Show EP overlay", "EP 오버레이 표시");
         values.put("Show IV details in the Pokémon storage list.", "포켓몬 박스 목록에 IV 세부 정보를 표시합니다.");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_ko {
         values.put("Stopped", "중지됨");
         values.put("Stopped editing the preset; the filters stay as they are.", "프리셋 편집을 중지했습니다. 필터는 현재 상태로 유지됩니다.");
         values.put("Stops", "경유지");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Stops (loading):", "경유지 (불러오는 중):");
         values.put("Stops (none nearby):", "경유지 (주변에 없음):");
         values.put("Storage list IV display", "박스 목록 IV 표시");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "맑음");
         values.put("Super Mega", "슈퍼 메가");
         values.put("Switch", "전환");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_ko {
         values.put("Update check timed out.", "업데이트 확인 시간이 초과되었습니다.");
         values.put("Use Max attacks automatically in Dynamax battles.", "다이맥스 배틀에서 맥스 어택을 자동으로 사용합니다.");
         values.put("Use Premium Battle passes", "프리미엄 배틀패스 사용");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use Safari Balls in Auto Ball", "자동 볼 선택에서 사파리볼 사용");
         values.put("Use Safari Balls in VGP+", "VGP+에서 사파리볼 사용");
         values.put("Use a Golden Razz Berry on bonus catches", "보너스 포획에 황금라즈열매 사용");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "행복의알 효과가 없을 때 사용합니다.");
         values.put("Use a Razz Berry on bonus catches", "보너스 포획에 라즈열매 사용");
         values.put("Use a Star Piece whenever none is active.", "별의조각 효과가 없을 때 사용합니다.");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_ko {
         values.put("place", "장소");
         values.put("rolling", "굴리는 중");
         values.put("running", "실행 중");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("seen", "발견");
         values.put("seen · %d%% caught", "발견 · %d%% 포획");
         values.put("selected species only", "선택한 종류만");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "보내고 여는 중");
         values.put("shortest", "최단");
         values.put("since %1$s", "%1$s부터");

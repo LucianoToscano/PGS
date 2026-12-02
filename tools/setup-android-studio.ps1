@@ -14,6 +14,8 @@ if ($info.dataDirectoryName -notmatch '^AndroidStudio[\w.]+$' -or !(Test-Path -L
 $powerShell = (Get-Command powershell.exe).Source
 $script = Join-Path $PSScriptRoot 'pgs-apk.ps1'
 $actions = @(
+    @{ Name = 'Gerar APK de teste'; Mode = 'Quick'; Description = 'Prepara ou baixa a candidata assinada da main.' },
+    @{ Name = 'Gerar APK de teste com Root'; Mode = 'QuickRoot'; Description = 'Inclui o instalador e o módulo Root.' },
     @{ Name = 'Gerar prévia Android'; Mode = 'Preview'; Description = 'Compila e verifica a prévia de desenvolvimento.' },
     @{ Name = 'Preparar candidata assinada'; Mode = 'Candidate'; Description = 'Confere o GitHub e prepara o pedido desativado para revisão.' }
 )
@@ -54,6 +56,28 @@ if ($existing -and !($prior.OuterXml -ceq $config.OuterXml)) {
     Copy-Item -LiteralPath $toolsFile -Destination "$toolsFile.$(Get-Date -Format 'yyyyMMdd-HHmmss').bak"
 }
 $config.Save($toolsFile)
+
+$runDirectory = Join-Path $root '.idea\runConfigurations'
+$null = New-Item -ItemType Directory -Force -Path $runDirectory
+$interpreter = $powerShell.Replace('\', '/')
+foreach ($action in $actions | Where-Object { $_.Mode -in 'Quick', 'QuickRoot' }) {
+    $name = [Security.SecurityElement]::Escape("PGS - $($action.Name)")
+    $runFile = Join-Path $runDirectory "PGS_$($action.Mode).xml"
+    @"
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="$name" type="ShConfigurationType">
+    <option name="SCRIPT_PATH" value="`$PROJECT_DIR`$/tools/pgs-apk.ps1" />
+    <option name="SCRIPT_OPTIONS" value="-Mode $($action.Mode)" />
+    <option name="SCRIPT_WORKING_DIRECTORY" value="`$PROJECT_DIR`$" />
+    <option name="INTERPRETER_PATH" value="$interpreter" />
+    <option name="INTERPRETER_OPTIONS" value="-NoLogo -NoProfile -File" />
+    <option name="EXECUTE_IN_TERMINAL" value="false" />
+    <option name="EXECUTE_SCRIPT_FILE" value="true" />
+    <method v="2" />
+  </configuration>
+</component>
+"@ | Set-Content -LiteralPath $runFile -Encoding UTF8
+}
 
 $shortcuts = Join-Path ([Environment]::GetFolderPath('Programs')) 'PGS'
 $null = New-Item -ItemType Directory -Force -Path $shortcuts

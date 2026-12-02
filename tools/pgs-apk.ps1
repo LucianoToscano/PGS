@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [ValidateSet('Preview', 'Candidate')]
+    [ValidateSet('Preview', 'Candidate', 'Quick', 'QuickRoot')]
     [string]$Mode = 'Preview'
 )
 
@@ -17,6 +17,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Configure PGS_PYTHON para apontar para o Pytho
 
 Push-Location -LiteralPath $root
 try {
+    if ($Mode -in 'Quick', 'QuickRoot') {
+        $options = @('--open-folder')
+        if ($Mode -eq 'QuickRoot') { $options += '--root' }
+        & $python -X utf8 -B (Join-Path $PSScriptRoot 'pgs_quick_build.py') @options
+        exit $LASTEXITCODE
+    }
+
     if ($Mode -eq 'Candidate') {
         & $python -B (Join-Path $PSScriptRoot 'pgs_candidate_plan.py')
         exit $LASTEXITCODE

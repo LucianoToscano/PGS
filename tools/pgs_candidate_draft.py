@@ -127,7 +127,8 @@ def superseded_draft(cli, env, request):
         if any(r.get("ref") == "refs/tags/" + tag for r in refs):
             raise ValueError("A real Git tag must never be reused or archived by this flow")
     assets = retained_asset_identity(row)
-    if (set(assets) != set(request.names) | set(ROOT_NAMES)
+    normal_names = set(request.names)
+    if (set(assets) not in (normal_names, normal_names | set(ROOT_NAMES))
             or assets[request.asset][1] <= 100_000_000
             or assets[request.asset][2] != "sha256:" + request.superseded_digest):
         raise ValueError("Superseded draft assets do not match the requested candidate")
@@ -332,8 +333,9 @@ def retain(cli, env, source, profile, commit, verifier, request):
         target = Path(directory)
         expected = stage_bundle(source, target, profile, commit, verifier, request)
         if request.superseded_id:
-            if set(expected) != set(request.names) | set(ROOT_NAMES):
-                raise ValueError("Supersession must verify both Root and non-root before archiving")
+            required = set(request.names) | (set(ROOT_NAMES) if request.build_root else set())
+            if set(expected) != required:
+                raise ValueError("Supersession must verify the requested packages before archiving")
             archive_superseded_draft(cli, env, request)
         require_unused_target(cli, env, request)
         run_gh(cli, env, ["release", "create", request.tag, "--repo", REPOSITORY,

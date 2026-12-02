@@ -38,6 +38,14 @@ class BuildRequestTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 self.parse(dict(self.data, retry_attempt=value))
 
+    def test_root_selection_preserves_legacy_default(self):
+        self.assertTrue(self.parse(self.data).build_root)
+        self.assertTrue(self.parse(dict(self.data, build_root=True)).build_root)
+        self.assertFalse(self.parse(dict(self.data, build_root=False)).build_root)
+        for value in (0, "false", None):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.parse(dict(self.data, build_root=value))
+
     def test_supersession_increases_code_without_changing_public_ledger(self):
         old = {"release_id": 123, "source": "e" * 40, "sha256": "f" * 64,
                "version_code": self.previous + 1}

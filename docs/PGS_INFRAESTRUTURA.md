@@ -31,8 +31,10 @@ Notebook com 15,7 GiB de RAM, 8 processadores lógicos e Intel Iris Xe. PowerShe
 
 #### Gerar um APK pelo Android Studio
 
-No Windows, rode `./tools/setup-android-studio.ps1` na raiz do repositório. Após reabrir o Android Studio, abra **PGS no Android Studio** no menu Iniciar. Use **Tools → PGS** no editor. As duas ações também estão no menu Iniciar.
+No Windows, rode `./tools/setup-android-studio.ps1` na raiz do repositório. Após reabrir o Android Studio, abra **PGS no Android Studio** no menu Iniciar. Use **Tools → PGS** no editor ou procure os mesmos atalhos no menu Iniciar.
 
+- **Gerar APK de teste** usa a `main` do GitHub. Envie e integre as alterações antes de clicar. Com código novo, a ação abre um pedido, acompanha o GitHub Actions e abre a pasta do APK assinado após conferir o SHA-256. Se a candidata já corresponde à `main`, reaproveita o arquivo. O release fica em rascunho até a homologação.
+- **Gerar APK de teste com Root** executa o mesmo fluxo e inclui o instalador e o módulo Root. Use quando precisar testar essa variante.
 - **Gerar prévia Android** compila os controles com Android API 36 e Build Tools 36.0.0. Verifica a assinatura de desenvolvimento e mostra o caminho de `pgs/build/pgs-preview.apk` e o SHA-256. O resultado é a prévia dos controles para desenvolvimento.
 - **Preparar candidata assinada** consulta a `main`, o release anterior, o recibo, a assinatura e a disponibilidade da próxima versão. Salva um pedido desativado em `.local/` para revisão, sem submeter alterações. Somente depois de autorizar a versão e o uso da entrada, aplique os dados em `build-request.json` pelo fluxo oficial. O workflow trata compilação, assinatura e retenção em rascunho. [PGS AUTO BUILD](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) · [Guia do pedido de build](PGS_AUTO_BUILD.md)
 

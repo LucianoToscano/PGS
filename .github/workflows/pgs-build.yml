@@ -35,6 +35,7 @@ jobs:
       previous_code: ${{ steps.request.outputs.previous_code }}
       expected_code: ${{ steps.request.outputs.expected_code }}
       retain: ${{ steps.request.outputs.retain }}
+      build_root: ${{ steps.request.outputs.build_root }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -219,6 +220,7 @@ jobs:
           python -B -c "import json, pathlib, os; d=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'pgs-candidate-validation/PGS.json').read_text()); assert d['pgs_version']==os.environ['PGS_VERSION'] and d['version_code']==int(os.environ['PGS_EXPECTED_VERSION_CODE']) and d['publish_ready'] is False and d['device_tested'] is False"
       - name: Build and verify Root installer and module
         id: root_candidate
+        if: needs.request.outputs.build_root == 'true'
         continue-on-error: true
         env:
           PGS_KEY_ALIAS: ${{ secrets.PGS_KEY_ALIAS }}

@@ -12,3 +12,7 @@ Draft; not compiled.
 - pgs/src/dev/pgs/SmartCatchSettings.java: 1/3 — @@ -89,8 +91,10 @@ public static Runnable populate(Activity activity,LinearLayout body){; @@ -107,8 +111,11 @@ public static Runnable populate(Activity activity,LinearLayout body){
 - pgs/src/dev/pgs/Updater.java: 0/1 — @@ -98,7 +98,7 @@ static String detail() {
 - pgs/src/dev/pgs/WorldMapDialog.java: 10/11 — @@ -234,13 +258,21 @@ private static final class RouteUi {
+
+## Reconciliation follow-up
+
+All listed UI hunks were reconciled manually. The PGS gift shortcut keeps bit 8192; new entries use 16384 and 32768. Backup visibility accepts 0..65535 and validates 16 entry IDs; the previous custom order is preserved on restart. Favorite and hotspot date/time use the selected language. 52 catalog messages have been added to all eleven catalogs and the generated tables refreshed. Final CI and visual device checks remain required.

@@ -1,7 +1,7 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2295,
-  "text_files": 1208,
+  "tracked_files": 2296,
+  "text_files": 1209,
   "remaining_files": 1122,
   "remaining_occurrences": 33796,
   "remaining_by_category": {
@@ -5630,9 +5630,9 @@
   ],
   "abbreviations": {
     "remaining_files": 600,
-    "remaining_occurrences": 26474,
+    "remaining_occurrences": 26470,
     "by_form": {
-      "camelcase": 5785,
+      "camelcase": 5781,
       "lowercase": 4206,
       "uppercase": 16483
     },
@@ -7160,9 +7160,9 @@
       },
       {
         "path": "pgs/native/dailies.cpp",
-        "occurrences": 23,
+        "occurrences": 19,
         "by_form": {
-          "camelcase": 11,
+          "camelcase": 7,
           "lowercase": 10,
           "uppercase": 2
         }

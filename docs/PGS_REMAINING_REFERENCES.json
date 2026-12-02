@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2294,
-  "text_files": 1207,
-  "remaining_files": 1121,
-  "remaining_occurrences": 33748,
+  "tracked_files": 2295,
+  "text_files": 1208,
+  "remaining_files": 1122,
+  "remaining_occurrences": 33795,
   "remaining_by_category": {
-    "documentation": 1901,
+    "documentation": 1905,
     "java": 137,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
-    "other": 3428,
+    "other": 3471,
     "release_history": 61,
     "tests": 1221,
     "workflows": 712
@@ -338,6 +338,11 @@
       "occurrences": 3
     },
     {
+      "path": "docs/PGS_UPSTREAM_V0311.md",
+      "category": "documentation",
+      "occurrences": 3
+    },
+    {
       "path": "docs/PGS_UPSTREAM_V039.md",
       "category": "documentation",
       "occurrences": 17
@@ -420,7 +425,7 @@
     {
       "path": "docs/engineering/upstream-v0311-java-ui.md",
       "category": "documentation",
-      "occurrences": 20
+      "occurrences": 21
     },
     {
       "path": "docs/engineering/upstream-v0311-native.md",
@@ -795,57 +800,57 @@
     {
       "path": "pgs/i18n/de.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/i18n/en.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/i18n/es.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/i18n/fr.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/i18n/it.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/i18n/ko.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/i18n/nl.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/i18n/pt-BR.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/i18n/ru.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/i18n/th.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/i18n/zh-Hant.json",
       "category": "other",
-      "occurrences": 46
+      "occurrences": 48
     },
     {
       "path": "pgs/native/CMakeLists.txt",
@@ -3555,52 +3560,52 @@
     {
       "path": "pgs/src/dev/pgs/I18nCatalog_de.java",
       "category": "other",
-      "occurrences": 48
+      "occurrences": 50
     },
     {
       "path": "pgs/src/dev/pgs/I18nCatalog_es.java",
       "category": "other",
-      "occurrences": 48
+      "occurrences": 50
     },
     {
       "path": "pgs/src/dev/pgs/I18nCatalog_fr.java",
       "category": "other",
-      "occurrences": 48
+      "occurrences": 50
     },
     {
       "path": "pgs/src/dev/pgs/I18nCatalog_it.java",
       "category": "other",
-      "occurrences": 48
+      "occurrences": 50
     },
     {
       "path": "pgs/src/dev/pgs/I18nCatalog_ko.java",
       "category": "other",
-      "occurrences": 48
+      "occurrences": 50
     },
     {
       "path": "pgs/src/dev/pgs/I18nCatalog_nl.java",
       "category": "other",
-      "occurrences": 48
+      "occurrences": 50
     },
     {
       "path": "pgs/src/dev/pgs/I18nCatalog_pt_BR.java",
       "category": "other",
-      "occurrences": 48
+      "occurrences": 50
     },
     {
       "path": "pgs/src/dev/pgs/I18nCatalog_ru.java",
       "category": "other",
-      "occurrences": 48
+      "occurrences": 50
     },
     {
       "path": "pgs/src/dev/pgs/I18nCatalog_th.java",
       "category": "other",
-      "occurrences": 48
+      "occurrences": 50
     },
     {
       "path": "pgs/src/dev/pgs/I18nCatalog_zh_Hant.java",
       "category": "other",
-      "occurrences": 48
+      "occurrences": 50
     },
     {
       "path": "pgs/src/dev/pgs/ItemRulePreview.java",
@@ -5570,7 +5575,7 @@
     {
       "path": "website/src/featureGuides.js",
       "category": "other",
-      "occurrences": 28
+      "occurrences": 29
     },
     {
       "path": "website/src/featureGuides.pt-BR.a.js",
@@ -5645,6 +5650,7 @@
       "docs/PGS_REPOSITORY_SETTINGS.md",
       "docs/PGS_UPDATE_POLICY.md",
       "docs/PGS_UPSTREAM_V0310.md",
+      "docs/PGS_UPSTREAM_V0311.md",
       "docs/PGS_UPSTREAM_V039.md",
       "docs/PGS_V009_P0_BACKUP_INVENTORY.md",
       "docs/PGS_V039_LOCALIZATION.md",

@@ -635,6 +635,7 @@ final class SettingsPanel {
 
         LinearLayout tools = group(page, "Tools");
         launch(tools, "Mass Evolve", () -> BatchEvolutionSettings.show(activity));
+        launch(tools, "Pokémon nickname generator", () -> NicknameDialog.show(activity));
     }
 
     private void buildGoPlusPage() {

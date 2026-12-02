@@ -41,7 +41,13 @@ public final class GpxStore {
     public static final class Entry {
         public final String id, name;
         public final int count;
-        Entry(String id, String name, int count) { this.id = id; this.name = name; this.count = count; }
+        public final double firstLatitude,firstLongitude;
+        public final long modifiedAtMs;
+        Entry(String id,GpxRoute route,long modifiedAtMs){
+            this.id=id;this.name=route.name;this.count=route.size();
+            this.firstLatitude=route.firstLatitude();this.firstLongitude=route.firstLongitude();
+            this.modifiedAtMs=Math.max(0,modifiedAtMs);
+        }
     }
 
     /** Stored routes sorted by name (case-insensitive, then id). Unreadable files are skipped. */
@@ -51,7 +57,7 @@ public final class GpxStore {
             String id = idOf(file);
             try {
                 GpxRoute route = readStored(resolve(id), id);
-                entries.add(new Entry(id, route.name, route.size()));
+                entries.add(new Entry(id,route,file.lastModified()));
             } catch (IOException ignored) {
                 // A single damaged or foreign file must not break the whole listing.
             }
@@ -82,7 +88,7 @@ public final class GpxStore {
         } finally {
             if (temp != null) temp.delete();
         }
-        return new Entry(id, route.name, route.size());
+        return new Entry(id,route,target.lastModified());
     } }
 
     /** Load a stored route by id, preserving its name and point order. */

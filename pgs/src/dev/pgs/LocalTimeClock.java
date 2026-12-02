@@ -69,6 +69,14 @@ final class LocalTimeClock {
         return dateTime(TimeZone.getTimeZone(zone), now, twentyFourHour,language);
     }
 
+    /** Local clock minute for sorting, -1 when the device has no verified zone. */
+    static int localMinute(double latitude,double longitude,long now){
+        final String zone;
+        try{zone=known(TimeZoneLookup.zoneId(latitude,longitude));}
+        catch(IllegalArgumentException invalid){return -1;}
+        if(zone==null)return -1;
+        return (int)Math.floorMod(Math.floorDiv(now+(long)TimeZone.getTimeZone(zone).getOffset(now),60000L),1440L);
+    }
     static String offset(int ms) {
         int minutes = Math.abs(ms) / 60000;
         String label = "UTC" + (ms < 0 ? "-" : "+") + minutes / 60;

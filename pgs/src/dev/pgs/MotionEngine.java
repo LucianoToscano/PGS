@@ -63,6 +63,7 @@ public final class MotionEngine {
 
     private double[][] route = new double[0][];
     private double[] remainingLegMeters = new double[0];
+    private double routePlanMeters;
     private int visitedStops;
     /** When set, the chosen route repeats from its first stop after the last; cleared by any cancellation. */
     private boolean looping;
@@ -98,9 +99,14 @@ public final class MotionEngine {
     public static final class RouteProgress {
         public final int total, visited;
         public final boolean active;
-        public final double remainingMeters;
-        RouteProgress(int total, int visited, boolean active, double remainingMeters) {
-            this.total=total; this.visited=visited; this.active=active; this.remainingMeters=remainingMeters;
+        public final double remainingMeters,totalMeters,completedMeters;
+        public final int estimatedPercent;
+        RouteProgress(int total,int visited,boolean active,double remainingMeters,double planMeters){
+            this.total=total;this.visited=visited;this.active=active;this.remainingMeters=remainingMeters;
+            totalMeters=Math.max(0,planMeters);
+            completedMeters=Math.max(0,Math.min(totalMeters,totalMeters-remainingMeters));
+            estimatedPercent=totalMeters>0?(int)Math.round(100*completedMeters/totalMeters):
+                total>0&&visited>=total?100:0;
         }
     }
     public synchronized RouteProgress routeProgress() {
@@ -108,7 +114,7 @@ public final class MotionEngine {
         double remaining=0;
         if(visitedStops<route.length)remaining=remainingLegMeters[visitedStops]
             +angle(unit(latitude,longitude),unit(route[visitedStops][0],route[visitedStops][1]))*EARTH_RADIUS_METERS;
-        return new RouteProgress(route.length,visitedStops,walking,remaining);
+        return new RouteProgress(route.length,visitedStops,walking,remaining,routePlanMeters);
     }
     private static void validatePosition(double lat, double lon) {
         if (!Double.isFinite(lat) || !Double.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
@@ -147,6 +153,7 @@ public final class MotionEngine {
             +angle(unit(copy[i][0],copy[i][1]),unit(copy[i+1][0],copy[i+1][1]))*EARTH_RADIUS_METERS;
         resetIdle();route=copy; remainingLegMeters=legs; visitedStops=0; looping=loop;plannedRoute=true;routeGeneration++;
         targetLatitude=route[0][0]; targetLongitude=route[0][1];
+        routePlanMeters=legs[0]+angle(unit(latitude,longitude),unit(targetLatitude,targetLongitude))*EARTH_RADIUS_METERS;
         east = north = 0;
         enabled = true;
         walking = true;
@@ -166,7 +173,7 @@ public final class MotionEngine {
         if (Math.hypot(east, north) > 0.05)
             bearing = (Math.toDegrees(Math.atan2(east, north)) + 360) % 360;
     }
-    private void clearRoute() { plannedRoute=false;routeGeneration++;walking=false; route=new double[0][]; remainingLegMeters=new double[0]; visitedStops=0; looping=false; }
+    private void clearRoute() { plannedRoute=false;routeGeneration++;walking=false; route=new double[0][]; remainingLegMeters=new double[0]; routePlanMeters=0; visitedStops=0; looping=false; }
     public synchronized void stop() { resetIdle();clearRoute(); east = north = 0; }
     /** Camera invalidation stops manual velocity without cancelling a walk or its arrival ownership. */
     public synchronized void stopManualMotion() { east = north = 0; }
@@ -210,7 +217,10 @@ public final class MotionEngine {
     private void arrive() {
         latitude = targetLatitude; longitude = targetLongitude;
         visitedStops++;
-        if (visitedStops>=route.length) visitedStops = looping ? 0 : route.length;
+        if (visitedStops>=route.length){
+            visitedStops=looping?0:route.length;
+            if(looping)routePlanMeters=remainingLegMeters[0]+angle(unit(latitude,longitude),unit(route[0][0],route[0][1]))*EARTH_RADIUS_METERS;
+        }
         walking = looping ? route.length>0 : visitedStops<route.length;
         if (walking) { targetLatitude=route[visitedStops][0]; targetLongitude=route[visitedStops][1]; }
         east = north = 0;

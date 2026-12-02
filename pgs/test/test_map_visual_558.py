@@ -88,3 +88,34 @@ public final class MapDetailFixture {
         self.assertIn("selectionFresh()",poi)
         self.assertIn("Loaded points; active layers",poi)
         self.assertIn("copySelected.setOnClickListener",dialog)
+
+    def test_library_orders_missing_last_and_keeps_source_immutable(self):
+        compiler,runtime=java_tools()
+        with tempfile.TemporaryDirectory() as work:
+            fixture=Path(work)/"LibraryFixture.java"
+            fixture.write_text("""package dev.pgs;
+import java.util.*;
+public class LibraryFixture {
+    static void check(boolean ok){if(!ok)throw new AssertionError("library contract");}
+    static MapPlaceOrder.Item i(String key,String name,int type,long date,int minute,double distance,long cd){
+        return new MapPlaceOrder.Item(key,name,"detail",type,date,minute,distance,cd);
+    }
+    public static void main(String[] args){
+        MapPlaceOrder.Item z=i("z","Zulu",1,0,-1,Double.NaN,-1),a=i("a","Alpha",2,2,600,10,10),b=i("b","Beta",4,3,100,5,20);
+        List<MapPlaceOrder.Item> source=Arrays.asList(z,b,a);
+        for(int sort:new int[]{MapPlaceOrder.DATE,MapPlaceOrder.LOCAL_TIME,MapPlaceOrder.DISTANCE,MapPlaceOrder.COOLDOWN})
+            check(MapPlaceOrder.select(source,7,"",sort).get(2)==z);
+        check(MapPlaceOrder.select(source,7,"",MapPlaceOrder.NAME).get(0)==a);
+        check(MapPlaceOrder.select(source,7,"",MapPlaceOrder.DATE).get(0)==b);
+        check(MapPlaceOrder.select(source,7,"",MapPlaceOrder.LOCAL_TIME).get(0)==b);
+        check(MapPlaceOrder.select(source,7,"",MapPlaceOrder.DISTANCE).get(0)==b);
+        check(MapPlaceOrder.select(source,7,"",MapPlaceOrder.COOLDOWN).get(0)==a);
+        check(MapPlaceOrder.select(source,3,"ALPHA",0).equals(Arrays.asList(a)));
+        check(MapPlaceOrder.select(source,0,"",0).isEmpty()&&source.get(0)==z);
+    }
+}
+""",encoding="utf-8")
+            r=subprocess.run([str(compiler),"-encoding","UTF-8","-d",work,str(ROOT/"src/dev/pgs/MapPlaceOrder.java"),str(fixture)],capture_output=True,text=True,timeout=30)
+            self.assertEqual(r.returncode,0,r.stdout+r.stderr)
+            r=subprocess.run([str(runtime),"-cp",work,"dev.pgs.LibraryFixture"],capture_output=True,text=True,timeout=30)
+            self.assertEqual(r.returncode,0,r.stdout+r.stderr)

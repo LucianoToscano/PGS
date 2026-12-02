@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2372,
-  "text_files": 1285,
-  "remaining_files": 1189,
-  "remaining_occurrences": 34302,
+  "tracked_files": 2373,
+  "text_files": 1286,
+  "remaining_files": 1190,
+  "remaining_occurrences": 34307,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26328,
-    "other": 3639,
+    "other": 3641,
     "release_history": 61,
-    "tests": 1390,
+    "tests": 1393,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -3808,6 +3808,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/src/dev/pgs/MapPlaceOrder.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/MapPoiLayer.java",
       "category": "other",
       "occurrences": 4
@@ -4290,7 +4295,7 @@
     {
       "path": "pgs/src/dev/pgs/WorldMapDialog.java",
       "category": "other",
-      "occurrences": 5
+      "occurrences": 6
     },
     {
       "path": "pgs/src/dev/pgs/events/EventPanel.java",
@@ -5150,7 +5155,7 @@
     {
       "path": "pgs/test/test_map_visual_558.py",
       "category": "tests",
-      "occurrences": 13
+      "occurrences": 16
     },
     {
       "path": "pgs/test/test_native_artwork_native.py",

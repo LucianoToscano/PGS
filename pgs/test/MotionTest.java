@@ -100,15 +100,20 @@ public class MotionTest {
         MotionEngine.RouteProgress initial=e.routeProgress();
         near(initial.remainingMeters,meters(0,0,tenth,0)+meters(tenth,0,tenth,.00001)+meters(tenth,.00001,.00001,.00001),1e-7,"Remaining distance follows legs, not direct finish");
         check(initial.total==3&&initial.visited==0&&initial.active,"Route begins at first stop");
+        near(initial.totalMeters,initial.remainingMeters,1e-7,"Initial planned distance");
+        check(initial.estimatedPercent==0&&initial.completedMeters==0,"Initial progress");
         points[0][0]=70;points[1]=new double[]{80,80};
         e.step(.25);
         check(e.routeProgress().visited==1&&e.walking,"Reaches first stop then continues");
         near(e.latitude,tenth,1e-10,"Turns east at the first stop");
         near(meters(tenth,0,e.latitude,e.longitude),.15,1e-6,"Only unused frame distance is spent after the turn");
         near(e.routeProgress().remainingMeters,initial.remainingMeters-.25,1e-6,"Progress decreases by frame budget");
+        near(e.routeProgress().completedMeters,.25,1e-6,"Estimated distance completed");
+        check(e.routeProgress().estimatedPercent>0&&e.routeProgress().estimatedPercent<100,"Partial route percentage");
         finish(e,20);
         check(e.latitude==.00001&&e.longitude==.00001,"Caller mutations cannot rewrite queued destinations");
         check(e.routeProgress().visited==3&&e.routeProgress().remainingMeters==0,"Completion counts every stop");
+        check(e.routeProgress().estimatedPercent==100,"Completed route percentage");
 
         e=at(0,0);e.walkRoute(new double[][]{{0,0},{tenth,0},{tenth,0},{tenth,tenth}});e.step(.25);
         check(!e.walking&&e.routeProgress().visited==4,"Duplicates and multiple short legs finish in one bounded frame");

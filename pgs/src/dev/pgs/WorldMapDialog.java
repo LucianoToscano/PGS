@@ -299,6 +299,7 @@ public final class WorldMapDialog {
         PlaceUi places=new PlaceUi(activity,ui,map,saved);
         saved.setOnClickListener(v -> places.openLibrary());
         RouteUi routes=route==null?null:new RouteUi(activity,ui,map,routeMode,hint,globe,center,retry,gpx,clearRoute,loop,route,walk!=null,action,walkButton,more,detailsScroll);
+        places.routeUi=routes;
         if(routes!=null){routes.reopen=()->showInternal(activity,Control.engine.latitude,Control.engine.longitude,listener,walk,route,demo);routes.teleport=listener;routeShortcut.setOnClickListener(v -> routes.toggleEditing());}
         more.setOnClickListener(v -> {
             if(routes!=null&&routes.editing){routes.toggleEditing();return;}
@@ -523,8 +524,11 @@ public final class WorldMapDialog {
             int total=shownTotal(walked),done=walked.visited,first=shownStop(walked,0)-1;
             int doneShown=walked.looping?done:Math.min(total,first+done);
             String next=walked.visited<walked.points.length?I18n.format(" · next stop %1$d",shownStop(walked,walked.visited)):"";
+            MotionEngine.RouteProgress p=Control.engine.routeProgress();
+            String progress=p.total==walked.points.length?" · "+mapText("Est. progress ","Progresso estimado ")+p.estimatedPercent+"% · "+
+                RouteStart.distance(p.completedMeters)+" / "+RouteStart.distance(p.totalMeters):"";
             return I18n.format("Walking a route: %1$d of %2$d stops done",doneShown,total)+next+" · "
-                +I18n.format("%1$s left. Gray stops are done.",RouteStart.distance(Control.engine.routeProgress().remainingMeters));
+                +I18n.format("%1$s left. Gray stops are done.",RouteStart.distance(p.remainingMeters))+progress;
         }
         void addStop() {
             if(draft.size()>=LIMIT)return;
@@ -638,6 +642,7 @@ public final class WorldMapDialog {
         boolean closed;
         // Set once the map dialog exists: they apply a favorite and close the map, like its own buttons.
         QuickLocationDialogs.TeleportTarget teleport, walk;
+        RouteUi routeUi;
         PlaceUi(Activity activity, Context ui, MapView map, Button opener) { this.activity = activity; this.ui = ui; this.map = map; this.opener = opener; }
         private SavedPlaces store() { if (places == null) places = new SavedPlaces(activity); return places; }
         private void show(AlertDialog dialog) {
@@ -646,32 +651,124 @@ public final class WorldMapDialog {
             dialog.setOnDismissListener(d -> dialogs.remove(dialog));
             dialog.show();
         }
+        private static final class LibraryData{
+            final List<MapPlaceOrder.Item> items=new ArrayList<>();
+            final java.util.Map<String,SavedPlaces.Entry> favorites=new java.util.HashMap<>();
+            final java.util.Map<String,Hotspots.Spot> hotspots=new java.util.HashMap<>();
+            final java.util.Map<String,GpxStore.Entry> routes=new java.util.HashMap<>();
+            boolean damaged,routeError;
+        }
+        private MapPlaceOrder.Item item(String key,String name,String detail,int category,double lat,double lon,long date,long now,double hereLat,double hereLon){
+            double meters=Double.isFinite(hereLat)&&Double.isFinite(hereLon)?RouteStart.meters(hereLat,hereLon,lat,lon):Double.POSITIVE_INFINITY;
+            int minute=LocalTimeClock.localMinute(lat,lon,now);
+            String local=LocalTimeClock.dateTime(lat,lon,now,android.text.format.DateFormat.is24HourFormat(activity),Locale.forLanguageTag(I18n.language()));
+            long cd=Cooldown.hasHistory()?Cooldown.remainingAt(lat,lon):-1;
+            String row=detail+" · "+(Double.isFinite(meters)?RouteStart.distance(meters):"—")+
+                (local==null?"":"\n"+local);
+            if(date>0)row+="\n"+(category==MapPlaceOrder.ROUTE?mapText("Modified: ","Alterado: "):mapText("Added: ","Adicionado: "))+
+                java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT,Locale.forLanguageTag(I18n.language())).format(new java.util.Date(date));
+            if(cd>=0)row+=" · "+mapText("Est. cooldown: ","Cooldown estimado: ")+TeleportDialog.duration(cd);
+            return new MapPlaceOrder.Item(key,name,row,category,date,minute,meters,cd);
+        }
         void openLibrary() {
             if (closed) return;
             opener.setEnabled(false);
+            final boolean includeRoutes=routeUi!=null;
             storage.execute(() -> {
                 try {
-                    SavedPlaces.Snapshot snapshot = store().read();
-                    main.post(() -> { if (!closed) { opener.setEnabled(true); showLibrary(snapshot); } });
+                    SavedPlaces.Snapshot snapshot=store().read();
+                    LibraryData data=new LibraryData();data.damaged=snapshot.damaged;
+                    long now=System.currentTimeMillis();
+                    double lat=Control.locationKnown()?Control.currentLatitude():Double.NaN;
+                    double lon=Control.locationKnown()?Control.currentLongitude():Double.NaN;
+                    for(SavedPlaces.Entry e:snapshot.entries){
+                        String key="favorite:"+e.id;data.favorites.put(key,e);
+                        data.items.add(item(key,e.name,mapText("Favorite","Favorito"),MapPlaceOrder.FAVORITE,e.latitude,e.longitude,e.createdAtMs,now,lat,lon));
+                    }
+                    int index=0;for(Hotspots.Spot e:Hotspots.ALL){
+                        String key="place:"+(index++);data.hotspots.put(key,e);
+                        data.items.add(item(key,e.name,e.city+", "+e.country,MapPlaceOrder.PLACE,e.latitude,e.longitude,0,now,lat,lon));
+                    }
+                    if(includeRoutes)try{
+                        for(GpxStore.Entry e:new GpxStore(activity).list()){
+                            String key="route:"+e.id;data.routes.put(key,e);
+                            data.items.add(item(key,e.name,e.count+" "+mapText("GPX points","pontos GPX"),MapPlaceOrder.ROUTE,e.firstLatitude,e.firstLongitude,e.modifiedAtMs,now,lat,lon));
+                        }
+                    }catch(IOException|RuntimeException unavailable){data.routeError=true;}
+                    main.post(()->{if(!closed){opener.setEnabled(true);showLibrary(data);}});
                 } catch (RuntimeException e) {
                     main.post(() -> { if (!closed) { opener.setEnabled(true); Toast.makeText(activity, I18n.t("Favorites could not be opened."), Toast.LENGTH_LONG).show(); } });
                 }
             });
         }
-        private void showLibrary(SavedPlaces.Snapshot snapshot) {
-            AlertDialog.Builder builder = new AlertDialog.Builder(ui).setTitle(I18n.format("Favorites (%1$s/50)", String.valueOf((Object)(snapshot.entries.size()))))
-                .setNegativeButton(I18n.t("Close"), null).setPositiveButton(I18n.t("Add selected"), null);
-            final AlertDialog[] holder = new AlertDialog[1];
-            if (snapshot.entries.isEmpty()) builder.setMessage(snapshot.damaged ? I18n.t("Favorites could not be read. You can add new places here.") : I18n.t("No favorites yet. Add the selected map destination to find it again later."));
-            else {
-                ChoiceList.attach(holder[0] = builder.create(), QuickLocationDialogs.favoriteLabels(activity, snapshot), which ->
-                    QuickLocationDialogs.favoriteActions(activity, snapshot.entries.get(which), teleport, walk,
-                        entry -> map.select(entry.latitude, entry.longitude), () -> { if (!closed) openLibrary(); }));
+        private void showLibrary(LibraryData data){
+            SharedPreferences prefs=AccountProfiles.preferences(activity,"pgs-map");
+            LinearLayout panel=new LinearLayout(ui);panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setPadding(dp(ui,10),0,dp(ui,10),0);
+            EditText query=new EditText(ui);query.setSingleLine(true);query.setHint(mapText("Search places","Buscar locais"));panel.addView(query);
+            TextView count=label(ui,"",12);panel.addView(count);
+            LinearLayout chips=new LinearLayout(ui);
+            String[] categories={mapText("Favorites","Favoritos"),mapText("Places","Lugares"),mapText("Routes","Rotas")};
+            CheckBox[] flags=new CheckBox[3];int initialMask=prefs.getInt("libraryCategoryMask",7);
+            for(int i=0;i<3;i++){
+                CheckBox c=new CheckBox(ui);flags[i]=c;c.setText(categories[i]);
+                c.setChecked((initialMask&(1<<i))!=0);c.setEnabled(i!=2||routeUi!=null);c.setMinHeight(dp(ui,48));
+                chips.addView(c,new LinearLayout.LayoutParams(-2,dp(ui,48)));
             }
-            if (holder[0] == null) holder[0] = builder.create();
-            holder[0].setOnShowListener(d -> holder[0].getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> showSave(holder[0])));
-            show(holder[0]);
-            if (snapshot.damaged && !snapshot.entries.isEmpty()) Toast.makeText(activity, I18n.t("Some favorites could not be read. Valid entries are shown."), Toast.LENGTH_LONG).show();
+            android.widget.HorizontalScrollView scroll=new android.widget.HorizontalScrollView(ui);
+            scroll.setHorizontalScrollBarEnabled(false);scroll.addView(chips);panel.addView(scroll);
+            TextView notice=label(ui,mapText("Events: no verified source in this library. Distances for routes refer to their first point.",
+                "Eventos: sem fonte verificada nesta biblioteca. Distâncias das rotas referem-se ao primeiro ponto."),11);
+            panel.addView(notice);
+            android.widget.Spinner order=new android.widget.Spinner(ui);
+            String[] sorts={mapText("Name","Nome"),mapText("Date","Data"),mapText("Local time","Horário local"),mapText("Distance","Distância"),mapText("Estimated cooldown","Cooldown estimado")};
+            android.widget.ArrayAdapter<String> sortAdapter=new android.widget.ArrayAdapter<>(ui,android.R.layout.simple_spinner_item,sorts);
+            sortAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);order.setAdapter(sortAdapter);
+            order.setSelection(Math.max(0,Math.min(sorts.length-1,prefs.getInt("librarySort",0))));panel.addView(order);
+            android.widget.ListView list=new android.widget.ListView(ui);panel.addView(list,new LinearLayout.LayoutParams(-1,
+                Math.max(dp(ui,120),Math.min(dp(ui,320),activity.getResources().getDisplayMetrics().heightPixels/2))));
+            android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(ui,android.R.layout.simple_list_item_1,new ArrayList<String>());
+            list.setAdapter(adapter);List<MapPlaceOrder.Item> visible=new ArrayList<>();
+            Runnable rebuild=()->{
+                int mask=0;for(int i=0;i<flags.length;i++)if(flags[i].isChecked()&&flags[i].isEnabled())mask|=1<<i;
+                int sort=order.getSelectedItemPosition();prefs.edit().putInt("libraryCategoryMask",mask).putInt("librarySort",Math.max(0,sort)).apply();
+                visible.clear();visible.addAll(MapPlaceOrder.select(data.items,mask,query.getText().toString(),sort));
+                adapter.clear();for(MapPlaceOrder.Item e:visible)adapter.add(e.name+"\n"+e.details);
+                count.setText(visible.size()+" "+mapText("results","resultados")+
+                    (data.damaged?mapText(" · Some favorites unavailable"," · Alguns favoritos indisponíveis"):"")+
+                    (data.routeError?mapText(" · Routes unavailable"," · Rotas indisponíveis"):""));
+            };
+            for(CheckBox c:flags)c.setOnCheckedChangeListener((b,on)->rebuild.run());
+            query.addTextChangedListener(new android.text.TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                public void onTextChanged(CharSequence s,int start,int before,int count){rebuild.run();}
+                public void afterTextChanged(android.text.Editable s){}
+            });
+            order.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+                public void onItemSelected(android.widget.AdapterView<?> p,View v,int position,long id){rebuild.run();}
+                public void onNothingSelected(android.widget.AdapterView<?> p){}
+            });
+            AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(mapText("Places library","Biblioteca de locais")).setView(panel)
+                .setNegativeButton(I18n.t("Close"),null).setPositiveButton(I18n.t("Add selected"),null).create();
+            list.setOnItemClickListener((parent,v,pos,id)->{
+                if(pos<0||pos>=visible.size()||closed)return;
+                MapPlaceOrder.Item e=visible.get(pos);dialog.dismiss();
+                if(e.category==MapPlaceOrder.FAVORITE){
+                    SavedPlaces.Entry entry=data.favorites.get(e.key);
+                    if(entry!=null)QuickLocationDialogs.favoriteActions(activity,entry,teleport,walk,p->map.select(p.latitude,p.longitude),()->{if(!closed)openLibrary();});
+                }else if(e.category==MapPlaceOrder.PLACE){
+                    Hotspots.Spot p=data.hotspots.get(e.key);if(p!=null)map.select(p.latitude,p.longitude);
+                }else if(e.category==MapPlaceOrder.ROUTE&&routeUi!=null){
+                    GpxStore.Entry entry=data.routes.get(e.key);
+                    if(entry!=null){opener.setEnabled(false);storage.execute(()->{
+                        try{GpxRoute selected=new GpxStore(activity).load(entry.id);main.post(()->{if(!closed){opener.setEnabled(true);routeUi.onGpxChosen(selected);}});}
+                        catch(IOException|RuntimeException unavailable){main.post(()->{if(!closed){opener.setEnabled(true);Toast.makeText(activity,mapText("Route unavailable","Rota indisponível"),Toast.LENGTH_SHORT).show();}});}
+                    });}
+                }
+            });
+            dialog.setOnShowListener(d->{MapTheme.style(panel);MapTheme.styleButtons(dialog);
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->showSave(dialog));});
+            show(dialog);rebuild.run();
         }
         private void showSave(AlertDialog library) {
             final double latitude = map.latitude, longitude = map.longitude;

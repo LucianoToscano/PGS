@@ -93,6 +93,8 @@ public final class NativeRuntimeTransport {
         int exchange(ByteBuffer snapshot, int length, ByteBuffer events) throws Exception;
         void stop();
         default long[] health(){return null;}
+        default void artworkTick(){}
+        default void artworkReset(){}
     }
 
     private final Exchange exchange;
@@ -265,8 +267,13 @@ public final class NativeRuntimeTransport {
             // exception or host reentry abandons the remaining calls and can never replay a gameplay action.
             if(calls.length>0)lastNativeEventNanos=System.nanoTime();
             diagnosticStage="event-dispatch";
-            for (Call call : calls) { if (stopped) return; diagnosticMethod=call.method.getName();call.method.invoke(null, call.args); }
-            if(!stopped)reportHealth();
+            for (Call call : calls) {
+                if (stopped) return;
+                diagnosticMethod=call.method.getName();call.method.invoke(null, call.args);
+                if("accountSessionEnded".equals(diagnosticMethod)||"accountLogoutComplete".equals(diagnosticMethod)||
+                   "accountSignInResetComplete".equals(diagnosticMethod))exchange.artworkReset();
+            }
+            if(!stopped){exchange.artworkTick();reportHealth();}
         } catch (Throwable error) {
             // Throwable, not Exception: a LinkageError/UnsatisfiedLinkError from the native binding (or any
             // other Error) would otherwise escape the scheduled task, silently cancelling the daemon WITHOUT
@@ -536,7 +543,9 @@ public final class NativeRuntimeTransport {
             if (handle == 0) handle = nativeInstall(leaseMs, maxEvents, maxStringBytes, queueBudget);
             return nativeExchange(handle, snapshot, length, events, events.capacity());
         }
-        public void stop() { if (handle != 0) nativeStop(handle); }
+        public void stop() { PgsAssetManager.stopNativeBridge();if (handle != 0) nativeStop(handle); }
+        public void artworkTick(){PgsAssetManager.startNativeBridge();PgsAssetManager.pumpNativeBridge();}
+        public void artworkReset(){PgsAssetManager.resetNativeBridge();}
         public long[] health(){return NativeCore.runtimeHealth();}
     }
 }

@@ -26,12 +26,14 @@ final class MapTileCache {
 
     private static final Object DISK_LOCK = new Object();
     private final File directory;
+    private final String memoryPrefix;
     private final AtomicInteger writes = new AtomicInteger();
 
-    MapTileCache(File directory) { this.directory = directory; }
+    MapTileCache(File directory) { this(directory,""); }
+    MapTileCache(File directory,String memoryPrefix) { this.directory=directory;this.memoryPrefix=memoryPrefix; }
 
-    Bitmap memory(String key) { return MEMORY.get(key); }
-    void remember(String key, Bitmap bitmap) { MEMORY.put(key, bitmap); }
+    Bitmap memory(String key) { return MEMORY.get(memoryPrefix+key); }
+    void remember(String key, Bitmap bitmap) { MEMORY.put(memoryPrefix+key, bitmap); }
 
     void ensureDirectory() throws IOException {
         if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) throw new IOException("Cannot create map cache");

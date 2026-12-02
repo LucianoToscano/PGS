@@ -45,11 +45,14 @@ final class MapTileSource {
     interface Host {
         int zoom();
         void onTilesChanged();
+        default void onTilesFailed() {}
     }
 
     private final Host host;
     private final TextView status;
     private final MapTileCache cache;
+    private final MapVectorTileRenderer vectorRenderer;
+    private boolean networkAllowed=true;
     private final Handler main = new Handler(Looper.getMainLooper());
     // A single worker and a single replaceable viewport task bound queued work. The worker and one helper
     // download that task's tiles two at a time, the most the OpenStreetMap tile policy allows a client.
@@ -65,16 +68,21 @@ final class MapTileSource {
     private Future<?> pending;
 
     MapTileSource(Host host, TextView status, File cacheDirectory) {
-        this.host = host; this.status = status; this.cache = new MapTileCache(cacheDirectory);
+        this(host,status,cacheDirectory,null,"");
+    }
+    MapTileSource(Host host,TextView status,File cacheDirectory,MapVectorTileRenderer vectorRenderer,String memoryPrefix) {
+        this.host=host;this.status=status;this.cache=new MapTileCache(cacheDirectory,memoryPrefix);this.vectorRenderer=vectorRenderer;
     }
 
     /** Latest viewport wins: record the placed tiles, bump the generation and debounce a load. */
-    void setViewport(List<Tile> tiles) {
+    void setViewport(List<Tile> tiles) { setViewport(tiles,true); }
+    void setViewport(List<Tile> tiles,boolean load) {
         if (closed) return;
-        visible = tiles;
-        Set<String> keys = new HashSet<>(); for (Tile tile : tiles) keys.add(tile.key); visibleKeys = keys;
+        visible = tiles;networkAllowed=load;
+        Set<String> keys = new HashSet<>(); if(load)for (Tile tile : tiles) keys.add(tile.key); visibleKeys = keys;
         generation++;
         // Keep useful in-flight tiles; never disconnect a socket on the UI thread.
+        if(!load){main.removeCallbacks(request);return;}
         if (!main.hasCallbacks(request)) main.postDelayed(request, 60);
     }
 
@@ -88,7 +96,7 @@ final class MapTileSource {
     private void loadVisible() {
         // Keep ownership until the main-thread completion callback clears pending. Future.isDone()
         // can become true first; admitting another task then lets the old callback erase its owner.
-        if (closed || pending != null) return;
+        if (closed || !networkAllowed || pending != null) return;
         final int revision = generation;
         final List<Tile> wanted = new ArrayList<>();
         long now = SystemClock.elapsedRealtime();
@@ -100,7 +108,7 @@ final class MapTileSource {
             wanted.add(tile);
         }
         status.setText(wanted.isEmpty() ? (blocked > 0 ? I18n.t("Map unavailable in some areas. Check internet, then Retry.") : "Zoom " + host.zoom() + " · Tap map to select") : I18n.t("Loading map…"));
-        if (wanted.isEmpty()) return;
+        if (wanted.isEmpty()) {if(blocked>0)host.onTilesFailed();return;}
         // Middle of the screen first: tiles nearest the centre of the placed ones load before the edges.
         float cx = 0, cy = 0; for (Tile tile : visible) { cx += tile.left; cy += tile.top; }
         final float midX = cx / visible.size(), midY = cy / visible.size();
@@ -110,7 +118,7 @@ final class MapTileSource {
         pending = worker.submit(() -> {
             final AtomicInteger errors = new AtomicInteger(), next = new AtomicInteger();
             try {
-                cache.ensureDirectory();
+                if(vectorRenderer==null)cache.ensureDirectory();
                 Runnable drain = () -> {
                     for (int i; (i = next.getAndIncrement()) < wanted.size(); ) {
                         Tile tile = wanted.get(i);
@@ -122,7 +130,7 @@ final class MapTileSource {
                                 if (closed) { bitmap.recycle(); return; }
                                 cache.remember(tile.key, bitmap); failures.remove(tile.key); host.onTilesChanged();
                             });
-                        } catch (IOException | RuntimeException e) {
+                        } catch (IOException | RuntimeException | OutOfMemoryError e) {
                             if (closed || Thread.currentThread().isInterrupted()) return;
                             errors.incrementAndGet();
                             main.post(() -> {
@@ -140,11 +148,14 @@ final class MapTileSource {
                 catch (InterruptedException e) { second.cancel(true); Thread.currentThread().interrupt(); return; }
                 catch (ExecutionException e) { errors.incrementAndGet(); }
                 if (closed || Thread.currentThread().isInterrupted()) return;
-                cache.trim();
+                if(vectorRenderer==null)cache.trim();
                 final int finalErrors = errors.get() + blockedTiles;
-                main.post(() -> { if (!closed && revision == generation) status.setText(finalErrors == 0 ? "Zoom " + host.zoom() + " · Tap map to select" : I18n.t("Map unavailable in some areas. Check internet, then Retry.")); });
+                main.post(() -> { if (!closed && revision == generation) {
+                    status.setText(finalErrors == 0 ? "Zoom " + host.zoom() + " · Tap map to select" : I18n.t("Map unavailable in some areas. Check internet, then Retry."));
+                    if(finalErrors>0)host.onTilesFailed();
+                } });
             } catch (IOException | RuntimeException e) {
-                main.post(() -> { if (!closed && revision == generation) status.setText(I18n.t("Map cache unavailable. Close map and retry.")); });
+                main.post(() -> { if (!closed && revision == generation) {status.setText(I18n.t("Map cache unavailable. Close map and retry."));host.onTilesFailed();} });
             } finally { main.post(() -> { if (!closed) { pending = null; if (revision != generation) loadVisible(); } }); }
         });
     }
@@ -152,6 +163,7 @@ final class MapTileSource {
     private static float distance(Tile tile, float x, float y) { float dx = tile.left - x, dy = tile.top - y; return dx * dx + dy * dy; }
 
     private Bitmap readTile(Tile tile) throws IOException {
+        if(vectorRenderer!=null)return vectorRenderer.render(tile);
         Bitmap cached = cache.readDisk(tile.key);
         if (cached != null) return cached;
         if (closed) throw new IOException("Map closed");
@@ -178,6 +190,7 @@ final class MapTileSource {
     void close() {
         if (closed) return;
         closed = true; generation++;
+        if(vectorRenderer!=null)vectorRenderer.close();
         main.removeCallbacksAndMessages(null);
         if (pending != null) pending.cancel(true);
         worker.shutdownNow(); helper.shutdownNow();

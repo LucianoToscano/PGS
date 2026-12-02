@@ -137,6 +137,8 @@ final class MapPoiLayer {
             // Snapshot has species but not a verified form. Show base art only for ordinary confirmed raids,
             // never predict an egg boss or substitute a base sprite for Mega/Primal/Shadow/unknown tiers.
             Bitmap icon = !egg && tier.matches("_?[135]") ? PgsAssetManager.species(context,point.optInt("boss",0)) : null;
+            // Native raid eggs use the enum-resolved local RaidLevel, not the external feed tier or boss ID.
+            if(egg&&!tier.isEmpty())icon=PgsAssetManager.raidEgg(point.optInt("level",0));
             if(icon==null)icon=loadIcon(raidIcon(point));
             drawIconOrFallback(canvas,icon,x,y,radius*.76f,egg?"E":"R",0xfff47d38);
             if(tier.matches("_?[13456]")){

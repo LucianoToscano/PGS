@@ -158,7 +158,7 @@ public final class WorldMapDialog {
             gridRow.addView(toggle,new LinearLayout.LayoutParams(0,-2,1));
         }
         layers.addView(label(ui,I18n.t("S2 grid only. Zoom in if lines are hidden."),12));
-        CheckBox classic = new CheckBox(ui); classic.setText(I18n.t("Classic map")); classic.setMinHeight(dp(activity,48));
+        CheckBox classic = new CheckBox(ui); classic.setText(mapText("Classic map","Mapa clássico")); classic.setMinHeight(dp(activity,48));
         boolean classicStyle=preferences.getBoolean("classicMapStyle",false);
         classic.setChecked(classicStyle); map.setClassicStyle(classicStyle);
         classic.setOnCheckedChangeListener((b,on)->{preferences.edit().putBoolean("classicMapStyle",on).apply();map.setClassicStyle(on);});
@@ -183,7 +183,7 @@ public final class WorldMapDialog {
         LinearLayout decision=new LinearLayout(ui);
         Button action=button(ui,I18n.t("Teleport"));
         Button walkButton=walk==null?null:button(ui,I18n.t("Walk here"));
-        Button more=button(ui,I18n.t("More"));
+        Button more=button(ui,mapText("More","Mais"));
         decision.addView(action,new LinearLayout.LayoutParams(0,dp(activity,48),1));
         if(walkButton!=null)decision.addView(walkButton,new LinearLayout.LayoutParams(0,dp(activity,48),1));
         decision.addView(more,new LinearLayout.LayoutParams(dp(activity,64),dp(activity,48)));
@@ -239,10 +239,10 @@ public final class WorldMapDialog {
         routeMode.setVisibility(route==null?View.GONE:View.VISIBLE);
         Button routeShortcut=button(ui,I18n.t("Route"));routeShortcut.setVisibility(route==null?View.GONE:View.VISIBLE);
         details.addView(routeShortcut,new LinearLayout.LayoutParams(-1,dp(activity,48)));
-        Button locate=mapTool(ui,tools,"◎",I18n.t("My location"));locate.setTextSize(24);
+        Button locate=mapTool(ui,tools,"◎",mapText("My location","Minha localização"));locate.setTextSize(24);
         locate.setOnClickListener(v -> map.centerCurrentLocation());
-        Button plus=mapTool(ui,tools,"+",I18n.t("Zoom in"));plus.setTextSize(24);plus.setOnClickListener(v -> map.zoom(1));
-        Button minus=mapTool(ui,tools,"−",I18n.t("Zoom out"));minus.setTextSize(24);minus.setOnClickListener(v -> map.zoom(-1));
+        Button plus=mapTool(ui,tools,"+",mapText("Zoom in","Aumentar zoom"));plus.setTextSize(24);plus.setOnClickListener(v -> map.zoom(1));
+        Button minus=mapTool(ui,tools,"−",mapText("Zoom out","Diminuir zoom"));minus.setTextSize(24);minus.setOnClickListener(v -> map.zoom(-1));
         map.refreshPois();
         PlaceUi places=new PlaceUi(activity,ui,map,saved);
         saved.setOnClickListener(v -> places.openLibrary());
@@ -251,7 +251,7 @@ public final class WorldMapDialog {
         more.setOnClickListener(v -> {
             if(routes!=null&&routes.editing){routes.toggleEditing();return;}
             boolean open=detailsScroll.getVisibility()!=View.VISIBLE;
-            detailsScroll.setVisibility(open?View.VISIBLE:View.GONE);more.setText(I18n.t(open?"Close":"More"));
+            detailsScroll.setVisibility(open?View.VISIBLE:View.GONE);more.setText((open?I18n.t("Close"):mapText("More","Mais")));
         });
         AlertDialog dialog=new AlertDialog.Builder(ui).create();
         dialog.setView(root,0,0,0,0);
@@ -291,6 +291,7 @@ public final class WorldMapDialog {
         return dialog;
     }
 
+    private static String mapText(String en,String pt) { return "pt-BR".equals(I18n.language())?pt:I18n.t(en); }
     private static int dp(Context c, float value) { return Math.round(value * c.getResources().getDisplayMetrics().density); }
     private static TextView label(Context c, String text, int size) { TextView v = new TextView(c); v.setText(text); v.setTextSize(size); return v; }
     private static Button button(Context c, String text) { Button b = new Button(c); b.setText(text); b.setAllCaps(false); b.setTextSize(13); b.setPadding(0, 0, 0, 0); return b; }
@@ -388,7 +389,7 @@ public final class WorldMapDialog {
             loop.setVisibility(editing ? View.VISIBLE : View.GONE); // route-only toggle; defaults to stopping at the last stop
             if(parent!=null) {
                 if(editing)detailsScroll.setVisibility(View.VISIBLE);
-                more.setText(I18n.t(editing?"Map":detailsScroll.getVisibility()==View.VISIBLE?"Close":"More"));
+                more.setText((editing?I18n.t("Map"):detailsScroll.getVisibility()==View.VISIBLE?I18n.t("Close"):mapText("More","Mais")));
                 action.setText(editing ? I18n.t("Start route") : I18n.t("Teleport"));
                 action.setContentDescription(editing ? I18n.t("Start route in numbered stop order") : I18n.t("Teleport to selected destination"));
                 action.setEnabled(!editing || (draft.size()>=(imported?1:2) && draft.size()<=MAX));

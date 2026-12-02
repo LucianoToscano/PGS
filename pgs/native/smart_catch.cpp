@@ -90,6 +90,18 @@ int quantity(Root &bag,int item,int &count){
 void *method(void *k,const char *name,int argc){return reinterpret_cast<void*(*)(void*,const char*,int)>(b.class_get_method_from_name)(k,name,argc);}
 bool generic(void *m){return m&&reinterpret_cast<bool(*)(void*)>(b.method_is_generic)(m);}
 unsigned params(void *m){return reinterpret_cast<unsigned(*)(void*)>(b.method_get_param_count)(m);}
+// The game's own background checks on PokemonDisplayProto, the same ones the IV panel's Background
+// badge uses: HasLocationCard (location and special backgrounds) and IsNaturalArtPokemon. A missing
+// method or failed read counts as no background.
+bool display_flag(void *display,const char *name){
+ void *m=method(klass(display),name,0);if(!m||params(m))return false;
+ int err=0;void *box=invoke(m,display,nullptr,err);bool value=false;
+ return !err&&unbox(box,b.class_bool,value)&&value;
+}
+bool has_background(void *display){
+ if(!display||!b.class_bool)return false;
+ return display_flag(display,"get_HasLocationCard")||display_flag(display,"get_IsNaturalArtPokemon");
+}
 }
 
 void pgs_smart_set_admission_guard(bool (*guard)(void *),void *context){admission_guard=guard;admission_context=context;}
@@ -122,8 +134,10 @@ extern "C" int pgs_smart_parse_settings(const char *text,size_t len,PgsSmartSett
  *out={};out->ball=1;out->premium=1;out->high_cp=1500;out->high_level=30;out->grade=3;out->curve=1;out->auto_target=75;
  if(!text||len>PGS_SMART_CONFIG_MAX)return 0;
  std::vector<std::string> parts;size_t start=0;
- for(size_t i=0;i<=len;++i)if(i==len||text[i]==';'){parts.emplace_back(text+start,i-start);start=i+1;if(parts.size()>17)return 0;}
- const bool v7=parts.size()==17&&parts[0]=="7";
+ for(size_t i=0;i<=len;++i)if(i==len||text[i]==';'){parts.emplace_back(text+start,i-start);start=i+1;if(parts.size()>19)return 0;}
+ const bool v9=parts.size()==19&&parts[0]=="9";
+ const bool v8=v9||(parts.size()==18&&parts[0]=="8");
+ const bool v7=v8||(parts.size()==17&&parts[0]=="7");
  const bool v6=v7||(parts.size()==16&&parts[0]=="6");
  const bool v5=v6||(parts.size()==15&&parts[0]=="5");
  const bool v4=v5||(parts.size()==14&&parts[0]=="4");
@@ -142,6 +156,9 @@ extern "C" int pgs_smart_parse_settings(const char *text,size_t len,PgsSmartSett
  if(v5&&!number(parts[14],0,1,s.mighty_safari))return 0;
  if(v6&&!number(parts[15],0,2,s.speed))return 0;
  if(v7&&!number(parts[16],0,1,s.shiny_only))return 0;
+ if(v8&&!number(parts[17],0,1,s.background_only))return 0;
+ s.premium_iv=s.premium; // Versions 1-8 used one flag for both conditions.
+ if(v9&&!number(parts[18],0,1,s.premium_iv))return 0;
  *out=s;return 0;
 }
 extern "C" int pgs_smart_variety_grade(int variety,uint32_t random){
@@ -161,7 +178,7 @@ extern "C" void pgs_smart_decide(const PgsSmartSettings *s,bool shiny,int iv_sum
  if(!out)return;*out={};if(!s||!s->enabled)return;
  out->enabled=true;out->ball=s->auto_ball?1:s->ball;  // auto ball replaces the standard ball
  out->berry=s->berry;out->grade=s->grade;out->curve=s->curve!=0;
- if(s->premium&&(shiny||(iv_valid&&iv_sum>=41&&iv_sum<=45))){out->ball=3;out->berry=706;return;}
+ if((s->premium&&shiny)||(s->premium_iv&&iv_valid&&iv_sum>=41&&iv_sum<=45)){out->ball=3;out->berry=706;return;}
  if((s->high_cp>0&&cp>=s->high_cp)||(s->high_level>0&&level_half>=2*s->high_level))out->ball=3;
  if(std::binary_search(s->species,s->species+s->species_count,species))out->berry=705;
 }
@@ -200,8 +217,8 @@ extern "C" int pgs_smart_plan(void *target,void *itemBag,uint64_t owner,PgsSmart
  const float multiplier=field<float>(pokemon.get(),b.f_proto_cpmul)+field<float>(pokemon.get(),b.f_proto_addcpmul);
  bool shiny=false;void *display=field<void*>(pokemon.get(),b.f_proto_display);
  if(display){if(!exact(display,b.class_display_proto))return PGS_SMART_ERR_IDENTITY;shiny=field<uint8_t>(display,b.f_display_shiny)!=0;}
- // Only shinies are caught: the encounter was the check, and anything else stays on the map.
- if(settings.shiny_only&&!shiny)return PGS_SMART_SKIP_SPECIES;
+ // Only shinies and/or backgrounds are caught: the encounter was the check, and anything else stays on the map.
+ if(!pgs_smart_rarity_wanted(&settings,shiny,settings.background_only&&has_background(display)))return PGS_SMART_SKIP_SPECIES;
  const bool safari_bound=safari_strong_field&&safari_item>0&&safari_source;
  const bool mighty_known=safari_bound&&display;
  const bool mighty=mighty_known&&field<uint8_t>(display,safari_strong_field)==1;

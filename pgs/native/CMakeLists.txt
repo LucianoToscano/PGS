@@ -144,6 +144,7 @@ add_library(pgs_core SHARED
   profile_scroll.cpp
   menu_visibility.cpp
   gift_batch.cpp
+  dailies.cpp
   auto_raid.cpp
   research.cpp
   session_stats.cpp

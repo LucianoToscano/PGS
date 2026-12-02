@@ -375,6 +375,14 @@ int pgs_smart_ensure_bound(uint64_t owner) {
     return PGS_SMARTBIND_ERR_METHOD;
   pgs_vgp_discovery_loaded_method(find_loaded);
 
+  if(!f_wild_pokemon)return PGS_SMARTBIND_ERR_FIELD;
+  b.f_map_response=map_encounter;
+  b.class_encounter=encounter_class;b.class_wild_proto=class_wild_proto;
+  b.f_encounter_status=encounter_status;b.f_encounter_pokemon=encounter_pokemon;
+  b.f_wild_pokemon=f_wild_pokemon;b.encounter_success=encounter_success;
+  int rc=pgs_smart_bind(&b);
+  if(rc!=PGS_SMART_OK)return PGS_SMARTBIND_ERR_BIND;
+
   g_fresh.owner = owner;
   g_fresh.class_wildmap = b.class_wildmap;
   g_fresh.f_wild_proto = f_wild_proto;

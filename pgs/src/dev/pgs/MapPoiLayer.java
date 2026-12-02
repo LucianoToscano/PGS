@@ -151,13 +151,10 @@ final class MapPoiLayer {
         } else if (stop) {
             Bitmap stopIcon = loadIcon("stop.png");
             boolean rocket = rocketName(point, now) != null;
-            paint.setColor(0x28000000);canvas.drawCircle(x,y+dp(1),radius+dp(1),paint);
-            paint.setColor(Color.WHITE);canvas.drawCircle(x,y,radius+dp(1),paint);
-            paint.setColor(rocket?0xff424851:0xff7bcaf5);canvas.drawCircle(x,y,radius,paint);
-            paint.setColor(Color.WHITE);canvas.drawCircle(x,y,radius-dp(2),paint);
             if (stopIcon != null && stopIcon.getWidth() > 0 && stopIcon.getHeight() > 0) {
-                // Original art centered within the procedural circular frame.
-                float scale = Math.min(1.5f * radius / stopIcon.getWidth(), 1.5f * radius / stopIcon.getHeight());
+                // Keep the actual cube silhouette; do not place it on an oversized white disc.
+                // The stored point remains the center for projection and hit-testing.
+                float scale = Math.min(2f * radius / stopIcon.getWidth(), 2f * radius / stopIcon.getHeight());
                 float halfW = stopIcon.getWidth() * scale / 2f, halfH = stopIcon.getHeight() * scale / 2f;
                 canvas.drawBitmap(stopIcon, null, new RectF(x - halfW, y - halfH, x + halfW, y + halfH), rocket ? rocketStopPaint : paint);
                 if (rocket) { // small red "R" badge, like the Team GO Rocket mark over an invaded stop
@@ -186,7 +183,26 @@ final class MapPoiLayer {
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(1.5f));paint.setColor(Color.WHITE);canvas.drawPath(gymFrame,paint);paint.setStyle(Paint.Style.FILL);
             drawIconOrFallback(canvas,loadIcon("gym.png"),x,y-radius*.15f,radius*.56f,"G",team);
         }
+        if(showRaid)drawRaidTimer(canvas,point,x,y,radius,now);
         if (!stop) drawDefenderLabel(canvas, point, x, y, radius); // gyms and gym-hosted raids; never stops
+    }
+
+    /** Compact countdown uses only the confirmed raid timestamps, never an invented timer. */
+    private void drawRaidTimer(Canvas canvas,JSONObject point,float x,float y,float radius,long now){
+        long until=point.optBoolean("egg")?point.optLong("raidStart",0):point.optLong("raidEnd",0);
+        if(until<=now||until-now>7L*24*60*60*1000)return;
+        long seconds=(until-now+999)/1000;
+        String time=seconds>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60):
+            String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60);
+        paint.setTextSize(dp(10));paint.setTextAlign(Paint.Align.CENTER);paint.setFakeBoldText(true);
+        float half=paint.measureText(time)/2+dp(4),bottom=y-radius-dp(4),top=bottom-dp(15);
+        RectF frame=new RectF(x-half,top,x+half,bottom);
+        paint.setStyle(Paint.Style.FILL);paint.setColor(point.optBoolean("egg")?0xfffbdfab:0xffff8543);
+        canvas.drawRoundRect(frame,dp(6),dp(6),paint);
+        paint.setColor(point.optBoolean("egg")?0xff724b32:0xff342d29);
+        Paint.FontMetrics fm=paint.getFontMetrics();
+        canvas.drawText(time,x,(top+bottom-fm.ascent-fm.descent)/2,paint);
+        paint.setFakeBoldText(false);
     }
 
     /** "(6-slots)/6" defenders just below a gym/raid marker; invalid or missing slots show "--/6". */

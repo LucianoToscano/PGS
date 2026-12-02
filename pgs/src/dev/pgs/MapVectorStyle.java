@@ -1,16 +1,16 @@
 package dev.pgs;
 
 /** Semantic cartography, shared by the Android painter and the host visual review.
- * Colors distinguish urban land, vegetation, water and the road hierarchy.
+ * Game-inspired day/night palette: aqua urban blocks, grass, blue water and warm road edges.
  * This is an original OpenMapTiles style, not copied Google tiles. */
 final class MapVectorStyle {
     static final int PASS_COUNT=15;
     private MapVectorStyle(){}
     static int theme(boolean dark,int light,int night){return dark?night:light;}
-    static int background(boolean dark){return theme(dark,0xffe9f3e4,0xff172b32);}
+    static int background(boolean dark){return theme(dark,0xff8ecbb0,0xff344c78);}
     static int loading(boolean dark){return theme(dark,0xffe8edef,0xff1b252b);}
-    static int label(boolean dark){return theme(dark,0xff31525d,0xffd9e9ed);}
-    static int halo(boolean dark){return theme(dark,0xfff7fbf4,0xff17262b);}
+    static int label(boolean dark){return theme(dark,0xff254f61,0xffe5ecff);}
+    static int halo(boolean dark){return theme(dark,0xffe6f7e8,0xff253c65);}
     static int order(MapVectorData.Feature f,int zoom){
         if(f.type==3){
             switch(f.layer){
@@ -39,33 +39,32 @@ final class MapVectorStyle {
     static int ink(MapVectorData.Feature f,int order,int pass,boolean dark){
         if(order==0){
             switch(f.kind){
-                case "cemetery":case "recreation_ground":case "allotments":return theme(dark,0xffcbe8bc,0xff26483c);
-                case "commercial":case "industrial":case "retail":return theme(dark,0xffdce8e1,0xff26383f);
-                case "hospital":case "school":case "university":return theme(dark,0xffe2ecdf,0xff2a3b40);
-                default:return theme(dark,0xffe1edde,0xff22353c);
+                case "cemetery":case "recreation_ground":case "allotments":return theme(dark,0xff85c367,0xff254943);
+                case "commercial":case "industrial":case "retail":return theme(dark,0xff79b5b4,0xff3e5883);
+                case "hospital":case "school":case "university":return theme(dark,0xff90c7bd,0xff4a628b);
+                default:return theme(dark,0xff7dbfba,0xff3d5680);
             }
         }
         if(order==1){
             switch(f.kind){
-                case "wood":return theme(dark,0xffb5dfa9,0xff285445);
-                case "grass":return theme(dark,0xffcde9bf,0xff26463d);
-                case "sand":return theme(dark,0xfff1ecd6,0xff494b3e);
-                case "ice":return theme(dark,0xffedf6f9,0xff40525b);
-                case "rock":return theme(dark,0xffdde3d8,0xff34464a);
-                default:return theme(dark,0xffd3e5c5,0xff29443d);
+                case "wood":return theme(dark,0xff69ac51,0xff244b47);
+                case "grass":return theme(dark,0xff86c65a,0xff2e5751);
+                case "sand":return theme(dark,0xffeadca2,0xff666c7e);
+                case "ice":return theme(dark,0xffd1f0f0,0xff536f9a);
+                case "rock":return theme(dark,0xff9ebcb0,0xff475b7f);
+                default:return theme(dark,0xff9bd08a,0xff345b56);
             }
         }
-        if(order==2)return theme(dark,0xffbde7b1,0xff215344);
-        if(order==3||order==5)return theme(dark,0xff8bd8ed,0xff16465c);
-        if(order==4)return theme(dark,0xffcedbd2,0xff344850);
-        if(order==6)return theme(dark,0xff91aaa9,0xff526c73);
-        if(order==7)return theme(dark,0xff91aeb0,0xff6c868d);
-        if(order==8)return theme(dark,0xffa3c8ad,0xff446b60);
-        // Casing creates a continuous street network and inner strokes keep roads
-        // visually distinct from grass even at busy junctions.
-        if(order==9)return pass==order?theme(dark,0xffa4c1b5,0xff405c63):theme(dark,0xfff5faf1,0xff718c91);
-        if(order==11)return pass==order?theme(dark,0xff87ada9,0xff496970):theme(dark,0xffd9eee7,0xff89a9ad);
-        return pass==order?theme(dark,0xff719d9f,0xff50747d):theme(dark,0xffcae6e0,0xff9ebfc0);
+        if(order==2)return theme(dark,0xff75b94d,0xff234e42);
+        if(order==3||order==5)return theme(dark,0xff268fda,0xff172b64);
+        if(order==4)return theme(dark,0xffa9dbd4,0xff6a84ac);
+        if(order==6)return theme(dark,0xff9dc6bf,0xff657da3);
+        if(order==7)return theme(dark,0xff789b9f,0xff6982a4);
+        if(order==8)return theme(dark,0xffe1dca0,0xff82769b);
+        // Blue-gray street surfaces with warm edges by day, indigo with muted rose by night.
+        if(order==9)return pass==order?theme(dark,0xffeddda3,0xffa38091):theme(dark,0xff7495a0,0xff304d88);
+        if(order==11)return pass==order?theme(dark,0xfff5e1a1,0xffb18a9b):theme(dark,0xff638895,0xff294783);
+        return pass==order?theme(dark,0xfff8e4a2,0xffbc94a4):theme(dark,0xff557f8f,0xff233f82);
     }
     static float width(int order,int pass,int zoom){
         if(order<=4)return 0;

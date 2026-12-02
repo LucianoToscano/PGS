@@ -108,6 +108,7 @@ final class MapVectorTileRenderer {
     Bitmap render(MapTileSource.Tile placement)throws IOException{
         MapVectorData.Address address=new MapVectorData.Address(placement.zoom,placement.x,placement.y);
         MapVectorData.Tile tile=data(address);checkOpen();
+        if(tile.features.isEmpty())throw new IOException("Vector tile has no supported geometry");
         Bitmap bitmap=Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888);
         try{
             Canvas canvas=new Canvas(bitmap);canvas.drawColor(MapVectorStyle.background(dark));

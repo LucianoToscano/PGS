@@ -174,7 +174,7 @@ public final class WorldMapDialog {
         classic.setChecked(classicStyle); map.setClassicStyle(classicStyle);
         layers.addView(classic);
         TextView vectorStatus=label(ui,"",11);
-        CheckBox lightweight=new CheckBox(ui);lightweight.setText(mapText("Lightweight vector map (experimental)","Mapa vetorial leve (experimental)"));
+        CheckBox lightweight=new CheckBox(ui);lightweight.setText(mapText("Pokémon GO style (experimental)","Estilo Pokémon GO (experimental)"));
         lightweight.setMinHeight(dp(activity,48));layers.addView(lightweight);
         layers.addView(label(ui,mapText("OpenFreeMap receives the viewed map area. Raster is the fallback.","OpenFreeMap recebe a área visualizada. Se falhar, o mapa raster retorna."),11));
         final CheckBox nativeVector=MapBackdrop.previewAllowed(activity)?new CheckBox(ui):null;
@@ -739,7 +739,7 @@ public final class WorldMapDialog {
                     status.setText(mapText("Vector unavailable — raster. Toggle the vector mode to retry.","Vetorial indisponível — raster. Desative e reative o modo para tentar novamente."));
                     updateRasterTiles();invalidate();
                 }
-            },status,new File(activity.getCacheDir(),"pgs-map-vector-v1"),renderer,dark?"vector-night-v2:":"vector-day-v2:");
+            },status,new File(activity.getCacheDir(),"pgs-map-vector-v1"),renderer,dark?"vector-night-v3:":"vector-day-v3:");
             vectorAttribution(attribution);
             status.setText(mapText("Loading lightweight vector map…","Carregando mapa vetorial leve…"));
             updateRasterTiles();invalidate();

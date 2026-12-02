@@ -1,6 +1,6 @@
 {
   "version": 8,
-  "name": "PGS Escuro — revisão visual 2",
+  "name": "PGS — Pokémon GO noite (referência 2D)",
   "metadata": {
     "pgs:state": "isolated Android visual review; not game-integrated",
     "pgs:reference": "OpenMapTiles schema; owner map screenshots",
@@ -19,7 +19,7 @@
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "#172B32"
+        "background-color": "#344C78"
       }
     },
     {
@@ -44,7 +44,7 @@
         false
       ],
       "paint": {
-        "fill-color": "#22353C"
+        "fill-color": "#3D5680"
       }
     },
     {
@@ -66,7 +66,7 @@
         false
       ],
       "paint": {
-        "fill-color": "#285445"
+        "fill-color": "#244B47"
       }
     },
     {
@@ -82,7 +82,7 @@
         "Polygon"
       ],
       "paint": {
-        "fill-color": "#215344"
+        "fill-color": "#234E42"
       }
     },
     {
@@ -91,7 +91,7 @@
       "source": "openmaptiles",
       "source-layer": "water",
       "paint": {
-        "fill-color": "#16465C"
+        "fill-color": "#172B64"
       }
     },
     {
@@ -100,7 +100,7 @@
       "source": "openmaptiles",
       "source-layer": "waterway",
       "paint": {
-        "line-color": "#16465C",
+        "line-color": "#172B64",
         "line-width": [
           "interpolate",
           [
@@ -124,7 +124,7 @@
       "source-layer": "building",
       "minzoom": 15,
       "paint": {
-        "fill-color": "#344850",
+        "fill-color": "#6A84AC",
         "fill-opacity": 0.8
       }
     },
@@ -148,7 +148,7 @@
         false
       ],
       "paint": {
-        "line-color": "#446B60",
+        "line-color": "#82769B",
         "line-width": [
           "interpolate",
           [
@@ -189,7 +189,7 @@
         false
       ],
       "paint": {
-        "line-color": "#6C868D",
+        "line-color": "#6982A4",
         "line-width": [
           "interpolate",
           [
@@ -217,7 +217,7 @@
       "source-layer": "boundary",
       "maxzoom": 13,
       "paint": {
-        "line-color": "#526C73",
+        "line-color": "#657DA3",
         "line-width": 0.8,
         "line-dasharray": [
           3,
@@ -252,7 +252,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#405C63",
+        "line-color": "#A38091",
         "line-width": [
           "interpolate",
           [
@@ -297,7 +297,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#718C91",
+        "line-color": "#304D88",
         "line-width": [
           "interpolate",
           [
@@ -339,7 +339,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#496970",
+        "line-color": "#B18A9B",
         "line-width": [
           "interpolate",
           [
@@ -381,7 +381,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#89A9AD",
+        "line-color": "#294783",
         "line-width": [
           "interpolate",
           [
@@ -423,7 +423,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#50747D",
+        "line-color": "#BC94A4",
         "line-width": [
           "interpolate",
           [
@@ -465,7 +465,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#9EBFC0",
+        "line-color": "#233F82",
         "line-width": [
           "interpolate",
           [
@@ -508,8 +508,8 @@
         "text-size": 11
       },
       "paint": {
-        "text-color": "#D9E9ED",
-        "text-halo-color": "#17262B",
+        "text-color": "#E5ECFF",
+        "text-halo-color": "#253C65",
         "text-halo-width": 1.25
       }
     },
@@ -552,8 +552,8 @@
         "symbol-spacing": 240
       },
       "paint": {
-        "text-color": "#D9E9ED",
-        "text-halo-color": "#17262B",
+        "text-color": "#E5ECFF",
+        "text-halo-color": "#253C65",
         "text-halo-width": 1.25
       }
     },
@@ -596,8 +596,8 @@
         "text-max-width": 9
       },
       "paint": {
-        "text-color": "#D9E9ED",
-        "text-halo-color": "#17262B",
+        "text-color": "#E5ECFF",
+        "text-halo-color": "#253C65",
         "text-halo-width": 1.25
       }
     }

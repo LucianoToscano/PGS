@@ -1,6 +1,6 @@
 {
   "version": 8,
-  "name": "PGS Claro — revisão visual 2",
+  "name": "PGS — Pokémon GO dia (referência 2D)",
   "metadata": {
     "pgs:state": "isolated Android visual review; not game-integrated",
     "pgs:reference": "OpenMapTiles schema; owner map screenshots",
@@ -19,7 +19,7 @@
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "#E9F3E4"
+        "background-color": "#8ECBB0"
       }
     },
     {
@@ -44,7 +44,7 @@
         false
       ],
       "paint": {
-        "fill-color": "#E1EDDE"
+        "fill-color": "#7DBFBA"
       }
     },
     {
@@ -66,7 +66,7 @@
         false
       ],
       "paint": {
-        "fill-color": "#B5DFA9"
+        "fill-color": "#69AC51"
       }
     },
     {
@@ -82,7 +82,7 @@
         "Polygon"
       ],
       "paint": {
-        "fill-color": "#BDE7B1"
+        "fill-color": "#75B94D"
       }
     },
     {
@@ -91,7 +91,7 @@
       "source": "openmaptiles",
       "source-layer": "water",
       "paint": {
-        "fill-color": "#8BD8ED"
+        "fill-color": "#268FDA"
       }
     },
     {
@@ -100,7 +100,7 @@
       "source": "openmaptiles",
       "source-layer": "waterway",
       "paint": {
-        "line-color": "#8BD8ED",
+        "line-color": "#268FDA",
         "line-width": [
           "interpolate",
           [
@@ -124,7 +124,7 @@
       "source-layer": "building",
       "minzoom": 15,
       "paint": {
-        "fill-color": "#CEDBD2",
+        "fill-color": "#A9DBD4",
         "fill-opacity": 0.8
       }
     },
@@ -148,7 +148,7 @@
         false
       ],
       "paint": {
-        "line-color": "#A3C8AD",
+        "line-color": "#E1DCA0",
         "line-width": [
           "interpolate",
           [
@@ -189,7 +189,7 @@
         false
       ],
       "paint": {
-        "line-color": "#91AEB0",
+        "line-color": "#789B9F",
         "line-width": [
           "interpolate",
           [
@@ -217,7 +217,7 @@
       "source-layer": "boundary",
       "maxzoom": 13,
       "paint": {
-        "line-color": "#91AAA9",
+        "line-color": "#9DC6BF",
         "line-width": 0.8,
         "line-dasharray": [
           3,
@@ -252,7 +252,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#A4C1B5",
+        "line-color": "#EDDDA3",
         "line-width": [
           "interpolate",
           [
@@ -297,7 +297,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#F5FAF1",
+        "line-color": "#7495A0",
         "line-width": [
           "interpolate",
           [
@@ -339,7 +339,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#87ADA9",
+        "line-color": "#F5E1A1",
         "line-width": [
           "interpolate",
           [
@@ -381,7 +381,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#D9EEE7",
+        "line-color": "#638895",
         "line-width": [
           "interpolate",
           [
@@ -423,7 +423,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#719D9F",
+        "line-color": "#F8E4A2",
         "line-width": [
           "interpolate",
           [
@@ -465,7 +465,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#CAE6E0",
+        "line-color": "#557F8F",
         "line-width": [
           "interpolate",
           [
@@ -508,8 +508,8 @@
         "text-size": 11
       },
       "paint": {
-        "text-color": "#31525D",
-        "text-halo-color": "#F7FBF4",
+        "text-color": "#254F61",
+        "text-halo-color": "#E6F7E8",
         "text-halo-width": 1.25
       }
     },
@@ -552,8 +552,8 @@
         "symbol-spacing": 240
       },
       "paint": {
-        "text-color": "#31525D",
-        "text-halo-color": "#F7FBF4",
+        "text-color": "#254F61",
+        "text-halo-color": "#E6F7E8",
         "text-halo-width": 1.25
       }
     },
@@ -596,8 +596,8 @@
         "text-max-width": 9
       },
       "paint": {
-        "text-color": "#31525D",
-        "text-halo-color": "#F7FBF4",
+        "text-color": "#254F61",
+        "text-halo-color": "#E6F7E8",
         "text-halo-width": 1.25
       }
     }

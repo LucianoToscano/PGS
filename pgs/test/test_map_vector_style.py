@@ -26,6 +26,11 @@ public final class StyleFixture {
             check(p!=w&&p!=u&&u!=w);
             check((w&255)>((w>>>16)&255));
             check(((p>>>8)&255)>((p>>>16)&255));
+            int building=MapVectorStyle.ink(f("building","",3),4,4,dark);
+            check(building!=u&&building!=p&&building!=w);
+            int edge=MapVectorStyle.ink(minor,9,9,dark),surface=MapVectorStyle.ink(minor,9,10,dark);
+            check(((surface>>>16)&255)<(surface&255));
+            check(((edge>>>16)&255)>(edge&255)||dark);
             int previous=-1;
             for(MapVectorData.Feature road:new MapVectorData.Feature[]{minor,secondary,major}){
                 int o=MapVectorStyle.order(road,14);

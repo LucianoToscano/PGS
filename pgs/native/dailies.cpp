@@ -216,18 +216,19 @@ void box_step(){
  }
  Root items(call(iap.get(),"get_IapItems"));require(bool(items),"Shop items unavailable");
  const int n=list_count(items.get());require(n>=0&&n<=2000,"Shop item count");
- int claimed=0,unreadable=0;Root pick;std::string title;std::string catalog;
+ int claimed=0,unreadable=0;Root pick;std::string title,selected_sku;std::string catalog;
  for(int i=0;i<n;++i){
   Root item=list_item(items.get(),i);if(!item)continue;
   ShopItem s;try{s=shop_item(item.get());}catch(const Failure &e){++unreadable;if(unreadable==1)diag("shop item unreadable: "+e.where);continue;}
   const std::string sku=text(call(item.get(),"get_Sku")),name=text(call(item.get(),"get_Title"));
+  if(sku.empty()){++unreadable;continue;}
   if(s.coin_cost==0&&catalog.size()<1500){
    std::string prices;for(int v:s.prices)prices+=(prices.empty()?"":"+")+std::to_string(v);
    catalog+=sku+"="+std::to_string(s.coin_cost)+(s.vendor?"v":"")+(s.can_buy?"":"x")+"["+prices+"]"+std::to_string(s.purchased)+"/"+std::to_string(s.limit)+(s.category.empty()?"":" "+s.category)+(name.empty()?"":"'"+name+"'")+" ";
   }
   bool done_before=false;for(auto &b:session.bought)done_before=done_before||b==sku;
   if(free_claimed(s)||done_before){++claimed;continue;}
-  if(!pick&&free_claimable(s)){pick=std::move(item);title=name.empty()?sku:name;}
+  if(!pick&&free_claimable(s)){pick=std::move(item);selected_sku=sku;title=name.empty()?sku:name;}
  }
  if(session.box_tries==0)diag("shop "+std::to_string(n)+" items, "+std::to_string(unreadable)+" unreadable (free ones: sku=coins v:store x:not buyable [prices] bought/limit category): "+catalog);
  if(!pick){
@@ -237,9 +238,16 @@ void box_step(){
   return;
  }
  require(session.box_tries<3,"Free box not confirmed after 3 tries");
- ++session.box_tries;check_permission();
- session.coins=iap_coins(iap.get());session.box_title=title;
- session.bought.push_back(text(call(pick.get(),"get_Sku")));
+ ++session.box_tries;
+ // Do not submit on a stale selection, missing wallet or changed terms (including gifts).
+ const bool loaded_now=get<bool>(iap.get(),"get_HasLoadedCatalog");
+ const int wallet_now=iap_coins(iap.get());
+ const auto fresh=shop_item(pick.get());
+ const std::string current_sku=text(call(pick.get(),"get_Sku"));
+ require(free_submission_allowed(fresh,selected_sku,current_sku,loaded_now,wallet_now),"Free box terms or identity changed; stopped without purchase");
+ check_permission();
+ session.coins=wallet_now;session.box_title=title;
+ session.bought.push_back(selected_sku);
  diag("buying free item '"+title+"', coins "+std::to_string(session.coins));
  void *args[]={pick.get()};submit(BUY,Root(call(iap.get(),"Buy",1,args)));
  status("running","Claiming "+title);

@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_nl {
     private I18nCatalog_nl() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3096);
+        Map<String, String> values = new HashMap<>(3102);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -1099,6 +1099,9 @@ final class I18nCatalog_nl {
         values.put("Runs the checked dailies one after another. Ones already done today are skipped, unless only those are checked.", "Voert de aangevinkte taken achter elkaar uit. Vandaag voltooide taken worden overgeslagen, tenzij alleen die zijn aangevinkt.");
         values.put("Runs your daily tasks in one go", "Voert je dagelijkse taken in één keer uit");
         values.put("S", "Z");
+        values.put("S2 L14 (blue)", "S2 L14 (blauw)");
+        values.put("S2 L17 (orange)", "S2 L17 (oranje)");
+        values.put("S2 grid only. Zoom in if lines are hidden.", "Alleen S2-raster. Zoom in als de lijnen verborgen zijn.");
         values.put("SEEN · BY DISTANCE", "GEZIEN · OP AFSTAND");
         values.put("STOPPED", "GESTOPT");
         values.put("SYNTHETIC CONSUMER", "GESIMULEERDE ONTVANGER");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_nl {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "Shiny of IV ≥90%: Ultra Ball + Golden Razz");
         values.put("Shiny: Ultra Ball + Golden Razz", "Shiny: Ultra Ball + Golden Razz Berry");
         values.put("Show %1$s on the map", "%1$s op de kaart tonen");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "%s in het snelmenu tonen.");
         values.put("Show EP overlay", "Zwevend EP-venster tonen");
         values.put("Show IV details in the Pokémon storage list.", "IV-details in de Pokémon-opslaglijst tonen.");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show IV details on the Pokémon stats screen.", "IV-details op het Pokémon-statistiekenscherm tonen.");
         values.put("Show a floating Keep All button that holds every catch.", "Een zwevende knop ‘Alles bewaren’ tonen die elke vangst bewaart.");
         values.put("Show catch chance", "Vangkans tonen");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_nl {
         values.put("Stops (loading):", "Stops (laden):");
         values.put("Stops (none nearby):", "Stops (geen in de buurt):");
         values.put("Storage list IV display", "IV-weergave in de opslaglijst");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "Zonnig");
         values.put("Super Mega", "Super Mega");
         values.put("Switch", "Wisselen");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Switch account", "Account wisselen");
         values.put("Switch accounts before deleting the current account", "Wissel van account voordat je het huidige account verwijdert");
         values.put("Switch the whole interface between the dark and light palette.", "De hele interface tussen het donkere en lichte thema wisselen.");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_nl {
         values.put("Use Safari Balls in Auto Ball", "Safari Balls bij automatische balkeuze gebruiken");
         values.put("Use Safari Balls in VGP+", "Safari Balls in VGP+ gebruiken");
         values.put("Use a Golden Razz Berry on bonus catches", "Een Golden Razz-bes bij bonusvangsten gebruiken");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "Een geluksei gebruiken wanneer er geen actief is.");
         values.put("Use a Razz Berry on bonus catches", "Een Razz-bes bij bonusvangsten gebruiken");
         values.put("Use a Star Piece whenever none is active.", "Een sterrenstuk gebruiken wanneer er geen actief is.");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a preset name of 1 to 40 characters.", "Gebruik een voorinstellingsnaam van 1 tot 40 tekens.");
         values.put("Use berries automatically and show the berry picker overlay.", "Automatisch bessen gebruiken en de zwevende bessenkiezer tonen.");
         values.put("Use charged attacks automatically in battles.", "Automatisch geladen aanvallen tijdens gevechten gebruiken.");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_nl {
         values.put("seen", "gezien");
         values.put("seen · %d%% caught", "gezien · %d%% gevangen");
         values.put("selected species only", "alleen geselecteerde soorten");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "verzenden en openen");
         values.put("shortest", "kortste");
         values.put("since %1$s", "sinds %1$s");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("species", "soorten");
         values.put("stardust gained", "sterrenstof verdiend");
         values.put("starting", "starten");

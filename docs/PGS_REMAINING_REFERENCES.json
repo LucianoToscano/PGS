@@ -1,9 +1,9 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2362,
-  "text_files": 1275,
-  "remaining_files": 1180,
-  "remaining_occurrences": 34239,
+  "tracked_files": 2364,
+  "text_files": 1277,
+  "remaining_files": 1182,
+  "remaining_occurrences": 34250,
   "remaining_by_category": {
     "documentation": 1951,
     "java": 145,
@@ -12,8 +12,8 @@
     "native": 26328,
     "other": 3634,
     "release_history": 61,
-    "tests": 1365,
-    "workflows": 740
+    "tests": 1370,
+    "workflows": 746
   },
   "tracked_name_matches": [],
   "files": [
@@ -51,6 +51,11 @@
       "path": ".github/workflows/liveshare-runtime-once.yml",
       "category": "workflows",
       "occurrences": 1
+    },
+    {
+      "path": ".github/workflows/map-vector-live.yml",
+      "category": "workflows",
+      "occurrences": 6
     },
     {
       "path": ".github/workflows/maplibre-preview.yml",
@@ -5381,6 +5386,11 @@
       "path": "pgs/test/translated-test.cjs",
       "category": "tests",
       "occurrences": 8
+    },
+    {
+      "path": "pgs/test/verify_live_vector_tiles.py",
+      "category": "tests",
+      "occurrences": 5
     },
     {
       "path": "pgs/vendor/bridge-provenance.json",

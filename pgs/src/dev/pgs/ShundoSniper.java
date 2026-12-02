@@ -70,6 +70,8 @@ public final class ShundoSniper {
     private static final Object LOCK = new Object();
     private static volatile boolean enabled;
     private static boolean useFeed = true, useLive = true, usePogo = true;
+    private static boolean notifyFound;
+    private static final ScannerAlertPolicy.Receipts alertReceipts = new ScannerAlertPolicy.Receipts();
     // The species to search for (dex numbers); empty means every species.
     private static final java.util.TreeSet<Integer> species = new java.util.TreeSet<>();
     private static int gapSeconds;
@@ -128,6 +130,7 @@ public final class ShundoSniper {
 
     public static void read(Properties p) {
         synchronized (LOCK) {
+            notifyFound = "true".equals(p.getProperty("shundoNotify")); alertReceipts.clear();
             useFeed = !"false".equals(p.getProperty("shundoFeed"));
             useLive = !"false".equals(p.getProperty("shundoLive"));
             usePogo = !"false".equals(p.getProperty("shundoPogo"));
@@ -140,6 +143,7 @@ public final class ShundoSniper {
     }
     public static void write(Properties p) {
         synchronized (LOCK) {
+            p.setProperty("shundoNotify", String.valueOf(notifyFound));
             p.setProperty("shundoFeed", String.valueOf(useFeed));
             p.setProperty("shundoLive", String.valueOf(useLive));
             p.setProperty("shundoPogo", String.valueOf(usePogo));
@@ -294,7 +298,21 @@ public final class ShundoSniper {
                     }
                     case "not-hundo": missed++; done(name + " " + ivs(o) + " · not the 100% IV one"); return;
                     case "looking": targetSince = System.currentTimeMillis(); status = "Checking " + name + " (" + target.source + ")"; return;
-                    case "shiny": shinies++; holding = true; go = false; targetSince = System.currentTimeMillis(); status = "Shiny " + name + "! Waiting for cooldown"; return;
+                    case "shiny": {
+                        shinies++; holding = true; go = false; targetSince = System.currentTimeMillis(); status = "Shiny " + name + "! Waiting for cooldown";
+                        JSONArray iv = o.optJSONArray("iv");
+                        ScannerAlertPolicy.Kind kind = ScannerAlertPolicy.classify(o.optBoolean("shiny"), o.optInt("species"),
+                            iv == null ? -1 : iv.optInt(0, -1), iv == null ? -1 : iv.optInt(1, -1), iv == null ? -1 : iv.optInt(2, -1));
+                        if (notifyFound && kind != null && alertReceipts.accept(String.valueOf(request))) {
+                            final long observed = request;
+                            final String notice = I18n.format("Shiny %1$s", name) + " · IV " + ivs(o);
+                            main.post(() -> {
+                                synchronized (LOCK) { if (!notifyFound || request != observed || target == null) return; }
+                                ScannerAlerts.post(app, kind, notice);
+                            });
+                        }
+                        return;
+                    }
                     case "checked": checked++; lastMissingSeen = new HashSet<>(); lastMissingLat = lastMissingLon = Double.NaN; emptyStops.reset(); done(name + " " + ivs(o) + " · not shiny"); return;
                     case "caught": caught++; done(name + " · shiny, caught (" + message + ")"); return;
                     case "fled": done(name + " · shiny, " + message.toLowerCase(Locale.US)); return;
@@ -742,6 +760,13 @@ public final class ShundoSniper {
         warning.setPadding(0, 0, 0, pad / 2);
         body.addView(warning);
         CheckBox on = new CheckBox(ui); on.setText(I18n.t("Shundo Sniper on")); on.setChecked(enabled); body.addView(on);
+        CheckBox notifyBox = new CheckBox(ui); notifyBox.setText(I18n.t("Phone notification"));
+        synchronized (LOCK) { notifyBox.setChecked(notifyFound); } body.addView(notifyBox);
+        notifyBox.setOnCheckedChangeListener((v, checked) -> {
+            synchronized (LOCK) { notifyFound = checked; }
+            Control.saveSettings(); if (checked) ShinyScanner.askToNotify(activity, true);
+        });
+        ScannerAlerts.settingsButtons(activity, body);
         TextView help = new TextView(ui);
         help.setText(I18n.t("Teleports to 100% IV Pokémon and checks each for shiny. A shiny is held in its encounter until your cooldown ends, then caught. VGP+ pauses while this runs."));
         body.addView(help);

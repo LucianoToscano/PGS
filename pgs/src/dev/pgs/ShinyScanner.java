@@ -30,6 +30,7 @@ public final class ShinyScanner {
     private static final Object LOCK = new Object();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ShinyScanPreferences prefs = new ShinyScanPreferences();
+    private static final ScannerAlertPolicy.Receipts alertReceipts = new ScannerAlertPolicy.Receipts();
     private static long session = System.currentTimeMillis() & 0x3fffffffL;
     private static String nativeStatus = "";
     private static int checked, shinies;
@@ -44,7 +45,7 @@ public final class ShinyScanner {
     private static boolean catching, gone;
     private static volatile JSONObject names;
 
-    public static void read(Properties p) { synchronized (LOCK) { prefs.read(p); session++; nativeStatus = ""; foundAt = 0; } }
+    public static void read(Properties p) { synchronized (LOCK) { prefs.read(p); session++; alertReceipts.clear(); nativeStatus = ""; foundAt = 0; } }
     public static void write(Properties p) { synchronized (LOCK) { prefs.write(p); } }
     public static boolean enabled() { synchronized (LOCK) { return prefs.enabled; } }
 
@@ -69,7 +70,7 @@ public final class ShinyScanner {
     public static void setEnabled(boolean on) {
         synchronized (LOCK) {
             if (prefs.enabled == on) return;
-            prefs.enabled = on; session++; nativeStatus = ""; checked = shinies = 0;
+            prefs.enabled = on; session++; alertReceipts.clear(); nativeStatus = ""; checked = shinies = 0;
             if (!on) { foundAt = 0; popup = null; catching = gone = false; }
         }
         Control.saveSettings();
@@ -104,6 +105,7 @@ public final class ShinyScanner {
     /** One "shiny-scan" event from the native scanner. */
     public static void publish(String detail) {
         boolean shiny = false, notify = false, stop = false; int species = 0; String notice = "";
+        ScannerAlertPolicy.Kind alertKind = null;
         try {
             JSONObject o = new JSONObject(detail);
             String phase = o.optString("phase");
@@ -130,10 +132,11 @@ public final class ShinyScanner {
                 if (o.optBoolean("shiny")) {
                     species = o.optInt("species"); double lat = o.optDouble("lat"), lon = o.optDouble("lon");
                     if (species > 0 && Double.isFinite(lat) && Double.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-                        shiny = true; shinies++; notify = prefs.notify; stop = prefs.stopWalking; catching = gone = false;
+                        shiny = true; shinies++; notify = prefs.notify && alertReceipts.accept(o.optString("id", "")); stop = prefs.stopWalking; catching = gone = false;
                         foundSpecies = species; foundCp = o.optInt("cp"); foundLat = lat; foundLon = lon; foundAt = SystemClock.elapsedRealtime();
                         org.json.JSONArray iv = o.optJSONArray("iv");
                         for (int i = 0; i < 3; i++) foundIv[i] = iv == null ? -1 : iv.optInt(i, -1);
+                        alertKind = ScannerAlertPolicy.classify(true, species, foundIv[0], foundIv[1], foundIv[2]);
                         foundText = I18n.format("Shiny %1$s", name(species)) + (foundCp > 0 ? " · CP " + foundCp : "")
                             + (foundIv[0] >= 0 && foundIv[1] >= 0 && foundIv[2] >= 0 ? " · IV " + foundIv[0] + "/" + foundIv[1] + "/" + foundIv[2] : "")
                             + "\n\n" + (stop ? I18n.t("Walking stopped.") + " " : "") + I18n.t("Marked with ✨ on the map.")
@@ -151,7 +154,7 @@ public final class ShinyScanner {
         if (shiny) {
             final String text = "Shiny " + name(species) + " nearby!";
             Control.event("shiny-scan-found", text);
-            if (notify) notifyPhone(notice);
+            if (notify) ScannerAlerts.post(app, alertKind, notice);
             if (stop) MAIN.post(ShinyScanner::stopWalking);
         }
     }
@@ -169,19 +172,8 @@ public final class ShinyScanner {
         return android.os.Build.VERSION.SDK_INT < 33
             || context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
-    /** A phone notification with sound for a found shiny; does nothing without the notification permission. */
-    private static void notifyPhone(String text) {
-        Context context = app;
-        if (context == null || !mayNotify(context)) return;
-        try {
-            android.app.NotificationManager manager = (android.app.NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            manager.createNotificationChannel(new android.app.NotificationChannel("pgs-shiny", I18n.t("PGS shiny found"), android.app.NotificationManager.IMPORTANCE_HIGH));
-            manager.notify(7302, new android.app.Notification.Builder(context, "pgs-shiny").setSmallIcon(android.R.drawable.star_on)
-                .setContentTitle(I18n.t("✨ Shiny found")).setContentText(text).setAutoCancel(true).build());
-        } catch (RuntimeException error) { Control.event("shiny-scan-notification-error", error.toString()); }
-    }
     /** Respect Android's permanent denial instead of interrupting the foreground on every switch. */
-    private static void askToNotify(Activity activity, boolean explicit) {
+    static void askToNotify(Activity activity, boolean explicit) {
         if (mayNotify(activity)||activity.isFinishing()||activity.isDestroyed()) return;
         final String permission = "android.permission.POST_NOTIFICATIONS";
         android.content.SharedPreferences asked=activity.getSharedPreferences("pgs-permissions-v1",Context.MODE_PRIVATE);
@@ -261,6 +253,7 @@ public final class ShinyScanner {
         final TextView status = new TextView(ui); body.addView(status);
         final CheckBox on = new CheckBox(ui); on.setText(I18n.t("Scan for shinies")); body.addView(on);
         final CheckBox notifyBox = new CheckBox(ui); notifyBox.setText(I18n.t("Phone notification")); body.addView(notifyBox);
+        ScannerAlerts.settingsButtons(activity, body);
         final CheckBox stopBox = new CheckBox(ui); stopBox.setText(I18n.t("Stop walking when found")); body.addView(stopBox);
         final CheckBox holdBox = new CheckBox(ui); holdBox.setText(I18n.t("Hold it (pause checks until caught or dismissed)")); body.addView(holdBox);
         final Button speed = button(body), species = button(body), limit = button(body);

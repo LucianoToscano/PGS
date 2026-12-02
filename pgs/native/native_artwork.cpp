@@ -175,6 +175,7 @@ void *request(const PgsSharedMetadataOutput &md,const Key &key,bool &direct){
       case QUEST_ICON:ns="Niantic.Holoholo.NpcAssets";cls="IQuestDialogueAssetManager";name="RequestQuestIconSprite";break;
       case BADGE:ns="Niantic.Holoholo";cls="IBadgeAssetManager";name="RequestBadgeSprite";break;
       case EFFECT_BANNER:ns="Niantic.Holoholo.AdventureEffect";cls="IAdventureEffectService";name="GetBannerAsset";break;
+      case RAID_EGG:ns="Niantic.Holoholo.Assets";cls="IRaidAssetService";name="RequestRaidEggSprite";break;
       default:throw Failed{};
     }
     Root svc(service(md,ns,cls));if(!svc.get())return nullptr;
@@ -193,6 +194,7 @@ void *request(const PgsSharedMetadataOutput &md,const Key &key,bool &direct){
       case QUEST_ICON:method_info=method(k,name,ret,{"System.String"});break;
       case BADGE:method_info=method(k,name,ret,{"System.String","System.Int32"});break;
       case EFFECT_BANNER:method_info=method(k,name,ret,{"Holoholo.Rpc.HoloPokemonMove"});break;
+      case RAID_EGG:method_info=method(k,name,ret,{"Holoholo.Rpc.RaidLevel"});break;
     }
     check(method_info!=nullptr);
     if(!direct){
@@ -200,7 +202,7 @@ void *request(const PgsSharedMetadataOutput &md,const Key &key,bool &direct){
         auto rc=fn<void*(*)(const void*)>(boot.meta.class_from_type)(rt);
         check(rc&&method(rc,"Release","System.Void",{})&&method(rc,"get_Released","System.Boolean",{}));
     }
-    if(key.kind==ITEM||key.kind==TYPE||key.kind==BUDDY_EMOTION||key.kind==SOUVENIR||key.kind==GYM_BADGE||key.kind==EFFECT_BANNER){
+    if(key.kind==ITEM||key.kind==TYPE||key.kind==BUDDY_EMOTION||key.kind==SOUVENIR||key.kind==GYM_BADGE||key.kind==EFFECT_BANNER||key.kind==RAID_EGG){
         check(enum_value(fn<const void*(*)(void*,unsigned)>(boot.meta.method_get_param)(method_info,0),id));args[0]=&id;
         if(key.kind==TYPE){args[1]=&b0;args[2]=&b1;}
     }else if(key.kind==EGG||key.kind==EGG_IN_INCUBATOR)args[0]=&km;
@@ -260,10 +262,12 @@ bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes){
 }
 void finish(const Crop &r,const std::vector<uint8_t> &bytes){
     release_request();
-    std::vector<uint8_t> frame(kHeader+bytes.size());
+    std::vector<uint8_t> frame(kHeader+work.key.name.size()+bytes.size());
     put32(frame,0,kMagic);put32(frame,4,uint32_t(work.key.kind));put32(frame,8,uint32_t(work.key.id));
     put32(frame,12,uint32_t(work.key.flags));put32(frame,16,uint32_t(r.w));put32(frame,20,uint32_t(r.h));
-    if(!bytes.empty())memcpy(frame.data()+kHeader,bytes.data(),bytes.size());
+    put32(frame,24,uint32_t(work.key.name.size()));
+    if(!work.key.name.empty())memcpy(frame.data()+kHeader,work.key.name.data(),work.key.name.size());
+    if(!bytes.empty())memcpy(frame.data()+kHeader+work.key.name.size(),bytes.data(),bytes.size());
     {std::lock_guard<std::mutex> lock(mailbox);
      if(generation==work.epoch&&running){result=std::move(frame);running=false;}}
     work=Work{};

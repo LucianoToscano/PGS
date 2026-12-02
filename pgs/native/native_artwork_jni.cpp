@@ -1,5 +1,5 @@
 #include <jni.h>
-#include "native_artwork.h"
+#include "native_artwork_policy.h"
 #include <cstring>
 
 // No Unity calls from Java. Only bounded data copies under the mailbox's lock.
@@ -20,7 +20,7 @@ jbyteArray JNICALL poll(JNIEnv *env,jclass,jlong epoch){
     if(epoch<=0)return nullptr;
     try{
         std::vector<uint8_t> bytes;
-        if(!pgs_artwork::take(uint64_t(epoch),bytes)||bytes.size()<24||bytes.size()>1048600)return nullptr;
+        if(!pgs_artwork::take(uint64_t(epoch),bytes)||bytes.size()<pgs_artwork::kHeader||bytes.size()>pgs_artwork::kFrameMax)return nullptr;
         auto out=env->NewByteArray(jsize(bytes.size()));if(!out)return nullptr;
         env->SetByteArrayRegion(out,0,jsize(bytes.size()),reinterpret_cast<const jbyte*>(bytes.data()));
         return out;

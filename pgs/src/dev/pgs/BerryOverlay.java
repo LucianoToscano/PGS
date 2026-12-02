@@ -3,7 +3,6 @@ package dev.pgs;
 import android.app.Activity;
 import android.graphics.*;
 import android.view.View;
-import java.io.InputStream;
 
 /** Compact icon/count display and persistent, ordered catch-berry picker. */
 final class BerryOverlay extends View {
@@ -16,7 +15,7 @@ final class BerryOverlay extends View {
 
     BerryOverlay(Activity activity,Runnable changed){
         super(activity);this.activity=activity;this.picker=new BerryPriorityPicker(activity,changed);setClickable(true);setFocusable(true);
-        for(int i=1;i<IDS.length;i++)try(InputStream in=PgAssets.open(activity,BerryPriorityPicker.iconPath(IDS[i]))){icons[i]=BitmapFactory.decodeStream(in);}catch(Exception ignored){}
+        for(int i=1;i<IDS.length;i++)icons[i]=PgsAssetManager.berry(activity,IDS[i]);
         setOnClickListener(v->picker.show());
     }
     private int dp(float n){return MapTheme.dp(activity,n);}

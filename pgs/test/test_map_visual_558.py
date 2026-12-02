@@ -135,6 +135,44 @@ public class LibraryFixture {
             r=subprocess.run([str(runtime),"-cp",work,"dev.pgs.LibraryFixture"],capture_output=True,text=True,timeout=30)
             self.assertEqual(r.returncode,0,r.stdout+r.stderr)
 
+
+    def test_nearby_filters_use_only_confirmed_snapshot_categories(self):
+        compiler,runtime=java_tools()
+        with tempfile.TemporaryDirectory() as work:
+            fixture=Path(work)/"FilterFixture.java"
+            fixture.write_text("""package dev.pgs;
+public final class FilterFixture {
+    static void check(boolean ok){if(!ok)throw new AssertionError("filter policy");}
+    public static void main(String[] args){
+        long now=100;
+        int raid=MapPoiFilter.available("gym",15,101,0,0,now);
+        check(raid==(MapPoiFilter.GYM|MapPoiFilter.RAID));
+        check(MapPoiFilter.matches(raid,MapPoiFilter.RAID,3,"_3"));
+        check(!MapPoiFilter.matches(raid,MapPoiFilter.RAID,5,"_3"));
+        check(MapPoiFilter.matches(raid,MapPoiFilter.RAID,7,"_3_SHADOW"));
+        check(!MapPoiFilter.matches(raid,MapPoiFilter.RAID,3,"_3_SHADOW"));
+        check(MapPoiFilter.matches(raid,MapPoiFilter.RAID,8,"UNKNOWN"));
+        check(MapPoiFilter.matches(raid,MapPoiFilter.RAID,8,null));
+        check(MapPoiFilter.matches(raid,MapPoiFilter.GYM,5,"_3"));
+        check(MapPoiFilter.available("gym",4,100,0,0,now)==0);
+        check(MapPoiFilter.available("gym",2,101,0,0,now)==MapPoiFilter.GYM);
+        check(MapPoiFilter.available("stop",8,0,1,101,now)==MapPoiFilter.ROCKET);
+        check(MapPoiFilter.available("stop",8,0,1,100,now)==0);
+        check(MapPoiFilter.available("stop",8,0,5,101,now)==0);
+        check(MapPoiFilter.available("unknown",15,101,1,101,now)==0);
+        check(!MapPoiFilter.matches(0,MapPoiFilter.ALL,0,""));
+    }
+}
+""",encoding="utf-8")
+            result=subprocess.run([str(compiler),"-encoding","UTF-8","-d",work,str(ROOT/"src/dev/pgs/MapPoiFilter.java"),str(fixture)],capture_output=True,text=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            result=subprocess.run([str(runtime),"-cp",work,"dev.pgs.FilterFixture"],capture_output=True,text=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            poi=(ROOT/"src/dev/pgs/MapPoiLayer.java").read_text(encoding="utf-8")
+            self.assertIn("tier.setEnabled(cat==MapPoiFilter.RAID)",poi)
+            self.assertIn("MapPoiFilter.matches(availableCategories(p,System.currentTimeMillis())",poi)
+            self.assertIn("return availableCategories(point,now)!=0",poi)
+
     def test_local_search_and_current_location_are_read_only(self):
         source=(ROOT/"src/dev/pgs/MapSearchDialog.java").read_text(encoding="utf-8")
         local=source.split("private void showLocalSuggestions(){",1)[1].split("void pasteAndPreview()",1)[0]

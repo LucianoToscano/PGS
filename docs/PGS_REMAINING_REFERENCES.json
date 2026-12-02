@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2375,
-  "text_files": 1288,
-  "remaining_files": 1192,
-  "remaining_occurrences": 34321,
+  "tracked_files": 2376,
+  "text_files": 1289,
+  "remaining_files": 1193,
+  "remaining_occurrences": 34326,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26328,
-    "other": 3642,
+    "other": 3643,
     "release_history": 61,
-    "tests": 1406,
+    "tests": 1410,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -3813,6 +3813,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/src/dev/pgs/MapPoiFilter.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/MapPoiLayer.java",
       "category": "other",
       "occurrences": 4
@@ -5165,7 +5170,7 @@
     {
       "path": "pgs/test/test_map_visual_558.py",
       "category": "tests",
-      "occurrences": 20
+      "occurrences": 24
     },
     {
       "path": "pgs/test/test_native_artwork_native.py",
@@ -10525,11 +10530,11 @@
         "path": "pgs/src/dev/pgs/LiveShareDialog.java"
       },
       {
+        "path": "pgs/src/dev/pgs/MapPoiLayer.java",
+        "occurrences": 2,
         "by_form": {
           "camelcase": 2
-        },
-        "occurrences": 2,
-        "path": "pgs/src/dev/pgs/MapPoiLayer.java"
+        }
       },
       {
         "by_form": {
@@ -10681,11 +10686,11 @@
         "path": "pgs/test/test_log_export_java.py"
       },
       {
+        "path": "pgs/test/test_map_visual_558.py",
+        "occurrences": 2,
         "by_form": {
           "camelcase": 2
-        },
-        "occurrences": 2,
-        "path": "pgs/test/test_map_visual_558.py"
+        }
       },
       {
         "by_form": {

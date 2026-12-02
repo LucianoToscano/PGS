@@ -108,7 +108,8 @@ final class MapPoiLayer {
     private void selectPoint(JSONObject point){
         String id=point.optString("id","");
         JSONObject live=id.isEmpty()?null:findPoi(id);
-        selection=live!=null?live:point;notifySelection();invalidate.run();
+        if(!validPoint(point))return;
+        selection=live!=null&&validPoint(live)?live:point;notifySelection();invalidate.run();
     }
     boolean selectionFresh(){
         if(selection==null)return false;
@@ -164,17 +165,32 @@ final class MapPoiLayer {
         String[] options={tr("Distance","Distância"),tr("Name","Nome"),tr("Event end","Fim do evento")};
         android.widget.ArrayAdapter<String> orders=new android.widget.ArrayAdapter<>(dialogContext,android.R.layout.simple_spinner_item,options);
         orders.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);order.setAdapter(orders);content.addView(order);
+        android.widget.LinearLayout filters=new android.widget.LinearLayout(dialogContext);
+        android.widget.Spinner category=new android.widget.Spinner(dialogContext),tier=new android.widget.Spinner(dialogContext);
+        String[] categories={tr("All active layers","Todas as camadas ativas"),tr("Stops","Paradas"),tr("Gyms","Ginásios"),tr("Raids","Reides"),"Team GO Rocket"};
+        android.widget.ArrayAdapter<String> categoryAdapter=new android.widget.ArrayAdapter<>(dialogContext,android.R.layout.simple_spinner_item,categories);
+        categoryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);category.setAdapter(categoryAdapter);
+        String[] tiers={tr("All levels","Todos os níveis"),tr("Level 1","Nível 1"),tr("Level 2","Nível 2"),tr("Level 3","Nível 3"),tr("Level 4","Nível 4"),tr("Level 5","Nível 5"),tr("Level 6","Nível 6"),tr("Other supplied tier","Outro nível informado"),tr("Unknown level","Nível não informado")};
+        android.widget.ArrayAdapter<String> tierAdapter=new android.widget.ArrayAdapter<>(dialogContext,android.R.layout.simple_spinner_item,tiers);
+        tierAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);tier.setAdapter(tierAdapter);
+        category.setContentDescription(tr("Resource category","Categoria do recurso"));tier.setContentDescription(tr("Raid level","Nível da reide"));
+        filters.addView(category,new android.widget.LinearLayout.LayoutParams(0,dp(48),1));
+        filters.addView(tier,new android.widget.LinearLayout.LayoutParams(0,dp(48),1));content.addView(filters);
+        int[] categoryValues={MapPoiFilter.ALL,MapPoiFilter.STOP,MapPoiFilter.GYM,MapPoiFilter.RAID,MapPoiFilter.ROCKET};
         android.widget.ListView list=new android.widget.ListView(dialogContext);
-        content.addView(list,new android.widget.LinearLayout.LayoutParams(-1,dp(300)));
+        int listHeight=Math.max(dp(96),Math.min(dp(260),context.getResources().getDisplayMetrics().heightPixels/3));
+        content.addView(list,new android.widget.LinearLayout.LayoutParams(-1,listHeight));
         final List<JSONObject> rows=new ArrayList<>();
         final android.widget.ArrayAdapter<String> labels=new android.widget.ArrayAdapter<>(dialogContext,android.R.layout.simple_list_item_1,new ArrayList<String>());
         list.setAdapter(labels);
         Runnable rebuild=()->{
             rows.clear();long now=System.currentTimeMillis();
+            int cat=categoryValues[Math.max(0,category.getSelectedItemPosition())];
+            int level=Math.max(0,tier.getSelectedItemPosition());tier.setEnabled(cat==MapPoiFilter.RAID);
             String needle=query.getText().toString().trim().toLowerCase(Locale.ROOT);
             for(int i=0;i<pois.length();i++){
                 JSONObject p=pois.optJSONObject(i);
-                if(p==null||!validPoint(p)||!poiVisible(p,now))continue;
+                if(p==null||!validPoint(p)||!MapPoiFilter.matches(availableCategories(p,now),cat,level,p.optString("tier","")))continue;
                 String name=displayName(p,now)+" "+poiShortLabel(p,now)+" "+CoordinateClipboard.text(p.optDouble("lat"),p.optDouble("lon"));
                 if(name.toLowerCase(Locale.ROOT).contains(needle))rows.add(p);
             }
@@ -190,22 +206,30 @@ final class MapPoiLayer {
                 labels.add(displayName(p,now)+" · "+(Double.isFinite(d)?RouteStart.distance(d):"—")+"\n"+
                     poiShortLabel(p,now)+(end==Long.MAX_VALUE?"":" · "+countdown(end-now)));
             }
-            count.setText((snapshots.demo()?tr("Demo — ","Demonstração — "):"")+rows.size()+" · "+tr("Loaded points; active layers","Pontos carregados; camadas ativas"));
+            count.setText((snapshots.demo()?tr("Demo — ","Demonstração — "):"")+rows.size()+" · "+tr("Loaded points; active layers","Pontos carregados; camadas ativas")+
+                (rows.isEmpty()?"\n"+tr("No results for the current filters.","Nenhum resultado para os filtros atuais."):""));
         };
         query.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){rebuild.run();}
             public void afterTextChanged(android.text.Editable s){}
         });
-        order.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+        android.widget.AdapterView.OnItemSelectedListener filterChange=new android.widget.AdapterView.OnItemSelectedListener(){
             public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int position,long id){rebuild.run();}
             public void onNothingSelected(android.widget.AdapterView<?> p){}
-        });
+        };
+        order.setOnItemSelectedListener(filterChange);category.setOnItemSelectedListener(filterChange);tier.setOnItemSelectedListener(filterChange);
         AlertDialog dialog=new AlertDialog.Builder(dialogContext).setTitle(tr("Nearby resources","Recursos próximos"))
             .setView(content).setNegativeButton(I18n.t("Close"),null).setNeutralButton(tr("Refresh","Atualizar"),null).create();
         list.setOnItemClickListener((parent,view,position,id)->{
             if(position<0||position>=rows.size())return;
-            JSONObject p=rows.get(position);dialog.dismiss();selectPoint(p);reveal.accept(p);
+            JSONObject row=rows.get(position),p=findPoi(row.optString("id",""));
+            int cat=categoryValues[Math.max(0,category.getSelectedItemPosition())];
+            if(p==null||!validPoint(p)||!MapPoiFilter.matches(availableCategories(p,System.currentTimeMillis()),cat,
+                Math.max(0,tier.getSelectedItemPosition()),p.optString("tier",""))){
+                rebuild.run();android.widget.Toast.makeText(context,tr("Resource no longer available.","Recurso não está mais disponível."),android.widget.Toast.LENGTH_SHORT).show();return;
+            }
+            dialog.dismiss();selectPoint(p);reveal.accept(p);
         });
         dialog.setOnShowListener(d->{MapTheme.style(content);MapTheme.styleButtons(dialog);dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{refresh();rebuild.run();});});
         registerPoiDialog(dialog);dialog.show();rebuild.run();
@@ -267,10 +291,11 @@ final class MapPoiLayer {
 
     /** Shared layer/time gate so only on-screen, currently drawn markers can be tapped. */
     private boolean poiVisible(JSONObject point, long now) {
-        boolean stop = "stop".equals(point.optString("kind"));
-        boolean showRaid = point.optLong("raidEnd") > now && (layers & 4) != 0;
-        return stop ? ((layers & 1) != 0 || ((layers & 8)!=0&&rocketName(point,now)!=null)) :
-            "gym".equals(point.optString("kind"))&&((layers & 2) != 0 || showRaid);
+        return availableCategories(point,now)!=0;
+    }
+    private int availableCategories(JSONObject point,long now){
+        return MapPoiFilter.available(point.optString("kind"),layers,point.optLong("raidEnd",0),
+            point.optInt("incident",0),point.optLong("incidentEnd",0),now);
     }
 
     private void drawMarker(Canvas canvas, JSONObject point, float x, float y, float radius, long now) {

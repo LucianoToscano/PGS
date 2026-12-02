@@ -107,7 +107,7 @@ public final class QuickMenu {
         if (enabled && action != null) {
             r.setClickable(true); r.setFocusable(true);
             r.setBackground(new RippleDrawable(ColorStateList.valueOf(SettingsUi.rippleColor()), null, SettingsUi.rounded(activity, 0xffffffff, 8)));
-            r.setOnClickListener(v -> {if(kind!=WALK)hide();action.run();});
+            r.setOnClickListener(v -> {if(kind!=WALK&&visibilityBit!=AUTO_THROW_BIT&&visibilityBit!=MAP_TAP_BIT)hide();action.run();});
         }
         rows.add(r); visibilityBits.add(visibilityBit);
         rowIcons.add(icon); rowLabels.add(t); rowEnabled.add(enabled);
@@ -125,13 +125,34 @@ public final class QuickMenu {
         if (!text.contentEquals(walkLabel.getText())) walkLabel.setText(text);
     }
 
+    private void updateControls() {
+        String throwing = "Auto throw: " + (Control.autoThrow() ? "On" : "Off");
+        String tapping = "Map tap: " + MAP_TAP_LABELS[Control.mapTapMode()];
+        boolean changed = !throwing.contentEquals(autoThrowLabel.getText()) || !tapping.contentEquals(mapTapLabel.getText());
+        if(!throwing.contentEquals(autoThrowLabel.getText()))autoThrowLabel.setText(throwing);
+        if(!tapping.contentEquals(mapTapLabel.getText()))mapTapLabel.setText(tapping);
+        if(changed && isShowing())card.post(this::position);
+    }
+
+    /** Places the entries in the saved order; Settings stays last. Returns whether anything moved. */
+    private boolean arrange() {
+        int[] order=Control.quickMenuOrder();
+        if(java.util.Arrays.equals(order,appliedOrder))return false;
+        appliedOrder=order;
+        card.removeAllViews();
+        for(int id:order)if(id>=0&&id<CUSTOMIZABLE.length)card.addView(rows.get(id));
+        card.addView(rows.get(CUSTOMIZABLE.length));
+        return true;
+    }
+
     private void updateVisibility() {
+        if(arrange()&&isShowing())card.post(this::position);
         int hidden=Control.quickMenuHidden();if(hidden==appliedHidden)return;
         appliedHidden=hidden;
         for(int i=0;i<rows.size();i++)rows.get(i).setVisibility((hidden&visibilityBits.get(i))==0?View.VISIBLE:View.GONE);
         if(isShowing())card.post(this::position);
     }
-    public void onRefresh() { if (isShowing()) {updateVisibility();updateWalk();} }
+    public void onRefresh() { if (isShowing()) {updateVisibility();updateWalk();updateControls();} }
     public void applyScale(float scale){viewport.setPivotX(0);viewport.setPivotY(0);viewport.setScaleX(scale);viewport.setScaleY(scale);if(isShowing())card.post(this::position);}
     public boolean isShowing() { return root.getVisibility() == View.VISIBLE; }
     public void toggle() { if (isShowing()) hide(); else show(); }
@@ -139,6 +160,7 @@ public final class QuickMenu {
     public void show() {
         updateVisibility();
         updateWalk();
+        updateControls();
         root.setVisibility(View.VISIBLE); root.bringToFront();
         card.post(this::position);
     }

@@ -101,6 +101,10 @@ final class SettingsPanel {
     private final Button[] pvpRank=new Button[3];
     private final CheckBox[] giftChoices=new CheckBox[3];
     private final CheckBox[] quickMenuChoices=new CheckBox[QuickMenu.CUSTOMIZABLE.length];
+    private final View[] quickMenuRows=new View[QuickMenu.CUSTOMIZABLE.length];
+    private final java.util.List<View> quickMenuGrips=new java.util.ArrayList<>();
+    private LinearLayout quickMenuList;
+    private DragReorder quickMenuDrag;
     private final CheckBox[] rocketChoices=new CheckBox[3];
     private final CheckBox[] battleChoices=new CheckBox[10];
     private Runnable buddyRefresh=()->{},smartRefresh=()->{};
@@ -1208,6 +1212,7 @@ final class SettingsPanel {
         if(updateRow!=null){updateRow.setBackground(SettingsUi.ripple(SettingsUi.rounded(activity,SettingsUi.accentSoft(),12)));refreshUpdate();}
         if(updateCheckRow!=null)updateCheckRow.setBackground(SettingsUi.ripple(SettingsUi.cardBackground(activity)));
         for(RowList rows:rowLists)rows.setDividerDrawable(SettingsUi.hairline(activity));
+        for(View grip:quickMenuGrips)grip.invalidate();
         for(TextView name:homeNames){name.setTextColor(ink());name.setTypeface(SettingsUi.medium());}
         for(TextView summary:pageSummaries)summary.setTextColor(muted());
         if(searchBar!=null)searchBar.setBackground(SettingsUi.fieldBackground(activity));
@@ -1457,6 +1462,7 @@ final class SettingsPanel {
 
     private void refreshLocationOptions() {
         for(int i=0;i<quickMenuChoices.length;i++)quickMenuChoices[i].setChecked(Control.quickMenuVisible(1<<i));
+        if(!quickMenuDrag.dragging())arrangeQuickMenuList();
         idleWalkSwitch.setChecked(Control.idleWalking());idleWalkSwitch.setEnabled(Control.desiredEnabled());idleWalkSwitch.setAlpha(Control.desiredEnabled()?1f:.45f);
         set(mapTap,I18n.format("Game map tap: %1$s",I18n.t(new String[]{"Do nothing","Walk","Teleport","Walk / double tap teleport"}[Control.mapTapMode()])));
         mapTap.setEnabled(Control.quickBallConfigured());

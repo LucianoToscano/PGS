@@ -95,6 +95,28 @@ template<class T>T unbox(void *o,const char *ns,const char *n){
     auto p=fn<void*(*)(void*)>(boot.runtime.object_unbox)(o);check(p!=nullptr);T v;memcpy(&v,p,sizeof(v));return v;
 }
 bool boolean(void *o,const char *n){return unbox<uint8_t>(get(o,n,"System.Boolean"),"System","Boolean")!=0;}
+bool enum_literal(void *obj,const char *ns,const char *name,const char *literal){
+    if(!exact(obj,ns,name))return false;
+    auto k=klass(obj);
+    check(fn<bool(*)(void*)>(boot.meta.class_is_enum)(k)&&
+          name_of(fn<const void*(*)(void*)>(boot.meta.class_enum_basetype)(k))=="System.Int32");
+    auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(k,literal);
+    check(f&&(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&0x8050)==0x8050);
+    int32_t value=0;fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(f,&value);
+    return unbox<int32_t>(obj,ns,name)==value;
+}
+void validate_four_floats(void *k,const char *a,const char *b,const char *c,const char *d){
+    size_t first=0,index=0;
+    for(const char *name:{a,b,c,d}){
+        auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(k,name);
+        check(f&&!(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&16)&&
+              name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="System.Single");
+        auto offset=fn<size_t(*)(void*)>(boot.meta.field_get_offset)(f);
+        if(index==0){first=offset;check(first==0||first==16);}
+        check(offset==first+index*4);++index;
+    }
+    int alignment=0;check(fn<int(*)(void*,int*)>(boot.meta.class_value_size)(k,&alignment)==16);
+}
 void *field(void *o,const char *n){
     auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(klass(o),n);
     check(f&&!(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&16));return f;
@@ -202,8 +224,14 @@ void *loaded(void *req){
 }
 bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes){
     Root s(sprite);check(exact(s.get(),"UnityEngine","Sprite"));
-    // Reject packed art instead of guessing rotation or trim.
-    check(!boolean(s.get(),"get_packed"));
+    // Only full rectangular, unrotated sprites. Tight meshes/rotation fall back.
+    if(boolean(s.get(),"get_packed")){
+        Root mode(get(s.get(),"get_packingMode","UnityEngine.SpritePackingMode"));
+        Root rotation(get(s.get(),"get_packingRotation","UnityEngine.SpritePackingRotation"));
+        check(enum_literal(mode.get(),"UnityEngine","SpritePackingMode","Rectangle")&&
+              enum_literal(rotation.get(),"UnityEngine","SpritePackingRotation","None"));
+    }
+    validate_four_floats(class_of("UnityEngine","Rect"),"m_XMin","m_YMin","m_Width","m_Height");
     Rect tr=unbox<Rect>(get(s.get(),"get_textureRect","UnityEngine.Rect"),"UnityEngine","Rect");
     Rect lr=unbox<Rect>(get(s.get(),"get_rect","UnityEngine.Rect"),"UnityEngine","Rect");
     Root texture(get(s.get(),"get_texture","UnityEngine.Texture2D"));check(exact(texture.get(),"UnityEngine","Texture2D"));
@@ -219,8 +247,9 @@ bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes){
     size_t n=size_t(r.w)*size_t(r.h);
     check(fn<uintptr_t(*)(void*)>(symbol("array_length"))(arr.get())==n);
     check(fn<uint32_t(*)(void*)>(symbol("array_get_byte_length"))(arr.get())==n*sizeof(Color));
-    int align=0;check(fn<int(*)(void*,int*)>(boot.meta.class_value_size)(color,&align)==int(sizeof(Color)));
+    validate_four_floats(color,"r","g","b","a");
     auto offset=fn<uint32_t(*)()>(symbol("array_object_header_size"))();
+    // The verified game exports the array-header size. Never hard-code an array pointer offset.
     check(offset>=16&&offset<=128&&offset%alignof(Color)==0);
     bytes.resize(n*4);
     auto *src=reinterpret_cast<const Color*>(static_cast<const uint8_t*>(arr.get())+offset);
@@ -267,7 +296,10 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
     try{
         uint64_t current=0;
         {std::lock_guard<std::mutex> lock(mailbox);current=generation;}
-        if(work.epoch&&work.epoch!=current)cancel();
+        if(work.epoch&&work.epoch!=current){
+            if(work.request&&(!bound||!fn<void*(*)()>(boot.runtime.thread_current)()))return;
+            cancel();
+        }
         if(!current)return;
         uint64_t now=now_ms();if(!now||now<next_tick)return;next_tick=now+100;
         if(!work.epoch){

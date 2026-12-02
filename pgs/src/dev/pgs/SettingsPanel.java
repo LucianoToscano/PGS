@@ -1263,7 +1263,10 @@ final class SettingsPanel {
         java.util.Map<Integer,CheckBox> boxes=new java.util.LinkedHashMap<>();java.util.Map<Integer,EditText> inputs=new java.util.LinkedHashMap<>();
         Runnable populate=()->{for(String row:Control.itemCatalog().split("\n")){String[] b=row.split("\\|",-1);if(b.length!=3)continue;int id;try{id=Integer.parseInt(b[0]);}catch(NumberFormatException invalid){continue;}if(boxes.containsKey(id)){boxes.get(id).setText(I18n.format("%1$s (%2$s in bag)",b[1],b[2]));continue;}
             LinearLayout line=new LinearLayout(activity);line.setOrientation(LinearLayout.HORIZONTAL);line.setGravity(Gravity.CENTER_VERTICAL);
-            CheckBox box=new CheckBox(activity);box.setText(I18n.format("%1$s (%2$s in bag)",b[1],b[2]));box.setChecked(selected.contains(id));line.addView(box,new LinearLayout.LayoutParams(0,-2,1));
+            CheckBox box=new CheckBox(activity);box.setText(I18n.format("%1$s (%2$s in bag)",b[1],b[2]));box.setChecked(selected.contains(id));
+            android.graphics.Bitmap art=PgsAssetManager.item(activity,id);
+            if(art!=null){android.widget.ImageView icon=new android.widget.ImageView(activity);icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);icon.setImageBitmap(art);icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);line.addView(icon,new LinearLayout.LayoutParams(dp(32),dp(32)));}
+            line.addView(box,new LinearLayout.LayoutParams(0,-2,1));
             EditText cap=new EditText(dialogContext());cap.setInputType(InputType.TYPE_CLASS_NUMBER);cap.setSingleLine(true);cap.setHint(I18n.t("Max"));cap.setText(String.valueOf(limits.containsKey(id)?limits.get(id):100));cap.setContentDescription(I18n.format("Maximum %1$s to keep",b[1]));SettingsUi.enabled(cap,enabled.isChecked()&&box.isChecked());box.setOnCheckedChangeListener((button,checked)->SettingsUi.enabled(cap,enabled.isChecked()&&checked));line.addView(cap,new LinearLayout.LayoutParams(dp(80),-2));rows.addView(line);styleTree(line);boxes.put(id,box);inputs.put(id,cap);
         }};populate.run();
         Runnable dependencies=()->{for(java.util.Map.Entry<Integer,CheckBox> entry:boxes.entrySet()){SettingsUi.enabled(entry.getValue(),enabled.isChecked());SettingsUi.enabled(inputs.get(entry.getKey()),enabled.isChecked()&&entry.getValue().isChecked());}};

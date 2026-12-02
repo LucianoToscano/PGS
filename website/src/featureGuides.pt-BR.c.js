@@ -159,11 +159,12 @@ export const guidesC = {
       'Abra Configurações > Exibição e desempenho e localize Uso da bateria.',
       'Ative Reduzir resolução para desenhar mapa e Pokémon com metade da resolução. Menus e texto continuam nítidos.',
       'Ative Limitar a 20 FPS ou Qualidade gráfica baixa para remover sombras, neblina, reflexos da água, grama de encontros, HDR e antisserrilhamento.',
+      'O Modo bolso por proximidade escurece e cobre a tela em primeiro plano quando o sensor permanece coberto. Descubra o sensor ou toque para restaurar. Aparelhos sem sensor não podem ativá-lo.',
       'Em Localização e mapa > Tempo de espera e horário, ative Exibir horário local para mostrar um relógio móvel da região simulada.',
     ],
     notes: [
       'Cada opção de bateria restaura a configuração original do jogo quando desligada.',
-      'As três opções são independentes; combiná-las proporciona maior economia.',
+      'As três opções gráficas são independentes. O Modo bolso afeta apenas a tela em primeiro plano e não desliga fisicamente o visor.',
       'O relógio acompanha a localização simulada, não o fuso do celular.',
     ],
   },

@@ -18,6 +18,9 @@ public class SettingsBackupRulesTest {
         JSONObject egg=valid();egg.getJSONObject("settings").put("eggPreview","true");SettingsBackupRules.validate(egg);
         egg.getJSONObject("settings").put("eggPreview","false");SettingsBackupRules.validate(egg);
         egg.getJSONObject("settings").put("eggPreview","2");rejects(egg);
+        JSONObject pocket=valid();pocket.getJSONObject("settings").put("proximityPocketMode","true");SettingsBackupRules.validate(pocket);
+        pocket.getJSONObject("settings").put("proximityPocketMode","false");SettingsBackupRules.validate(pocket);
+        pocket.getJSONObject("settings").put("proximityPocketMode","2");rejects(pocket);
         SettingsBackupRules.validate(valid().put("format","PGS settings"));
         rejects(valid().put("format","unrecognized"));
         // Old exported backups continue to import without changing preferences or losing data.
@@ -161,6 +164,9 @@ public class SettingsBackupRulesTest {
         // Transfer keep list and Keep All / overlay settings.
         v=valid();v.getJSONObject("settings").put("transferKeepAll","true").put("transferOverlay","false").put("transferKeepSpecies","1,4,25,2000");SettingsBackupRules.validate(v);
         v=valid();v.getJSONObject("settings").put("transferKeepSpecies","");SettingsBackupRules.validate(v);
+        v=valid();v.getJSONObject("settings").put("shundoNotify","true");SettingsBackupRules.validate(v);
+        v=valid();v.getJSONObject("settings").put("shundoNotify","false");SettingsBackupRules.validate(v);
+        v=valid();v.getJSONObject("settings").put("shundoNotify","yes");rejects(v);
         v=valid();v.getJSONObject("settings").put("shundoSpecies","1,129,2000");SettingsBackupRules.validate(v);
         v=valid();v.getJSONObject("settings").put("shundoSpecies","");SettingsBackupRules.validate(v);
         v=valid();v.getJSONObject("settings").put("shundoSpecies","129,129");rejects(v);           // duplicate dex id

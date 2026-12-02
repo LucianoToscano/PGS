@@ -10,6 +10,8 @@ public final class ControlSettingsTest {
         load.setAccessible(true); load.invoke(null,app);
         Control.configureQuickBall(true); Control.configureQuickSummary(true); Control.configureCameraSteering(true);
         if(args[0].equals("save")) {
+            if(Control.proximityPocketMode())throw new AssertionError("Pocket mode must default off");
+            Control.setProximityPocketMode(true);
             Control.setGiftOptions(7);
             Control.setQuickMenuVisible(8192, false);
             Control.setQuickMenuVisible(16384, false); // Auto throw
@@ -34,6 +36,7 @@ public final class ControlSettingsTest {
             Control.setThrowGrade(3); Control.setThrowCurve(true); Control.setMapTapMode(2);
             Control.setQuickBallReady(false,"Loading"); Control.setQuickSummaryReady(false,"Loading");
         }
+        if(!Control.proximityPocketMode())throw new AssertionError("Pocket preference lost after restart");
         if(!Control.itemTransferEnabled()||!Control.itemRules().equals("1:100;101:0;")||!Control.itemLimits().equals("1:100;101:0;2:250;")||!Control.itemCatalog().contains("Poke Ball"))throw new AssertionError("Item limits not persisted");
         if(!Control.idleWalking()||Control.engine.idleWalkingActive())throw new AssertionError("Idle preference persistence without active motion");
         if(!Control.spawnBooster()||Control.spawnAllowed())throw new AssertionError("Spawn persistence/readiness");

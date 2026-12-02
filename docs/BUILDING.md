@@ -1,4 +1,4 @@
-> **PGS:** use [PGS AUTO BUILD](PGS_AUTO_BUILD.md) and the [permanent signed candidate workflow](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) for new versions. `release.yml` only verifies identity; it does not build or publish APKs. Both non-root and Root assets are published in [v0.0.18](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.18).
+> **PGS:** use [PGS AUTO BUILD](PGS_AUTO_BUILD.md) and the [permanent signed candidate workflow](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) for new versions. `release.yml` only verifies identity; it does not build or publish APKs. Both non-root and Root assets are published in [v0.0.19](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.19).
 
 # Building PGS
 
@@ -103,7 +103,7 @@ The `build.py` output named `pgs-preview.apk` is a controls preview, **not the g
 
 ## GitHub Actions: signed candidates and publication
 
-Use the permanent [PGS AUTO BUILD workflow](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) and its [request contract](PGS_AUTO_BUILD.md). The published baseline is [v0.0.18](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.18), non-root Android versionCode 2026111625. The next candidate must follow the version ledger and use a strictly higher Android versionCode.
+Use the permanent [PGS AUTO BUILD workflow](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) and its [request contract](PGS_AUTO_BUILD.md). The published baseline is [v0.0.19](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.19), non-root Android versionCode 2026111626. The next candidate must follow the version ledger and use a strictly higher Android versionCode.
 
 - Keep `build-request.json` disabled until a new build is explicitly authorized. Submit a validated next-patch request to main with the previous verified APK digest, game profile, input authorization and optional draft retention. An authorized manual retry on main follows the same gate.
 - The workflow runs source checks, verifies the original input and existing PGS signer, builds the non-root APK and separately validates the Root installer and module. When retention is authorized it retains the verified candidate in an **unpublished draft**. Its workflow artifact contains verification receipts, not the playable APK.

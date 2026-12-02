@@ -12,7 +12,10 @@ public final class ControlSettingsTest {
         if(args[0].equals("save")) {
             Control.setGiftOptions(7);
             Control.setQuickMenuVisible(8192, false);
-            Control.setQuickMenuVisible(16384, false); // Unknown future bits remain rejected.
+            Control.setQuickMenuVisible(16384, false); // Auto throw
+            Control.setQuickMenuVisible(32768, true); // Game map tap stays visible
+            Control.setQuickMenuVisible(65536, false); // Unknown future bits remain rejected.
+            Control.setQuickMenuOrder(new int[]{15,13,14,0});
             Control.setSpawnBooster(true);Control.setIdleWalking(true);
             Control.setAutoBerry(708); Control.setEncounterBerryEnabled(true); Control.setBuddyBerry(708);
             Control.setBattleOptions(111); Control.setBattleOptions(981); // Rapid change: the newest value must win after coalescing.
@@ -35,7 +38,8 @@ public final class ControlSettingsTest {
         if(!Control.idleWalking()||Control.engine.idleWalkingActive())throw new AssertionError("Idle preference persistence without active motion");
         if(!Control.spawnBooster()||Control.spawnAllowed())throw new AssertionError("Spawn persistence/readiness");
         if(Control.giftOptions()!=7||Control.giftsAllowed())throw new AssertionError("Gift persistence/readiness");
-        if(Control.quickMenuHidden()!=8192||Control.quickMenuVisible(8192)||!Control.quickMenuVisible(1))throw new AssertionError("Gift shortcut visibility must persist independently of existing rows");
+        if(Control.quickMenuHidden()!=24576||Control.quickMenuVisible(8192)||Control.quickMenuVisible(16384)||!Control.quickMenuVisible(32768)||!Control.quickMenuVisible(1))throw new AssertionError("Gift shortcut visibility must persist independently of existing rows");
+        if(!java.util.Arrays.equals(Control.quickMenuOrder(),new int[]{15,13,14,0,1,2,3,4,5,6,7,8,9,10,11,12}))throw new AssertionError("Quick-menu order not persisted across restart");
         if(Control.buddyBerry()!=708||Control.buddyAllowed())throw new AssertionError("Buddy preference/readiness");
         if(!Control.encounterBerryEnabled()||!Control.berryPriority().equals("708")||Control.autoBerry()!=708)
             throw new AssertionError("Berry choice/overlay not persisted");

@@ -22,7 +22,7 @@ public final class EzDailies {
 
     /** The tasks, in the order they run. native: the dailies.cpp step number, 0 for a Java-side step. */
     public enum Step {
-        BOX("Free Shop box", 1), GIFTS("Send & open gifts", 0), BUDDY("Buddy hearts", 2), MEGA("Free Mega Evolution", 3),
+        BOX("Free Shop box", 1), GIFTS("Send & Open Gifts", 0), BUDDY("Buddy hearts", 2), MEGA("Free Mega Evolution", 3),
         RAID("Free Raid Pass", 4), STAMP("Research stamp", 5), ROUTE("Daily Route", 0), LEADER("Team Leader training", 6);
         public final String label; final int nativeStep;
         Step(String label, int nativeStep) { this.label = label; this.nativeStep = nativeStep; }
@@ -102,7 +102,7 @@ public final class EzDailies {
         if (!Control.automationReady()) throw new IllegalStateException("Wait for the game and location to be ready.");
         if (AutoRaid.running() || AutoRocket.running() || AutoMax.running() || StampRally.running() || OneShotAutomation.enabled()
             || GiftBatchSettings.running() || GiftBatchSettings.stopPending() || BatchEvolutionSettings.enabled() || ShundoSniper.active() || GymAutomationSettings.running() || Control.gameRoutesRunning() || Control.automationPlanning())
-            throw new IllegalStateException("Stop the current automation first.");
+            throw new IllegalStateException("Stop the current Automation task first.");
         synchronized (LOCK) {
             if (running) return;
             steps = mask & ALL; queue = steps; current = -1; started = false; token++; running = true;

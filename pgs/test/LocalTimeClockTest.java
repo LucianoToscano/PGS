@@ -49,6 +49,8 @@ public final class LocalTimeClockTest {
         // Favorites show the date, time and offset of their coordinates.
         equal("Fri, Nov 20 · 9:00 PM · UTC+9", LocalTimeClock.dateTime(35.6762,139.6503,at("2026-11-20T12:00:00Z"),false));
         equal("Fri, Nov 20 · 17:45 · UTC+5:45", LocalTimeClock.dateTime(27.7172,85.3240,at("2026-11-20T12:00:00Z"),true));
+        String pt = LocalTimeClock.dateTime(35.6762,139.6503,at("2026-11-20T12:00:00Z"),true,Locale.forLanguageTag("pt-BR"));
+        if (!pt.endsWith("21:00 · UTC+9") || pt.startsWith("Fri,")) throw new AssertionError("Favorite did not use selected language");
         if (LocalTimeClock.dateTime(Double.NaN,0,now,true) != null) throw new AssertionError("Invalid coordinate got a time");
         // Older Android time zone data only knows Nuuk as America/Godthab; unknown zones stay unknown.
         java.util.Set<String> oldData = new java.util.HashSet<>(java.util.Arrays.asList("America/Godthab", "Asia/Tokyo"));

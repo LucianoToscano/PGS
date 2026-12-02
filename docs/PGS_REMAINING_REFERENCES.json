@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2300,
-  "text_files": 1213,
-  "remaining_files": 1126,
-  "remaining_occurrences": 33887,
+  "tracked_files": 2304,
+  "text_files": 1217,
+  "remaining_files": 1129,
+  "remaining_occurrences": 33897,
   "remaining_by_category": {
-    "documentation": 1931,
+    "documentation": 1932,
     "java": 137,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
-    "other": 3527,
+    "other": 3536,
     "release_history": 61,
     "tests": 1221,
     "workflows": 722
@@ -471,6 +471,11 @@
       "path": "docs/pt-BR/README.md",
       "category": "documentation",
       "occurrences": 6
+    },
+    {
+      "path": "docs/pt-BR/central/auditoria-2026-12-02.md",
+      "category": "documentation",
+      "occurrences": 1
     },
     {
       "path": "docs/pt-BR/releases/TEMPLATE.md",
@@ -5214,6 +5219,16 @@
     },
     {
       "path": "tools/background_icon.py",
+      "category": "other",
+      "occurrences": 4
+    },
+    {
+      "path": "tools/central/gate-r715.mjs",
+      "category": "other",
+      "occurrences": 5
+    },
+    {
+      "path": "tools/central/gate-r715.test.mjs",
       "category": "other",
       "occurrences": 4
     },

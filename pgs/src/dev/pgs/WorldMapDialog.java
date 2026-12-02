@@ -89,6 +89,15 @@ public final class WorldMapDialog {
     }
 
     public static AlertDialog show(Activity activity, double latitude, double longitude, DestinationListener listener, DestinationListener walk, RouteListener route) {
+        return showInternal(activity,latitude,longitude,listener,walk,route,null);
+    }
+
+    /** Test data are accepted only by the separately packaged controls preview. */
+    static AlertDialog showVectorPreview(Activity activity,double latitude,double longitude,DestinationListener listener,DestinationListener walk,RouteListener route,MapPoiLayer.Snapshots demo) {
+        if(!MapBackdrop.previewAllowed(activity)||demo==null||!demo.demo())throw new IllegalArgumentException("Preview-only map");
+        return showInternal(activity,latitude,longitude,listener,walk,route,demo);
+    }
+    private static AlertDialog showInternal(Activity activity,double latitude,double longitude,DestinationListener listener,DestinationListener walk,RouteListener route,MapPoiLayer.Snapshots demo) {
         if (!Double.isFinite(latitude) || !Double.isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)
             throw new IllegalArgumentException("Invalid map coordinates");
         Context ui = MapTheme.wrap(activity); // themed chrome; the map view itself keeps the real Activity
@@ -101,8 +110,8 @@ public final class WorldMapDialog {
         attribution.setText(Html.fromHtml("© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>", Html.FROM_HTML_MODE_LEGACY));
         attribution.setMovementMethod(LinkMovementMethod.getInstance());
         TextView status = label(ui, I18n.t("Loading map…"), 11);
-        TextView coverage = label(ui, I18n.t("Nearby locations loaded by the game"), 11);
-        MapView map = new MapView(activity, latitude, longitude, selected, status);
+        TextView coverage = label(ui, demo==null?I18n.t("Nearby locations loaded by the game"):"Dados demonstrativos — não são dados do jogo", 11);
+        MapView map = new MapView(activity, latitude, longitude, selected, status, demo);
         root.addView(map, new FrameLayout.LayoutParams(-1, -1));
         // Map fills the complete safe viewport. Controls are siblings above it, not measured against its height.
         RelativeLayout overlay = new RelativeLayout(ui);
@@ -163,6 +172,13 @@ public final class WorldMapDialog {
         classic.setChecked(classicStyle); map.setClassicStyle(classicStyle);
         classic.setOnCheckedChangeListener((b,on)->{preferences.edit().putBoolean("classicMapStyle",on).apply();map.setClassicStyle(on);});
         layers.addView(classic);
+        TextView vectorStatus=label(ui,"",11);
+        if(MapBackdrop.previewAllowed(activity)){
+            CheckBox vector=new CheckBox(ui);vector.setText("Mapa vetorial experimental");vector.setMinHeight(dp(activity,48));
+            layers.addView(vector);
+            layers.addView(label(ui,"OpenFreeMap recebe a área visualizada. O mapa raster permanece como alternativa.",11));
+            vector.setOnCheckedChangeListener((b,on)->map.setVectorEnabled(on,activity,root,attribution,vectorStatus));
+        }
         CappedScroll advanced = new CappedScroll(ui);
         advanced.addView(layers); advanced.setVisibility(View.GONE); top.addView(advanced);
         filters.setOnClickListener(v -> {
@@ -180,6 +196,7 @@ public final class WorldMapDialog {
         // Attribution remains visible for either raster palette; status describes game-loaded coverage.
         bottom.addView(selected); bottom.addView(coverage); map.setPoiStatus(coverage);
         bottom.addView(status);
+        if(MapBackdrop.previewAllowed(activity))bottom.addView(vectorStatus);
         LinearLayout decision=new LinearLayout(ui);
         Button action=button(ui,I18n.t("Teleport"));
         Button walkButton=walk==null?null:button(ui,I18n.t("Walk here"));
@@ -247,7 +264,7 @@ public final class WorldMapDialog {
         PlaceUi places=new PlaceUi(activity,ui,map,saved);
         saved.setOnClickListener(v -> places.openLibrary());
         RouteUi routes=route==null?null:new RouteUi(activity,ui,map,routeMode,hint,globe,center,retry,gpx,clearRoute,loop,route,walk!=null,action,walkButton,more,detailsScroll);
-        if(routes!=null){routes.reopen=()->WorldMapDialog.show(activity,Control.engine.latitude,Control.engine.longitude,listener,walk,route);routes.teleport=listener;routeShortcut.setOnClickListener(v -> routes.toggleEditing());}
+        if(routes!=null){routes.reopen=()->showInternal(activity,Control.engine.latitude,Control.engine.longitude,listener,walk,route,demo);routes.teleport=listener;routeShortcut.setOnClickListener(v -> routes.toggleEditing());}
         more.setOnClickListener(v -> {
             if(routes!=null&&routes.editing){routes.toggleEditing();return;}
             boolean open=detailsScroll.getVisibility()!=View.VISIBLE;
@@ -596,6 +613,10 @@ public final class WorldMapDialog {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Paint tilePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private boolean classicStyle;
+        private MapBackdrop backdrop;
+        private FrameLayout backdropParent;
+        private TextView vectorStatus,vectorAttribution;
+        private boolean vectorActive;
         private final int tileSize, slop;
         private final MapTileSource tiles;
         private final MapPoiLayer poiLayer;
@@ -619,7 +640,7 @@ public final class WorldMapDialog {
             }
         };
 
-        MapView(Activity activity, double latitude, double longitude, TextView selection, TextView status) {
+        MapView(Activity activity, double latitude, double longitude, TextView selection, TextView status,MapPoiLayer.Snapshots demo) {
             super(activity);
             this.latitude = latitude; this.longitude = longitude;
             centerX = MapProjection.x(longitude); centerY = MapProjection.y(latitude);
@@ -634,7 +655,7 @@ public final class WorldMapDialog {
                 public float screenY(double lat) { return projectY(lat); }
                 public int width() { return getWidth(); }
                 public int height() { return getHeight(); }
-            }, new MapPoiLayer.Snapshots() {
+            }, demo!=null?demo:new MapPoiLayer.Snapshots() {
                 public void setOpen(boolean open) { Control.setMapPoiOpen(open); }
                 public String read() { return Control.mapPoiSnapshot(); }
             }, this::invalidate);
@@ -657,6 +678,40 @@ public final class WorldMapDialog {
             updateSelection();
         }
 
+        void setVectorEnabled(boolean enabled,Activity activity,FrameLayout root,TextView attribution,TextView status) {
+            if(closed||!MapBackdrop.previewAllowed(activity))return;
+            if(!enabled){closeBackdrop();status.setText("Mapa raster");updateRasterTiles();invalidate();return;}
+            if(backdrop!=null)return;
+            vectorStatus=status;vectorAttribution=attribution;backdropParent=root;
+            MapBackdrop candidate=MapBackdrop.open(activity,()->post(this::backdropChanged));
+            if(candidate==null){status.setText("Vetorial indisponível — usando raster");return;}
+            try {
+                backdrop=candidate;
+                root.addView(backdrop.view(),0,new FrameLayout.LayoutParams(-1,-1));
+                attribution.setText(Html.fromHtml("© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> · <a href=\"https://openmaptiles.org/\">OpenMapTiles</a> · <a href=\"https://openfreemap.org/\">OpenFreeMap</a>",Html.FROM_HTML_MODE_LEGACY));
+                backdrop.start();
+                viewportChanged();
+                backdropChanged();
+            } catch(RuntimeException|LinkageError|OutOfMemoryError unavailable){
+                closeBackdrop();status.setText("Vetorial indisponível — usando raster");updateRasterTiles();invalidate();
+            }
+        }
+        private void backdropChanged(){
+            if(closed||backdrop==null)return;
+            boolean ready=backdrop.ready();
+            if(vectorStatus!=null)vectorStatus.setText(backdrop.status());
+            if(vectorActive!=ready){vectorActive=ready;updateRasterTiles();}
+            invalidate();
+        }
+        private void closeBackdrop(){
+            MapBackdrop old=backdrop;backdrop=null;vectorActive=false;
+            if(old!=null){
+                try{old.close();}catch(RuntimeException|LinkageError ignored){}
+                if(backdropParent!=null)backdropParent.removeView(old.view());
+            }
+            if(vectorAttribution!=null)vectorAttribution.setText(Html.fromHtml("© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",Html.FROM_HTML_MODE_LEGACY));
+            backdropParent=null;vectorStatus=null;vectorAttribution=null;
+        }
         void setClassicStyle(boolean classic) {
             classicStyle=classic;
             tilePaint.setColorFilter(classic?null:new ColorMatrixColorFilter(MapRasterPalette.matrix(MapTheme.dark())));
@@ -687,7 +742,7 @@ public final class WorldMapDialog {
             zoomScale=1; zoom = 14; centerX = MapProjection.x(longitude); centerY = MapProjection.y(latitude);
             updateSelection(); viewportChanged();
         }
-        void retry() { tiles.clearFailures(); viewportChanged(); }
+        void retry() { tiles.clearFailures(); if(backdrop!=null)backdrop.retry(); viewportChanged(); }
         void setRoute(List<double[]> points) {
             List<double[]> copy=new ArrayList<>(points.size());
             for(double[] point:points)copy.add(new double[]{point[0],point[1]});
@@ -704,6 +759,17 @@ public final class WorldMapDialog {
         private void viewportChanged() {
             if (closed || getWidth() <= 0 || getHeight() <= 0) return;
             if (zoom == 0 && zoomScale<=1) { centerX = .5; centerY = .5; }
+            if(backdrop!=null){
+                try{backdrop.viewport(centerX,centerY,world(),zoom==0?0:getWidth(),getHeight());vectorActive=backdrop.ready();}
+                catch(RuntimeException|LinkageError|OutOfMemoryError unavailable){closeBackdrop();}
+            }
+            updateRasterTiles();
+            updateGrid();
+            invalidate();
+        }
+        private void updateRasterTiles(){
+            if(closed||getWidth()<=0||getHeight()<=0)return;
+            if(vectorActive){tiles.setViewport(Collections.<MapTileSource.Tile>emptyList());return;}
             int count = 1 << zoom;
             double pixels = displayedTileSize();
             double originX = centerX * world() - getWidth() / 2.0;
@@ -717,11 +783,10 @@ public final class WorldMapDialog {
                 }
             }
             tiles.setViewport(placed);
-            updateGrid();
-            invalidate();
         }
 
         protected void onDraw(Canvas canvas) {
+            if(!vectorActive){
             canvas.drawColor(classicStyle?Color.rgb(225,231,234):MapTheme.dark()?0xff192d35:0xffd8f6cc);
             paint.setStyle(Paint.Style.FILL);
             for (MapTileSource.Tile tile : tiles.tiles()) {
@@ -732,6 +797,7 @@ public final class WorldMapDialog {
                 else if(!drawParent(canvas,tile,bounds)) {
                     paint.setColor(Color.rgb(202, 211, 216)); paint.setStyle(Paint.Style.STROKE); canvas.drawRect(bounds, paint); paint.setStyle(Paint.Style.FILL);
                 }
+            }
             }
             grid.draw(canvas);
             poiLayer.draw(canvas);
@@ -851,6 +917,7 @@ public final class WorldMapDialog {
             removeCallbacks(locationRefresh);
             if (closed) return;
             closed = true;
+            closeBackdrop();
             poiLayer.close();
             grid.close();
             tiles.close();

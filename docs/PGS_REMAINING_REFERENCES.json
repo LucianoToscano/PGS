@@ -1,19 +1,19 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2315,
-  "text_files": 1228,
-  "remaining_files": 1138,
-  "remaining_occurrences": 33913,
+  "tracked_files": 2317,
+  "text_files": 1230,
+  "remaining_files": 1140,
+  "remaining_occurrences": 33926,
   "remaining_by_category": {
-    "documentation": 1934,
+    "documentation": 1935,
     "java": 140,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
-    "other": 3539,
+    "other": 3543,
     "release_history": 61,
     "tests": 1229,
-    "workflows": 722
+    "workflows": 730
   },
   "tracked_name_matches": [],
   "files": [
@@ -65,7 +65,7 @@
     {
       "path": ".github/workflows/pgs-auto-sync.yml",
       "category": "workflows",
-      "occurrences": 13
+      "occurrences": 21
     },
     {
       "path": ".github/workflows/pgs-auto-update.yml",
@@ -290,7 +290,7 @@
     {
       "path": "docs/PGS_AUTO_SYNC.md",
       "category": "documentation",
-      "occurrences": 6
+      "occurrences": 7
     },
     {
       "path": "docs/PGS_BRANDING_AUDIT.md",
@@ -5438,6 +5438,11 @@
       "occurrences": 31
     },
     {
+      "path": "tools/pgs_fork_watch.py",
+      "category": "other",
+      "occurrences": 3
+    },
+    {
       "path": "tools/pgs_reference_inventory.py",
       "category": "other",
       "occurrences": 9
@@ -5556,6 +5561,11 @@
       "path": "tools/test_pgs_candidate_draft.py",
       "category": "other",
       "occurrences": 18
+    },
+    {
+      "path": "tools/test_pgs_fork_watch.py",
+      "category": "other",
+      "occurrences": 1
     },
     {
       "path": "tools/test_pgs_release_notes.py",
@@ -5709,12 +5719,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 602,
-    "remaining_occurrences": 26490,
+    "remaining_files": 604,
+    "remaining_occurrences": 26498,
     "by_form": {
       "camelcase": 5781,
-      "lowercase": 4213,
-      "uppercase": 16496
+      "lowercase": 4217,
+      "uppercase": 16500
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5758,6 +5768,7 @@
       "tools/pgs_branding_audit.py",
       "tools/pgs_build_request.py",
       "tools/pgs_candidate_draft.py",
+      "tools/pgs_fork_watch.py",
       "tools/pgs_reference_inventory.py",
       "tools/pgs_release_notes.py",
       "tools/pgs_upstream_monitor.py",
@@ -5815,10 +5826,10 @@
       },
       {
         "path": ".github/workflows/pgs-auto-sync.yml",
-        "occurrences": 4,
+        "occurrences": 8,
         "by_form": {
-          "lowercase": 2,
-          "uppercase": 2
+          "lowercase": 4,
+          "uppercase": 4
         }
       },
       {
@@ -6098,9 +6109,9 @@
       },
       {
         "path": "docs/PGS_AUTO_SYNC.md",
-        "occurrences": 3,
+        "occurrences": 4,
         "by_form": {
-          "uppercase": 3
+          "uppercase": 4
         }
       },
       {
@@ -10514,6 +10525,14 @@
         }
       },
       {
+        "path": "tools/pgs_fork_watch.py",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 1,
+          "uppercase": 1
+        }
+      },
+      {
         "path": "tools/pgs_reference_inventory.py",
         "occurrences": 1,
         "by_form": {
@@ -10658,6 +10677,13 @@
         "by_form": {
           "lowercase": 4,
           "uppercase": 6
+        }
+      },
+      {
+        "path": "tools/test_pgs_fork_watch.py",
+        "occurrences": 1,
+        "by_form": {
+          "lowercase": 1
         }
       },
       {

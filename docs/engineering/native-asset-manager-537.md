@@ -49,3 +49,13 @@ Source evidence:
 - https://github.com/LucianoToscano/PGS/blob/main/pgs/native/auto_raid_policy.h
 
 Remaining gate: verify native item provider and full Unity-to-Android image lifecycle on the supported game; do not claim native coverage from local fallback artwork. Device acceptance remains pending.
+
+## Runtime discovery gate — research profile (02/12/2026)
+
+The previous source-check run for f6dd181d46843f9f572ad3e8ee1c32c54fb2928f passed all five jobs (https://github.com/LucianoToscano/PGS/actions/runs/46837024442). This validates the packaged fallback changes, not a native provider.
+
+Added the research-only assets profile to the existing opt-in IL2CPP survey. It reports candidate classes, method names, full parameter type names, return type and static/instance flag; no gameplay calls, hooks, texture reads, account data or managed object pointers. The diagnostic retains native ARM64/ELF validation, owned-thread attachment cleanup, missing-export failure, bounded retries and a four-second scan limit. It additionally limits inspected classes to 40,000, candidate classes to 64, inspected methods to 4,096 and signatures to 128. An empty/truncated result is not proof that no provider exists. All reported signatures are discovery leads, not permission to invoke them.
+
+Use an authorized isolated native ARM64 research environment, not a production installation. Build the existing research runtime with `--research-runtime --il2cpp-survey --survey-profile assets` and inspect the local diagnostic events `asset-class`, `asset-method`, and `finished`. The flag does not install automatically. Production must remain compiled-only, without the research survey. The default diagnostic remains unchanged.
+
+The previously audited 0.439.0 original is available in the BDPG as https://drive.google.com/file/d/1j41Gc4XC17np85iPppwr9QpGf6cdbWsz/view (169083658 bytes, metadata readback confirmed). Central record `auditorias/PGS_QUEST_CARD_METADADOS_04390_2026-12-01.md` documents the prior static extraction: global-metadata.dat v39 SHA-256 7463b16e774d8e3f8316b8e5b0142d5a5839cbd5688427766bbc67ce6f105986 and libil2cpp.so ARM64 SHA-256 5d1c398ae58becffe204cd470b51fb4277f439acac897f7aeb80c0b481f33ed5. Those are prior recorded hashes, not a fresh binary extraction. No actual runtime survey receipt exists yet. Use the static metadata and the research receipt together to establish exact provider method signatures, verify item ID-to-sprite identity and design the owner-thread bridge. The native item rendering step remains open.

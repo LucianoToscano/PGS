@@ -45,6 +45,7 @@ public final class Pad {
     private TextView encounterBadge;private OverlayDrag encounterDrag;
     // Shundo Sniper's black screen: above the game, below PGS's overlays. Its hint fades after a few s.
     private FrameLayout blackScreen;private TextView blackHint;private boolean blackShown;
+    private ProximityPocketMode proximityPocket;
     private TextView gymAutomationStatus;
     private TextView automationStatus;
     private OverlayDrag automationDrag;
@@ -289,6 +290,7 @@ public final class Pad {
         }
         settings.hide();refreshJoystickVisibility();applyTheme();
         unhideWatcher=new ThreeFingerWatcher(host);parent.addView(unhideWatcher,new FrameLayout.LayoutParams(-1,-1));
+        proximityPocket=new ProximityPocketMode(host,parent);
         refresh();parent.post(this::applyMapScale); handler.post(tick);
     }
     /** Decode a bundled map-icon once; returns null (never throws, never hits the network) if unavailable. */
@@ -397,6 +399,8 @@ public final class Pad {
         if(joystickOverlay.getVisibility()!=visibility)joystickOverlay.setVisibility(visibility);
     }
     private void refresh() {
+        if(proximityPocket!=null)proximityPocket.sync(!closed&&Control.proximityPocketMode()&&!settings.isVisible()
+                &&!(quickMenu!=null&&quickMenu.isShowing())&&!stick.isHeld());
         refreshJoystickVisibility();
         applyMapScale();
         if(gymFeedOverlay!=null)gymFeedOverlay.refresh(!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing()));
@@ -654,6 +658,7 @@ public final class Pad {
     }
     public void close() {
         if (closed) return;
+        if(proximityPocket!=null){proximityPocket.close();proximityPocket=null;}
         closed = true;if(stopRouteDialog!=null)stopRouteDialog.dismiss(); stick.release(false); Control.suspendForBackground(); handler.removeCallbacks(tick);
         if(quickMenu!=null){quickMenu.destroy();quickMenu=null;}
         if(cooldownDrag!=null){cooldownDrag.detach();cooldownDrag=null;}if(vgpDrag!=null){vgpDrag.detach();vgpDrag=null;}if(transferDrag!=null){transferDrag.detach();transferDrag=null;}if(gameRoutesDrag!=null){gameRoutesDrag.detach();gameRoutesDrag=null;}

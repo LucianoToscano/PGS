@@ -53,7 +53,7 @@ public final class LiveFeedIcons {
         }
     }
 
-    private Bitmap species(int dexId) {
+    Bitmap species(int dexId) {
         return PgsAssetManager.species(context,dexId);
     }
 

@@ -1086,7 +1086,7 @@ static void pump_berry_events_and_resume(uint64_t tid, int stopping) {
 // VGP Controller Tick & Event Mapping
 // ============================================================================
 static const char *vgp_status_string(uint32_t code) {
-  static const char *const kStatuses[32] = {
+  static const char *const kStatuses[33] = {
     "Off","Waiting for game readiness","Waiting for inventory","Out of red Poke Balls",
     "Pokemon storage full","Item bag full","Waiting for Pokemon retry / new targets",
     "Nearby Pokemon outside 40m catch range","Watching nearby Pokemon and PokeStops","Catching nearby Pokemon",
@@ -1095,8 +1095,9 @@ static const char *vgp_status_string(uint32_t code) {
     "Transferring caught Pokemon","Transferred","Transfer error","Kept: protected","Caught; transfer inventory update timed out",
     "Cleaning inventory","Waiting for recent targets to expire","Initializing encounter support",
     "Pokemon catching disabled","VGP native actions unavailable",
-    "Smart catch: waiting before throw","Smart catch: applying berry","Smart catch: no regular balls available"};
-  return code<32?kStatuses[code]:"Paused: invalid VGP status";
+    "Smart catch: waiting before throw","Smart catch: applying berry","Smart catch: no regular balls available",
+    "Pokemon storage and item bag full"};
+  return code<33?kStatuses[code]:"Paused: invalid VGP status";
 }
 
 static void tick_vgp_controller(uint64_t tid, uint64_t now_ms, uint64_t lease_ms) {

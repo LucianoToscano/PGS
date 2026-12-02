@@ -23,6 +23,7 @@ public class Bitmap {
   public Bitmap() { this(16,16,Config.ARGB_8888,false); }
   public Bitmap(int w,int h,Config c,boolean m) { width=w;height=h;config=c;mutable=m; }
   public static Bitmap createBitmap(int w,int h,Config c) { return new Bitmap(w,h,c,true); }
+  public static Bitmap createBitmap(int[] colors,int w,int h,Config c) { return new Bitmap(w,h,c,false); }
   public int getAllocationByteCount() { return width*height*4; }
   public int getWidth() { return width; }
   public int getHeight() { return height; }
@@ -119,6 +120,14 @@ public class AssetManagerTest {
     Bitmap ball=new Bitmap();
     check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"1",ball),"Accept item without packaged fallback");
     check(PgsAssetManager.item(c,1)==ball,"Native ball needs no PNG");
+    byte[] rgba={(byte)255,0,0,(byte)255, 0,(byte)255,0,(byte)128, 1,2,3,0, 0,0,(byte)255,(byte)255};
+    int[] top=PgsAssetManager.rgbaToArgb(2,2,false,rgba), flipped=PgsAssetManager.rgbaToArgb(2,2,true,rgba);
+    check(top[0]==0xffff0000 && top[1]==0x8000ff00 && top[2]==0 && top[3]==0xff0000ff,"RGBA and alpha");
+    check(flipped[0]==0 && flipped[1]==0xff0000ff && flipped[2]==0xffff0000 && flipped[3]==0x8000ff00,"Unity row orientation");
+    check(PgsAssetManager.rgbaToArgb(2,2,false,new byte[15])==null,"Reject truncated image");
+    check(PgsAssetManager.rgbaToArgb(Integer.MAX_VALUE,2,false,rgba)==null,"Reject oversized image");
+    check(PgsAssetManager.publishNativePixels(session,PgsAssetManager.GameArt.ITEM,"2",2,2,true,rgba),"Publish pixels without a packaged asset");
+    check(PgsAssetManager.item(c,2)!=null,"Pixel snapshot available to item renderer");
     check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.SPECIES_VARIANT,"25-form-1",real),"Separate exact variant");
     check(PgsAssetManager.species(c,25)!=real,"Variant never substitutes base species");
     Bitmap gym=new Bitmap();
@@ -129,6 +138,7 @@ public class AssetManagerTest {
     PgsAssetManager.NativeSession next=PgsAssetManager.beginNativeSession();
     check(PgsAssetManager.berry(c,701)==stock && PgsAssetManager.item(c,1)==null,"No stale native art after session change");
     check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",real),"Reject late result");
+    check(!PgsAssetManager.publishNativePixels(session,PgsAssetManager.GameArt.ITEM,"2",2,2,true,rgba),"Reject late pixel result");
     PgsAssetManager.endNativeSession(session);
     check(PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.ITEM,"701",real),"Old session cannot end current session");
     PgsAssetManager.endNativeSession(next);

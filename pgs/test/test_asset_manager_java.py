@@ -75,7 +75,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 public class AssetManagerTest {
   static void check(boolean ok,String msg){if(!ok)throw new AssertionError(msg);}
-  public static void main(String[] args){
+  public static void main(String[] args) throws Exception {
     Context c=new Context();
     check(PgsAssetManager.berryPath(708).endsWith("berry-707.png"),"Silver Pinap mapping");
     check(PgsAssetManager.berryPath(707)==null,"Do not reinterpret unrelated item ID");
@@ -141,6 +141,25 @@ public class AssetManagerTest {
     check(!PgsAssetManager.publishNativePixels(session,PgsAssetManager.GameArt.ITEM,"2",2,2,true,rgba),"Reject late pixel result");
     PgsAssetManager.endNativeSession(session);
     check(PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.ITEM,"701",real),"Old session cannot end current session");
+    java.lang.reflect.Method request=PgsAssetManager.class.getDeclaredMethod("requestFor",PgsAssetManager.GameArt.class,String.class);
+    request.setAccessible(true);
+    Object req=request.invoke(null,PgsAssetManager.GameArt.ITEM,"2");
+    check(req!=null,"Native item route");
+    check(request.invoke(null,PgsAssetManager.GameArt.TYPE,"18-3")!=null,"Exact type style");
+    check(request.invoke(null,PgsAssetManager.GameArt.TYPE,"19-3")==null,"Invalid type");
+    check(request.invoke(null,PgsAssetManager.GameArt.BUDDY,"emotion-4")!=null,"Emotion route");
+    check(request.invoke(null,PgsAssetManager.GameArt.SPECIES_VARIANT,"25-form-1")==null,"No guessed variants");
+    java.lang.reflect.Method accept=PgsAssetManager.class.getDeclaredMethod("acceptPacket",PgsAssetManager.NativeSession.class,req.getClass(),byte[].class);
+    accept.setAccessible(true);
+    byte[] packet=java.nio.ByteBuffer.allocate(28).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x54524150).putInt(1).putInt(2).putInt(0).putInt(1).putInt(1)
+        .put(new byte[]{1,2,3,(byte)255}).array();
+    check((Boolean)accept.invoke(null,next,req,packet),"Native packet reaches exact item");
+    check(PgsAssetManager.item(c,2)!=null,"Native packet rendered");
+    check(!(Boolean)accept.invoke(null,session,req,packet),"Stale epoch rejected");
+    packet[8]=3;
+    check(!(Boolean)accept.invoke(null,next,req,packet),"Wrong item rejected");
+    check(!(Boolean)accept.invoke(null,next,req,new byte[23]),"Truncated header rejected");
     PgsAssetManager.endNativeSession(next);
     check(PgsAssetManager.berry(c,701)==stock,"Fallback on native shutdown");
   }

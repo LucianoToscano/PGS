@@ -30,8 +30,8 @@
     const ASSET_LIMITS = Object.freeze({ classesScanned: 40000, candidates: 64,
         methodsScanned: 4096, methodsPerClass: 100, signatures: 128, parameters: 12 });
     const ASSET_SIGNATURES = {
-        image_get_class_count: ['ulong', ['pointer']],
-        image_get_class: ['pointer', ['pointer', 'ulong']],
+        image_get_class_count: ['uint64', ['pointer']],
+        image_get_class: ['pointer', ['pointer', 'uint64']],
         class_get_name: ['pointer', ['pointer']],
         class_get_namespace: ['pointer', ['pointer']],
         method_get_return_type: ['pointer', ['pointer']],

@@ -164,6 +164,9 @@ public class SettingsBackupRulesTest {
         // Transfer keep list and Keep All / overlay settings.
         v=valid();v.getJSONObject("settings").put("transferKeepAll","true").put("transferOverlay","false").put("transferKeepSpecies","1,4,25,2000");SettingsBackupRules.validate(v);
         v=valid();v.getJSONObject("settings").put("transferKeepSpecies","");SettingsBackupRules.validate(v);
+        v=valid();v.getJSONObject("settings").put("shundoNotify","true");SettingsBackupRules.validate(v);
+        v=valid();v.getJSONObject("settings").put("shundoNotify","false");SettingsBackupRules.validate(v);
+        v=valid();v.getJSONObject("settings").put("shundoNotify","yes");rejects(v);
         v=valid();v.getJSONObject("settings").put("shundoSpecies","1,129,2000");SettingsBackupRules.validate(v);
         v=valid();v.getJSONObject("settings").put("shundoSpecies","");SettingsBackupRules.validate(v);
         v=valid();v.getJSONObject("settings").put("shundoSpecies","129,129");rejects(v);           // duplicate dex id

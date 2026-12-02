@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2306,
-  "text_files": 1219,
-  "remaining_files": 1129,
-  "remaining_occurrences": 33897,
+  "tracked_files": 2309,
+  "text_files": 1222,
+  "remaining_files": 1132,
+  "remaining_occurrences": 33936,
   "remaining_by_category": {
-    "documentation": 1932,
+    "documentation": 1955,
     "java": 137,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
-    "other": 3536,
+    "other": 3552,
     "release_history": 61,
     "tests": 1221,
     "workflows": 722
@@ -306,6 +306,11 @@
       "path": "docs/PGS_FORK_INVENTORY.json",
       "category": "documentation",
       "occurrences": 9
+    },
+    {
+      "path": "docs/PGS_INFRAESTRUTURA.md",
+      "category": "documentation",
+      "occurrences": 23
     },
     {
       "path": "docs/PGS_LANGUAGES.md",
@@ -5373,6 +5378,11 @@
       "occurrences": 5
     },
     {
+      "path": "tools/pgs-dev.mjs",
+      "category": "other",
+      "occurrences": 14
+    },
+    {
       "path": "tools/pgs_authorized_updater_publish.py",
       "category": "other",
       "occurrences": 42
@@ -5491,6 +5501,11 @@
       "path": "tools/source_bundle.py",
       "category": "other",
       "occurrences": 19
+    },
+    {
+      "path": "tools/start-pgs-local-ai.ps1",
+      "category": "other",
+      "occurrences": 2
     },
     {
       "path": "tools/test_dex_dependency_download.py",
@@ -5664,12 +5679,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 602,
-    "remaining_occurrences": 26489,
+    "remaining_files": 604,
+    "remaining_occurrences": 26494,
     "by_form": {
       "camelcase": 5781,
-      "lowercase": 4213,
-      "uppercase": 16495
+      "lowercase": 4214,
+      "uppercase": 16499
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5678,6 +5693,7 @@
       "docs/PGS_BRANDING_AUDIT.md",
       "docs/PGS_COMMUNITY_REVIEW.md",
       "docs/PGS_FORK_INVENTORY.json",
+      "docs/PGS_INFRAESTRUTURA.md",
       "docs/PGS_LANGUAGES.md",
       "docs/PGS_NATIVE_ALIAS_INVENTORY.json",
       "docs/PGS_NATIVE_TESTING.md",
@@ -6067,6 +6083,13 @@
       },
       {
         "path": "docs/PGS_COMMUNITY_REVIEW.md",
+        "occurrences": 1,
+        "by_form": {
+          "uppercase": 1
+        }
+      },
+      {
+        "path": "docs/PGS_INFRAESTRUTURA.md",
         "occurrences": 1,
         "by_form": {
           "uppercase": 1
@@ -10434,6 +10457,14 @@
         "occurrences": 2,
         "by_form": {
           "lowercase": 2
+        }
+      },
+      {
+        "path": "tools/pgs-dev.mjs",
+        "occurrences": 4,
+        "by_form": {
+          "lowercase": 1,
+          "uppercase": 3
         }
       },
       {

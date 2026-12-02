@@ -215,14 +215,14 @@ public final class WorldMapDialog {
         if(gpx!=null){gpx.setContentDescription(I18n.t("Save, import, or export a GPX route"));gpx.setVisibility(View.GONE);}
         for(Button b:gpx==null?new Button[]{globe,center,retry}:new Button[]{globe,center,retry,gpx})actions.addView(b,new LinearLayout.LayoutParams(0,dp(activity,48),1));
         globe.setOnClickListener(v -> map.worldView());center.setOnClickListener(v -> map.centerSelection());retry.setOnClickListener(v -> map.retry());
-        details.addView(actions);
+        details.addView(actions,0);
         CheckBox loop=new CheckBox(ui);loop.setText(I18n.t("Loop route"));loop.setTextSize(13);
         loop.setContentDescription(I18n.t("Repeat the route from the first stop after the last"));loop.setVisibility(View.GONE);
         LinearLayout routeTools=new LinearLayout(ui);routeTools.setGravity(Gravity.CENTER_VERTICAL);
         routeTools.addView(loop,new LinearLayout.LayoutParams(0,dp(activity,48),1));
         Button clearRoute=button(ui,I18n.t("Clear route"));clearRoute.setContentDescription(I18n.t("Clear all stops from the route draft"));
         clearRoute.setVisibility(View.GONE);routeTools.addView(clearRoute,new LinearLayout.LayoutParams(dp(activity,112),dp(activity,48)));
-        details.addView(routeTools);
+        details.addView(routeTools,1);
         bottom.addView(attribution);
         // Floating tools scroll within the space between the two overlays, including in landscape.
         ScrollView toolScroll=new ScrollView(ui);toolScroll.setVerticalScrollBarEnabled(false);
@@ -234,19 +234,22 @@ public final class WorldMapDialog {
         toolScroll.setFillViewport(true);toolScroll.addView(tools);
         tools.setGravity(Gravity.BOTTOM);
         Button saved=mapTool(ui,tools,"☆",I18n.t("Favorites"));
+        saved.setTextSize(24);
         Button routeMode=mapTool(ui,tools,I18n.t("Route"),I18n.t("Open route builder"));
         routeMode.setVisibility(route==null?View.GONE:View.VISIBLE);
-        Button locate=mapTool(ui,tools,"◎",I18n.t("Center the map on your current in-game location and copy its coordinates"));
-        locate.setContentDescription(I18n.t("My location"));locate.setOnClickListener(v -> map.centerCurrentLocation());
-        Button plus=mapTool(ui,tools,"+",I18n.t("Zoom in"));plus.setOnClickListener(v -> map.zoom(1));
-        Button minus=mapTool(ui,tools,"−",I18n.t("Zoom out"));minus.setOnClickListener(v -> map.zoom(-1));
+        Button routeShortcut=button(ui,I18n.t("Route"));routeShortcut.setVisibility(route==null?View.GONE:View.VISIBLE);
+        details.addView(routeShortcut,new LinearLayout.LayoutParams(-1,dp(activity,48)));
+        Button locate=mapTool(ui,tools,"◎",I18n.t("My location"));locate.setTextSize(24);
+        locate.setOnClickListener(v -> map.centerCurrentLocation());
+        Button plus=mapTool(ui,tools,"+",I18n.t("Zoom in"));plus.setTextSize(24);plus.setOnClickListener(v -> map.zoom(1));
+        Button minus=mapTool(ui,tools,"−",I18n.t("Zoom out"));minus.setTextSize(24);minus.setOnClickListener(v -> map.zoom(-1));
         map.refreshPois();
         PlaceUi places=new PlaceUi(activity,ui,map,saved);
         saved.setOnClickListener(v -> places.openLibrary());
         RouteUi routes=route==null?null:new RouteUi(activity,ui,map,routeMode,hint,globe,center,retry,gpx,clearRoute,loop,route,walk!=null,action,walkButton,more,detailsScroll);
-        if(routes!=null){routes.reopen=()->WorldMapDialog.show(activity,Control.engine.latitude,Control.engine.longitude,listener,walk,route);routes.teleport=listener;}
+        if(routes!=null){routes.reopen=()->WorldMapDialog.show(activity,Control.engine.latitude,Control.engine.longitude,listener,walk,route);routes.teleport=listener;routeShortcut.setOnClickListener(v -> routes.toggleEditing());}
         more.setOnClickListener(v -> {
-            if(routes!=null&&routes.editing)return;
+            if(routes!=null&&routes.editing){routes.toggleEditing();return;}
             boolean open=detailsScroll.getVisibility()!=View.VISIBLE;
             detailsScroll.setVisibility(open?View.VISIBLE:View.GONE);more.setText(I18n.t(open?"Close":"More"));
         });
@@ -349,11 +352,17 @@ public final class WorldMapDialog {
             this.add=add;this.undo=undo;this.stops=stops;this.gpx=gpx;this.clearRoute=clearRoute;this.listener=listener;this.hasWalk=hasWalk;
             this.action=action;this.walkButton=walkButton;this.more=more;this.detailsScroll=detailsScroll;
             clearRoute.setOnClickListener(v -> clearDraft());
-            mode.setOnClickListener(v -> {editing=!editing;if(editing){detailsScroll.setVisibility(View.VISIBLE);maybeLoadPending();}else{detailsScroll.setVisibility(View.GONE);}refresh();});
+            mode.setOnClickListener(v -> toggleEditing());
             add.setOnClickListener(v -> {if(editing)addStop();else map.worldView();});
             undo.setOnClickListener(v -> {if(editing)undo();else map.centerSelection();});
             stops.setOnClickListener(v -> {if(editing)showStops();else map.retry();});
             gpx.setOnClickListener(v -> {if(editing)GpxRouteDialog.menu(activity,this::sourceRoute,this::onGpxChosen);});
+        }
+        void toggleEditing() {
+            editing=!editing;
+            if(editing){detailsScroll.setVisibility(View.VISIBLE);maybeLoadPending();}
+            else detailsScroll.setVisibility(View.GONE);
+            refresh();
         }
         void attach(AlertDialog parent) {
             this.parent=parent;if(pendingRoute!=null){editing=true;maybeLoadPending();}refresh();
@@ -379,7 +388,7 @@ public final class WorldMapDialog {
             loop.setVisibility(editing ? View.VISIBLE : View.GONE); // route-only toggle; defaults to stopping at the last stop
             if(parent!=null) {
                 if(editing)detailsScroll.setVisibility(View.VISIBLE);
-                more.setEnabled(!editing); more.setText(I18n.t(detailsScroll.getVisibility()==View.VISIBLE?"Close":"More"));
+                more.setText(I18n.t(editing?"Map":detailsScroll.getVisibility()==View.VISIBLE?"Close":"More"));
                 action.setText(editing ? I18n.t("Start route") : I18n.t("Teleport"));
                 action.setContentDescription(editing ? I18n.t("Start route in numbered stop order") : I18n.t("Teleport to selected destination"));
                 action.setEnabled(!editing || (draft.size()>=(imported?1:2) && draft.size()<=MAX));

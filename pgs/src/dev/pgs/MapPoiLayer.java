@@ -41,6 +41,7 @@ final class MapPoiLayer {
     interface Snapshots {
         void setOpen(boolean open);
         String read();
+        default boolean demo(){return false;}
     }
 
     private final Context context; // asset access and density
@@ -98,6 +99,7 @@ final class MapPoiLayer {
         if (poiStatus != null) { String message = layers == 0 ? "Nearby layers off" : "Nearby locations loaded by the game (" + pois.length() + ")";
             if (layers != 0 && snapshot.isEmpty()) message = "Waiting for nearby game locations";
             else if (layers != 0) try { if (new JSONObject(snapshot).has("error")) message = "Nearby layers unavailable"; } catch (Exception ignored) {}
+            if(snapshots.demo())message=layers==0?"Camadas demonstrativas desativadas":"Demonstração — "+pois.length()+" pontos fictícios";
             poiStatus.setText(message);
         }
         invalidate.run(); main.removeCallbacks(poiRefresh); main.postDelayed(poiRefresh, 1000);
@@ -318,12 +320,13 @@ final class MapPoiLayer {
     /** Read-only; never changes the selected destination. "Unknown"/"unavailable" stay explicit. */
     private String poiDetailsText(JSONObject p, boolean gone) {
         StringBuilder sb = new StringBuilder();
+        if(snapshots.demo())sb.append("Dados demonstrativos — não são dados do jogo.\n\n");
         double lat = p.optDouble("lat", Double.NaN), lon = p.optDouble("lon", Double.NaN);
         if (Double.isFinite(lat) && Double.isFinite(lon)) sb.append(String.format(Locale.US, "%.6f, %.6f\n\n", lat, lon));
         long now = System.currentTimeMillis();
         boolean stop = "stop".equals(p.optString("kind"));
         if (stop) {
-            sb.append("PokéStop loaded nearby by the game.\n");
+            sb.append(snapshots.demo()?"PokéStop fictício para testar o mapa.\n":"PokéStop loaded nearby by the game.\n");
             String rocket = rocketName(p, now);
             if (rocket != null) sb.append("\nTeam GO Rocket ").append(rocket).append(" — ends in ").append(countdown(p.optLong("incidentEnd") - now)).append('\n');
         }

@@ -1,12 +1,16 @@
-name: MapLibre isolated preview
+name: MapLibre preview builds
 on:
   push:
     paths:
       - 'tools/maplibre-preview/**'
+      - 'pgs/src/dev/pgs/WorldMapDialog.java'
+      - 'pgs/src/dev/pgs/Map*.java'
       - '.github/workflows/maplibre-preview.yml'
   pull_request:
     paths:
       - 'tools/maplibre-preview/**'
+      - 'pgs/src/dev/pgs/WorldMapDialog.java'
+      - 'pgs/src/dev/pgs/Map*.java'
       - '.github/workflows/maplibre-preview.yml'
   workflow_dispatch:
 permissions:
@@ -38,7 +42,7 @@ jobs:
       - name: Validate styles and compile independent APK
         run: |
           python3 tools/maplibre-preview/verify_preview.py
-          gradle --no-daemon -p tools/maplibre-preview assembleDebug
+          gradle --no-daemon -p tools/maplibre-preview :assembleDebug :controls:assembleDebug
       - name: Verify packaging and record APK size
         run: |
           APK=tools/maplibre-preview/build/outputs/apk/debug/MapVectorPreview-debug.apk
@@ -49,5 +53,18 @@ jobs:
         with:
           name: PGS-maplibre-independent-preview-arm64
           path: tools/maplibre-preview/build/outputs/apk/debug/MapVectorPreview-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify integrated controls preview
+        run: |
+          APK=tools/maplibre-preview/controls/build/outputs/apk/debug/controls-debug.apk
+          python3 tools/maplibre-preview/controls/verify_controls.py "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -n 1
+          sha256sum "$APK"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PGS-maplibre-integrated-controls-preview-arm64
+          path: tools/maplibre-preview/controls/build/outputs/apk/debug/controls-debug.apk
           if-no-files-found: error
           retention-days: 14

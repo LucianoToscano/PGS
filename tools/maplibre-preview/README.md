@@ -9,3 +9,13 @@ Aplicativo separado `dev.pgs.map.preview` para avaliar MapLibre Native real sem 
 - Próximo passo: encapsular renderizador e integrar os dados/camadas do mapa atual no pipeline real (incluindo Root) após testes de GPU/ABI/recursos. PR #145 Asset Manager ainda precisa de resolução dos conflitos e validação runtime. #118/#119 já integradas em #161; #558 permanece em andamento.
 
 Fontes: https://maplibre.org/maplibre-native/android/examples/getting-started/ ; https://maplibre.org/maplibre-native/docs/book/platforms/android/android-build-flavors.html ; https://central.sonatype.com/artifact/org.maplibre.gl/android-sdk-opengl/versions ; https://openfreemap.org/quick_start/ ; https://gradle.org/release-checksums/ ; https://developer.android.com/build/releases/agp-8-13-0-release-notes
+
+## Segunda etapa — diálogo real dos controles
+
+O módulo `controls` compila as classes reais do diretório `pgs/src`, incluindo WorldMapDialog, MapPoiLayer, MapProjection, o seletor, as rotas e o gerenciador compartilhado de sprites. O aplicativo de teste é separado: `dev.pgs.vector.preview`, ARM64, debug. Não substitui nenhum APK oficial.
+
+- Abra o tema claro ou escuro; ative as camadas de pontos demonstrativos e, em Filtros, "Mapa vetorial experimental". O fundo MapLibre é opt-in; a rede recebe a área exibida. Nenhum dado de conta, posição real ou ponto do jogo é solicitado.
+- O Canvas original mantém os gestos e a projeção Mercator. O SDK recebe somente centro e escala do mapa; a cartografia vetorial só é revelada após um quadro completamente renderizado e verificação de três pontos de referência com tolerância de 3 pixels. Zoom global, falha, carregamento e desalinhamento usam raster. Essa verificação não substitui medição em aparelho; investigar transições, cintilação e renderização do TextureView.
+- Marcadores fictícios, rotas e ações locais: não há movimento real. Recursos gráficos existentes são reutilizados na prévia; o produtor Unity não é executado. O módulo não muda os empacotadores Root/nonroot nem inclui o SDK no APK oficial.
+- Antes de homologar: comparar temas, habilitar/desabilitar camada vetorial, clicar em cada marcador, testar zoom/pan rápido, seleção, S2 e edição de rotas; validar fallback sem rede e zoom global, retornar de segundo plano, verificar atribuição, memória e fluidez. Medir a diferença de tamanho somente quando o pacote oficial tiver integração equivalente.
+- PR #145 foi integrada: a origem de sprites do mapa compartilha PgsAssetManager. A exatidão dos sprites nativos no jogo ainda precisa de validação runtime.

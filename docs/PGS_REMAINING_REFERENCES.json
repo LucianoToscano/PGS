@@ -1,19 +1,19 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2349,
-  "text_files": 1262,
-  "remaining_files": 1167,
-  "remaining_occurrences": 34183,
+  "tracked_files": 2358,
+  "text_files": 1271,
+  "remaining_files": 1176,
+  "remaining_occurrences": 34226,
   "remaining_by_category": {
     "documentation": 1950,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26328,
-    "other": 3601,
+    "other": 3628,
     "release_history": 61,
-    "tests": 1352,
-    "workflows": 731
+    "tests": 1359,
+    "workflows": 740
   },
   "tracked_name_matches": [],
   "files": [
@@ -55,7 +55,7 @@
     {
       "path": ".github/workflows/maplibre-preview.yml",
       "category": "workflows",
-      "occurrences": 1
+      "occurrences": 10
     },
     {
       "path": ".github/workflows/pgs-authorized-updater-publish.yml",
@@ -3768,6 +3768,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/src/dev/pgs/MapBackdrop.java",
+      "category": "other",
+      "occurrences": 3
+    },
+    {
       "path": "pgs/src/dev/pgs/MapCatchBadge.java",
       "category": "other",
       "occurrences": 1
@@ -3826,6 +3831,11 @@
       "path": "pgs/src/dev/pgs/MapTileSource.java",
       "category": "other",
       "occurrences": 3
+    },
+    {
+      "path": "pgs/src/dev/pgs/MapViewportAlignment.java",
+      "category": "other",
+      "occurrences": 1
     },
     {
       "path": "pgs/src/dev/pgs/MenuIcon.java",
@@ -5073,6 +5083,11 @@
       "occurrences": 4
     },
     {
+      "path": "pgs/test/test_map_vector_alignment.py",
+      "category": "tests",
+      "occurrences": 7
+    },
+    {
       "path": "pgs/test/test_map_visual_558.py",
       "category": "tests",
       "occurrences": 7
@@ -5515,12 +5530,42 @@
     {
       "path": "tools/maplibre-preview/README.md",
       "category": "other",
-      "occurrences": 3
+      "occurrences": 6
     },
     {
       "path": "tools/maplibre-preview/build.gradle",
       "category": "other",
       "occurrences": 2
+    },
+    {
+      "path": "tools/maplibre-preview/controls/build.gradle",
+      "category": "other",
+      "occurrences": 7
+    },
+    {
+      "path": "tools/maplibre-preview/controls/src/main/AndroidManifest.xml",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
+      "path": "tools/maplibre-preview/controls/src/main/java/dev/pgs/BuildVersion.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
+      "path": "tools/maplibre-preview/controls/src/main/java/dev/pgs/VectorControlsPreviewActivity.java",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
+      "path": "tools/maplibre-preview/controls/src/main/java/dev/pgs/VectorMapBackdrop.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
+      "path": "tools/maplibre-preview/controls/verify_controls.py",
+      "category": "other",
+      "occurrences": 7
     },
     {
       "path": "tools/maplibre-preview/src/main/AndroidManifest.xml",
@@ -5854,10 +5899,10 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 627,
-    "remaining_occurrences": 26689,
+    "remaining_files": 628,
+    "remaining_occurrences": 26690,
     "by_form": {
-      "camelcase": 5922,
+      "camelcase": 5923,
       "lowercase": 4247,
       "uppercase": 16520
     },
@@ -10777,6 +10822,13 @@
         "occurrences": 1,
         "by_form": {
           "uppercase": 1
+        }
+      },
+      {
+        "path": "tools/maplibre-preview/README.md",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
         }
       },
       {

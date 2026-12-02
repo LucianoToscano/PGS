@@ -29,6 +29,7 @@ class BuildRequest:
     superseded_source: str = ""
     superseded_digest: str = ""
     superseded_code: int = 0
+    build_root: bool = True
 
     @property
     def build_floor(self):
@@ -62,6 +63,11 @@ def parse_request(data, previous_version, ledger, profile):
         keys.add("retry_attempt")
     if "supersede_draft" in data:
         keys.add("supersede_draft")
+    build_root = data.get("build_root", True)
+    if "build_root" in data:
+        if type(build_root) is not bool:
+            raise ValueError("Root selection must be a boolean")
+        keys.add("build_root")
     if (set(data) != keys or data["enabled"] is not True
             or data["authorized_input"] is not True
             or type(data["retain_authorized_candidate"]) is not bool):
@@ -102,7 +108,7 @@ def parse_request(data, previous_version, ledger, profile):
     if expected >= MAX_CODE:
         raise ValueError("Android versionCode limit reached")
     return BuildRequest(target, previous_tag, code, expected, digest,
-                        data["retain_authorized_candidate"], old_id, old_source, old_digest, old_code)
+                        data["retain_authorized_candidate"], old_id, old_source, old_digest, old_code, build_root)
 
 
 def load_request(root=ROOT):
@@ -150,6 +156,7 @@ def gate(env):
         values = {"enabled": "true", "version": request.tag,
                   "previous_code": str(request.build_floor),
                   "expected_code": str(request.expected_code),
+                  "build_root": str(request.build_root).lower(),
                   "retain": str(retain).lower()}
     with Path(env["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as out:
         for key, value in values.items():

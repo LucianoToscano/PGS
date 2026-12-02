@@ -18,8 +18,18 @@ public class Context {}""",
             "android/graphics/Bitmap.java": """package android.graphics;
 public class Bitmap {
   public enum Config { ALPHA_8, ARGB_8888 }
-  public static Bitmap createBitmap(int w,int h,Config c) { return new Bitmap(); }
-  public int getAllocationByteCount() { return 1024; }
+  private final int width,height; private final Config config; private final boolean mutable;
+  private boolean recycled;
+  public Bitmap() { this(16,16,Config.ARGB_8888,false); }
+  public Bitmap(int w,int h,Config c,boolean m) { width=w;height=h;config=c;mutable=m; }
+  public static Bitmap createBitmap(int w,int h,Config c) { return new Bitmap(w,h,c,true); }
+  public int getAllocationByteCount() { return width*height*4; }
+  public int getWidth() { return width; }
+  public int getHeight() { return height; }
+  public boolean isMutable() { return mutable; }
+  public boolean isRecycled() { return recycled; }
+  public Config getConfig() { return config; }
+  public void recycle() { recycled=true; }
 }""",
             "android/graphics/BitmapFactory.java": """package android.graphics;
 import java.io.InputStream;
@@ -35,6 +45,8 @@ public class LruCache<K,V> {
   public LruCache(int max) { this.max=max; }
   protected int sizeOf(K key,V value) { return 1; }
   public V get(K key) { return map.get(key); }
+  public java.util.Map<K,V> snapshot() { return new LinkedHashMap<>(map); }
+  public V remove(K key) { V old=map.remove(key); if(old!=null)size-=sizeOf(key,old); return old; }
   public V put(K key,V value) {
     V old=map.put(key,value); size+=sizeOf(key,value);
     if(old!=null)size-=sizeOf(key,old);
@@ -86,6 +98,41 @@ public class AssetManagerTest {
     opens=PgAssets.opens;
     PgsAssetManager.berry(c,701);
     check(PgAssets.opens==opens+1,"Bounded cache evicts old entry");
+    Bitmap stock=PgsAssetManager.berry(c,701);
+    Bitmap custom=PgsAssetManager.mapIcon(c,"routes.png");
+    long revision=PgsAssetManager.nativeRevision();
+    PgsAssetManager.NativeSession session=PgsAssetManager.beginNativeSession();
+    check(PgsAssetManager.nativeRevision()>revision,"Session change invalidates UI");
+    Bitmap real=new Bitmap();
+    check(!PgsAssetManager.publishNativeArt(null,PgsAssetManager.GameArt.ITEM,"701",real),"Reject missing session");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"0701",real),"Reject noncanonical ID");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"0",real),"Reject zero ID");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"../701",real),"Reject unsafe identity");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",Bitmap.createBitmap(16,16,Bitmap.Config.ARGB_8888)),"Reject mutable pixels");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",new Bitmap(513,16,Bitmap.Config.ARGB_8888,false)),"Bound dimensions");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",new Bitmap(16,16,Bitmap.Config.ALPHA_8,false)),"Require RGBA artwork");
+    Bitmap recycled=new Bitmap();recycled.recycle();
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",recycled),"Reject recycled art");
+    check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",real),"Accept exact immutable artwork");
+    check(PgsAssetManager.item(c,701)==real && PgsAssetManager.berry(c,701)==real,"Native item takes precedence");
+    check(PgsAssetManager.mapIcon(c,"berry-701.png")==stock,"Packaged artwork remains separate");
+    Bitmap ball=new Bitmap();
+    check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"1",ball),"Accept item without packaged fallback");
+    check(PgsAssetManager.item(c,1)==ball,"Native ball needs no PNG");
+    check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.SPECIES_VARIANT,"25-form-1",real),"Separate exact variant");
+    check(PgsAssetManager.species(c,25)!=real,"Variant never substitutes base species");
+    Bitmap gym=new Bitmap();
+    check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.GYM,"gym",gym),"Accept verified gym art");
+    check(PgsAssetManager.gameMapIcon(c,"gym.png")==gym,"Game map icon prefers native");
+    check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.MAP_OBJECT,"routes",real),"Publish game artwork");
+    check(PgsAssetManager.gameMapIcon(c,"routes.png")==custom,"PGS/custom route icon remains protected");
+    PgsAssetManager.NativeSession next=PgsAssetManager.beginNativeSession();
+    check(PgsAssetManager.berry(c,701)==stock && PgsAssetManager.item(c,1)==null,"No stale native art after session change");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",real),"Reject late result");
+    PgsAssetManager.endNativeSession(session);
+    check(PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.ITEM,"701",real),"Old session cannot end current session");
+    PgsAssetManager.endNativeSession(next);
+    check(PgsAssetManager.berry(c,701)==stock,"Fallback on native shutdown");
   }
 }""",
         }

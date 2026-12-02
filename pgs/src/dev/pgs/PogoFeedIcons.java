@@ -59,6 +59,6 @@ public final class PogoFeedIcons {
     }
 
     private Bitmap mapIcon(String name) {
-        return PgsAssetManager.mapIcon(context,name);
+        return PgsAssetManager.gameMapIcon(context,name);
     }
 }

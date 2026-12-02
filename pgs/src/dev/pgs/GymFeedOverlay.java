@@ -9,7 +9,6 @@ import android.graphics.BitmapFactory;
 import android.graphics.RectF;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
-import java.io.InputStream;
 import android.graphics.Typeface;
 import android.view.View;
 import android.widget.Toast;
@@ -43,11 +42,7 @@ public final class GymFeedOverlay extends View {
     public void close(){setOnClickListener(null);setVisibility(GONE);}
 
     private static Bitmap loadIcon(Context context,String name){
-        try(InputStream in=PgAssets.open(context, "pgs/map-icons/"+name)){
-            BitmapFactory.Options options=new BitmapFactory.Options();
-            options.inSampleSize="gym-automation.png".equals(name)?8:1;
-            return BitmapFactory.decodeStream(in,null,options);
-        }catch(Exception ignored){return null;}
+        return PgsAssetManager.mapIcon(context,name,"gym-automation.png".equals(name)?8:1);
     }
     private void drawIcon(Canvas canvas,Bitmap icon,float left,float top,float right,float bottom){
         if(icon==null)return;

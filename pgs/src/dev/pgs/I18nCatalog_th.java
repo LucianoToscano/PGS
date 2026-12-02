@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_th {
     private I18nCatalog_th() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3102);
+        Map<String, String> values = new HashMap<>(3108);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -659,6 +659,7 @@ final class I18nCatalog_th {
         values.put("Invalid update server response.", "การตอบกลับจากเซิร์ฟเวอร์อัปเดตไม่ถูกต้อง");
         values.put("Inventory counts are estimates and may be stale.", "จำนวนไอเทมในกระเป๋าเป็นค่าประมาณและอาจไม่เป็นปัจจุบัน");
         values.put("Item", "ไอเท็ม");
+        values.put("Item bag full", "กระเป๋าไอเทมเต็ม");
         values.put("Item cleanup", "ทำความสะอาดไอเท็ม");
         values.put("Items", "ไอเท็ม");
         values.put("Items: Always heal fully", "ไอเท็ม: รักษาเต็มเสมอ");
@@ -671,9 +672,9 @@ final class I18nCatalog_th {
         values.put("Joystick and coordinate controls, drawn with the same tokens as the in-game panel.\nThis preview does not change device GPS or connect to Pokémon GO. Movement pauses when you leave the app.", "การควบคุมจอยสติ๊กและพิกัด ใช้รูปแบบเดียวกับแผงในเกม\nตัวอย่างนี้ไม่เปลี่ยน GPS ของอุปกรณ์หรือเชื่อมต่อกับ Pokémon GO การเคลื่อนที่จะหยุดเมื่อออกจากแอป");
         values.put("Joystick follows the camera", "จอยสติ๊กตามทิศกล้อง");
         values.put("Joystick locked; hold the lock icon to stop", "ล็อกจอยสติ๊กแล้ว กดไอคอนล็อกค้างไว้เพื่อหยุด");
-        values.put("Joystick unlocked", "ปลดล็อกจอยสติ๊กแล้ว");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Joystick unlocked", "ปลดล็อกจอยสติ๊กแล้ว");
         values.put("KEEP", "เก็บ");
         values.put("Keep %1$s PvP IVs", "เก็บค่า IV สำหรับ PvP ของ %1$s");
         values.put("Keep 0% IV (0/0/0)", "เก็บ IV 0% (0/0/0)");
@@ -801,9 +802,9 @@ final class I18nCatalog_th {
         values.put("Minimum trainers in the lobby, including you (%1$s-%2$s)", "จำนวนเทรนเนอร์ขั้นต่ำในล็อบบี้รวมคุณ (%1$s-%2$s)");
         values.put("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet.", "การเคลื่อนที่และระบบอัตโนมัติจะหยุด เกมจะเริ่มใหม่ด้วยข้อมูลเข้าสู่ระบบและตำแหน่งที่บันทึกของบัญชีนี้ หากยังไม่เคยบันทึกบัญชีนี้ โปรดเข้าสู่ระบบ");
         values.put("My Shinies filters", "ตัวกรองไชนีของฉัน");
-        values.put("Mythical", "มายา");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("Mythical", "มายา");
         values.put("NEWS · LAST SEARCH", "ข่าว · การค้นหาล่าสุด");
         values.put("Name this preset", "ตั้งชื่อพรีเซ็ตนี้");
         values.put("Nanab", "นานับ");
@@ -931,9 +932,9 @@ final class I18nCatalog_th {
         values.put("Paused while Auto Rocket runs", "หยุดชั่วคราวขณะระบบร็อกเก็ตอัตโนมัติทำงาน");
         values.put("Paused while Auto-Raid runs", "หยุดชั่วคราวขณะเรดอัตโนมัติทำงาน");
         values.put("Paused while Shundo Sniper runs", "หยุดชั่วคราวขณะ Shundo Sniper ทำงาน");
-        values.put("Paused while VGP+ is on", "หยุดชั่วคราวขณะเปิด VGP+");
     }
     private static void fill7(Map<String, String> values) {
+        values.put("Paused while VGP+ is on", "หยุดชั่วคราวขณะเปิด VGP+");
         values.put("Pauses while VGP+, Shundo Sniper or Auto-Raid runs.", "พักขณะ VGP+, Shundo Sniper หรือเรดอัตโนมัติทำงาน");
         values.put("Perfect (100% IV)", "สมบูรณ์แบบ (IV 100%)");
         values.put("Periodically", "เป็นระยะ");
@@ -958,6 +959,8 @@ final class I18nCatalog_th {
         values.put("PoGoCoordinates", "PoGoCoordinates");
         values.put("PoGoCoordinates (slow)", "PoGoCoordinates (ช้า)");
         values.put("Pokemon", "โปเกมอน");
+        values.put("Pokemon storage and item bag full", "ที่เก็บโปเกมอนและกระเป๋าไอเทมเต็ม");
+        values.put("Pokemon storage full", "ที่เก็บโปเกมอนเต็ม");
         values.put("Poké Ball", "โปเกบอล");
         values.put("PokéCoin", "โปเกคอยน์");
         values.put("PokéCoin amount", "จำนวนโปเกคอยน์");
@@ -1059,11 +1062,11 @@ final class I18nCatalog_th {
         values.put("Reset progress", "รีเซ็ตความคืบหน้า");
         values.put("Reset progress?", "รีเซ็ตความคืบหน้าหรือไม่");
         values.put("Reset sign-in choices", "รีเซ็ตตัวเลือกเข้าสู่ระบบ");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Reset sign-in choices?", "รีเซ็ตตัวเลือกเข้าสู่ระบบหรือไม่?");
         values.put("Resize the joystick and map overlays.", "ปรับขนาดจอยสติ๊กและโอเวอร์เลย์แผนที่");
         values.put("Restart", "เริ่มใหม่");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Restart to load settings?", "เริ่มใหม่เพื่อโหลดการตั้งค่าหรือไม่?");
         values.put("Restoring backup...", "กำลังกู้คืนข้อมูลสำรอง…");
         values.put("Result", "ผลลัพธ์");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_th {
         values.put("Shiny Scanner on", "ตัวสแกนไชนีเปิดอยู่");
         values.put("Shiny fled", "ไชนีหนีไปแล้ว");
         values.put("Shiny only", "เฉพาะไชนี");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "ไชนีหรือ IV ≥90%: อัลตราบอล + ผลราสสีทอง");
         values.put("Shiny: Ultra Ball + Golden Razz", "ไชนี: อัลตร้าบอล + ผลราสทอง");
         values.put("Show %1$s on the map", "แสดง %1$s บนแผนที่");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "แสดง %s ในเมนูด่วน");
         values.put("Show EP overlay", "แสดงโอเวอร์เลย์ EP");
         values.put("Show IV details in the Pokémon storage list.", "แสดงรายละเอียด IV ในรายการที่เก็บโปเกมอน");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_th {
         values.put("Stopped", "หยุดแล้ว");
         values.put("Stopped editing the preset; the filters stay as they are.", "หยุดแก้ไขพรีเซ็ตแล้ว ตัวกรองยังคงเดิม");
         values.put("Stops", "จุดแวะ");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Stops (loading):", "จุดแวะ (กำลังโหลด):");
         values.put("Stops (none nearby):", "จุดแวะ (ไม่มีในบริเวณใกล้เคียง):");
         values.put("Storage list IV display", "แสดง IV ในรายการที่เก็บ");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "แดดจัด");
         values.put("Super Mega", "ซูเปอร์เมก้า");
         values.put("Switch", "สลับ");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_th {
         values.put("Update check timed out.", "หมดเวลาตรวจสอบอัปเดต");
         values.put("Use Max attacks automatically in Dynamax battles.", "ใช้ท่าแมกซ์อัตโนมัติในการต่อสู้ไดแมกซ์");
         values.put("Use Premium Battle passes", "ใช้พรีเมียมแบตเทิลพาส");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use Safari Balls in Auto Ball", "ใช้ซาฟารีบอลในระบบเลือกบอลอัตโนมัติ");
         values.put("Use Safari Balls in VGP+", "ใช้ซาฟารีบอลใน VGP+");
         values.put("Use a Golden Razz Berry on bonus catches", "ใช้ผลราสสีทองในการจับโบนัส");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "ใช้ไข่แห่งความสุขเมื่อไม่มีเอฟเฟกต์ทำงานอยู่");
         values.put("Use a Razz Berry on bonus catches", "ใช้ผลราสในการจับโบนัส");
         values.put("Use a Star Piece whenever none is active.", "ใช้สตาร์พีซเมื่อไม่มีเอฟเฟกต์ทำงานอยู่");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_th {
         values.put("place", "สถานที่");
         values.put("rolling", "กำลังหมุน");
         values.put("running", "กำลังทำงาน");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("seen", "พบแล้ว");
         values.put("seen · %d%% caught", "พบแล้ว · จับได้ %d%%");
         values.put("selected species only", "เฉพาะสายพันธุ์ที่เลือก");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "กำลังส่งและเปิด");
         values.put("shortest", "สั้นที่สุด");
         values.put("since %1$s", "ตั้งแต่ %1$s");

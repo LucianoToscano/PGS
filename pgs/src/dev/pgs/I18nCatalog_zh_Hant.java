@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_zh_Hant {
     private I18nCatalog_zh_Hant() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3102);
+        Map<String, String> values = new HashMap<>(3108);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -659,6 +659,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Invalid update server response.", "更新伺服器回應無效。");
         values.put("Inventory counts are estimates and may be stale.", "背包數量為估計值，可能不是最新資料。");
         values.put("Item", "道具");
+        values.put("Item bag full", "道具包已滿");
         values.put("Item cleanup", "道具清理");
         values.put("Items", "道具");
         values.put("Items: Always heal fully", "道具：一律完全治療");
@@ -671,9 +672,9 @@ final class I18nCatalog_zh_Hant {
         values.put("Joystick and coordinate controls, drawn with the same tokens as the in-game panel.\nThis preview does not change device GPS or connect to Pokémon GO. Movement pauses when you leave the app.", "搖桿與座標控制介面，採用與遊戲內面板相同的視覺樣式。\n此預覽不會變更裝置 GPS 或連線至 Pokémon GO。離開應用程式時會暫停移動。");
         values.put("Joystick follows the camera", "搖桿跟隨相機方向");
         values.put("Joystick locked; hold the lock icon to stop", "搖桿已鎖定；長按鎖頭圖示可停止");
-        values.put("Joystick unlocked", "搖桿已解鎖");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Joystick unlocked", "搖桿已解鎖");
         values.put("KEEP", "保留");
         values.put("Keep %1$s PvP IVs", "保留 %1$s 的 PvP IV");
         values.put("Keep 0% IV (0/0/0)", "保留 0% IV（0/0/0）");
@@ -801,9 +802,9 @@ final class I18nCatalog_zh_Hant {
         values.put("Minimum trainers in the lobby, including you (%1$s-%2$s)", "大廳最少訓練家人數（含自己，%1$s-%2$s）");
         values.put("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet.", "移動與自動化將停止。遊戲會以此帳號已儲存的登入狀態與位置重新啟動。若尚未儲存此帳號，請登入。");
         values.put("My Shinies filters", "我的異色篩選器");
-        values.put("Mythical", "幻之寶可夢");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("Mythical", "幻之寶可夢");
         values.put("NEWS · LAST SEARCH", "最新資訊 · 上次搜尋");
         values.put("Name this preset", "為此預設命名");
         values.put("Nanab", "蕉香果");
@@ -931,9 +932,9 @@ final class I18nCatalog_zh_Hant {
         values.put("Paused while Auto Rocket runs", "自動火箭隊執行期間暫停");
         values.put("Paused while Auto-Raid runs", "自動團體戰執行期間暫停");
         values.put("Paused while Shundo Sniper runs", "Shundo 狙擊手執行期間暫停");
-        values.put("Paused while VGP+ is on", "VGP+ 開啟期間暫停");
     }
     private static void fill7(Map<String, String> values) {
+        values.put("Paused while VGP+ is on", "VGP+ 開啟期間暫停");
         values.put("Pauses while VGP+, Shundo Sniper or Auto-Raid runs.", "VGP+、Shundo Sniper 或自動團體戰運作時會暫停。");
         values.put("Perfect (100% IV)", "完美（100% IV）");
         values.put("Periodically", "定期");
@@ -958,6 +959,8 @@ final class I18nCatalog_zh_Hant {
         values.put("PoGoCoordinates", "PoGoCoordinates");
         values.put("PoGoCoordinates (slow)", "PoGoCoordinates（較慢）");
         values.put("Pokemon", "寶可夢");
+        values.put("Pokemon storage and item bag full", "寶可夢盒與道具包皆已滿");
+        values.put("Pokemon storage full", "寶可夢盒已滿");
         values.put("Poké Ball", "精靈球");
         values.put("PokéCoin", "寶可幣");
         values.put("PokéCoin amount", "寶可幣數量");
@@ -1059,11 +1062,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Reset progress", "重設進度");
         values.put("Reset progress?", "重設進度？");
         values.put("Reset sign-in choices", "重設登入選項");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Reset sign-in choices?", "重設登入選項？");
         values.put("Resize the joystick and map overlays.", "調整搖桿與地圖浮層的大小。");
         values.put("Restart", "重新啟動");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Restart to load settings?", "重新啟動以載入設定？");
         values.put("Restoring backup...", "正在還原備份…");
         values.put("Result", "結果");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Shiny Scanner on", "異色掃描器已開啟");
         values.put("Shiny fled", "異色逃跑了");
         values.put("Shiny only", "僅限異色");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "異色或 IV ≥90%：高級球＋金色蔓莓果");
         values.put("Shiny: Ultra Ball + Golden Razz", "異色：高級球＋金色蔓莓果");
         values.put("Show %1$s on the map", "在地圖上顯示 %1$s");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "在快捷選單中顯示 %s。");
         values.put("Show EP overlay", "顯示 EP 浮層");
         values.put("Show IV details in the Pokémon storage list.", "在寶可夢盒子的列表中顯示 IV 詳情。");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Stopped", "已停止");
         values.put("Stopped editing the preset; the filters stay as they are.", "已停止編輯預設；篩選條件維持原樣。");
         values.put("Stops", "停靠點");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Stops (loading):", "停靠點（載入中）：");
         values.put("Stops (none nearby):", "停靠點（附近沒有）：");
         values.put("Storage list IV display", "盒子列表 IV 顯示");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "晴");
         values.put("Super Mega", "超級 Mega");
         values.put("Switch", "切換");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Update check timed out.", "更新檢查逾時。");
         values.put("Use Max attacks automatically in Dynamax battles.", "極巨對戰中自動使用極巨招式。");
         values.put("Use Premium Battle passes", "使用特級對戰入場券");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use Safari Balls in Auto Ball", "自動選球可使用狩獵球");
         values.put("Use Safari Balls in VGP+", "VGP+ 可使用狩獵球");
         values.put("Use a Golden Razz Berry on bonus catches", "獎勵捕捉時使用金色蔓莓果");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "沒有幸運蛋效果時使用幸運蛋。");
         values.put("Use a Razz Berry on bonus catches", "獎勵捕捉時使用蔓莓果");
         values.put("Use a Star Piece whenever none is active.", "沒有星星碎片效果時使用星星碎片。");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_zh_Hant {
         values.put("place", "地點");
         values.put("rolling", "滾動中");
         values.put("running", "執行中");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("seen", "已見過");
         values.put("seen · %d%% caught", "已見過 · 已捕捉 %d%%");
         values.put("selected species only", "僅限選取的種類");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "傳送與開啟中");
         values.put("shortest", "最短");
         values.put("since %1$s", "自 %1$s 起");

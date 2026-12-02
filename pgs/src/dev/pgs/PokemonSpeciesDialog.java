@@ -87,6 +87,14 @@ final class PokemonSpeciesDialog {
         private EditText search;
         private AlertDialog dialog, categoryDialog;
         private boolean closed;
+        private final android.os.Handler artHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+        private long artRevision=-1;
+        private final Runnable refreshArt=new Runnable(){public void run(){
+            if(closed||activity.isFinishing()||activity.isDestroyed())return;
+            long revision=PgsAssetManager.nativeRevision();
+            if(artRevision!=revision){artRevision=revision;if(adapter!=null)adapter.notifyDataSetChanged();}
+            artHandler.postDelayed(this,750);
+        }};
 
         Picker(Activity activity, String title, String noun, int max, java.util.function.Supplier<String> load,
                java.util.function.Consumer<String> save, Runnable onSaved, String emptyLabel, boolean raid, java.util.function.Consumer<AlertDialog> track) {
@@ -170,6 +178,7 @@ final class PokemonSpeciesDialog {
                 .create();
             DialogLifecycle.bind(activity, dialog, () -> {
                 closed = true;
+                artHandler.removeCallbacks(refreshArt);
                 if (categoryDialog != null) categoryDialog.dismiss();
             });
             if (track != null) track.accept(dialog);
@@ -182,6 +191,7 @@ final class PokemonSpeciesDialog {
                 });
             });
             dialog.show();
+            artHandler.post(refreshArt);
             loadNames();
         }
 
@@ -284,6 +294,15 @@ final class PokemonSpeciesDialog {
                 String name = name(id);
                 cb.setText(name.isEmpty() ? ("#" + id) : (name + "  (#" + id + ")"));
                 cb.setChecked(selected.contains(id));
+                android.graphics.Bitmap art=PgsAssetManager.species(ui,id);
+                android.graphics.drawable.Drawable icon=null;
+                if(art!=null){
+                    icon=new android.graphics.drawable.BitmapDrawable(ui.getResources(),art);
+                    float scale=Math.min((float)dp(36)/art.getWidth(),(float)dp(36)/art.getHeight());
+                    icon.setBounds(0,0,Math.max(1,Math.round(art.getWidth()*scale)),Math.max(1,Math.round(art.getHeight()*scale)));
+                }
+                cb.setCompoundDrawablePadding(dp(8));
+                cb.setCompoundDrawablesRelative(null,null,icon,null);
                 return cb;
             }
         }

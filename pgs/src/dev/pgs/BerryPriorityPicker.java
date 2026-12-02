@@ -7,14 +7,13 @@ import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.widget.*;
-import java.io.InputStream;
 
 /** Shared persistent berry priority editor, available on the map or in an encounter. */
 final class BerryPriorityPicker {
     static final int[] IDS={0,701,703,705,706,708};
     static final String[] NAMES={"Off","Razz Berry","Nanab Berry","Pinap Berry","Golden Razz Berry","Silver Pinap Berry"};
     // The bundled Silver Pinap artwork has a historical filename, independent of the game's item ID.
-    static String iconPath(int id){return "pgs/map-icons/berry-"+(id==708?707:id)+".png";}
+    static String iconPath(int id){return PgsAssetManager.berryPath(id);}
     private final Activity activity;
     private final Runnable changed;
     private final Bitmap[] icons=new Bitmap[IDS.length];
@@ -24,7 +23,7 @@ final class BerryPriorityPicker {
     private Context pickerContext;
     BerryPriorityPicker(Activity activity,Runnable changed){
         this.activity=activity;this.changed=changed;
-        for(int i=1;i<IDS.length;i++)try(InputStream in=PgAssets.open(activity,iconPath(IDS[i]))){icons[i]=BitmapFactory.decodeStream(in);}catch(Exception ignored){}
+        for(int i=1;i<IDS.length;i++)icons[i]=PgsAssetManager.berry(activity,IDS[i]);
     }
     private int dp(float n){return MapTheme.dp(activity,n);}
     private int pickerDp(float n){return MapTheme.dp(pickerContext,n);}

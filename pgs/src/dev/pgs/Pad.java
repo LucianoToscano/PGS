@@ -293,8 +293,7 @@ public final class Pad {
     }
     /** Decode a bundled map-icon once; returns null (never throws, never hits the network) if unavailable. */
     private Bitmap decodeMapIcon(String name){
-        try(java.io.InputStream in=PgAssets.open(activity, "pgs/map-icons/"+name)){return BitmapFactory.decodeStream(in);}
-        catch(java.io.IOException|RuntimeException ignored){return null;}
+        return PgsAssetManager.mapIcon(activity,name);
     }
     private final class VgpToggle extends View {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);

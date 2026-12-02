@@ -20,4 +20,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tools/central/gate-r715.test.mjs
+      - run: node --test tools/central/*.test.mjs

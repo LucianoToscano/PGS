@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2306,
-  "text_files": 1219,
-  "remaining_files": 1129,
-  "remaining_occurrences": 33897,
+  "tracked_files": 2308,
+  "text_files": 1221,
+  "remaining_files": 1131,
+  "remaining_occurrences": 33923,
   "remaining_by_category": {
     "documentation": 1932,
     "java": 137,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
-    "other": 3536,
+    "other": 3562,
     "release_history": 61,
     "tests": 1221,
     "workflows": 722
@@ -3430,7 +3430,7 @@
     {
       "path": "pgs/src/dev/pgs/FeedChooser.java",
       "category": "other",
-      "occurrences": 1
+      "occurrences": 3
     },
     {
       "path": "pgs/src/dev/pgs/FeedSpots.java",
@@ -3841,6 +3841,16 @@
       "path": "pgs/src/dev/pgs/PgAssets.java",
       "category": "other",
       "occurrences": 6
+    },
+    {
+      "path": "pgs/src/dev/pgs/PgsHundoDialog.java",
+      "category": "other",
+      "occurrences": 19
+    },
+    {
+      "path": "pgs/src/dev/pgs/PgsHundoFeed.java",
+      "category": "other",
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/PgsLiveShareCapture.java",
@@ -5664,10 +5674,10 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 602,
-    "remaining_occurrences": 26489,
+    "remaining_files": 606,
+    "remaining_occurrences": 26512,
     "by_form": {
-      "camelcase": 5781,
+      "camelcase": 5804,
       "lowercase": 4213,
       "uppercase": 16495
     },
@@ -5706,6 +5716,8 @@
       "pgs/pgs_candidate.py",
       "pgs/pgs_rebrand.py",
       "pgs/pgs_update.py",
+      "pgs/src/dev/pgs/PgsHundoDialog.java",
+      "pgs/src/dev/pgs/PgsHundoFeed.java",
       "pgs/src/dev/pgs/PgsLiveShareCapture.java",
       "tools/liveshare/android/PgsCaptureCheck.java",
       "tools/pgs_authorized_updater_publish.py",
@@ -10085,6 +10097,13 @@
         }
       },
       {
+        "path": "pgs/src/dev/pgs/FeedChooser.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
+      },
+      {
         "path": "pgs/src/dev/pgs/LiveFeedSession.java",
         "occurrences": 2,
         "by_form": {
@@ -10128,10 +10147,31 @@
         }
       },
       {
+        "path": "pgs/src/dev/pgs/PgsHundoDialog.java",
+        "occurrences": 17,
+        "by_form": {
+          "camelcase": 17
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/PgsHundoFeed.java",
+        "occurrences": 2,
+        "by_form": {
+          "camelcase": 2
+        }
+      },
+      {
         "path": "pgs/src/dev/pgs/PgsLiveShareCapture.java",
         "occurrences": 2,
         "by_form": {
           "camelcase": 2
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/ShundoSniper.java",
+        "occurrences": 3,
+        "by_form": {
+          "camelcase": 3
         }
       },
       {

@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2325,
-  "text_files": 1238,
-  "remaining_files": 1148,
-  "remaining_occurrences": 33959,
+  "tracked_files": 2329,
+  "text_files": 1242,
+  "remaining_files": 1152,
+  "remaining_occurrences": 33977,
   "remaining_by_category": {
-    "documentation": 1935,
+    "documentation": 1937,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26292,
     "other": 3543,
     "release_history": 61,
-    "tests": 1238,
+    "tests": 1254,
     "workflows": 730
   },
   "tracked_name_matches": [],
@@ -406,6 +406,11 @@
       "path": "docs/en/releases/v0.0.2.md",
       "category": "documentation",
       "occurrences": 13
+    },
+    {
+      "path": "docs/engineering/qa-release-map-regressions-2026-12-02.md",
+      "category": "documentation",
+      "occurrences": 2
     },
     {
       "path": "docs/engineering/quest-card-v017-foreground.md",
@@ -4478,6 +4483,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/MapTileCacheTest.java",
+      "category": "tests",
+      "occurrences": 2
+    },
+    {
       "path": "pgs/test/MapTileFileTest.java",
       "category": "tests",
       "occurrences": 2
@@ -5013,6 +5023,11 @@
       "occurrences": 4
     },
     {
+      "path": "pgs/test/test_map_tile_cache_java.py",
+      "category": "tests",
+      "occurrences": 4
+    },
+    {
       "path": "pgs/test/test_map_tile_file_java.py",
       "category": "tests",
       "occurrences": 4
@@ -5166,6 +5181,11 @@
       "path": "pgs/test/test_release_bundle.py",
       "category": "tests",
       "occurrences": 15
+    },
+    {
+      "path": "pgs/test/test_release_bundle_integrity_batch.py",
+      "category": "tests",
+      "occurrences": 10
     },
     {
       "path": "pgs/test/test_research_preferences_java.py",

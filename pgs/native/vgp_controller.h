@@ -92,7 +92,8 @@ enum PgsVgpControllerStatusCode {
   PGS_VGC_ST_NATIVE_UNAVAILABLE = 28,
   PGS_VGC_ST_SMART_WAIT         = 29,
   PGS_VGC_ST_SMART_BERRY        = 30,
-  PGS_VGC_ST_SMART_OUT_BALLS    = 31
+  PGS_VGC_ST_SMART_OUT_BALLS    = 31,
+  PGS_VGC_ST_BOTH_FULL          = 32
 };
 
 // out.flags: edge-triggered events for THIS tick (OR-combined). event_serial bumps on any non-zero flags.

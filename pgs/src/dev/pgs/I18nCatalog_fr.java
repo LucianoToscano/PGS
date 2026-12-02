@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_fr {
     private I18nCatalog_fr() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3102);
+        Map<String, String> values = new HashMap<>(3108);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -659,6 +659,7 @@ final class I18nCatalog_fr {
         values.put("Invalid update server response.", "Réponse du serveur de mises à jour invalide.");
         values.put("Inventory counts are estimates and may be stale.", "Les quantités de l’inventaire sont des estimations et peuvent ne plus être à jour.");
         values.put("Item", "Objet");
+        values.put("Item bag full", "Sac d’objets plein");
         values.put("Item cleanup", "Nettoyage des objets");
         values.put("Items", "Objets");
         values.put("Items: Always heal fully", "Objets : toujours soigner entièrement");
@@ -671,9 +672,9 @@ final class I18nCatalog_fr {
         values.put("Joystick and coordinate controls, drawn with the same tokens as the in-game panel.\nThis preview does not change device GPS or connect to Pokémon GO. Movement pauses when you leave the app.", "Commandes de joystick et de coordonnées utilisant le même style que le panneau en jeu.\nCet aperçu ne modifie pas le GPS de l’appareil et ne se connecte pas à Pokémon GO. Le mouvement est suspendu quand vous quittez l’application.");
         values.put("Joystick follows the camera", "Le joystick suit la caméra");
         values.put("Joystick locked; hold the lock icon to stop", "Joystick verrouillé ; maintenez l’icône de verrouillage pour arrêter");
-        values.put("Joystick unlocked", "Joystick déverrouillé");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Joystick unlocked", "Joystick déverrouillé");
         values.put("KEEP", "CONSERVER");
         values.put("Keep %1$s PvP IVs", "Conserver les IV PvP %1$s");
         values.put("Keep 0% IV (0/0/0)", "Conserver les IV 0% (0/0/0)");
@@ -801,9 +802,9 @@ final class I18nCatalog_fr {
         values.put("Minimum trainers in the lobby, including you (%1$s-%2$s)", "Nombre minimum de Dresseurs dans le salon, vous compris (%1$s-%2$s)");
         values.put("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet.", "Le mouvement et l’automatisation vont s’arrêter. Le jeu redémarrera avec la connexion et la position enregistrées de ce compte. Connectez-vous si ce compte n’a pas encore été enregistré.");
         values.put("My Shinies filters", "Filtres de Mes chromatiques");
-        values.put("Mythical", "Fabuleux");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("Mythical", "Fabuleux");
         values.put("NEWS · LAST SEARCH", "ACTUALITÉS · DERNIÈRE RECHERCHE");
         values.put("Name this preset", "Nommer ce préréglage");
         values.put("Nanab", "Nanab");
@@ -931,9 +932,9 @@ final class I18nCatalog_fr {
         values.put("Paused while Auto Rocket runs", "En pause pendant l’exécution d’Auto Rocket");
         values.put("Paused while Auto-Raid runs", "En pause pendant les raids automatiques");
         values.put("Paused while Shundo Sniper runs", "En pause pendant l’exécution de Shundo Sniper");
-        values.put("Paused while VGP+ is on", "En pause tant que VGP+ est activé");
     }
     private static void fill7(Map<String, String> values) {
+        values.put("Paused while VGP+ is on", "En pause tant que VGP+ est activé");
         values.put("Pauses while VGP+, Shundo Sniper or Auto-Raid runs.", "Se suspend pendant VGP+, Shundo Sniper ou les raids automatiques.");
         values.put("Perfect (100% IV)", "Parfait (100% IV)");
         values.put("Periodically", "Périodiquement");
@@ -958,6 +959,8 @@ final class I18nCatalog_fr {
         values.put("PoGoCoordinates", "PoGoCoordinates");
         values.put("PoGoCoordinates (slow)", "PoGoCoordinates (lent)");
         values.put("Pokemon", "Pokémon");
+        values.put("Pokemon storage and item bag full", "Stockage de Pokémon et sac d’objets pleins");
+        values.put("Pokemon storage full", "Stockage de Pokémon plein");
         values.put("Poké Ball", "Poké Ball");
         values.put("PokéCoin", "PokéPièce");
         values.put("PokéCoin amount", "Quantité de PokéPièces");
@@ -1059,11 +1062,11 @@ final class I18nCatalog_fr {
         values.put("Reset progress", "Réinitialiser la progression");
         values.put("Reset progress?", "Réinitialiser la progression ?");
         values.put("Reset sign-in choices", "Réinitialiser les choix de connexion");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Reset sign-in choices?", "Réinitialiser les choix de connexion ?");
         values.put("Resize the joystick and map overlays.", "Redimensionner le joystick et les superpositions de carte.");
         values.put("Restart", "Redémarrer");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Restart to load settings?", "Redémarrer pour charger les paramètres ?");
         values.put("Restoring backup...", "Restauration de la sauvegarde...");
         values.put("Result", "Résultat");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_fr {
         values.put("Shiny Scanner on", "Scanner de chromatiques activé");
         values.put("Shiny fled", "Le chromatique s’est enfui");
         values.put("Shiny only", "Chromatiques uniquement");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "Chromatique ou IV ≥90% : Hyper Ball + Razz dorée");
         values.put("Shiny: Ultra Ball + Golden Razz", "Chromatique : Hyper Ball + Baie Framby dorée");
         values.put("Show %1$s on the map", "Afficher %1$s sur la carte");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "Afficher %s dans le menu rapide.");
         values.put("Show EP overlay", "Afficher la superposition EP");
         values.put("Show IV details in the Pokémon storage list.", "Afficher les détails IV dans la liste de stockage Pokémon.");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_fr {
         values.put("Stopped", "Arrêté");
         values.put("Stopped editing the preset; the filters stay as they are.", "Modification du préréglage arrêtée ; les filtres restent inchangés.");
         values.put("Stops", "Étapes");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Stops (loading):", "Étapes (chargement) :");
         values.put("Stops (none nearby):", "Étapes (aucune à proximité) :");
         values.put("Storage list IV display", "Affichage des IV dans le stockage");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "Ensoleillé");
         values.put("Super Mega", "Super Méga");
         values.put("Switch", "Changer");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_fr {
         values.put("Update check timed out.", "Délai de recherche de mises à jour dépassé.");
         values.put("Use Max attacks automatically in Dynamax battles.", "Utiliser les attaques Dynamax automatiquement dans les combats Dynamax.");
         values.put("Use Premium Battle passes", "Utiliser des Passes de Combat Premium");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use Safari Balls in Auto Ball", "Utiliser les Safari Balls en choix automatique de Ball");
         values.put("Use Safari Balls in VGP+", "Utiliser les Safari Balls dans VGP+");
         values.put("Use a Golden Razz Berry on bonus catches", "Utiliser une baie Razz dorée pour les captures bonus");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "Utiliser un Œuf Chance dès qu’aucun n’est actif.");
         values.put("Use a Razz Berry on bonus catches", "Utiliser une baie Razz pour les captures bonus");
         values.put("Use a Star Piece whenever none is active.", "Utiliser un Morceau d’Étoile dès qu’aucun n’est actif.");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_fr {
         values.put("place", "lieu");
         values.put("rolling", "glissant");
         values.put("running", "en cours");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("seen", "vus");
         values.put("seen · %d%% caught", "vus · %d%% capturés");
         values.put("selected species only", "espèces sélectionnées uniquement");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "envoi et ouverture");
         values.put("shortest", "la plus courte");
         values.put("since %1$s", "depuis %1$s");

@@ -27,8 +27,8 @@ final class PgsAssetManager {
         }
     };
 
-    // This is a cache ingress contract, NOT a native provider. No production caller
-    // opens a session until native metadata, identity and lifetime are verified.
+    // The bridge opens a session; the native worker checks metadata and ownership
+    // before touching a game resource. Unavailable artwork always falls back.
     enum GameArt {
         ITEM, SPECIES_BASE, SPECIES_VARIANT, EGG, INCUBATOR, MEDAL, TYPE,
         BUDDY, REWARD, TEAM, GYM, MAP_OBJECT, RAID, EFFECT_FRAME, MODEL_THUMBNAIL
@@ -173,12 +173,14 @@ final class PgsAssetManager {
                 if(bridgeEpoch!=epoch||!bridgeEnabled||pending.isEmpty())return;
                 req=pending.values().iterator().next();pending.remove(req.key);
                 if(CACHE.get(req.key)!=null)return;
+                Long until=retry.get(req.key);
+                if(until!=null&&System.nanoTime()-until<0)return;
+                inFlight=req;flightDeadline=System.nanoTime()+5_000_000_000L;
             }
             boolean accepted=nativeArtworkSubmit(epoch,req.kind,req.id,req.flags,req.name);
             synchronized(PgsAssetManager.class){
                 if(bridgeEpoch!=epoch||!bridgeEnabled)return;
-                if(accepted){inFlight=req;flightDeadline=System.nanoTime()+5_000_000_000L;}
-                else cooldown(req,RETRY_NS);
+                if(!accepted&&inFlight==req){inFlight=null;flightDeadline=0;cooldown(req,RETRY_NS);}
             }
         }catch(RuntimeException|LinkageError|OutOfMemoryError unavailable){
             // Optional visual provider, not a gameplay transport failure.
@@ -256,7 +258,7 @@ final class PgsAssetManager {
     }
 
     /**
-     * Boundary for a future verified native adapter. Accepts only a cropped,
+     * Boundary for the owner-thread native adapter. Accepts only a cropped,
      * unrotated RGBA8888 snapshot with straight alpha (no atlas or Unity pointer).
      * The caller must validate the sprite/texture identity and readability on
      * the game owner thread; conversion runs outside the cache lock.

@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -42,8 +43,16 @@ final class MapTileCache {
         synchronized (DISK_LOCK) {
             File file = new File(directory, key + ".png");
             if (file.isFile() && System.currentTimeMillis() - file.lastModified() < CACHE_TTL) {
-                try (InputStream stream = new FileInputStream(file)) { return decode(readBounded(stream)); }
-                catch (IOException e) { file.delete(); }
+                try (InputStream stream = new FileInputStream(file)) {
+                    Bitmap tile = decode(readBounded(stream));
+                    checkInterrupted();
+                    return tile;
+                } catch (InterruptedIOException e) {
+                    throw e; // Cancellation is not evidence of a corrupt tile.
+                } catch (IOException e) {
+                    checkInterrupted();
+                    file.delete();
+                }
             }
             return null;
         }
@@ -56,7 +65,8 @@ final class MapTileCache {
                 ensureDirectory();
                 MapTileFile.replace(new File(directory, key + ".png"), bytes, TILE_BYTE_LIMIT);
                 // Bound disk use without listing the whole directory on every write.
-                if (writes.incrementAndGet() % 32 == 0) trim();
+                int count = writes.incrementAndGet();
+                if (count == 1 || count % 32 == 0) trim();
             } catch (IOException | SecurityException ignored) {
                 // Cache failures never invalidate an already decoded bitmap or remove the old tile.
             }
@@ -85,13 +95,20 @@ final class MapTileCache {
 
     static byte[] readBounded(InputStream stream) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buffer = new byte[8192]; int count;
-        while ((count = stream.read(buffer)) != -1) {
-            if (Thread.currentThread().isInterrupted()) throw new IOException("Map closed");
+        byte[] buffer = new byte[8192];
+        while (true) {
+            checkInterrupted();
+            int count = stream.read(buffer);
+            checkInterrupted(); // Also check when the read returns EOF.
+            if (count == -1) break;
             if (out.size() + count > TILE_BYTE_LIMIT) throw new IOException("Oversize map tile");
             out.write(buffer, 0, count);
         }
         return out.toByteArray();
+    }
+
+    private static void checkInterrupted() throws InterruptedIOException {
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Map closed");
     }
 
     static Bitmap decode(byte[] bytes) throws IOException {

@@ -48,7 +48,14 @@ try {
         $apk = Join-Path $root 'pgs\build\pgs-preview.apk'
         & (Join-Path $sdk "build-tools\$buildTools\apksigner.bat") verify $apk
         if ($LASTEXITCODE -ne 0) { throw 'Falha ao verificar a assinatura de desenvolvimento.' }
-        $sha = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLowerInvariant()
+        $digest = [Security.Cryptography.SHA256]::Create()
+        $stream = [IO.File]::OpenRead($apk)
+        try {
+            $sha = [BitConverter]::ToString($digest.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()
+        } finally {
+            $stream.Dispose()
+            $digest.Dispose()
+        }
         Write-Output "Prévia Android: $apk"
         Write-Output "SHA-256: $sha"
     } finally {

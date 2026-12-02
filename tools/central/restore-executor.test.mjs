@@ -28,3 +28,9 @@ for(const [label,opt,status] of [['write unavailable',{writeFail:true}],['missin
  test(label+' rejects before state mutation',async()=>{const e=environment(opt);await assert.rejects(executeSafeRestore(e.args),status?{status}:undefined);assert.equal(e.current.revision,5);if(opt.conflict)assert.deepEqual(e.snapshot.tasks,base);else assert.ok(!e.events.includes('persist'))});
 }
 test('no-op performs no backup or write',async()=>{const e=environment({noop:true});assert.equal((await executeSafeRestore(e.args)).row.revision,5);assert.deepEqual(e.events,['plan'])});
+
+test('corrupt snapshot is rejected without state mutation',async()=>{const e=environment();e.args.readBackup=async()=>({revision:5,highId:9,tasks:null});await assert.rejects(executeSafeRestore(e.args),{status:409});assert.equal(e.current.revision,5);assert.ok(!e.events.includes('persist'))});
+test('unreadable backup does not commit',async()=>{const e=environment();e.args.readBackup=async()=>{throw Error('Read failure')};await assert.rejects(executeSafeRestore(e.args),/Read failure/);assert.equal(e.current.revision,5);assert.ok(!e.events.includes('persist'))});
+test('stale preview also rejects a no-op recovery',async()=>{const e=environment({noop:true});e.args.planHash='stale';await assert.rejects(executeSafeRestore(e.args),{status:409});assert.deepEqual(e.events,['plan'])});
+test('missing eligible record rejects an inconsistent planner response',async()=>{const e=environment(),plan=await e.args.makePlan();e.args.makePlan=async()=>({...plan,tasks:plan.tasks.filter(t=>t.id!==4)});await assert.rejects(executeSafeRestore(e.args),{status:422});assert.equal(e.current.revision,5);assert.ok(!e.events.includes('backup'))});
+test('unauthorized no-op does not disclose plan or backup',async()=>{const e=environment({noop:true});e.args.actor=null;await assert.rejects(executeSafeRestore(e.args),{status:403});assert.deepEqual(e.events,[])});

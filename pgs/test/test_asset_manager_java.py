@@ -67,6 +67,7 @@ public class AssetManagerTest {
     check(PgsAssetManager.berryPath(708).endsWith("berry-707.png"),"Silver Pinap mapping");
     check(PgsAssetManager.berryPath(707)==null,"Do not reinterpret unrelated item ID");
     check(PgsAssetManager.item(c,1)==null,"Unverified item retains fallback");
+    check(PgsAssetManager.item(c,1402)==null,"Do not substitute a free ticket for a premium pass");
     check(PgsAssetManager.species(c,0)==null && PgsAssetManager.species(c,1026)==null,"Bounded species");
     check(PgsAssetManager.mapIcon(c,"../unknown.png")==null,"Reject path traversal");
     check(PgAssets.opens==0,"Invalid identities never load");
@@ -74,6 +75,7 @@ public class AssetManagerTest {
     check(b!=null && PgsAssetManager.item(c,701)==b,"Share berry and item");
     check(PgsAssetManager.mapIcon(c,"berry-701.png")==b && PgAssets.opens==1,"Share map art");
     check(PgsAssetManager.mapIcon(c,"berry-701.png",8)!=b,"Keep sample sizes separate");
+    check(PgsAssetManager.item(c,1401)==PgsAssetManager.mapIcon(c,"auto-raid.png"),"Exact free raid ticket");
     check(PgsAssetManager.mapIcon(c,"missing.png")==null,"Missing stays missing");
     int opens=PgAssets.opens;
     check(PgsAssetManager.mapIcon(c,"missing.png")==null && PgAssets.opens==opens,"Negative cache");

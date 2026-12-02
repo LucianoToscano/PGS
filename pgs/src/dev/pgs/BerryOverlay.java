@@ -10,6 +10,7 @@ final class BerryOverlay extends View {
     private static final String[] NAMES=BerryPriorityPicker.NAMES;
     private final Activity activity;
     private final Bitmap[] icons=new Bitmap[IDS.length];
+    private long artRevision=-1;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final BerryPriorityPicker picker;
 
@@ -25,6 +26,8 @@ final class BerryOverlay extends View {
     void refresh(){
         boolean visible=Control.encounterBerryVisible();setVisibility(visible?VISIBLE:GONE);
         if(!visible)picker.close();
+        long revision=PgsAssetManager.nativeRevision();
+        if(visible&&artRevision!=revision){artRevision=revision;for(int i=1;i<IDS.length;i++)icons[i]=PgsAssetManager.berry(activity,IDS[i]);}
         int id=Control.autoBerrySelected();
         setContentDescription(I18n.format("Catch berry: %1$s%2$s. Tap to choose berry priorities.", String.valueOf((Object)(NAMES[index(id)])), String.valueOf((Object)((id==0?"":", "+Control.berryCount(id)+" available")))));
         setEnabled(!Control.encounterBerryBusy());invalidate();picker.refresh();

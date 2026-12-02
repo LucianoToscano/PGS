@@ -1533,5 +1533,10 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "« %1$s » sera supprimé. Toute marche en cours reste inchangée.",
   "✨ Shiny %1$s": "✨ %1$s chromatique",
   "✨ Shiny caught": "✨ Chromatique capturé",
-  "✨ Shiny found": "✨ Chromatique trouvé"
+  "✨ Shiny found": "✨ Chromatique trouvé",
+  "Live 100% IV encounters": "Rencontres en direct avec IV à 100%",
+  "Pokémon name or Pokédex number": "Nom du Pokémon ou numéro du Pokédex",
+  "Could not refresh the feed.": "Impossible d’actualiser le flux.",
+  "%1$d results · feed age %2$d min": "%1$d résultats · données d’il y a %2$d min",
+  "Level %1$d": "Niveau %1$d"
 }

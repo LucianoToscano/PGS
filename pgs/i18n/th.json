@@ -1533,5 +1533,10 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "จะลบ “%1$s” การเดินที่กำลังดำเนินอยู่จะไม่ได้รับผลกระทบ",
   "✨ Shiny %1$s": "✨ ไชนี %1$s",
   "✨ Shiny caught": "✨ จับไชนีได้แล้ว",
-  "✨ Shiny found": "✨ พบไชนี"
+  "✨ Shiny found": "✨ พบไชนี",
+  "Live 100% IV encounters": "โปเกมอน IV 100% ที่กำลังปรากฏ",
+  "Pokémon name or Pokédex number": "ชื่อโปเกมอนหรือหมายเลขโปเกเด็กซ์",
+  "Could not refresh the feed.": "ไม่สามารถรีเฟรชฟีดได้",
+  "%1$d results · feed age %2$d min": "%1$d ผลลัพธ์ · ข้อมูลเมื่อ %2$d นาทีที่แล้ว",
+  "Level %1$d": "เลเวล %1$d"
 }

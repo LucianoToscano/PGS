@@ -1533,5 +1533,10 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "“%1$s”을(를) 삭제합니다. 진행 중인 걷기는 영향을 받지 않습니다.",
   "✨ Shiny %1$s": "✨ 이로치 %1$s",
   "✨ Shiny caught": "✨ 이로치를 잡았습니다.",
-  "✨ Shiny found": "✨ 이로치 발견"
+  "✨ Shiny found": "✨ 이로치 발견",
+  "Live 100% IV encounters": "IV 100% 실시간 출현",
+  "Pokémon name or Pokédex number": "포켓몬 이름 또는 도감 번호",
+  "Could not refresh the feed.": "피드를 새로고침할 수 없습니다.",
+  "%1$d results · feed age %2$d min": "결과 %1$d개 · %2$d분 전 데이터",
+  "Level %1$d": "레벨 %1$d"
 }

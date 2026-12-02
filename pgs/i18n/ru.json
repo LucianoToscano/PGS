@@ -1533,5 +1533,10 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "«%1$s» будет удалено. Это не повлияет на текущую ходьбу.",
   "✨ Shiny %1$s": "✨ Шайни %1$s",
   "✨ Shiny caught": "✨ Шайни пойман",
-  "✨ Shiny found": "✨ Найден шайни"
+  "✨ Shiny found": "✨ Найден шайни",
+  "Live 100% IV encounters": "Активные встречи с IV 100%",
+  "Pokémon name or Pokédex number": "Имя покемона или номер Покедекса",
+  "Could not refresh the feed.": "Не удалось обновить ленту.",
+  "%1$d results · feed age %2$d min": "Результатов: %1$d · данные %2$d мин. назад",
+  "Level %1$d": "Уровень %1$d"
 }

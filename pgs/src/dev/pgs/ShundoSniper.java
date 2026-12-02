@@ -45,10 +45,6 @@ public final class ShundoSniper {
     // The shortest time between two teleports, chosen by the user (seconds; 0 = right away).
     static final int[] GAPS = {0, 30, 60, 90};
     static final String[] GAP_LABELS = {"Right away", "30 seconds", "60 seconds", "90 seconds"};
-    // The PGS feed: one server polls LivePokeMap's whole-map 100% IV list and publishes it as a compact
-    // file, {"v":1,"fetched_ms":..,"interval_s":..,"hundos":[[encounter_id,dex,form,lat,lon,despawn_ms,cp,level],..]},
-    // so no sign-in is needed. About 130 KB gzipped; ShundoPacing decides how often it is read.
-    static final String FEED_URL = "https://pgs-hundo-feed.lucianotoscano.workers.dev/hundos.json";
 
     /**
      * One 100% IV spawn from a feed; coordinates are NaN until PoGoCoordinates reveals them. A spot is a
@@ -406,7 +402,7 @@ public final class ShundoSniper {
         synchronized (LOCK) { liveClient = live; pogoClient = pogo; wantLive = useLive; wantPogo = usePogo; wantFeed = useFeed; queued = candidates.size(); gen = liveGen; }
         if (wantFeed && now - lastFeed >= ShundoPacing.feedDelay(queued, feedFailed)) {
             lastFeed = now;
-            try { serverSeen = readFeed(now); feedFailed = false; }
+            try { serverSeen = readFeed(); feedFailed = false; }
             catch (Exception e) { serverSeen = -1; feedFailed = true; }
             feedNote = feedLine();
         }
@@ -501,40 +497,20 @@ public final class ShundoSniper {
         return "PGS feed: " + seen + " seen" + (serverSeen < 0 || moonaniDown ? " (part unavailable)" : "");
     }
     /** Reads the PGS feed and adds its rows; returns how many were taken. Worker thread only. */
-    private static int readFeed(long now) throws Exception {
-        java.net.HttpURLConnection http = (java.net.HttpURLConnection) new java.net.URL(FEED_URL).openConnection();
-        http.setConnectTimeout(15_000); http.setReadTimeout(20_000);
-        http.setRequestProperty("Accept", "application/json");
-        http.setRequestProperty("User-Agent", "PGS-ShundoSniper");
-        try {
-            if (http.getResponseCode() != 200) throw new java.io.IOException("HTTP " + http.getResponseCode());
-            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-            try (java.io.InputStream in = http.getInputStream()) {
-                byte[] buffer = new byte[16384]; int n;
-                while ((n = in.read(buffer)) != -1) { if (bytes.size() + n > 8 * 1024 * 1024) throw new java.io.IOException("feed too large"); bytes.write(buffer, 0, n); }
+    private static int readFeed() throws Exception {
+        PgsHundoFeed.Snapshot snapshot = PgsHundoFeed.read();
+        int added = 0;
+        long now = System.currentTimeMillis();
+        for (PgsHundoFeed.Encounter entry : snapshot.encounters) {
+            if (entry.expiresAt <= now) continue;
+            if (entry.spot) {
+                added += addSpot(entry.id, entry.dex, "PGS feed", entry.lat, entry.lon, entry.expiresAt);
+            } else {
+                added += add("pokemon:" + entry.id, entry.dex, speciesName(entry.dex, "#" + entry.dex),
+                    "PGS feed", entry.lat, entry.lon, entry.expiresAt, null);
             }
-            JSONObject root = new JSONObject(bytes.toString("UTF-8"));
-            if (root.optInt("v") != 1) throw new java.io.IOException("unknown feed version");
-            JSONArray rows = root.optJSONArray("hundos");
-            int added = 0;
-            for (int i = 0; rows != null && i < rows.length(); i++) {
-                JSONArray r = rows.optJSONArray(i);
-                if (r == null || r.length() < 6) continue;
-                long despawn = r.optLong(5, 0);
-                if (despawn > 0 && despawn <= now) continue;
-                int dex = r.optInt(1, 0);
-                added += add("pokemon:" + r.optString(0, ""), dex, speciesName(dex, dex > 0 ? "#" + dex : "Pokémon"), "PGS feed",
-                    r.optDouble(3, Double.NaN), r.optDouble(4, Double.NaN), despawn, null);
-            }
-            // Spawns without an encounter id (the city maps), found by species and place.
-            JSONArray spots = root.optJSONArray("spots");
-            for (int i = 0; spots != null && i < spots.length(); i++) {
-                JSONArray r = spots.optJSONArray(i);
-                if (r == null || r.length() < 6) continue;
-                added += addSpot(r.optString(0, ""), r.optInt(1, 0), "PGS feed", r.optDouble(3, Double.NaN), r.optDouble(4, Double.NaN), r.optLong(5, 0));
-            }
-            return added;
-        } finally { http.disconnect(); }
+        }
+        return added;
     }
     // Under LOCK: forgets spawns whose despawn (plus a grace period) has passed.
     private static void pruneTried(long now) {

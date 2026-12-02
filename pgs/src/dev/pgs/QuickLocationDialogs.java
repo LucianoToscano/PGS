@@ -200,7 +200,7 @@ public final class QuickLocationDialogs {
     }
 
     /** Names and saves a location as a favorite (the World map's Favorites). */
-    private static void saveFavorite(Activity activity, double latitude, double longitude) {
+    static void saveFavorite(Activity activity, double latitude, double longitude) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
         Context ctx = themed(activity);
         LinearLayout form = new LinearLayout(ctx); form.setOrientation(LinearLayout.VERTICAL);

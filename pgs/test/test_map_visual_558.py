@@ -51,3 +51,40 @@ public class MapPaletteFixture {
         self.assertIn("return PgsAssetManager.gameMapIcon(context,name);",source)
         self.assertNotIn("markerIcons",source)
         self.assertNotIn("https://pokemongo.com",source)
+
+    def test_marker_detail_policy(self):
+        compiler,runtime=java_tools()
+        with tempfile.TemporaryDirectory() as work:
+            fixture=Path(work)/"MapDetailFixture.java"
+            fixture.write_text("""package dev.pgs;
+public final class MapDetailFixture {
+    public static void main(String[] args){
+        float last=0;
+        for(int z=0;z<=19;z++){
+            float r=MapOptics.markerRadiusDp(z);
+            if(r<last||r<=0||MapOptics.markerTapRadiusDp(z)<r)throw new AssertionError("marker radius");
+            last=r;
+        }
+        if(MapOptics.detailedMarkers(14)||!MapOptics.detailedMarkers(15))throw new AssertionError("detail threshold");
+    }
+}
+""",encoding="utf-8")
+            result=subprocess.run([str(compiler),"-encoding","UTF-8","-d",work,str(ROOT/"src/dev/pgs/MapOptics.java"),str(ROOT/"src/dev/pgs/MapProjection.java"),str(fixture)],capture_output=True,text=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            result=subprocess.run([str(runtime),"-cp",work,"dev.pgs.MapDetailFixture"],capture_output=True,text=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
+    def test_contextual_map_controls_preserve_destination(self):
+        dialog=(ROOT/"src/dev/pgs/WorldMapDialog.java").read_text(encoding="utf-8")
+        poi=(ROOT/"src/dev/pgs/MapPoiLayer.java").read_text(encoding="utf-8")
+        self.assertIn("MapOptics.markerTapRadiusDp(projector.zoom())",poi)
+        self.assertIn("MapOptics.detailedMarkers(projector.zoom())",poi)
+        self.assertIn("case KeyEvent.KEYCODE_DPAD_LEFT",dialog)
+        self.assertIn("case KeyEvent.KEYCODE_NUMPAD_ADD",dialog)
+        reveal=dialog.split("void revealPoi(JSONObject p){",1)[1].split("void select(double",1)[0]
+        self.assertNotIn("onDestination",reveal)
+        self.assertNotIn("this.latitude",reveal)
+        self.assertIn("nearPoiCard",dialog)
+        self.assertIn("selectionFresh()",poi)
+        self.assertIn("Loaded points; active layers",poi)
+        self.assertIn("copySelected.setOnClickListener",dialog)

@@ -50,6 +50,7 @@ if (!(Test-Path -LiteralPath $binary) -or !(Test-Path -LiteralPath $modelPath)) 
 }
 
 $arguments = @('--model', $modelPath, '--alias', 'pgs-local', '--host', '127.0.0.1', '--port', '8787',
-    '--ctx-size', '4096', '--parallel', '1', '--threads', '4', '--n-gpu-layers', '0')
+    '--cors-origins', 'localhost', '--no-cors-credentials', '--ctx-size', '4096',
+    '--parallel', '1', '--threads', '4', '--n-gpu-layers', '0')
 & $binary @arguments
 exit $LASTEXITCODE

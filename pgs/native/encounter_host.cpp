@@ -75,6 +75,9 @@
 #include "vgp_incense.h"
 #include "pvp_keep.h"
 #include "buddy_emotion.h"
+// Weak for the isolated host fixtures that intentionally omit optional artwork.
+void pgs_native_artwork_tick(uint64_t,const void*) __attribute__((weak));
+void pgs_native_artwork_stop(uint64_t) __attribute__((weak));
 
 namespace {
 
@@ -2599,6 +2602,7 @@ static int api_tick(uint64_t proven_tid) {
   }
   pgs_storage_iv_tick(os_tid, &g_md);
   pgs_egg_preview_tick(os_tid, &g_md);
+  if(pgs_native_artwork_tick)pgs_native_artwork_tick(os_tid,&g_md);
   // Labels the game's own research card. Reads only what the preview already published.
   pgs_quest_card_tick(os_tid, &g_md);
   pgs_cutscene_skip_tick(os_tid, &g_md);
@@ -2669,6 +2673,7 @@ static int api_stop(uint64_t proven_tid) {
       pgs_evolve_transfer_stop(tid);
       pgs_heal_stop(tid);pgs_auto_boost_stop(tid);pgs_egg_preview_stop(tid);
   pgs_quest_card_stop(tid);pgs_quest_preview_stop(tid);
+      if(pgs_native_artwork_stop)pgs_native_artwork_stop(tid);
       pgs_shundo_stop(tid);
       pgs_shiny_scan_stop(tid);
       pgs_battery_stop(tid);

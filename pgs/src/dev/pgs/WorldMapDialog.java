@@ -129,6 +129,8 @@ public final class WorldMapDialog {
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
         Button search = button(ui, I18n.t("Search places, addresses or coordinates"));
         search.setSingleLine(true); search.setEllipsize(TextUtils.TruncateAt.END);
+        search.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+        search.setText("⌕  "+I18n.t("Search places, addresses or coordinates"));
         search.setContentDescription(I18n.t("Search places, addresses or coordinates"));
         searchRow.addView(search, new LinearLayout.LayoutParams(0, dp(activity, 48), 1));
         Button filters = button(ui, I18n.t("Filters"));
@@ -152,8 +154,11 @@ public final class WorldMapDialog {
             final int bit=1<<i; CheckBox toggle=new CheckBox(ui);toggle.setText(I18n.t(names[i]));toggle.setTextSize(13);
             toggle.setMinHeight(dp(activity, 48)); toggle.setSingleLine(true);
             boolean enabled=preferences.getBoolean(names[i],false);if(enabled)map.setPoiLayer(bit,true);toggle.setChecked(enabled);
-            final String key=names[i];toggle.setOnCheckedChangeListener((b,on)->{map.setPoiLayer(bit,on);preferences.edit().putBoolean(key,on).apply();map.refreshPois();});
-            poiRow.addView(toggle,new LinearLayout.LayoutParams(-2,dp(activity,48)));
+            final String key=names[i], title=I18n.t(names[i]);
+            styleMapChip(toggle,title);
+            toggle.setOnCheckedChangeListener((b,on)->{styleMapChip(toggle,title);map.setPoiLayer(bit,on);preferences.edit().putBoolean(key,on).apply();map.refreshPois();});
+            LinearLayout.LayoutParams chipParams=new LinearLayout.LayoutParams(-2,dp(activity,48));
+            chipParams.rightMargin=dp(activity,4);poiRow.addView(toggle,chipParams);
         }
         android.widget.HorizontalScrollView chips = new android.widget.HorizontalScrollView(ui);
         chips.setHorizontalScrollBarEnabled(false); chips.setFillViewport(false); chips.addView(poiRow);
@@ -305,8 +310,11 @@ public final class WorldMapDialog {
         DialogLifecycle.bind(activity, dialog, () -> { if(hotspotsDialog[0]!=null)hotspotsDialog[0].dismiss(); if(cooldownDialog[0]!=null)cooldownDialog[0].dismiss(); if(searchDialog[0]!=null)searchDialog[0].dismiss(); if(routes!=null)routes.close(); places.close(); map.close(); });
         dialog.setOnShowListener(d -> {
             MapTheme.fullScreen(dialog);
-            stylePanel(top); stylePanel(bottom); MapTheme.style(tools); tools.setBackgroundColor(Color.TRANSPARENT);
-            for(Button b:new Button[]{saved,routeMode,locate,plus,minus,close})styleFloatingButton(b);
+            // Independent floating surfaces keep the cartography visible between controls.
+            top.setBackgroundColor(Color.TRANSPARENT);
+            stylePanel(advanced); stylePanel(bottom); MapTheme.style(tools); tools.setBackgroundColor(Color.TRANSPARENT);
+            for(Button b:new Button[]{search,filters,saved,routeMode,locate,plus,minus,close})styleFloatingButton(b);
+            search.setPadding(dp(ui,14),0,dp(ui,12),0);
             if(routes!=null)routes.attach(dialog);
             action.setOnClickListener(v -> {
                 if(routes!=null && routes.editing) { routes.start(); return; }
@@ -338,6 +346,21 @@ public final class WorldMapDialog {
         MapTheme.style(v);
         v.setBackground(SettingsUi.shape(v.getContext(),SettingsUi.surface(),14,SettingsUi.border()));
         v.setPadding(dp(v.getContext(),5),dp(v.getContext(),3),dp(v.getContext(),5),dp(v.getContext(),3));
+    }
+    /** Retain a real checked/accessibility state while drawing compact rounded filter capsules. */
+    private static void styleMapChip(CheckBox chip,String title){
+        Context ui=chip.getContext();boolean checked=chip.isChecked(),dark=MapTheme.dark();
+        int fill=checked?(dark?0xff85cec8:0xff0d716e):(dark?0xff202a30:0xfffcffff);
+        int ink=checked?(dark?0xff123e43:Color.WHITE):(dark?0xffe4eeee:0xff263a40);
+        int border=checked?fill:(dark?0xff536268:0xffd9e2e2);
+        chip.setButtonDrawable((android.graphics.drawable.Drawable)null);
+        chip.setText((checked?"✓ ":"○ ")+title);
+        chip.setContentDescription(title);
+        chip.setGravity(Gravity.CENTER);
+        chip.setBackground(SettingsUi.ripple(SettingsUi.shape(ui,fill,24,border)));
+        chip.setPadding(dp(ui,12),0,dp(ui,12),0);
+        chip.setTextColor(ink);
+        chip.setMinWidth(dp(ui,48));
     }
     private static void styleFloatingButton(Button b) {
         b.setBackground(SettingsUi.ripple(SettingsUi.shape(b.getContext(),SettingsUi.raised(),24,SettingsUi.border())));

@@ -62,6 +62,7 @@ final class MapPoiLayer {
     // Bundled POI art is decoded once and reused every frame; a null entry marks a tried-but-missing
     // asset so the vector fallback renders without re-hitting the AssetManager each draw.
     private final Map<String, Bitmap> markerIcons = new HashMap<>();
+    private long markerArtRevision=-1;
     // Raid-boss base-species id -> English game name, read once from the bundled table (null if unreadable).
     private Map<String, String> bossNames;
     private boolean bossNamesLoaded;
@@ -208,8 +209,10 @@ final class MapPoiLayer {
         return Color.rgb(150, 150, 150);
     }
     private Bitmap loadIcon(String name) {
+        long revision=PgsAssetManager.nativeRevision();
+        if(markerArtRevision!=revision){markerIcons.clear();markerArtRevision=revision;}
         if (markerIcons.containsKey(name)) return markerIcons.get(name);
-        Bitmap bitmap = PgsAssetManager.mapIcon(context,name);
+        Bitmap bitmap = PgsAssetManager.gameMapIcon(context,name);
         markerIcons.put(name, bitmap); return bitmap;
     }
 

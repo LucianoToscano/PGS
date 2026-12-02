@@ -89,6 +89,21 @@ public final class MapDetailFixture {
         self.assertIn("Loaded points; active layers",poi)
         self.assertIn("copySelected.setOnClickListener",dialog)
 
+
+    def test_map_status_suspension_and_snapshot_errors(self):
+        source=(ROOT/"src/dev/pgs/MapTileSource.java").read_text(encoding="utf-8")
+        viewport=source.split("void setViewport(List<Tile> tiles,boolean load,Set<String> requested)",1)[1].split("List<Tile> tiles()",1)[0]
+        self.assertIn("status.setVisibility(load ? android.view.View.VISIBLE : android.view.View.GONE)",viewport)
+        self.assertIn("if(!load){main.removeCallbacks(request);return;}",viewport)
+        self.assertEqual(source.count("readyStatus()"),3)
+        self.assertIn("Toque no mapa para selecionar",source)
+        poi=(ROOT/"src/dev/pgs/MapPoiLayer.java").read_text(encoding="utf-8")
+        self.assertIn("Aguardando locais próximos do jogo",poi)
+        self.assertIn('data.has("error")||data.optJSONArray("points")==null',poi)
+        self.assertIn("catch (Exception ignored) { unavailable=true; }",poi)
+        self.assertIn("if(live!=null&&validPoint(live))selection=live;",poi)
+        self.assertIn("return live!=null&&validPoint(live);",poi)
+
     def test_library_orders_missing_last_and_keeps_source_immutable(self):
         compiler,runtime=java_tools()
         with tempfile.TemporaryDirectory() as work:

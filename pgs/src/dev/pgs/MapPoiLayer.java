@@ -111,7 +111,9 @@ final class MapPoiLayer {
         selection=live!=null?live:point;notifySelection();invalidate.run();
     }
     boolean selectionFresh(){
-        return selection!=null&&!selection.optString("id","").isEmpty()&&findPoi(selection.optString("id"))!=null;
+        if(selection==null)return false;
+        JSONObject live=findPoi(selection.optString("id",""));
+        return live!=null&&validPoint(live);
     }
     private static boolean validPoint(JSONObject p){
         double lat=p.optDouble("lat",Double.NaN),lon=p.optDouble("lon",Double.NaN);
@@ -219,15 +221,24 @@ final class MapPoiLayer {
             catch(Exception e){pois=null;}
             if(pois==null)pois=new JSONArray();invalidate.run();
         }
-        if (poiStatus != null) { String message = layers == 0 ? "Nearby layers off" : "Nearby locations loaded by the game (" + pois.length() + ")";
-            if (layers != 0 && snapshot.isEmpty()) message = "Waiting for nearby game locations";
-            else if (layers != 0) try { if (new JSONObject(snapshot).has("error")) message = "Nearby layers unavailable"; } catch (Exception ignored) {}
-            if(snapshots.demo())message=layers==0?"Camadas demonstrativas desativadas":"Demonstração — "+pois.length()+" pontos fictícios";
+        if (poiStatus != null) {
+            String message;
+            if (layers == 0) message = tr("Nearby layers off","Camadas de recursos desativadas");
+            else if (snapshot.isEmpty()) message = tr("Waiting for nearby game locations","Aguardando locais próximos do jogo");
+            else {
+                boolean unavailable;
+                try { JSONObject data=new JSONObject(snapshot);unavailable=data.has("error")||data.optJSONArray("points")==null; }
+                catch (Exception ignored) { unavailable=true; }
+                message=unavailable?tr("Nearby layers unavailable","Recursos próximos indisponíveis"):
+                    tr("Nearby locations loaded by the game","Locais próximos carregados pelo jogo")+" ("+pois.length()+")";
+            }
+            if(snapshots.demo())message=layers==0?tr("Demo layers off","Camadas demonstrativas desativadas"):
+                tr("Demo","Demonstração")+" — "+pois.length()+" "+tr("fictional points","pontos fictícios");
             poiStatus.setText(message);
         }
         if(selection!=null){
             JSONObject live=findPoi(selection.optString("id",""));
-            if(live!=null)selection=live;
+            if(live!=null&&validPoint(live))selection=live;
             notifySelection();
         }
         invalidate.run(); main.removeCallbacks(poiRefresh); main.postDelayed(poiRefresh, 1000);

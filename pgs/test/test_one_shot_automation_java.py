@@ -14,6 +14,7 @@ STUBS = {
     "dev/pgs/AutoRaid.java": "package dev.pgs; public class AutoRaid {public static boolean active;public static boolean running(){return active;}}",
     "dev/pgs/AutoRocket.java": "package dev.pgs; public class AutoRocket {public static boolean active;public static boolean running(){return active;}}",
     "dev/pgs/AutoMax.java": "package dev.pgs; public class AutoMax {public static boolean active;public static boolean running(){return active;}}",
+    "dev/pgs/EzDailies.java": "package dev.pgs; public class EzDailies {public static boolean running(){return false;}}",
     "dev/pgs/StampRally.java": "package dev.pgs; public class StampRally {public static boolean running(){return false;}}",
     'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long now=1000; public static long elapsedRealtime(){return now;}}',
     'android/os/Looper.java': 'package android.os; public class Looper {public static Looper getMainLooper(){return new Looper();}}',

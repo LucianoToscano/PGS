@@ -6,6 +6,9 @@ on:
       - .github/workflows/pgs-auto-sync.yml
       - tools/pgs_upstream_monitor.py
       - tools/test_pgs_upstream_monitor.py
+      - tools/pgs_fork_watch.py
+      - tools/test_pgs_fork_watch.py
+      - docs/PGS_FORK_INVENTORY.json
       - NOTICE
   workflow_dispatch:
   schedule:
@@ -19,13 +22,15 @@ jobs:
   monitor:
     if: github.repository == 'LucianoToscano/PGS' && github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || vars.PGS_AUTO_SYNC_ENABLED != 'false')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Test monitor
-        run: python3 -B -m unittest discover -s tools -p test_pgs_upstream_monitor.py
+        run: |
+          python3 -B -m unittest discover -s tools -p test_pgs_upstream_monitor.py
+          python3 -B -m unittest discover -s tools -p test_pgs_fork_watch.py
       - name: Check public upstream revision
         env:
           REVIEWED_REVISION: ${{ vars.PGS_UPSTREAM_REVIEWED_SHA }}
@@ -41,3 +46,19 @@ jobs:
             cat "$RUNNER_TEMP/pgs-upstream.json"
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check public fork branches
+        if: success() || failure()
+        env:
+          ADDITIONAL_REPOSITORIES: ${{ vars.PGS_FORK_WATCH_ADDITIONAL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tools/pgs_fork_watch.py --additional="$ADDITIONAL_REPOSITORIES" | tee "$RUNNER_TEMP/pgs-fork-watch.json"
+          python3 - "$RUNNER_TEMP/pgs-fork-watch.json" <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          print("### Fork branch watch (metadata only)")
+          for key in ("coverage", "baseline_date", "discovery_complete", "repositories_requested",
+                      "unavailable_repositories", "changed_or_missing_refs"):
+              print(f"- {key}: {report[key]}")
+          PY

@@ -3,9 +3,9 @@
   "tracked_files": 2303,
   "text_files": 1216,
   "remaining_files": 1129,
-  "remaining_occurrences": 33933,
+  "remaining_occurrences": 33935,
   "remaining_by_category": {
-    "documentation": 1938,
+    "documentation": 1940,
     "java": 137,
     "javascript": 9,
     "legal": 6,
@@ -405,7 +405,7 @@
     {
       "path": "docs/engineering/native-asset-manager-537.md",
       "category": "documentation",
-      "occurrences": 7
+      "occurrences": 9
     },
     {
       "path": "docs/engineering/quest-card-v017-foreground.md",
@@ -5664,12 +5664,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 614,
-    "remaining_occurrences": 26525,
+    "remaining_files": 615,
+    "remaining_occurrences": 26526,
     "by_form": {
       "camelcase": 5817,
       "lowercase": 4213,
-      "uppercase": 16495
+      "uppercase": 16496
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -6169,6 +6169,13 @@
         "occurrences": 3,
         "by_form": {
           "uppercase": 3
+        }
+      },
+      {
+        "path": "docs/engineering/native-asset-manager-537.md",
+        "occurrences": 1,
+        "by_form": {
+          "uppercase": 1
         }
       },
       {

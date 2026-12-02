@@ -313,9 +313,9 @@ public final class WorldMapDialog {
         private String walkedText(MotionEngine.RouteSnapshot walked) {
             int total=shownTotal(walked),done=walked.visited,first=shownStop(walked,0)-1;
             int doneShown=walked.looping?done:Math.min(total,first+done);
-            String next=walked.visited<walked.points.length?" · next stop "+shownStop(walked,walked.visited):"";
-            return "Walking a route: "+doneShown+" of "+total+" stops done"+next+" · "
-                +RouteStart.distance(Control.engine.routeProgress().remainingMeters)+" left. Gray stops are done.";
+            String next=walked.visited<walked.points.length?I18n.format(" · next stop %1$d",shownStop(walked,walked.visited)):"";
+            return I18n.format("Walking a route: %1$d of %2$d stops done",doneShown,total)+next+" · "
+                +I18n.format("%1$s left. Gray stops are done.",RouteStart.distance(Control.engine.routeProgress().remainingMeters));
         }
         void addStop() {
             if(draft.size()>=LIMIT)return;

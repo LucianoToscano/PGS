@@ -133,7 +133,7 @@ public final class QuickMenu {
     }
 
     private void updateControls() {
-        String throwing = I18n.t("Auto throw")+": "+I18n.t(Control.autoThrow()?"On":"Off");
+        String throwing = I18n.t("Auto throw")+": "+I18n.t(Control.autoThrow()?"ON":"OFF");
         String tapping = I18n.t("Game map tap")+": "+I18n.t(MAP_TAP_LABELS[Control.mapTapMode()]);
         boolean changed = !throwing.contentEquals(autoThrowLabel.getText()) || !tapping.contentEquals(mapTapLabel.getText());
         if(!throwing.contentEquals(autoThrowLabel.getText()))autoThrowLabel.setText(throwing);

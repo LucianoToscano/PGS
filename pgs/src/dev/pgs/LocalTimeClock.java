@@ -49,18 +49,24 @@ final class LocalTimeClock {
 
     /** Date, time and current UTC offset at {@code now}, e.g. "Fri, Nov 20 · 9:00 PM · UTC+9". */
     static String dateTime(TimeZone zone, long now, boolean twentyFourHour) {
-        SimpleDateFormat format = new SimpleDateFormat(twentyFourHour ? "EEE, MMM d · HH:mm" : "EEE, MMM d · h:mm a", Locale.getDefault());
+        return dateTime(zone,now,twentyFourHour,Locale.US);
+    }
+    static String dateTime(TimeZone zone,long now,boolean twentyFourHour,Locale language) {
+        SimpleDateFormat format = new SimpleDateFormat(twentyFourHour ? "EEE, MMM d · HH:mm" : "EEE, MMM d · h:mm a", language);
         format.setTimeZone(zone);
         return format.format(new Date(now)) + " · " + offset(zone.getOffset(now));
     }
 
     /** The same label for coordinates, or null when their zone is unknown on this device. */
     static String dateTime(double latitude, double longitude, long now, boolean twentyFourHour) {
+        return dateTime(latitude,longitude,now,twentyFourHour,Locale.US);
+    }
+    static String dateTime(double latitude,double longitude,long now,boolean twentyFourHour,Locale language) {
         final String zone;
         try { zone = known(TimeZoneLookup.zoneId(latitude, longitude)); }
         catch (IllegalArgumentException invalid) { return null; }
         if (zone == null) return null;
-        return dateTime(TimeZone.getTimeZone(zone), now, twentyFourHour);
+        return dateTime(TimeZone.getTimeZone(zone), now, twentyFourHour,language);
     }
 
     static String offset(int ms) {

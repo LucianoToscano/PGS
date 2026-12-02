@@ -126,7 +126,7 @@ public final class SmartCatchSettings {
         TextView backgroundOnlyHelp=new TextView(ui);backgroundOnlyHelp.setText(I18n.t("Throws only at Pokémon with a location or special background. With both on, catches shinies and backgrounds."));options.addView(backgroundOnlyHelp);
         backgroundOnly.setOnCheckedChangeListener((v,on)->{if(on!=preferences.backgroundOnly())set("BackgroundOnly",on);});
         TextView only=button(options,I18n.format("Catch only: %1$s", String.valueOf((Object)(count(preferences.catchSpecies(),"All species")))));
-        TextView onlyHelp=new TextView(ui);onlyHelp.setText(I18n.t("When species are selected, VGP+ catches only those and leaves every other Pokémon on the map, shiny or not. With \"Catch only shinies\" on as well, it catches only shinies of those species."));options.addView(onlyHelp);
+        TextView onlyHelp=new TextView(ui);onlyHelp.setText(I18n.t("When species are selected, VGP+ catches only those species. Shiny and background filters also apply to the selected species."));options.addView(onlyHelp);
         only.setOnClickListener(v->SmartCatchSpeciesDialog.showCatchOnly(activity,()->only.setText(I18n.format("Catch only: %1$s", String.valueOf((Object)(count(preferences.catchSpecies(),"All species")))))));
         CheckBox trigger=new CheckBox(ui);trigger.setText(I18n.t("Auto off/on triggers"));trigger.setChecked(triggers.enabled());options.addView(trigger);
         LinearLayout triggerOptions=new LinearLayout(ui);triggerOptions.setOrientation(LinearLayout.VERTICAL);options.addView(triggerOptions);

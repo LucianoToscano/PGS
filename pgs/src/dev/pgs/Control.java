@@ -1066,6 +1066,7 @@ public final class Control {
         new Thread(() -> recoverRunLogs(app),"pgs-log-recovery").start();
         event("session-start", connection);
         AccountProfiles.init(app);
+        EzDailies.bindHistory(app);
         loadState(app);
         loadSettings(app);
         Cooldown.init(app);
@@ -1295,7 +1296,7 @@ public final class Control {
         StampRally.tick(joystickHeld);
         EzDailies.tick(joystickHeld);
         LiveShare.tick();
-        engine.setIdleWalkingAllowed(hostLive()&&desiredEnabled&&!joystickHeld&&!OneShotAutomation.idleBlocked()&&!AutoRaid.running()&&!AutoRocket.running()&&!AutoMax.running()&&!StampRally.running()
+        engine.setIdleWalkingAllowed(hostLive()&&desiredEnabled&&!joystickHeld&&!OneShotAutomation.idleBlocked()&&!AutoRaid.running()&&!AutoRocket.running()&&!AutoMax.running()&&!StampRally.running()&&!EzDailies.running()
             &&!autoWalkPlanning&&!gameRoutesPlanning&&!gameRoutes.running()
             &&!cameraSamplePending()&&!interactionDiagnosticRunning());
         engine.step(seconds);

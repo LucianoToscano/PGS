@@ -1,6 +1,8 @@
 package dev.pgs;
 
 import android.os.SystemClock;
+import android.app.Application;
+import android.content.SharedPreferences;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -36,6 +38,7 @@ public final class EzDailies {
     private static final Object LOCK = new Object();
     private static int steps = ALL, doneMask;
     private static String doneDay = "";
+    private static SharedPreferences history;
     private static boolean running;
     private static long token = System.currentTimeMillis(), since;
     private static int queue, current = -1;
@@ -49,13 +52,22 @@ public final class EzDailies {
     public static boolean running() { synchronized (LOCK) { return running; } }
     /** True while the Team Leader training step runs. */
     public static boolean trainingRunning() { synchronized (LOCK) { return running && current == Step.LEADER.ordinal(); } }
-    public static String status() { synchronized (LOCK) { return message; } }
+    public static String status() { synchronized (LOCK) { return displayText(message); } }
+    /** Translate presentation only; the native protocol and log messages stay unchanged. */
+    static String displayText(String raw) {
+        if(raw==null||raw.isEmpty())return "";
+        String translated=I18n.t(raw);if(!translated.equals(raw))return translated;
+        int split=raw.indexOf(": ");
+        if(split>0){String label=raw.substring(0,split);for(Step step:Step.values())if(step.label.equals(label))return I18n.t(label)+": "+displayText(raw.substring(split+2));
+            if(label.equals("Skipped")||label.equals("Stopped")||label.equals("Error")||label.equals("Done"))return I18n.t(label)+": "+I18n.t(raw.substring(split+2));}
+        return raw;
+    }
     /** The last result line for a step, or "Done today", or "". */
     public static String result(Step step) {
         synchronized (LOCK) {
             String r = results[step.ordinal()];
-            if (r != null) return r;
-            return doneToday(step) ? "Done today" : "";
+            if (r != null) return displayText(r);
+            return doneToday(step) ? I18n.t("Done today") : "";
         }
     }
 
@@ -63,31 +75,33 @@ public final class EzDailies {
         synchronized (LOCK) {
             try { int n = Integer.parseInt(p.getProperty("ezDailiesSteps", String.valueOf(ALL))); steps = n >= 0 && n <= ALL ? n : ALL; }
             catch (NumberFormatException invalid) { steps = ALL; }
-            doneDay = p.getProperty("ezDailiesDay", "");
-            try { doneMask = Integer.parseInt(p.getProperty("ezDailiesDone", "0")) & ALL; } catch (NumberFormatException invalid) { doneMask = 0; }
         }
     }
     public static void write(Properties p) {
         synchronized (LOCK) {
             p.setProperty("ezDailiesSteps", String.valueOf(steps));
-            p.setProperty("ezDailiesDay", doneDay);
-            p.setProperty("ezDailiesDone", String.valueOf(doneMask));
         }
     }
 
+    /** Completion is account-specific even when the user shares ordinary settings across profiles. */
+    static void bindHistory(Application app) {
+        SharedPreferences prefs=AccountProfiles.preferences(app,"ezDailiesHistory");
+        synchronized(LOCK){history=prefs;doneDay=prefs.getString("day","");doneMask=prefs.getInt("mask",0)&ALL;}
+    }
     private static String today() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
     private static boolean doneToday(Step s) { return today().equals(doneDay) && (doneMask & s.bit()) != 0; }
     private static void markDone(Step s) {
         String day = today();
         if (!day.equals(doneDay)) { doneDay = day; doneMask = 0; }
         doneMask |= s.bit();
+        if(history!=null)history.edit().putString("day",doneDay).putInt("mask",doneMask).apply();
     }
 
     public static void start(int mask) {
         if ((mask & ALL) == 0) throw new IllegalArgumentException("Choose at least one daily.");
         if (!Control.automationReady()) throw new IllegalStateException("Wait for the game and location to be ready.");
         if (AutoRaid.running() || AutoRocket.running() || AutoMax.running() || StampRally.running() || OneShotAutomation.enabled()
-            || GiftBatchSettings.running() || BatchEvolutionSettings.enabled() || ShundoSniper.active() || GymAutomationSettings.running())
+            || GiftBatchSettings.running() || GiftBatchSettings.stopPending() || BatchEvolutionSettings.enabled() || ShundoSniper.active() || GymAutomationSettings.running() || Control.gameRoutesRunning() || Control.automationPlanning())
             throw new IllegalStateException("Stop the current automation first.");
         synchronized (LOCK) {
             if (running) return;
@@ -118,7 +132,7 @@ public final class EzDailies {
 
     public static void reset() { synchronized (LOCK) { running = false; current = -1; token++; message = "Not running"; } }
     /** A different game account has its own dailies. */
-    public static void accountChanged() { synchronized (LOCK) { doneDay = ""; doneMask = 0; java.util.Arrays.fill(results, null); } }
+    public static void accountChanged() { synchronized (LOCK) { java.util.Arrays.fill(results, null); } }
 
     /** The slot-12 command while a native step runs, else null. */
     public static String config() {
@@ -137,7 +151,7 @@ public final class EzDailies {
             JSONObject event = new JSONObject(detail);
             long received = Long.parseLong(event.getString("token"));
             String phase = event.optString("phase", "");
-            if (event.has("detail")) return;  // diagnostics only go to the log
+            if (event.has("detail") || !(phase.equals("running")||phase.equals("done")||phase.equals("skipped")||phase.equals("error")||phase.equals("stopped"))) return;  // diagnostics and unknown phases are not terminal results
             synchronized (LOCK) {
                 if (!running || received != token || current < 0) return;
                 Step s = Step.values()[current];
@@ -169,7 +183,7 @@ public final class EzDailies {
             if (current < 0) {
                 int next = -1;
                 for (Step s : ORDER) if ((queue & s.bit()) != 0) { next = s.ordinal(); break; }
-                if (next < 0) { running = false; message = "Done"; Control.saveSettings(); Control.event("ez-dailies-session", "Done"); return; }
+                if (next < 0) { running = false; message = "Done"; Control.event("ez-dailies-session", "Done"); return; }
                 queue &= ~(1 << next); current = next; started = false; since = SystemClock.elapsedRealtime();
                 Step s = Step.values()[next];
                 message = s.label + ": starting";
@@ -191,7 +205,7 @@ public final class EzDailies {
 
     private static void tickGifts(boolean begin) {
         if (begin) {
-            try { GiftBatchSettings.start(GiftBatchSettings.fullBagDefault(), GiftBatchSettings.pinPostcardsDefault()); }
+            try { GiftBatchSettings.startForDailies(GiftBatchSettings.fullBagDefault(), GiftBatchSettings.pinPostcardsDefault()); }
             catch (IllegalStateException | IllegalArgumentException refused) {
                 synchronized (LOCK) { if (current(Step.GIFTS)) finishStep(Step.GIFTS, "Skipped: " + refused.getMessage(), false); }
                 return;
@@ -199,11 +213,12 @@ public final class EzDailies {
             synchronized (LOCK) { if (current(Step.GIFTS)) { started = true; message = Step.GIFTS.label + ": sending and opening"; } }
             return;
         }
-        if (GiftBatchSettings.running()) return;
+        if (GiftBatchSettings.running() || GiftBatchSettings.stopPending()) return;
         String result = GiftBatchSettings.status();
         int cut = result.indexOf('\n');
         String line = cut < 0 ? result : result.substring(0, cut);
-        synchronized (LOCK) { if (current(Step.GIFTS)) finishStep(Step.GIFTS, line, !line.toLowerCase(Locale.US).contains("error")); }
+        boolean done=GiftBatchSettings.completedSuccessfully();
+        synchronized (LOCK) { if (current(Step.GIFTS)) finishStep(Step.GIFTS, line, done); }
     }
 
     private static void tickRoute(boolean begin) {

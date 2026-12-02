@@ -39,7 +39,7 @@ public final class EzDailiesDialog {
         int pad = MapTheme.dp(ui, 16); body.setPadding(pad, pad, pad, pad);
 
         TextView description = new TextView(ui);
-        description.setText("Runs the checked dailies one after another. Ones already done today are skipped, unless only those are checked.");
+        description.setText(I18n.t("Runs the checked dailies one after another. Ones already done today are skipped, unless only those are checked."));
         body.addView(description);
 
         EzDailies.Step[] steps = EzDailies.Step.values();
@@ -47,26 +47,26 @@ public final class EzDailiesDialog {
         TextView[] lines = new TextView[steps.length];
         int saved = EzDailies.steps();
         for (EzDailies.Step step : EzDailies.ORDER) {
-            CheckBox box = new CheckBox(ui); box.setText(step.label); box.setChecked((saved & (1 << step.ordinal())) != 0);
+            CheckBox box = new CheckBox(ui); box.setText(I18n.t(step.label)); box.setChecked((saved & (1 << step.ordinal())) != 0);
             body.addView(box); boxes[step.ordinal()] = box;
             TextView line = new TextView(ui); line.setTextSize(12); line.setPadding(MapTheme.dp(ui, 32), 0, 0, MapTheme.dp(ui, 4));
             body.addView(line); lines[step.ordinal()] = line;
         }
 
         TextView status = new TextView(ui); status.setPadding(0, MapTheme.dp(ui, 8), 0, 0); body.addView(status);
-        Button start = new Button(ui); start.setAllCaps(false); start.setText("Start"); body.addView(start);
-        Button stop = new Button(ui); stop.setAllCaps(false); stop.setText("Stop"); body.addView(stop);
+        Button start = new Button(ui); start.setAllCaps(false); start.setText(I18n.t("Start")); body.addView(start);
+        Button stop = new Button(ui); stop.setAllCaps(false); stop.setText(I18n.t("Stop")); body.addView(stop);
 
         ScrollView scroll = new ScrollView(ui); scroll.addView(body);
-        AlertDialog dialog = new AlertDialog.Builder(ui).setTitle("EZ Button Dailies").setView(scroll)
-            .setPositiveButton("Close", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(ui).setTitle(I18n.t("EZ Button Dailies")).setView(scroll)
+            .setPositiveButton(I18n.t("Close"), null).create();
         Handler handler = new Handler(Looper.getMainLooper());
         Runnable update = () -> {
             boolean busy = EzDailies.running();
             for (EzDailies.Step step : steps) {
                 SettingsUi.enabled(boxes[step.ordinal()], !busy);
                 String result = EzDailies.result(step);
-                lines[step.ordinal()].setText(result.isEmpty() ? ABOUT[step.ordinal()] : result);
+                lines[step.ordinal()].setText(result.isEmpty() ? I18n.t(ABOUT[step.ordinal()]) : result);
             }
             start.setEnabled(!busy); stop.setEnabled(busy);
             status.setText(EzDailies.status());
@@ -92,6 +92,6 @@ public final class EzDailiesDialog {
     }
 
     private static void toast(Activity activity, String message) {
-        Toast.makeText(activity, message == null || message.isEmpty() ? "Could not start." : message, Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, I18n.t(message == null || message.isEmpty() ? "Could not start." : message), Toast.LENGTH_SHORT).show();
     }
 }

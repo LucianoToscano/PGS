@@ -110,7 +110,7 @@ public final class QuickLocationDialogs {
         String[] names = new String[snap.entries.size()];
         for (int i = 0; i < names.length; i++) {
             SavedPlaces.Entry e = snap.entries.get(i);
-            String local = LocalTimeClock.dateTime(e.latitude, e.longitude, now, hours24);
+            String local = LocalTimeClock.dateTime(e.latitude, e.longitude, now, hours24,Locale.forLanguageTag(I18n.language()));
             names[i] = String.format(Locale.US, "%s\n%.6f, %.6f", e.name, e.latitude, e.longitude) + (local == null ? "" : "\n" + local);
         }
         return names;

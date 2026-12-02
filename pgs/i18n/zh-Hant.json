@@ -1536,5 +1536,10 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "將移除「%1$s」。目前進行中的行走不受影響。",
   "✨ Shiny %1$s": "✨ 異色 %1$s",
   "✨ Shiny caught": "✨ 已捕捉異色",
-  "✨ Shiny found": "✨ 發現異色"
+  "✨ Shiny found": "✨ 發現異色",
+  "Live 100% IV encounters": "即時 100% IV 遭遇",
+  "Pokémon name or Pokédex number": "寶可夢名稱或圖鑑編號",
+  "Could not refresh the feed.": "無法重新整理資訊流。",
+  "%1$d results · feed age %2$d min": "%1$d 筆結果 · %2$d 分鐘前的資料",
+  "Level %1$d": "等級 %1$d"
 }

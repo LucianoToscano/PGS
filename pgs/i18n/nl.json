@@ -1536,5 +1536,10 @@
   "“%1$s” will be removed. Any active walk is unaffected.": "‘%1$s’ wordt verwijderd. Een actieve wandeling wordt niet beïnvloed.",
   "✨ Shiny %1$s": "✨ Shiny %1$s",
   "✨ Shiny caught": "✨ Shiny gevangen",
-  "✨ Shiny found": "✨ Shiny gevonden"
+  "✨ Shiny found": "✨ Shiny gevonden",
+  "Live 100% IV encounters": "Live ontmoetingen met 100% IV",
+  "Pokémon name or Pokédex number": "Pokémonnaam of Pokédex-nummer",
+  "Could not refresh the feed.": "De feed kon niet worden vernieuwd.",
+  "%1$d results · feed age %2$d min": "%1$d resultaten · gegevens van %2$d min geleden",
+  "Level %1$d": "Niveau %1$d"
 }

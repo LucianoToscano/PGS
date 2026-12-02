@@ -18,6 +18,9 @@ public class SettingsBackupRulesTest {
         JSONObject egg=valid();egg.getJSONObject("settings").put("eggPreview","true");SettingsBackupRules.validate(egg);
         egg.getJSONObject("settings").put("eggPreview","false");SettingsBackupRules.validate(egg);
         egg.getJSONObject("settings").put("eggPreview","2");rejects(egg);
+        JSONObject pocket=valid();pocket.getJSONObject("settings").put("proximityPocketMode","true");SettingsBackupRules.validate(pocket);
+        pocket.getJSONObject("settings").put("proximityPocketMode","false");SettingsBackupRules.validate(pocket);
+        pocket.getJSONObject("settings").put("proximityPocketMode","2");rejects(pocket);
         SettingsBackupRules.validate(valid().put("format","PGS settings"));
         rejects(valid().put("format","unrecognized"));
         // Old exported backups continue to import without changing preferences or losing data.

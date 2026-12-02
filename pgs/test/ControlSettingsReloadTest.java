@@ -31,7 +31,10 @@ public final class ControlSettingsReloadTest {
         incoming.setProperty("localTimeOverlay","false");
         incoming.setProperty("idleWalking","false"); incoming.setProperty("battleOptions","5"); incoming.setProperty("autoBerry","701"); incoming.setProperty("gymRepeatEnabled","false");
         Control.importSettings(app,incoming,9.3); Control.flushSettings(5000);
-        if(Control.joystickRadiusDp()!=0)throw new AssertionError("Old backup did not default to automatic joystick scale");
+        if(Control.joystickRadiusDp()!=56)throw new AssertionError("An old backup must preserve an unmentioned live joystick radius");
+        java.util.Properties sizeOverride=new java.util.Properties();sizeOverride.setProperty("joystickRadiusDp","0");
+        Control.importSettings(app,sizeOverride,9.3);Control.flushSettings(5000);
+        if(Control.joystickRadiusDp()!=0)throw new AssertionError("Explicit automatic joystick radius was not restored");
         if(Control.idleWalking())throw new AssertionError("Idle walking import did not apply false");
         if(Control.gymRepeatEnabled())throw new AssertionError("Gym repeat import did not apply false");
         if(Control.localTimeOverlay())throw new AssertionError("Local clock import did not apply false");

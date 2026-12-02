@@ -153,7 +153,8 @@ def legacy_inventory():
                                       for row in sources) == 1)
             except (KeyError, TypeError, ValueError):
                 provider_exact = False
-        if path in ("docs/PGS_COMMUNITY_REVIEW.md", "docs/PGS_FORK_INVENTORY.json") and count:
+        if path in ("docs/PGS_COMMUNITY_REVIEW.md", "docs/PGS_FORK_INVENTORY.json",
+                    "docs/PGS_POCKET_MODE_544.md") and count:
             if not pattern.search(external_names.sub("", source)):
                 external_allowed[path] = (count, "verified external repository names in historical provenance")
         if count:

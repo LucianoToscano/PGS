@@ -81,7 +81,8 @@ public final class GpxRouteDialog {
     /** The World-map GPX menu: Save route, Import GPX, Saved routes, Export route. */
     public static void menu(Activity activity, Source source, Selection selection) {
         if (!alive(activity)) return;
-        String[] items = {"Save route", "Import GPX", "Saved routes", "Export route"};
+        String[] items = {I18n.t("Save route"), I18n.t("Import GPX"), I18n.t("Saved routes"), I18n.t("Export route"),
+            tr("Paste coordinate list","Colar lista de coordenadas"),tr("Optimize a separate copy","Otimizar uma cópia separada")};
         AlertDialog dialog = ChoiceList.attach(new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(I18n.t("GPX routes"))
             .setNegativeButton(I18n.t("Close"), null).create(), items, which -> {
                 switch (which) {
@@ -89,9 +90,109 @@ public final class GpxRouteDialog {
                     case 1: importGpx(activity, "the route builder", selection); break;
                     case 2: chooseSaved(activity, selection); break;
                     case 3: exportRoute(activity, source); break;
+                    case 4: pasteCoordinates(activity,selection); break;
+                    case 5: chooseOptimization(activity,source); break;
                 }
             });
         present(activity, dialog);
+    }
+
+    private static String tr(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
+
+    /** Plain-text import uses the same coordinate validator and GPX model. Confirm before replacing a draft. */
+    private static void pasteCoordinates(Activity activity,Selection selection){
+        if(!alive(activity)||selection==null)return;
+        Context ui=MapTheme.wrap(activity);
+        LinearLayout form=new LinearLayout(ui);form.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ui,16);form.setPadding(pad,pad,pad,pad);
+        form.addView(label(ui,tr("One latitude, longitude pair per line. Decimal point; original order and repeated stops are preserved.",
+            "Uma latitude, longitude por linha. Use ponto decimal; a ordem e as paradas repetidas são preservadas."),13));
+        EditText input=new EditText(ui);input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setMinLines(4);input.setMaxLines(7);input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(RoutePlanner.MAX_TEXT)});
+        input.setHint("0.000000, 0.000000");form.addView(input);
+        AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(tr("Paste coordinates","Colar coordenadas")).setView(form)
+            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(tr("Review","Revisar"),null).create();
+        final Thread[] worker={null};
+        dialog.setOnCancelListener(d->{if(worker[0]!=null)worker[0].interrupt();});
+        dialog.setOnShowListener(d->{
+            MapTheme.style(form);MapTheme.styleButtons(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                String text=input.getText().toString();
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                worker[0]=run(()->{
+                    GpxRoute parsed=null;String error=null;
+                    try{parsed=RoutePlanner.parse(tr("Pasted route","Rota colada"),text);}
+                    catch(IOException|IllegalArgumentException e){error=message(e,tr("Invalid coordinate list.","Lista de coordenadas inválida."));}
+                    final GpxRoute result=parsed;final String err=error;
+                    MAIN.post(()->{
+                        if(!alive(activity)||!dialog.isShowing())return;
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                        if(result==null){input.setError(err);return;}
+                        String summary=result.size()+" "+tr("stops","paradas")+" · "+RoutePlanner.duplicates(result)+" "+tr("repeated","repetidas")+"\n"+
+                            tr("Straight-line distance: ","Distância em linha reta: ")+RouteStart.distance(RoutePlanner.distance(result,false))+"\n"+
+                            tr("Load as draft? This replaces the current draft, not saved routes. No movement starts.",
+                                "Carregar como rascunho? Substitui o rascunho atual, não as rotas salvas. Nenhum movimento será iniciado.");
+                        AlertDialog confirm=new AlertDialog.Builder(ui).setTitle(tr("Review imported points","Revisar pontos importados")).setMessage(summary)
+                            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(tr("Load draft","Carregar rascunho"),(c,w)->{
+                                if(!dialog.isShowing())return;dialog.dismiss();deliverImported(activity,result,tr("the route builder","o editor de rotas"),selection);
+                            }).create();
+                        present(activity,confirm);
+                    });
+                });
+            });
+        });
+        present(activity,dialog);
+    }
+
+    /** Plan offline; only the explicitly named separate copy can be saved. */
+    private static void chooseOptimization(Activity activity,Source source){
+        if(!alive(activity))return;
+        GpxRoute original=source==null?null:source.route();
+        if(original==null){note(activity,tr("Build or select a route first.","Crie ou selecione uma rota primeiro."));return;}
+        if(original.size()>RoutePlanner.MAX_OPTIMIZE){
+            note(activity,tr("Optimization limit: ","Limite de otimização: ")+RoutePlanner.MAX_OPTIMIZE+" "+tr("stops","paradas"));return;
+        }
+        String[] options={tr("Open route","Percurso aberto"),tr("Circular route (includes return to start)","Percurso circular (inclui retorno ao início)")};
+        AlertDialog chooser=ChoiceList.attach(new AlertDialog.Builder(MapTheme.wrap(activity))
+            .setTitle(tr("Optimize a separate copy","Otimizar uma cópia separada")).setNegativeButton(I18n.t("Cancel"),null).create(),
+            options,which->optimizeCopy(activity,original,which==1));
+        present(activity,chooser);
+    }
+
+    private static void optimizeCopy(Activity activity,GpxRoute original,boolean loop){
+        if(!alive(activity))return;
+        java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
+        Thread[] task={null};Runnable cancel=()->{cancelled.set(true);if(task[0]!=null)task[0].interrupt();};
+        AlertDialog progress=new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(tr("Optimizing route","Otimizando rota"))
+            .setMessage(tr("Comparing straight-line distances…","Comparando distâncias em linha reta…"))
+            .setNegativeButton(I18n.t("Cancel"),(d,w)->cancel.run()).create();
+        progress.setOnCancelListener(d->cancel.run());DialogLifecycle.bind(activity,progress,cancel);progress.show();
+        task[0]=run(()->{
+            RoutePlanner.Plan plan=null;String error=null;
+            try{plan=RoutePlanner.optimize(original,loop);}
+            catch(IOException|IllegalArgumentException e){error=message(e,tr("Could not optimize the route.","Não foi possível otimizar a rota."));}
+            final RoutePlanner.Plan result=plan;final String err=error;
+            MAIN.post(()->{
+                if(!alive(activity)||cancelled.get()||!progress.isShowing())return;
+                progress.dismiss();
+                if(result==null){note(activity,err);return;}
+                String summary=tr("Original: ","Original: ")+RouteStart.distance(result.beforeMeters)+"\n"+
+                    tr("Candidate: ","Candidata: ")+RouteStart.distance(result.afterMeters)+"\n"+
+                    original.size()+" "+tr("stops retained; ","paradas preservadas; ")+result.duplicates+" "+tr("repeated","repetidas")+"\n"+
+                    tr("Straight-line estimate, not street routing or a guaranteed global optimum. The original remains unchanged.",
+                        "Estimativa em linha reta, não rota viária nem ótimo global garantido. A original permanece intacta.")+
+                    (loop?"\n"+tr("Enable loop when using this saved route.","Ative a repetição ao utilizar esta rota salva."):"");
+                AlertDialog.Builder review=new AlertDialog.Builder(MapTheme.wrap(activity))
+                    .setTitle(tr("Optimization result","Resultado da otimização")).setMessage(summary).setNegativeButton(I18n.t("Close"),null);
+                if(result.afterMeters<result.beforeMeters)review.setPositiveButton(tr("Save copy","Salvar cópia"),(d,w)->{
+                    String suffix=tr(" (optimized)"," (otimizada)");
+                    int end=Math.min(original.name.length(),GpxRoute.NAME_LIMIT-suffix.length());
+                    if(end>0&&Character.isHighSurrogate(original.name.charAt(end-1)))end--;
+                    promptSave(activity,new GpxRoute(original.name.substring(0,end)+suffix,result.route.points()));
+                });
+                present(activity,review.create());
+            });
+        });
     }
 
     // ---- import --------------------------------------------------------------------------

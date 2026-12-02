@@ -50,6 +50,28 @@ class GpxJavaTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('PASS: GpxCodec parsing', result.stdout)
 
+
+    def test_batch_planner(self):
+        compiler, runtime = java_tools()
+        with tempfile.TemporaryDirectory(prefix='pgs-route-planner-') as directory:
+            work = Path(directory)
+            sources = [ROOT / 'src/dev/pgs' / name for name in
+                       ('GpxRoute.java','GpxCodec.java','CoordinateInput.java','RouteStart.java','RoutePlanner.java')]
+            sources.append(ROOT / 'test/RoutePlannerTest.java')
+            compiled = subprocess.run([str(compiler), '-encoding', 'UTF-8', '-d', str(work), *map(str, sources)],
+                                      capture_output=True, text=True, timeout=30)
+            self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
+            result = subprocess.run([str(runtime), '-cp', str(work), 'dev.pgs.RoutePlannerTest'],
+                                    capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn('PASS: RoutePlanner', result.stdout)
+            dialog = (ROOT / 'src/dev/pgs/GpxRouteDialog.java').read_text(encoding='utf-8')
+            self.assertIn('case 4: pasteCoordinates(activity,selection);',dialog)
+            self.assertIn('case 5: chooseOptimization(activity,source);',dialog)
+            optimize = dialog.split('private static void optimizeCopy(',1)[1].split('// ---- import',1)[0]
+            self.assertIn('promptSave(activity,new GpxRoute',optimize)
+            self.assertNotIn('selection.onRoute',optimize)
+
     def test_store(self):
         compiler, runtime = java_tools()
         with tempfile.TemporaryDirectory(prefix='pgs-gpx-store-') as directory:

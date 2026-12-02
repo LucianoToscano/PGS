@@ -121,8 +121,11 @@ public final class GpxCodec {
         xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         xml.append("<gpx version=\"1.1\" creator=\"PGS\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n");
         xml.append("<rte><name>").append(escape(route.name)).append("</name>\n");
-        for (double[] point : route.points())
+        for (double[] point : route.points()) {
+            if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("Export cancelled.");
             xml.append("<rtept lat=\"").append(coord(point[0])).append("\" lon=\"").append(coord(point[1])).append("\"></rtept>\n");
+            if(xml.length()>MAX_BYTES)throw new IOException("Route export exceeds the size limit.");
+        }
         xml.append("</rte>\n</gpx>\n");
         byte[] encoded = xml.toString().getBytes(StandardCharsets.UTF_8);
         if (encoded.length > MAX_BYTES)
@@ -172,6 +175,7 @@ public final class GpxCodec {
 
     private static String coord(double value) {
         // GPX coordinates are xsd:decimal, which excludes scientific notation.
+        if(value==0.0)return Double.toString(value); // Keep the signed zero in an exact numeric round trip.
         return BigDecimal.valueOf(value).toPlainString();
     }
 

@@ -58,6 +58,6 @@ public final class LiveFeedIcons {
     }
 
     private Bitmap mapIcon(String name) {
-        return PgsAssetManager.mapIcon(context,name);
+        return PgsAssetManager.gameMapIcon(context,name);
     }
 }

@@ -390,20 +390,20 @@ public final class WorldMapDialog {
             final double toNearest=RouteStart.meters(lat,lon,points[nearest][0],points[nearest][1]);
             List<String> labels=new ArrayList<>();List<Runnable> actions=new ArrayList<>();
             if(nearest>0&&toNearest<toStart){
-                labels.add("Walk from the closest point\nStop "+(nearest+1)+" of "+points.length+", "+RouteStart.distance(toNearest)+" away");
+                labels.add(I18n.t("Walk from the closest point")+"\n"+I18n.format("Stop %1$d of %2$d, %3$s away",nearest+1,points.length,RouteStart.distance(toNearest)));
                 actions.add(()->walk(RouteStart.from(points,nearest,looping),looping,nearest,points.length));
             }
-            labels.add("Walk from the beginning\n"+RouteStart.distance(toStart)+" away");
+            labels.add(I18n.t("Walk from the beginning")+"\n"+I18n.format("%1$s away",RouteStart.distance(toStart)));
             actions.add(()->walk(points,looping,0,points.length));
             if(teleport!=null){
-                labels.add("Teleport to the beginning\nThen walk the whole route");
+                labels.add(I18n.t("Teleport to the beginning")+"\n"+I18n.t("Then walk the whole route"));
                 actions.add(()->{AlertDialog confirm=TeleportDialog.confirm(activity,points[0][0],points[0][1],(tlat,tlon)->{
                     if(closed||!teleport.onDestination(tlat,tlon))return false;
                     walk(points,looping,0,points.length);return true;
                 });if(confirm!=null)dialogs.add(confirm);});
             }
-            AlertDialog choose=ChoiceList.attach(new AlertDialog.Builder(ui).setTitle("Start “"+routeName+"”")
-                .setNegativeButton("Cancel",null).create(),labels.toArray(new String[0]),which->actions.get(which).run());
+            AlertDialog choose=ChoiceList.attach(new AlertDialog.Builder(ui).setTitle(I18n.format("Start “%1$s”",routeName))
+                .setNegativeButton(I18n.t("Cancel"),null).create(),labels.toArray(new String[0]),which->actions.get(which).run());
             dialogs.add(choose);choose.setOnDismissListener(d->dialogs.remove(choose));
             choose.setOnShowListener(d->MapTheme.styleButtons(choose));
             choose.show();

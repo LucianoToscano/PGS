@@ -305,12 +305,12 @@ public final class AutoWalkDialog {
             java.util.List<String> labels = new java.util.ArrayList<>();
             java.util.List<Runnable> actions = new java.util.ArrayList<>();
             if (offerNearest) {
-                labels.add("Walk from the closest point\nStop " + (nearest + 1) + " of " + points.length + ", " + RouteStart.distance(toNearest) + " away");
+                labels.add(I18n.t("Walk from the closest point")+"\n"+I18n.format("Stop %1$d of %2$d, %3$s away",nearest+1,points.length,RouteStart.distance(toNearest)));
                 actions.add(() -> walkGpx(route, RouteStart.from(points, nearest, looping), looping, nearest));
             }
-            labels.add("Walk from the beginning\n" + RouteStart.distance(toStart) + " away");
+            labels.add(I18n.t("Walk from the beginning")+"\n"+I18n.format("%1$s away",RouteStart.distance(toStart)));
             actions.add(() -> walkGpx(route, points, looping, 0));
-            labels.add("Teleport to the beginning\nThen walk the whole route");
+            labels.add(I18n.t("Teleport to the beginning")+"\n"+I18n.t("Then walk the whole route"));
             actions.add(() -> TeleportDialog.confirm(activity, points[0][0], points[0][1], (tlat, tlon) -> {
                 if (closed) return false;
                 try { Control.teleport(tlat, tlon); }

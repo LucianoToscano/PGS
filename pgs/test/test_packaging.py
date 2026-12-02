@@ -35,6 +35,18 @@ class PackageTests(unittest.TestCase):
                 self.assertTrue(package.call_args.kwargs['research_runtime'])
                 install.assert_not_called()
 
+    def test_asset_survey_profile_is_research_only(self):
+        with patch.object(nonroot,'package',return_value=({'outputs':[]},ROOT)) as package, patch.object(nonroot,'probe') as install, contextlib.redirect_stdout(io.StringIO()):
+            nonroot.main(['--apk','game.apkm','--research-runtime','--il2cpp-survey','--survey-profile','assets','--skip-build'])
+            self.assertEqual(package.call_args.kwargs['survey_profile'],'assets')
+            self.assertTrue(package.call_args.kwargs['il2cpp_survey'])
+            install.assert_not_called()
+        with patch.object(nonroot,'package') as package, contextlib.redirect_stderr(io.StringIO()):
+            for flags in ([],['--research-runtime'],['--il2cpp-survey']):
+                with self.subTest(flags=flags), self.assertRaises(SystemExit):
+                    nonroot.main(['--apk','game.apkm','--survey-profile','assets','--skip-build',*flags])
+            package.assert_not_called()
+
     def test_retired_summary_and_research_catch_cli_reject(self):
         with patch.object(nonroot,'package') as package, contextlib.redirect_stderr(io.StringIO()):
             for flags in (['--quick-summary'],['--research-runtime','--quick-summary'],
@@ -85,7 +97,7 @@ class PackageTests(unittest.TestCase):
                  patch.object(axml,'add_account_restart_activity',side_effect=lambda data:data), \
                  patch.object(axml,'add_install_permissions',side_effect=lambda data:data), \
                  contextlib.redirect_stdout(io.StringIO()):
-                for options in ({},{'il2cpp_survey':True},{'scene_probe':True},
+                for options in ({},{'il2cpp_survey':True},{'il2cpp_survey':True,'survey_profile':'assets'},{'scene_probe':True},
                                 {'scene_observe':True},{'camera_sample':True},{'interaction_probe':True}):
                     with self.subTest(options=options):
                         report,folder=nonroot.package(source,research_runtime=True,**options)
@@ -93,6 +105,7 @@ class PackageTests(unittest.TestCase):
                         with zipfile.ZipFile(report['outputs'][0]['file']) as archive:
                             names=set(archive.namelist())
                             mode=json.loads(archive.read('assets/pgs/mode.json'))
+                            self.assertEqual(mode.get('surveyProfile','default'),options.get('survey_profile','default'))
                             self.assertTrue(mode['gadget'])
                             self.assertFalse(mode.get('compiledGameplay',False))
                             self.assertEqual(archive.read('classes.dex'),b'original-game-dex')

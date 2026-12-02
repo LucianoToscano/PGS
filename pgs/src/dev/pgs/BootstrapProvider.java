@@ -201,6 +201,7 @@ public final class BootstrapProvider extends ContentProvider {
             if(survey) {
                 File diagnostic=copyAsset(context,"pgs/il2cpp-survey.js",directory,"il2cpp-survey.js");
                 parameters.put("surveyPath",diagnostic.getAbsolutePath());
+                if("assets".equals(mode.optString("surveyProfile"))) parameters.put("surveyProfile","assets");
                 Control.event("il2cpp-survey-enabled","Opt-in native ARM64 metadata diagnostic bundled");
             }
             if(cameraProbe) {
@@ -247,7 +248,7 @@ public final class BootstrapProvider extends ContentProvider {
                     out.write(gameConfig.toString().getBytes(StandardCharsets.UTF_8));
                 }
                 parameters.put("translatedRole","host");
-                for(String key:new String[]{"surveyPath","cameraProbePath","sceneProbePath","interactionProbePath"}) parameters.remove(key);
+                for(String key:new String[]{"surveyPath","surveyProfile","cameraProbePath","sceneProbePath","interactionProbePath"}) parameters.remove(key);
                 for(String key:new String[]{"cameraSample","cameraSteering","sceneObserve","interactionProbe"}) parameters.put(key,false);
             }
             JSONObject interaction=new JSONObject().put("type","script").put("path",script.getAbsolutePath()).put("parameters",parameters).put("on_change","ignore");

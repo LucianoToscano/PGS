@@ -115,6 +115,7 @@ function runDiagnostic() {
             if (diagnostic === null)
                 diagnostic = Script.evaluate('/pgs-' + kind + '.js', File.readAllText(path));
             const result = diagnostic.start({ enabled: true,
+                profile: kind === 'il2cpp-survey' && bootParameters.surveyProfile === 'assets' ? 'assets' : 'default',
                 observeRuntime: bootParameters.sceneObserve === true,
                 sampleCamera: bootParameters.cameraSample === true || bootParameters.cameraSteering === true,
                 continuous: bootParameters.cameraSteering === true,

@@ -23,13 +23,7 @@ final class MenuIcon extends View {
 
     MenuIcon(Context c, int kind) {
         super(c); this.kind = kind; setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        Bitmap decoded = null;
-        if (kind == ROUTES) {
-            try (java.io.InputStream in = PgAssets.open(c,"pgs/map-icons/routes.png")) {
-                decoded = BitmapFactory.decodeStream(in);
-            } catch (Exception ignored) { }
-        }
-        routeIcon = decoded;
+        routeIcon = kind == ROUTES ? PgsAssetManager.mapIcon(c,"routes.png") : null;
     }
 
     protected void onDraw(Canvas canvas) {

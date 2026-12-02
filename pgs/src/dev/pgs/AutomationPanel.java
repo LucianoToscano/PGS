@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Handler;
@@ -96,9 +95,7 @@ public final class AutomationPanel {
         row.setClickable(true); row.setFocusable(true); row.setContentDescription(I18n.t(name));
         LinearLayout tile = new LinearLayout(ui); tile.setGravity(Gravity.CENTER);
         ImageView image = new ImageView(ui); image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        Bitmap bitmap = null;
-        if(icon!=null)try (java.io.InputStream in = PgAssets.open(ui, "pgs/map-icons/" + icon)) { bitmap = BitmapFactory.decodeStream(in); }
-        catch (Exception missing) { }
+        Bitmap bitmap = PgsAssetManager.mapIcon(ui,icon);
         if (bitmap != null) {
             image.setImageBitmap(bitmap); tile.addView(image, new LinearLayout.LayoutParams(MapTheme.dp(ui, 28), MapTheme.dp(ui, 28)));
             if (tint) recolor.add(() -> image.setColorFilter(SettingsUi.accent(), PorterDuff.Mode.SRC_IN));  // white art: theme accent

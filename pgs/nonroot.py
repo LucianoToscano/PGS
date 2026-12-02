@@ -178,7 +178,9 @@ def assert_no_research_payload(names):
             raise RuntimeError('Compiled production build must not ship Frida bridge assets: '+name)
 
 
-def package(source, *,research_runtime=False,panel_only=False,download=False,preview=False,probe_abi=None,game_runtime_abi='auto',il2cpp_survey=False,camera_probe=False,camera_sample=False,camera_steering=False,scene_probe=False,scene_observe=False,interaction_probe=False,quick_summary=False,quick_ball=False,quick_close=False,google_browser_login=True):
+def package(source, *,research_runtime=False,panel_only=False,download=False,preview=False,probe_abi=None,game_runtime_abi='auto',il2cpp_survey=False,survey_profile='default',camera_probe=False,camera_sample=False,camera_steering=False,scene_probe=False,scene_observe=False,interaction_probe=False,quick_summary=False,quick_ball=False,quick_close=False,google_browser_login=True):
+    if survey_profile not in ('default','assets') or (survey_profile != 'default' and (not il2cpp_survey or not research_runtime or panel_only)):
+        raise ValueError('Asset survey profile requires --research-runtime --il2cpp-survey')
     if quick_summary: raise ValueError('--quick-summary is retired; production gameplay is compiled by default')
     if research_runtime and panel_only: raise ValueError('--research-runtime cannot be combined with --panel-only')
     if preview and not (research_runtime or panel_only): raise ValueError('Preview requires --research-runtime or --panel-only')
@@ -238,7 +240,9 @@ def package(source, *,research_runtime=False,panel_only=False,download=False,pre
         dex_replacements,dex_bridge_receipt=dex_bridges.rewrite(base,folder/'java-bridges',download=download)
         mode['compiledJavaBridges']=True
     if native_pilot and os.environ.get('PGS_NATIVE_SELFTEST') == '1': mode['nativeSelftest'] = True
-    if il2cpp_survey: mode['il2cppSurvey']=True
+    if il2cpp_survey:
+        mode['il2cppSurvey']=True
+        if survey_profile != 'default': mode['surveyProfile']=survey_profile
     if camera_probe: mode['cameraProbe']=True
     if camera_sample: mode['cameraSample']=True
     if camera_steering: mode['cameraSteering']=True
@@ -431,6 +435,7 @@ def main(argv=None):
     diagnostic.add_argument('--il2cpp-survey',action='store_true',help='Opt-in bounded IL2CPP metadata diagnostic; requires embedded Gadget on native ARM64')
     diagnostic.add_argument('--camera-probe',action='store_true',help='Opt-in bounded camera diagnostic; requires embedded Gadget on native ARM64')
     diagnostic.add_argument('--scene-probe',action='store_true',help='Opt-in scene metadata diagnostic; requires embedded Gadget on native ARM64')
+    parser.add_argument('--survey-profile',choices=('default','assets'),default='default',help='Select graphics asset metadata discovery with --research-runtime --il2cpp-survey')
     parser.add_argument('--scene-observe',action='store_true',help='Opt-in bounded passive scene observation; implies --scene-probe')
     parser.add_argument('--camera-sample',action='store_true',help='Opt-in bounded camera getter sampling on a verified thread; implies --camera-probe')
     parser.add_argument('--camera-steering',action='store_true',help='Opt-in camera steering support using the native ARM64 camera probe; implies --camera-probe')
@@ -442,6 +447,7 @@ def main(argv=None):
     parser.add_argument('--skip-build',action='store_true',help='Use compiled module only if source/checksums still match')
     parser.add_argument('--seconds',type=float,default=0,help='Stop probe desktop logging after this many seconds; 0 waits for Ctrl+C')
     args=parser.parse_args(argv)
+    if args.survey_profile != 'default' and (not args.research_runtime or not args.il2cpp_survey or args.panel_only): parser.error('--survey-profile assets requires --research-runtime --il2cpp-survey')
     if args.research_runtime and args.panel_only: parser.error('--research-runtime cannot be combined with --panel-only')
     if (args.probe or args.build_probe) and not (args.research_runtime or args.panel_only): parser.error('Preview requires --research-runtime or --panel-only')
     if args.research_runtime and (args.quick_close or args.quick_ball): parser.error('Research runtime does not support retired quick gameplay scripts')
@@ -482,7 +488,9 @@ def main(argv=None):
     source=ROOT/'build/pgs-preview.apk' if preview else args.apk.resolve()
     options={'game_runtime_abi':args.runtime_abi} if args.runtime_abi else {}
     if args.research_runtime: options['research_runtime']=True
-    if args.il2cpp_survey: options['il2cpp_survey']=True
+    if args.il2cpp_survey:
+        options['il2cpp_survey']=True
+        if args.survey_profile != 'default': options['survey_profile']=args.survey_profile
     if args.camera_probe: options['camera_probe']=True
     if args.camera_sample: options['camera_sample']=True
     if args.camera_steering: options['camera_steering']=True

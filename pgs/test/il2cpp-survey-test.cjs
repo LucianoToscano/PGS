@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../diagnostics/il2cpp-survey.js'), 'utf8');
 function fixture(options = {}) {
     const calls = [], events = [], timers = new Map(); let timerId = 0, now = 0;
-    const stats = { attached: 0, detached: 0, allocSizes: [], countWrites: 0, lookups: 0 };
+    const stats = { attached: 0, detached: 0, allocSizes: [], countWrites: 0, lookups: 0, freed: 0 };
     class U64 {
         constructor(n) { this.n = BigInt(n); }
         compare(n) { n = BigInt(n); return this.n < n ? -1 : this.n > n ? 1 : 0; }
@@ -19,6 +19,7 @@ function fixture(options = {}) {
         writePointer(p) { this.pointer = p; this.index = 0; }
         writeU64(n) { assert.equal(this.bytes, 8, 'size_t count requires 8 bytes'); this.number = BigInt(n); stats.countWrites++; }
         readU64() { return new U64(this.number); }
+        writeU32(n) { assert.equal(this.bytes,4); this.number=BigInt(n); }
         add(offset) {
             if(this.value !== 'assemblies') return {readU8:()=>{
                 assert(offset < 256,'Name reads must stay bounded');
@@ -55,8 +56,17 @@ function fixture(options = {}) {
             const index = iter.index++;
             return index < (options.methodsPerClass ?? 2) ? new Pointer({ method: index }) : nil();
         },
-        method_get_name: method => new Pointer('method_' + method.value.method),
-        method_get_param_count: method => method.value.method
+        method_get_name: method => new Pointer(options.assetProfile ? (method.value.method===0?'RequestSprite':'UnrelatedMethod') : 'method_' + method.value.method),
+        method_get_param_count: method => options.assetProfile ? 1 : method.value.method,
+        image_get_class_count: () => new U64(options.classCount ?? 3),
+        image_get_class: (image, index) => new Pointer({index}),
+        class_get_name: klass => new Pointer(klass.value.index===0?'ExampleItemAssetProvider':klass.value.index===1?'ItemOutsideNamespace':'OtherClass'),
+        class_get_namespace: klass => new Pointer(klass.value.index===1?'Unrelated.Namespace':'Niantic.Holoholo.AssetBundles'),
+        method_get_return_type: () => new Pointer('sprite-type'),
+        method_get_param: () => new Pointer('item-type'),
+        method_get_flags: (method,flags) => { assert.equal(flags.bytes,4); return 0x10; },
+        type_get_name: type => new Pointer(type.value==='sprite-type'?'UnityEngine.Sprite':'System.Int32'),
+        free: value => { assert(!value.isNull()); stats.freed++; }
     };
     const module = { base: new Pointer('elf'), findExportByName(full) {
         if (full === options.missingExport) return null;
@@ -95,6 +105,14 @@ async function main() {
     const wrong = fixture({ wrongMachine: true });
     assert.equal((await wrong.api.start({ enabled: true })).reason, 'library-architecture-mismatch');
     assert.equal(wrong.signatures.length, 0);
+    const unknown=fixture();assert.equal((await unknown.api.start({enabled:true,profile:'unknown'})).reason,'unknown-profile');assert.equal(unknown.calls.length,0);
+    const asset=fixture({assetProfile:true});const discovered=await asset.api.start({enabled:true,profile:'assets'});
+    assert.equal(discovered.profile,'assets');assert.equal(discovered.classesScanned,3);assert.equal(discovered.classes,1);assert.equal(discovered.methods,1);
+    const signature=asset.events.find(e=>e.kind==='asset-method');assert.equal(signature.className,'Niantic.Holoholo.AssetBundles.ExampleItemAssetProvider');assert.equal(signature.returnType,'UnityEngine.Sprite');assert.deepEqual(signature.parameterTypes,['System.Int32']);assert.equal(signature.static,true);assert.equal(asset.stats.freed,2);assert.equal(asset.stats.attached,asset.stats.detached);
+    assert(!asset.calls.some(name=>/invoke|hook|init$|set_/.test(name)));
+    const missingAsset=fixture({missingExport:'il2cpp_image_get_class_count'});assert.equal((await missingAsset.api.start({enabled:true,profile:'assets'})).status,'error');assert.equal(missingAsset.stats.attached,0);
+    const defaultWithoutAsset=fixture({missingExport:'il2cpp_image_get_class_count'});assert.equal((await defaultWithoutAsset.api.start({enabled:true})).status,'complete');
+    const hugeAsset=fixture({assetProfile:true,classCount:99999});const capped=await hugeAsset.api.start({enabled:true,profile:'assets'});assert.equal(capped.classesScanned,40000);assert(capped.truncated);
     const received=[];
     const good = fixture(); const result = await good.api.start({ enabled: true, onEvent:event=>received.push(event) });
     assert.deepEqual(JSON.parse(JSON.stringify(received)),good.events,'Durable sink receives every event including terminal result');

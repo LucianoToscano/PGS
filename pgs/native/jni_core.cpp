@@ -10,6 +10,7 @@
 #include "runtime_transport_jni.h"
 #include "runtime_bootstrap.h"
 #include "runtime_host.h"
+int pgs_register_native_artwork(JNIEnv *env);
 
 namespace {
 
@@ -76,5 +77,7 @@ jint JNI_OnLoad(JavaVM *vm, void *) {
 
     env->DeleteLocalRef(clazz);
     if(pgs_register_runtime_transport(env)!=0)return JNI_ERR;
+    // Artwork is optional; a missing binding cannot disable the game bridge.
+    pgs_register_native_artwork(env);
     return JNI_VERSION_1_6;
 }

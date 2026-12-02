@@ -124,7 +124,9 @@ class NativeRuntimeTransportJavaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='pgs-native-transport-') as directory:
             work = Path(directory)
             (work / 'Control.java').write_text(control_shell(), encoding='utf-8')
+            (work / 'PgsAssetManager.java').write_text('package dev.pgs; final class PgsAssetManager { static void startNativeBridge(){} static void stopNativeBridge(){} static void resetNativeBridge(){} static void pumpNativeBridge(){} }', encoding='utf-8')
             sources = [
+                work / 'PgsAssetManager.java',
                 work / 'Control.java',
                 ROOT / 'src/dev/pgs/NativeRuntimeTransport.java',
                 ROOT / 'src/dev/pgs/NativeCore.java',

@@ -40,10 +40,11 @@ public class MapPaletteFixture {
 
     def test_markers_reuse_existing_assets_and_respect_egg_state(self):
         source=(ROOT/"src/dev/pgs/MapPoiLayer.java").read_text(encoding="utf-8")
-        self.assertIn("new LiveFeedIcons(context)",source)
-        self.assertIn('!egg && tier.matches("_?[135]") ? speciesIcons.species(point.optInt("boss",0)) : null',source)
+        self.assertNotIn("new LiveFeedIcons(context)",source)
+        self.assertIn('!egg && tier.matches("_?[135]") ? PgsAssetManager.species(context,point.optInt("boss",0)) : null',source)
         self.assertIn("if(icon==null)icon=loadIcon(raidIcon(point));",source)
         self.assertIn("gymFrame.close()",source)
         self.assertIn("drawDefenderLabel(canvas, point, x, y, radius)",source)
-        self.assertIn('PgAssets.open(context, "pgs/map-icons/" + name)',source)
+        self.assertIn("return PgsAssetManager.gameMapIcon(context,name);",source)
+        self.assertNotIn("markerIcons",source)
         self.assertNotIn("https://pokemongo.com",source)

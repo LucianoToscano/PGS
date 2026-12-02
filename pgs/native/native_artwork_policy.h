@@ -1,0 +1,56 @@
+#pragma once
+#include <cmath>
+#include <cstdint>
+#include <cstddef>
+#include <limits>
+#include "native_artwork.h"
+
+namespace pgs_artwork {
+constexpr int kEdge = 512;
+constexpr size_t kBytes = 1024u*1024u;
+constexpr uint32_t kMagic = 0x54524150u; // PART, little endian.
+constexpr size_t kHeader = 24;
+struct Rect { float x,y,w,h; };
+struct Crop { int32_t x,y,w,h; };
+struct Color { float r,g,b,a; };
+static_assert(sizeof(Color)==16 && sizeof(Rect)==16, "Unity value ABI");
+inline bool integer(float f){return std::isfinite(f)&&std::floor(f)==f;}
+inline bool crop(Rect texture,Rect logical,int tw,int th,Crop &out){
+    if(tw<=0||th<=0||tw>8192||th>8192||
+       !integer(texture.x)||!integer(texture.y)||!integer(texture.w)||!integer(texture.h)||
+       texture.x<0||texture.y<0||texture.w<1||texture.h<1||texture.w>kEdge||texture.h>kEdge||
+       texture.w!=logical.w||texture.h!=logical.h||
+       texture.x+texture.w>tw||texture.y+texture.h>th)return false;
+    out={int32_t(texture.x),int32_t(texture.y),int32_t(texture.w),int32_t(texture.h)};return true;
+}
+inline uint8_t channel(float f){return uint8_t(std::lround(std::fmin(1.f,std::fmax(0.f,f))*255.f));}
+inline bool pixels(const Color *src,size_t count,uint8_t *dst,size_t size){
+    if(!src||!dst||count==0||count>kBytes/4||size!=count*4)return false;
+    for(size_t i=0;i<count;i++){
+        const Color &c=src[i];
+        if(!std::isfinite(c.r)||!std::isfinite(c.g)||!std::isfinite(c.b)||!std::isfinite(c.a))return false;
+        const uint8_t a=channel(c.a);dst[i*4+3]=a;
+        dst[i*4]=a?channel(c.r):0;dst[i*4+1]=a?channel(c.g):0;dst[i*4+2]=a?channel(c.b):0;
+    }
+    return true;
+}
+inline void put32(std::vector<uint8_t> &b,size_t offset,uint32_t n){
+    for(unsigned i=0;i<4;i++)b[offset+i]=uint8_t(n>>(8*i));
+}
+inline bool valid_key(const Key &k){
+    if(k.name.size()>96)return false;
+    for(char c:k.name)if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))return false;
+    switch(k.kind){
+        case ITEM: case SOUVENIR: case EFFECT_BANNER:return k.id>0&&k.id<=100000&&k.flags==0&&k.name.empty();
+        case SPECIES_BASE:return k.id>0&&k.id<=1025&&k.flags==0&&k.name.empty();
+        case TYPE:return k.id>0&&k.id<=18&&k.flags>=0&&k.flags<=3&&k.name.empty();
+        case EGG:case EGG_IN_INCUBATOR:return k.id>0&&k.id<=100&&k.flags==0&&k.name.empty();
+        case BUDDY_EMOTION:return k.id>=0&&k.id<=100&&k.flags==0&&k.name.empty();
+        case BEST_BUDDY:return k.id==0&&k.flags==0&&k.name.empty();
+        case GYM_BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&k.name.empty();
+        case QUEST_ICON:return k.id==0&&k.flags==0&&!k.name.empty();
+        case BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&!k.name.empty();
+        default:return false;
+    }
+}
+}

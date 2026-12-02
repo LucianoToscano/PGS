@@ -54,6 +54,8 @@ for(const fails of [false,true]) {
     diagnostic.context.rpc.exports.dispose();
     if(!fails)assert.equal(diagnostic.surveyStops(),1);
 }
+const assets=fixture();assets.context.rpc.exports.init('early',{surveyPath:'survey',surveyProfile:'assets'});assets.scheduled[0]();assets.timeouts.get(1)();
+assert.equal(assets.probeOptions().profile,'assets');assets.context.rpc.exports.dispose();
 const cancelled=fixture();cancelled.context.rpc.exports.init('early',{surveyPath:'survey'});cancelled.scheduled[0]();
 const delayed=cancelled.timeouts.get(1);cancelled.context.rpc.exports.dispose();delayed();
 assert.equal(cancelled.timeouts.size,0);assert.equal(cancelled.surveyStarts(),0);

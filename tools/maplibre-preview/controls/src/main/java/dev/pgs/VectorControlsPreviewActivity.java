@@ -22,7 +22,7 @@ public final class VectorControlsPreviewActivity extends Activity {
         int p=SettingsUi.dp(this,20);layout.setPadding(p,p,p,p);
         TextView title=new TextView(this);title.setText("PGS · homologação visual do mapa");title.setTextSize(23);layout.addView(title);
         TextView info=new TextView(this);
-        info.setText("Prévia do diálogo real do mapa. Não se conecta ao jogo. Os pontos são fictícios. Ative Stops, Gyms ou Raids e, em Filtros, Mapa vetorial experimental. OpenFreeMap recebe a área exibida. Ações de movimento são apenas demonstrações.");
+        info.setText("Prévia do diálogo real do mapa. Não se conecta ao jogo. Os pontos são fictícios. Ative Stops, Gyms ou Raids e, em Filtros, Mapa vetorial leve ou MapLibre Native (prévia). OpenFreeMap recebe a área exibida. Ações de movimento são apenas demonstrações.");
         info.setTextSize(15);layout.addView(info);
         for(boolean dark:new boolean[]{false,true}){
             Button open=new Button(this);open.setText(dark?"Abrir mapa — tema escuro":"Abrir mapa — tema claro");open.setAllCaps(false);

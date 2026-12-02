@@ -170,15 +170,29 @@ public final class WorldMapDialog {
         CheckBox classic = new CheckBox(ui); classic.setText(mapText("Classic map","Mapa clássico")); classic.setMinHeight(dp(activity,48));
         boolean classicStyle=preferences.getBoolean("classicMapStyle",false);
         classic.setChecked(classicStyle); map.setClassicStyle(classicStyle);
-        classic.setOnCheckedChangeListener((b,on)->{preferences.edit().putBoolean("classicMapStyle",on).apply();map.setClassicStyle(on);});
         layers.addView(classic);
         TextView vectorStatus=label(ui,"",11);
-        if(MapBackdrop.previewAllowed(activity)){
-            CheckBox vector=new CheckBox(ui);vector.setText("Mapa vetorial experimental");vector.setMinHeight(dp(activity,48));
-            layers.addView(vector);
-            layers.addView(label(ui,"OpenFreeMap recebe a área visualizada. O mapa raster permanece como alternativa.",11));
-            vector.setOnCheckedChangeListener((b,on)->map.setVectorEnabled(on,activity,root,attribution,vectorStatus));
+        CheckBox lightweight=new CheckBox(ui);lightweight.setText(mapText("Lightweight vector map (experimental)","Mapa vetorial leve (experimental)"));
+        lightweight.setMinHeight(dp(activity,48));layers.addView(lightweight);
+        layers.addView(label(ui,mapText("OpenFreeMap receives the viewed map area. Raster is the fallback.","OpenFreeMap recebe a área visualizada. Se falhar, o mapa raster retorna."),11));
+        final CheckBox nativeVector=MapBackdrop.previewAllowed(activity)?new CheckBox(ui):null;
+        if(nativeVector!=null){
+            nativeVector.setText("MapLibre Native (prévia)");nativeVector.setMinHeight(dp(activity,48));layers.addView(nativeVector);
+            nativeVector.setOnCheckedChangeListener((b,on)->{
+                if(on){lightweight.setChecked(false);classic.setChecked(false);}
+                map.setVectorEnabled(on,activity,root,attribution,vectorStatus);
+            });
         }
+        classic.setOnCheckedChangeListener((b,on)->{
+            if(on){lightweight.setChecked(false);if(nativeVector!=null)nativeVector.setChecked(false);}
+            preferences.edit().putBoolean("classicMapStyle",on).apply();map.setClassicStyle(on);
+        });
+        lightweight.setOnCheckedChangeListener((b,on)->{
+            if(on){classic.setChecked(false);if(nativeVector!=null)nativeVector.setChecked(false);}
+            preferences.edit().putBoolean("lightweightVector",on).apply();
+            map.setLightweightEnabled(on,activity,attribution,vectorStatus);
+        });
+        lightweight.setChecked(!classicStyle&&preferences.getBoolean("lightweightVector",false));
         CappedScroll advanced = new CappedScroll(ui);
         advanced.addView(layers); advanced.setVisibility(View.GONE); top.addView(advanced);
         filters.setOnClickListener(v -> {
@@ -196,7 +210,7 @@ public final class WorldMapDialog {
         // Attribution remains visible for either raster palette; status describes game-loaded coverage.
         bottom.addView(selected); bottom.addView(coverage); map.setPoiStatus(coverage);
         bottom.addView(status);
-        if(MapBackdrop.previewAllowed(activity))bottom.addView(vectorStatus);
+        bottom.addView(vectorStatus);
         LinearLayout decision=new LinearLayout(ui);
         Button action=button(ui,I18n.t("Teleport"));
         Button walkButton=walk==null?null:button(ui,I18n.t("Walk here"));
@@ -614,6 +628,9 @@ public final class WorldMapDialog {
         private final Paint tilePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private boolean classicStyle;
         private MapBackdrop backdrop;
+        private MapTileSource lightweightTiles;
+        private TextView lightweightAttribution;
+        private final Paint vectorTilePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         private FrameLayout backdropParent;
         private TextView vectorStatus,vectorAttribution;
         private boolean vectorActive;
@@ -678,10 +695,45 @@ public final class WorldMapDialog {
             updateSelection();
         }
 
+        private void rasterAttribution(TextView attribution){
+            if(attribution!=null)attribution.setText(Html.fromHtml("© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",Html.FROM_HTML_MODE_LEGACY));
+        }
+        private void vectorAttribution(TextView attribution){
+            attribution.setText(Html.fromHtml("© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> · <a href=\"https://openmaptiles.org/\">OpenMapTiles</a> · <a href=\"https://openfreemap.org/\">OpenFreeMap</a>",Html.FROM_HTML_MODE_LEGACY));
+        }
+        void setLightweightEnabled(boolean enabled,Activity activity,TextView attribution,TextView status){
+            if(closed)return;
+            if(!enabled){closeLightweight();status.setText("");updateRasterTiles();invalidate();return;}
+            if(lightweightTiles!=null)return;
+            closeBackdrop();
+            lightweightAttribution=attribution;
+            final boolean dark=MapTheme.dark();
+            MapVectorTileRenderer renderer=new MapVectorTileRenderer(new File(activity.getCacheDir(),"pgs-map-vector-v1"),dark);
+            lightweightTiles=new MapTileSource(new MapTileSource.Host(){
+                public int zoom(){return zoom;}
+                public void onTilesChanged(){invalidate();}
+                public void onTilesFailed(){
+                    if(closed||lightweightTiles==null)return;
+                    closeLightweight();
+                    status.setText(mapText("Vector unavailable — raster. Toggle the vector mode to retry.","Vetorial indisponível — raster. Desative e reative o modo para tentar novamente."));
+                    updateRasterTiles();invalidate();
+                }
+            },status,new File(activity.getCacheDir(),"pgs-map-vector-v1"),renderer,dark?"vector-night-v1:":"vector-day-v1:");
+            vectorAttribution(attribution);
+            status.setText(mapText("Loading lightweight vector map…","Carregando mapa vetorial leve…"));
+            updateRasterTiles();invalidate();
+        }
+        private void closeLightweight(){
+            MapTileSource old=lightweightTiles;lightweightTiles=null;
+            if(old!=null)old.close();
+            rasterAttribution(lightweightAttribution);
+            lightweightAttribution=null;
+        }
         void setVectorEnabled(boolean enabled,Activity activity,FrameLayout root,TextView attribution,TextView status) {
             if(closed||!MapBackdrop.previewAllowed(activity))return;
             if(!enabled){closeBackdrop();status.setText("Mapa raster");updateRasterTiles();invalidate();return;}
             if(backdrop!=null)return;
+            closeLightweight();
             vectorStatus=status;vectorAttribution=attribution;backdropParent=root;
             MapBackdrop candidate=MapBackdrop.open(activity,()->post(this::backdropChanged));
             if(candidate==null){status.setText("Vetorial indisponível — usando raster");return;}
@@ -742,7 +794,7 @@ public final class WorldMapDialog {
             zoomScale=1; zoom = 14; centerX = MapProjection.x(longitude); centerY = MapProjection.y(latitude);
             updateSelection(); viewportChanged();
         }
-        void retry() { tiles.clearFailures(); if(backdrop!=null)backdrop.retry(); viewportChanged(); }
+        void retry() { tiles.clearFailures(); if(lightweightTiles!=null)lightweightTiles.clearFailures(); if(backdrop!=null)backdrop.retry(); viewportChanged(); }
         void setRoute(List<double[]> points) {
             List<double[]> copy=new ArrayList<>(points.size());
             for(double[] point:points)copy.add(new double[]{point[0],point[1]});
@@ -769,7 +821,7 @@ public final class WorldMapDialog {
         }
         private void updateRasterTiles(){
             if(closed||getWidth()<=0||getHeight()<=0)return;
-            if(vectorActive){tiles.setViewport(Collections.<MapTileSource.Tile>emptyList());return;}
+            if(vectorActive){tiles.setViewport(Collections.<MapTileSource.Tile>emptyList(),false);return;}
             int count = 1 << zoom;
             double pixels = displayedTileSize();
             double originX = centerX * world() - getWidth() / 2.0;
@@ -782,7 +834,8 @@ public final class WorldMapDialog {
                     placed.add(new MapTileSource.Tile(zoom, Math.floorMod(x, count), y, (float)(x * pixels - originX), (float)(y * pixels - originY)));
                 }
             }
-            tiles.setViewport(placed);
+            tiles.setViewport(placed,lightweightTiles==null);
+            if(lightweightTiles!=null)lightweightTiles.setViewport(placed);
         }
 
         protected void onDraw(Canvas canvas) {
@@ -791,9 +844,11 @@ public final class WorldMapDialog {
             paint.setStyle(Paint.Style.FILL);
             for (MapTileSource.Tile tile : tiles.tiles()) {
                 Bitmap bitmap = tiles.bitmap(tile.key);
+                Bitmap vectorBitmap=lightweightTiles==null?null:lightweightTiles.bitmap(tile.key);
                 float pixels = (float)displayedTileSize();
                 RectF bounds = new RectF(tile.left, tile.top, tile.left + pixels, tile.top + pixels);
-                if (bitmap != null) canvas.drawBitmap(bitmap, null, bounds, tilePaint);
+                if(vectorBitmap!=null)canvas.drawBitmap(vectorBitmap,null,bounds,vectorTilePaint);
+                else if (bitmap != null) canvas.drawBitmap(bitmap, null, bounds, tilePaint);
                 else if(!drawParent(canvas,tile,bounds)) {
                     paint.setColor(Color.rgb(202, 211, 216)); paint.setStyle(Paint.Style.STROKE); canvas.drawRect(bounds, paint); paint.setStyle(Paint.Style.FILL);
                 }
@@ -918,6 +973,7 @@ public final class WorldMapDialog {
             if (closed) return;
             closed = true;
             closeBackdrop();
+            closeLightweight();
             poiLayer.close();
             grid.close();
             tiles.close();

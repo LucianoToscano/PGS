@@ -1,19 +1,19 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2328,
-  "text_files": 1241,
-  "remaining_files": 1151,
-  "remaining_occurrences": 33970,
+  "tracked_files": 2339,
+  "text_files": 1252,
+  "remaining_files": 1158,
+  "remaining_occurrences": 33986,
   "remaining_by_category": {
     "documentation": 1939,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26292,
-    "other": 3544,
+    "other": 3559,
     "release_history": 61,
     "tests": 1244,
-    "workflows": 730
+    "workflows": 731
   },
   "tracked_name_matches": [],
   "files": [
@@ -49,6 +49,11 @@
     },
     {
       "path": ".github/workflows/liveshare-runtime-once.yml",
+      "category": "workflows",
+      "occurrences": 1
+    },
+    {
+      "path": ".github/workflows/maplibre-preview.yml",
       "category": "workflows",
       "occurrences": 1
     },
@@ -5461,6 +5466,36 @@
       "path": "tools/liveshare/cloudflare/wrangler.homolog.json",
       "category": "other",
       "occurrences": 2
+    },
+    {
+      "path": "tools/maplibre-preview/README.md",
+      "category": "other",
+      "occurrences": 3
+    },
+    {
+      "path": "tools/maplibre-preview/build.gradle",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
+      "path": "tools/maplibre-preview/src/main/AndroidManifest.xml",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
+      "path": "tools/maplibre-preview/src/main/assets/dark.json",
+      "category": "other",
+      "occurrences": 4
+    },
+    {
+      "path": "tools/maplibre-preview/src/main/assets/light.json",
+      "category": "other",
+      "occurrences": 4
+    },
+    {
+      "path": "tools/maplibre-preview/src/main/java/dev/pgs/map/preview/PreviewActivity.java",
+      "category": "other",
+      "occurrences": 1
     },
     {
       "path": "tools/native_gift_schema.py",

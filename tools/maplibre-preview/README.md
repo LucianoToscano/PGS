@@ -1,0 +1,11 @@
+# PGS — prévia Android vetorial isolada (#558)
+
+Aplicativo separado `dev.pgs.map.preview` para avaliar MapLibre Native real sem alterar o pacote, assinatura, atualizador, código ou dados do jogo. Não é a versão oficial do PGS. Não solicita localização, credenciais ou feed; usa apenas cartografia pública OpenFreeMap e a coordenada explicitamente selecionada. A rede vê a área visualizada. Nenhum download offline em lote.
+
+- OpenGL ES, MapLibre Native 13.7.1 fixado, ARM64, AGP 8.13.2 e Gradle 8.13; min SDK 28. Target 34 é provisório para esta prévia local, não decisão do produto. Não vincular essas dependências ao build oficial sem medir APK, memória, recursos, JNI, conflitos AndroidX e ciclo de vida.
+- Paletas claro/escuro próprias; 15 camadas vetoriais; fonte TileJSON `https://tiles.openfreemap.org/planet` e glifos Noto Sans. Botão "Base padrão" alterna o estilo oficial OpenFreeMap para diagnóstico de estilo. Não representa fallback raster do jogo.
+- Tela útil preenchida, pesquisa direta por coordenadas, zoom, pin de seleção, centralização, troca de tema, botão fechar e atribuição. Sem teleporte, POI real, automação, login, integração Unity, ícone oficial ou afirmação 1:1.
+- O CI gera APK de prévia **debug independente** e verifica composição/bytes. O artefato não deve entrar no atualizador. Antes de homologar: instalar separadamente, testar rede/desconexão, arrastar, zoom, trocar tema, girar aparelho, retomar após background, selecionar coordenadas, observar atribuição, falhas gráficas e memória. Registrar captura e versão Android. Compilação não prova renderização.
+- Próximo passo: encapsular renderizador e integrar os dados/camadas do mapa atual no pipeline real (incluindo Root) após testes de GPU/ABI/recursos. PR #145 Asset Manager ainda precisa de resolução dos conflitos e validação runtime. #118/#119 já integradas em #161; #558 permanece em andamento.
+
+Fontes: https://maplibre.org/maplibre-native/android/examples/getting-started/ ; https://maplibre.org/maplibre-native/docs/book/platforms/android/android-build-flavors.html ; https://central.sonatype.com/artifact/org.maplibre.gl/android-sdk-opengl/versions ; https://openfreemap.org/quick_start/ ; https://gradle.org/release-checksums/ ; https://developer.android.com/build/releases/agp-8-13-0-release-notes

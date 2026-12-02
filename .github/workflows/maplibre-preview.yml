@@ -1,0 +1,53 @@
+name: MapLibre isolated preview
+on:
+  push:
+    paths:
+      - 'tools/maplibre-preview/**'
+      - '.github/workflows/maplibre-preview.yml'
+  pull_request:
+    paths:
+      - 'tools/maplibre-preview/**'
+      - '.github/workflows/maplibre-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - name: Install checksum-pinned Gradle
+        run: |
+          curl --fail --silent --show-error --location --retry 2 https://services.gradle.org/distributions/gradle-8.13-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          echo "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.13/bin" >> "$GITHUB_PATH"
+      - name: Validate styles and compile independent APK
+        run: |
+          python3 tools/maplibre-preview/verify_preview.py
+          gradle --no-daemon -p tools/maplibre-preview assembleDebug
+      - name: Verify packaging and record APK size
+        run: |
+          APK=tools/maplibre-preview/build/outputs/apk/debug/MapVectorPreview-debug.apk
+          python3 tools/maplibre-preview/verify_preview.py "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PGS-maplibre-independent-preview-arm64
+          path: tools/maplibre-preview/build/outputs/apk/debug/MapVectorPreview-debug.apk
+          if-no-files-found: error
+          retention-days: 14

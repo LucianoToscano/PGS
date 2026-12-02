@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2376,
-  "text_files": 1289,
-  "remaining_files": 1193,
-  "remaining_occurrences": 34326,
+  "tracked_files": 2378,
+  "text_files": 1291,
+  "remaining_files": 1195,
+  "remaining_occurrences": 34335,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26328,
-    "other": 3643,
+    "other": 3646,
     "release_history": 61,
-    "tests": 1410,
+    "tests": 1416,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -3703,6 +3703,16 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/src/dev/pgs/JoystickSkin.java",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
+      "path": "pgs/src/dev/pgs/JoystickSkinPolicy.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/JoystickVisibilityState.java",
       "category": "other",
       "occurrences": 1
@@ -5105,7 +5115,7 @@
     {
       "path": "pgs/test/test_joystick_assets.py",
       "category": "tests",
-      "occurrences": 5
+      "occurrences": 11
     },
     {
       "path": "pgs/test/test_joystick_lock_java.py",

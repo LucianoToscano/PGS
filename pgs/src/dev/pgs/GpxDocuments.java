@@ -38,6 +38,14 @@ public final class GpxDocuments extends Fragment {
         launch(activity, intent, callback);
     }
 
+    /** Single user-selected image; no storage permission or broad file access. */
+    public static void openImage(Activity activity, Callback callback) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+            .putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/png","image/jpeg","image/webp"});
+        launch(activity,intent,callback);
+    }
+
     /** As {@link #open}, but several documents can be chosen; {@link Callback#onPicked} runs once for each. */
     public static void openMultiple(Activity activity, Callback callback) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)

@@ -405,6 +405,7 @@ public final class Pad {
         if(proximityPocket!=null)proximityPocket.sync(!closed&&Control.proximityPocketMode()&&!settings.isVisible()
                 &&!(quickMenu!=null&&quickMenu.isShowing())&&!stick.isHeld());
         refreshJoystickVisibility();
+        stick.refreshSkin();
         applyMapScale();
         if(gymFeedOverlay!=null)gymFeedOverlay.refresh(!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing()));
         boolean black=ShundoSniper.dark()&&!settings.isVisible();
@@ -826,9 +827,33 @@ public final class Pad {
         }
         // Original supplied PNGs; keep a vector fallback for unreadable runtime assets.
         private final Bitmap baseSprite, knobSprite, arrowSprite;
+        private Bitmap customBase;
+        private long skinRevision=-1;
+        private final Path skinClip=new Path();
         private final Paint spritePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final RectF spriteBounds = new RectF();
 
+        void refreshSkin(){
+            if(closed)return;
+            long revision=JoystickSkin.revision();
+            if(revision==skinRevision)return;
+            skinRevision=revision;
+            JoystickSkin.load(getContext(),bitmap->{
+                if(closed||skinRevision!=revision||JoystickSkin.revision()!=revision){
+                    if(bitmap!=null)bitmap.recycle();return;
+                }
+                customBase=bitmap;invalidate();
+            });
+        }
+        private void drawCustomBase(Canvas canvas,float cx,float cy,float radius){
+            if(customBase==null)return;
+            float scale=2f*radius/Math.max(customBase.getWidth(),customBase.getHeight());
+            float halfW=customBase.getWidth()*scale/2,halfH=customBase.getHeight()*scale/2;
+            spriteBounds.set(cx-halfW,cy-halfH,cx+halfW,cy+halfH);
+            skinClip.reset();skinClip.addCircle(cx,cy,radius,Path.Direction.CW);
+            int save=canvas.save();canvas.clipPath(skinClip);
+            canvas.drawBitmap(customBase,null,spriteBounds,spritePaint);canvas.restoreToCount(save);
+        }
         private Bitmap loadJoystickSprite(String name) {
             try (java.io.InputStream in = PgAssets.open(getContext(), "pgs/joystick/" + name)) {
                 return BitmapFactory.decodeStream(in);
@@ -851,7 +876,7 @@ public final class Pad {
             int rim = dark ? 0xe59ca0a5 : 0xe5e8eaed;
             int white = enabled ? 0xffffffff : 0xffd6d9dd;
             paint.setStyle(Paint.Style.FILL);
-            boolean originals = baseSprite != null && knobSprite != null && arrowSprite != null;
+            boolean originals = (customBase != null || baseSprite != null) && knobSprite != null && arrowSprite != null;
             float magnitude = (float)Math.hypot(x, y);
             float kx = cx+x*radius*(float)JoystickLock.PADLOCK_OFFSET;
             float ky = cy+y*radius*(float)JoystickLock.PADLOCK_OFFSET;
@@ -862,7 +887,8 @@ public final class Pad {
                 paint.setColor(0x44000000);
                 canvas.drawCircle(cx, cy, radius, paint);
                 spritePaint.setAlpha(enabled ? 255 : 180);
-                drawSprite(canvas, baseSprite, cx, cy, radius);
+                if(customBase!=null)drawCustomBase(canvas,cx,cy,radius);
+                else drawSprite(canvas, baseSprite, cx, cy, radius);
                 if (magnitude > 0f && enabled) {
                     // The source arrow is left-facing in its 588px square.
                     // Rotate the complete image around its original centre, preserving the trace.
@@ -882,6 +908,7 @@ public final class Pad {
             } else {
                 paint.setColor(base);
                 canvas.drawCircle(cx, cy, radius, paint);
+                if(customBase!=null){spritePaint.setAlpha(enabled?255:180);drawCustomBase(canvas,cx,cy,radius);}
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setColor(rim);
                 paint.setStrokeWidth(radius * .035f);

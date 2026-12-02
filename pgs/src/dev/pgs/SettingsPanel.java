@@ -425,6 +425,8 @@ final class SettingsPanel {
         joystickSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.joystickVisible())return; host.setJoystickVisible(checked); });
         joystickSize=button(joystickSizeLabel());core.addView(joystickSize);
         joystickSize.setOnClickListener(v->chooseJoystickSize());
+        Button joystickSkin=button(sizeText("Joystick image","Imagem do joystick"));core.addView(joystickSkin);
+        joystickSkin.setOnClickListener(v->chooseJoystickSkin());
         idleWalkSwitch = switchRow(core, "Idle walking");idleWalkSwitch.setChecked(Control.idleWalking());
         idleWalkSwitch.setOnCheckedChangeListener((v,checked)->{if(checked!=Control.idleWalking())Control.setIdleWalking(checked);});
         caption(core, "When idle, start walking in a circle. Speed 0 pauses it.");
@@ -1401,6 +1403,25 @@ final class SettingsPanel {
     private static String joystickSizeLabel(){
         int radius=Control.joystickRadiusDp();
         return sizeText("Joystick size: ","Tamanho do joystick: ")+(radius==0?sizeText("Automatic","Automático"):radius+" dp");
+    }
+    private void chooseJoystickSkin(){
+        String[] options={sizeText("Choose local image","Escolher imagem do celular"),sizeText("Restore original","Restaurar original")};
+        AlertDialog dialog=ChoiceList.attach(new AlertDialog.Builder(dialogContext())
+            .setTitle(sizeText("Joystick image","Imagem do joystick")).setNegativeButton(I18n.t("Cancel"),null).create(),options,which->{
+                if(which==0){
+                    GpxDocuments.openImage(activity,new GpxDocuments.Callback(){
+                        private boolean picked;
+                        public void onPicked(android.net.Uri uri){if(picked)return;picked=true;JoystickSkin.importImage(activity,uri);}
+                        public void onCancelled(){}
+                    });
+                }else{
+                    AlertDialog confirm=new AlertDialog.Builder(dialogContext()).setTitle(sizeText("Restore original joystick?","Restaurar joystick original?"))
+                        .setMessage(sizeText("Removes only the custom base image for this profile.","Remove apenas a imagem personalizada da base deste perfil."))
+                        .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(sizeText("Restore","Restaurar"),(d,w)->JoystickSkin.restore(activity)).create();
+                    DialogLifecycle.bind(activity,confirm,null);confirm.show();
+                }
+            });
+        DialogLifecycle.bind(activity,dialog,null);dialog.show();
     }
     private void chooseJoystickSize(){
         Context ctx=dialogContext();LinearLayout form=new LinearLayout(ctx);form.setOrientation(LinearLayout.VERTICAL);

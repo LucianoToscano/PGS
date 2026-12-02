@@ -22,8 +22,8 @@ export const createGate=()=>{
  const readGrant=async(db,id,target)=>{const r=await db.prepare('SELECT value FROM central_config WHERE key = ?').bind(`gate512:grant:${id}:${target}`).first();try{return r?.value?JSON.parse(r.value):null}catch{return null}};
  const validGrant=async(db,before,revision)=>{
   if(!before)return null;const g=await readGrant(db,before.id,'homolog');
-  if(!g||g.schema!==1||g.taskId!==before.id||g.revision!==revision||g.target!=='homolog'||g.from!==stage(before)||g.taskHash!==await sha(before)||!verifyDelivery(g.delivery)||!text(g.reviewedBy)||!date(g.reviewedAt)||!record(g.reviewRecord))return null;
-  if(Date.parse(g.reviewedAt)<Date.parse(g.delivery.verifiedAt))return null;
+  if(!g||g.schema!==1||g.taskId!==before.id||(!Number.isSafeInteger(g.revision)||g.revision<1||g.revision>revision)||g.target!=='homolog'||g.from!==stage(before)||g.taskHash!==await sha(before)||!verifyDelivery(g.delivery)||!text(g.reviewedBy)||!date(g.reviewedAt)||!record(g.reviewRecord))return null;
+  if(Date.parse(g.reviewedAt)<Date.parse(g.delivery.verifiedAt)||Date.parse(g.reviewedAt)>Date.now()+60000)return null;
   return g;
  };
  const validReceipt=async t=>{const p=t?.gate512Proof;return p&&verifyDelivery(p.delivery)&&p.taskId===t.id&&p.scopeHash===await sha(scope(t))&&t.gate512Scope===p.delivery.scope&&t.gate512Version===p.delivery.version&&t.gate512DeliveryHash===await sha(p.delivery)&&typeof t.gate512Receipt==='string'?p:null};
@@ -31,6 +31,15 @@ export const createGate=()=>{
   const d=g.delivery;next.gate512Scope=d.scope;next.gate512Version=d.version;next.gate512DeliveryHash=await sha(d);
   next.gate512Receipt=`gate512:${next.id}:${revision+1}`;
   next.gate512Proof={taskId:next.id,scopeHash:await sha(scope(next)),delivery:d,reviewedBy:g.reviewedBy,reviewedAt:g.reviewedAt,reviewRecord:g.reviewRecord,grantRevision:revision,at:now};
+ };
+ const recertify=async(db,row,before)=>{
+  if(!before||stage(before)!=='homolog')throw err(before?.id||0,'Somente tarefas em Validar podem receber comprovante de entrega.');
+  if(await validReceipt(before))return {...before};
+  const grant=await validGrant(db,before,row.revision);
+  if(!grant)throw err(before.id,'Nenhuma concessão técnica válida para a tarefa atual.');
+  const next={...before};
+  await attach(next,grant,row.revision,new Date().toISOString());
+  return next;
  };
  const compareUndo=t=>Object.fromEntries(Object.entries(t||{}).filter(([k])=>k!=='updated'&&k!=='manualStage'&&!owned.includes(k)));
  const apply=async(db,row,next,before,actor,allowManual=false)=>{
@@ -51,6 +60,8 @@ export const createGate=()=>{
   }
   if(owned.some(k=>!same(next[k],before?.[k])))throw err(next.id,'campos de comprovante são exclusivos do servidor.');
   const scopedChanged=!!before&&!same(scope(before),scope(next));
+  if(from==='done'&&changed&&actor?.role!=='browser'&&(!text(next.auditDecision)||next.auditDecision===before.auditDecision))throw err(next.id,'Reabertura de conclusão exige decisão técnica nova e documentada, ou ação do responsável.',403);
+  if(from==='done'&&!changed&&(next.maturity!==before.maturity||!same(next.manualStage,before.manualStage)))throw err(next.id,'O histórico de aceite não pode ser reescrito. Reabra a tarefa antes de alterar o escopo.',403);
   if(!changed){
    if(protectedStage(to)&&before&&(before.gate512Proof||before.verifiedBy==='GPT'||to==='done')&&scopedChanged)throw err(next.id,'reabra a tarefa antes de mudar requisito, evidência ou critério.');
    // Ordinary audit metadata may be updated in a legacy stage; never create an acceptance.
@@ -79,5 +90,5 @@ export const createGate=()=>{
   return {undo:false};
  };
  const availability=async(db,row,t)=>{const s=stage(t),p=await validReceipt(t),g=await validGrant(db,t,row.revision);return {stage:s,deliveryVerified:!!(p||g),scope:(p?.delivery||g?.delivery)?.scope??null,version:(p?.delivery||g?.delivery)?.version??null,canEnterValidation:!protectedStage(s)&&!!g,canConclude:s==='homolog'&&!!(p||g),legacy:protectedStage(s)&&!p,reason:p||g?'Entrega documentada, aceite do responsável separado.':'Entrega individual ainda precisa ser reconciliada.'}};
- return {apply,availability,sha,scope,stage,verifyDelivery};
+ return {apply,availability,recertify,sha,scope,stage,verifyDelivery};
 };

@@ -28,7 +28,16 @@ int main() {
     ShopItem unknown = box; unknown.coin_cost = -1; assert(!free_claimable(unknown));
     ShopItem unlimited = box; unlimited.limit = 0; assert(!free_claimable(unlimited));
     ShopItem web = box; web.web_sku = true; assert(!free_claimable(web));
-    ShopItem gift = box; gift.gift = true; assert(!free_claimable(gift));
+    ShopItem gift = box; gift.gift = true; assert(!free_claimable(gift) && !free_claimed(gift));
+    assert(free_submission_allowed(box,"daily_free","daily_free",true,0));
+    assert(!free_submission_allowed(gift,"daily_free","daily_free",true,100));
+    assert(!free_submission_allowed(paid,"daily_free","daily_free",true,100));
+    assert(!free_submission_allowed(dust,"daily_free","daily_free",true,100));
+    assert(!free_submission_allowed(claimed,"daily_free","daily_free",true,100));
+    assert(!free_submission_allowed(box,"daily_free","different_sku",true,100));
+    assert(!free_submission_allowed(box,"","",true,100));
+    assert(!free_submission_allowed(box,"daily_free","daily_free",false,100));
+    assert(!free_submission_allowed(box,"daily_free","daily_free",true,-1));
     ShopItem expired = box; expired.expired = true; assert(!free_claimable(expired));
     ShopItem flair = box; flair.box = false; assert(!free_claimable(flair) && !free_claimed(flair));   // free avatar flair
 

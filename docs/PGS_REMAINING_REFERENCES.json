@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2378,
-  "text_files": 1291,
-  "remaining_files": 1195,
-  "remaining_occurrences": 34335,
+  "tracked_files": 2379,
+  "text_files": 1292,
+  "remaining_files": 1196,
+  "remaining_occurrences": 34339,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26328,
-    "other": 3646,
+    "other": 3647,
     "release_history": 61,
-    "tests": 1416,
+    "tests": 1419,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -4118,6 +4118,11 @@
       "occurrences": 20
     },
     {
+      "path": "pgs/src/dev/pgs/RouteExport.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/RoutePlanner.java",
       "category": "other",
       "occurrences": 1
@@ -5075,7 +5080,7 @@
     {
       "path": "pgs/test/test_gpx_java.py",
       "category": "tests",
-      "occurrences": 13
+      "occurrences": 16
     },
     {
       "path": "pgs/test/test_gym_automation_preferences_java.py",

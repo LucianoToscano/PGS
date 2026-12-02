@@ -6,6 +6,8 @@ against a minimal shell that just supplies getApplicationContext()/getFilesDir()
 behaviour is simulated. No captured account data, credentials, or network requests are used.
 """
 from pathlib import Path
+import csv
+import json
 import subprocess
 import tempfile
 import unittest
@@ -28,8 +30,49 @@ class GpxJavaTests(unittest.TestCase):
     def test_export_preflight_before_provider_write(self):
         dialog = (ROOT / 'src/dev/pgs/GpxRouteDialog.java').read_text(encoding='utf-8')
         export = dialog.split("private static void writeExport(", 1)[1].split("// ---- saved routes", 1)[0]
-        self.assertLess(export.index("GpxCodec.encode(route)"), export.index("LogExport.writeVerifiedDocument"))
+        self.assertLess(export.index("RouteExport.encode(route,format)"), export.index("LogExport.writeVerifiedDocument"))
         self.assertIn("out -> out.write(encoded)", export)
+
+
+    def test_export_formats(self):
+        compiler, runtime = java_tools()
+        with tempfile.TemporaryDirectory(prefix="route-export-") as directory:
+            work=Path(directory)
+            fixture=work/"ExportFixture.java"
+            fixture.write_text(r"""package dev.pgs;
+public final class ExportFixture {
+    public static void main(String[] args)throws Exception{
+        GpxRoute route=new GpxRoute("São Paulo \"A\" \\ 😃",new double[][]{{-0.0,180},{-23.5,-46.6},{-23.5,-46.6},{0.00000001,-180}});
+        java.nio.file.Path dir=java.nio.file.Paths.get(args[0]);
+        for(RouteExport.Format format:RouteExport.Format.values())
+            java.nio.file.Files.write(dir.resolve("route"+format.extension),RouteExport.encode(route,format));
+        GpxRoute parsed=GpxCodec.read(new java.io.ByteArrayInputStream(RouteExport.encode(route,RouteExport.Format.GPX)),"fallback").get(0);
+        if(!java.util.Arrays.deepEquals(route.points(),parsed.points()))throw new AssertionError("GPX round trip");
+        Thread.currentThread().interrupt();
+        try{RouteExport.encode(route,RouteExport.Format.CSV);throw new AssertionError("cancel");}
+        catch(java.io.InterruptedIOException expected){}finally{Thread.interrupted();}
+        double[][] many=new double[GpxCodec.MAX_POINTS][2];
+        GpxRoute large=new GpxRoute("large",many);
+        for(RouteExport.Format format:RouteExport.Format.values())
+            if(RouteExport.encode(large,format).length>GpxCodec.MAX_BYTES)throw new AssertionError("bound");
+    }
+}
+""",encoding="utf-8")
+            sources=[ROOT/"src/dev/pgs"/name for name in ("GpxRoute.java","GpxCodec.java","RouteExport.java")]+[fixture]
+            result=subprocess.run([str(compiler),"-encoding","UTF-8","-d",str(work),*map(str,sources)],capture_output=True,text=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            result=subprocess.run([str(runtime),"-cp",str(work),"dev.pgs.ExportFixture",str(work)],capture_output=True,text=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            expected=[[-0.0,180.0],[-23.5,-46.6],[-23.5,-46.6],[0.00000001,-180.0]]
+            obj=json.loads((work/"route.json").read_text(encoding="utf-8"))
+            self.assertEqual(obj,{"version":1,"name":'São Paulo "A" \\ 😃',"points":expected})
+            with (work/"route.csv").open(newline="",encoding="utf-8") as stream:
+                rows=list(csv.reader(stream))
+            self.assertEqual(rows[0],["index","latitude","longitude"])
+            self.assertEqual([int(row[0]) for row in rows[1:]],[1,2,3,4])
+            self.assertEqual([[float(v) for v in row[1:]] for row in rows[1:]],expected)
+            self.assertEqual([[float(v) for v in row.split(",")] for row in (work/"route.txt").read_text().splitlines()],expected)
+            self.assertNotIn("E",(work/"route.txt").read_text())
 
     def test_codec_and_route(self):
         compiler, runtime = java_tools()

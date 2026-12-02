@@ -72,10 +72,19 @@ public final class GpxRouteDialog {
         if (!alive(activity)) return;
         final GpxRoute current = source == null ? null : source.route();
         if (current == null) { note(activity, I18n.t("Build a route with at least one stop before exporting.")); return; }
-        GpxDocuments.create(activity, fileName(current.name), new GpxDocuments.Callback() {
-            public void onPicked(Uri uri) { writeExport(activity, uri, current); }
-            public void onCancelled() { }
-        });
+        String[] formats={"GPX (.gpx)",tr("CSV table (.csv)","Tabela CSV (.csv)"),"JSON (.json)",tr("Coordinate list (.txt)","Lista de coordenadas (.txt)")};
+        AlertDialog choice=ChoiceList.attach(new AlertDialog.Builder(MapTheme.wrap(activity))
+            .setTitle(tr("Export route format","Formato de exportação da rota"))
+            .setMessage(tr("Export only the selected route and its points. Review the destination before sharing coordinates.",
+                "Exporte apenas a rota selecionada e seus pontos. Confira o destino antes de compartilhar coordenadas."))
+            .setNegativeButton(I18n.t("Cancel"),null).create(),formats,which->{
+                RouteExport.Format format=RouteExport.Format.values()[which];
+                GpxDocuments.create(activity,fileName(current.name,format),format.mime,new GpxDocuments.Callback(){
+                    public void onPicked(Uri uri){writeExport(activity,uri,current,format);}
+                    public void onCancelled(){}
+                });
+            });
+        present(activity,choice);
     }
 
     /** The World-map GPX menu: Save route, Import GPX, Saved routes, Export route. */
@@ -331,12 +340,12 @@ public final class GpxRouteDialog {
 
     // ---- export --------------------------------------------------------------------------
 
-    private static void writeExport(Activity activity, Uri uri, GpxRoute route) {
+    private static void writeExport(Activity activity, Uri uri, GpxRoute route, RouteExport.Format format) {
         if (!alive(activity)) return;
         run(() -> {
             String error = null;
             try {
-                byte[] encoded = GpxCodec.encode(route);
+                byte[] encoded = RouteExport.encode(route,format);
                 LogExport.writeVerifiedDocument(activity, uri, out -> out.write(encoded));
             } catch (IOException | RuntimeException e) { error = message(e, I18n.t("Could not export that route.")); }
             final String err = error;
@@ -577,7 +586,7 @@ public final class GpxRouteDialog {
     }
 
     /** A safe, bounded {@code .gpx} file name suggestion for the create picker. */
-    private static String fileName(String name) {
+    private static String fileName(String name,RouteExport.Format format) {
         String base = name == null ? "route" : name.trim();
         if (base.isEmpty()) base = "route";
         StringBuilder out = new StringBuilder();
@@ -585,7 +594,7 @@ public final class GpxRouteDialog {
             char ch = base.charAt(i);
             out.append(Character.isLetterOrDigit(ch) || ch == '-' || ch == '_' ? ch : '-');
         }
-        return out + ".gpx";
+        return out + format.extension;
     }
 
     private static String title(String name, int index) {

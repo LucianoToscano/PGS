@@ -106,6 +106,20 @@ public final class GpxStore {
         }
     }
 
+    /** Rename in place, retaining identity and every point; reject collisions before an atomic replacement. */
+    public Entry rename(String id,String name)throws IOException {synchronized(LOCK){
+        File target=resolve(id);
+        GpxRoute old=readStored(target,id),renamed=new GpxRoute(name,old.points());
+        if(old.name.equals(renamed.name))return new Entry(id,old,target.lastModified());
+        for(Entry e:list())if(!e.id.equals(id)&&e.name.equalsIgnoreCase(renamed.name))
+            throw new IOException("A route with this name already exists.");
+        File temp=File.createTempFile("gpx",".tmp",directory);
+        try{
+            try(FileOutputStream out=new FileOutputStream(temp)){GpxCodec.write(out,renamed);out.getFD().sync();}
+            java.nio.file.Files.move(temp.toPath(),target.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }finally{if(temp.exists())temp.delete();}
+        return new Entry(id,renamed,target.lastModified());
+    }}
     /** Delete a stored route by id; a missing route is treated as already deleted. */
     public void delete(String id) throws IOException { synchronized(LOCK) {
         File file = resolve(id);

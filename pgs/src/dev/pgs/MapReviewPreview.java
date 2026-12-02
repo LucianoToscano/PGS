@@ -42,7 +42,7 @@ final class MapReviewPreview {
                 JSONArray points=new JSONArray();
                 points.put(point("demo-stop-a","stop",.003,-.004));
                 points.put(point("demo-stop-b","stop",-.004,.002));
-                points.put(point("demo-stop-c","stop",.005,.003));
+                points.put(point("demo-stop-c","stop",.005,.003).put("incident",1).put("incidentEnd",now+1800000));
                 points.put(point("demo-gym-blue","gym",-.003,-.005).put("team","mystic").put("slots",2));
                 points.put(point("demo-gym-yellow","gym",.006,-.002).put("team","instinct").put("slots",4));
                 points.put(point("demo-raid","gym",.001,.005).put("team","valor").put("slots",1)

@@ -38,6 +38,12 @@ public final class GpxStoreTest {
         try { store.save(new GpxRoute("alpha", new double[][]{{9, 9}})); throw new AssertionError("Collision was accepted"); }
         catch (IOException expected) { }
         check(store.list().size() == 2, "A rejected collision leaves the store unchanged");
+        GpxStore.Entry renamed=store.rename(alpha.id,"Alpha novo");
+        check(renamed.id.equals(alpha.id)&&renamed.name.equals("Alpha novo")&&renamed.firstLatitude==1,"Rename retains identity and summary");
+        check(store.load(alpha.id).points()[1][0]==2,"Rename preserves point order");
+        try{store.rename(alpha.id,"Bravo");throw new AssertionError("Rename collision accepted");}catch(IOException expected){}
+        check(store.load(alpha.id).name.equals("Alpha novo")&&store.load(bravo.id).name.equals("Bravo"),"Collision preserves both routes");
+        store.rename(alpha.id,"Alpha");
 
         // Ids that could escape the store are rejected before touching the filesystem.
         for (String bad : new String[]{"../../etc/passwd", "..", "a/b", "....", "not-a-uuid", ""}) {

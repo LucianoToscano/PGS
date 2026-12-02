@@ -168,7 +168,7 @@ public final class WorldMapDialog {
         Button nearby=button(ui,mapText("Nearby resources","Recursos próximos"));
         nearby.setContentDescription(mapText("List loaded nearby resources","Listar recursos próximos carregados"));
         nearby.setMinHeight(dp(ui,48));poiRow.addView(nearby,new LinearLayout.LayoutParams(-2,dp(ui,48)));
-        nearby.setOnClickListener(v->map.poiLayer.openNearby(Control.engine.latitude,Control.engine.longitude,p->map.revealPoi(p)));
+        nearby.setOnClickListener(v->map.poiLayer.openNearby(map.referenceLatitude(),map.referenceLongitude(),p->map.revealPoi(p)));
         LinearLayout layers=new LinearLayout(ui); layers.setOrientation(LinearLayout.VERTICAL);
         LinearLayout gridRow=new LinearLayout(ui); layers.addView(gridRow);
         String[] gridLabels={"S2 L14 (blue)","S2 L17 (orange)"};
@@ -421,7 +421,7 @@ public final class WorldMapDialog {
         void update(){
             if(closed)return;JSONObject p=map.poiLayer.selected();
             if(p==null){card.setVisibility(View.GONE);return;}
-            title.setText(map.poiLayer.cardTitle());body.setText(map.poiLayer.cardText(Control.engine.latitude,Control.engine.longitude));
+            title.setText(map.poiLayer.cardTitle());body.setText(map.poiLayer.cardText(map.referenceLatitude(),map.referenceLongitude()));
             mode.setText(near?mapText("At pin","No ponto"):mapText("Bottom","Rodapé"));
             float x=map.projectX(p.optDouble("lon")),y=map.projectY(p.optDouble("lat"));
             int margin=dp(ui,8),width=Math.min(dp(ui,290),root.getWidth()-dp(ui,76));
@@ -663,7 +663,7 @@ public final class WorldMapDialog {
             int minute=LocalTimeClock.localMinute(lat,lon,now);
             String local=LocalTimeClock.dateTime(lat,lon,now,android.text.format.DateFormat.is24HourFormat(activity),Locale.forLanguageTag(I18n.language()));
             long cd=Cooldown.hasHistory()?Cooldown.remainingAt(lat,lon):-1;
-            String row=detail+" · "+(Double.isFinite(meters)?RouteStart.distance(meters):"—")+
+            String row=detail+" · "+(Double.isFinite(meters)?RouteStart.distance(meters):"—")+"\n"+CoordinateClipboard.text(lat,lon)+
                 (local==null?"":"\n"+local);
             if(date>0)row+="\n"+(category==MapPlaceOrder.ROUTE?mapText("Modified: ","Alterado: "):mapText("Added: ","Adicionado: "))+
                 java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT,Locale.forLanguageTag(I18n.language())).format(new java.util.Date(date));
@@ -760,10 +760,7 @@ public final class WorldMapDialog {
                     Hotspots.Spot p=data.hotspots.get(e.key);if(p!=null)map.select(p.latitude,p.longitude);
                 }else if(e.category==MapPlaceOrder.ROUTE&&routeUi!=null){
                     GpxStore.Entry entry=data.routes.get(e.key);
-                    if(entry!=null){opener.setEnabled(false);storage.execute(()->{
-                        try{GpxRoute selected=new GpxStore(activity).load(entry.id);main.post(()->{if(!closed){opener.setEnabled(true);routeUi.onGpxChosen(selected);}});}
-                        catch(IOException|RuntimeException unavailable){main.post(()->{if(!closed){opener.setEnabled(true);Toast.makeText(activity,mapText("Route unavailable","Rota indisponível"),Toast.LENGTH_SHORT).show();}});}
-                    });}
+                    if(entry!=null)GpxRouteDialog.showEntry(activity,entry,selected->{if(!closed)routeUi.onGpxChosen(selected);});
                 }
             });
             dialog.setOnShowListener(d->{MapTheme.style(panel);MapTheme.styleButtons(dialog);
@@ -824,6 +821,7 @@ public final class WorldMapDialog {
         private final int tileSize, slop;
         private final MapTileSource tiles;
         private final MapPoiLayer poiLayer;
+        private final boolean previewData;
         private final S2GridLayer grid;
         private List<double[]> route = Collections.emptyList();
         /** For a route being walked: stops before this index are done; -1 for a draft. Labels: shown stop numbers. */
@@ -857,6 +855,7 @@ public final class WorldMapDialog {
 
         MapView(Activity activity, double latitude, double longitude, TextView selection, TextView status,MapPoiLayer.Snapshots demo) {
             super(activity);
+            previewData=demo!=null;
             this.latitude = latitude; this.longitude = longitude;
             if(demo!=null)zoom=15;
             centerX = MapProjection.x(longitude); centerY = MapProjection.y(latitude);
@@ -998,6 +997,8 @@ public final class WorldMapDialog {
             centerX=MapProjection.x(lon);centerY=MapProjection.y(lat);viewportChanged();
         }
         void centerSelection() { zoomScale=1; if (zoom == 0) zoom = 14; centerX = MapProjection.x(longitude); centerY = MapProjection.y(latitude); viewportChanged(); }
+        double referenceLatitude(){return previewData?Control.engine.latitude:Control.locationKnown()?Control.currentLatitude():Double.NaN;}
+        double referenceLongitude(){return previewData?Control.engine.longitude:Control.locationKnown()?Control.currentLongitude():Double.NaN;}
         void revealPoi(JSONObject p){
             double lat=p.optDouble("lat",Double.NaN),lon=p.optDouble("lon",Double.NaN);
             if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;

@@ -118,21 +118,22 @@ final class MapPoiLayer {
         return Double.isFinite(lat)&&Double.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180;
     }
     private static String tr(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
-    private String displayName(JSONObject p){
+    private String displayName(JSONObject p){return displayName(p,System.currentTimeMillis());}
+    private String displayName(JSONObject p,long now){
         String name=p.optString("name","").trim();
         if(!name.isEmpty()&&!"null".equals(name))return name;
-        if(p.optLong("raidEnd",0)>System.currentTimeMillis()&&!p.optBoolean("egg")){
+        if(p.optLong("raidEnd",0)>now&&!p.optBoolean("egg")){
             int boss=p.optInt("boss",0);String species=boss>0?bossName(boss):null;
             if(species!=null)return species;
         }
-        return poiShortLabel(p);
+        return poiShortLabel(p,now);
     }
     private double distance(JSONObject p,double lat,double lon){
         if(!validPoint(p)||!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return Double.POSITIVE_INFINITY;
         return RouteStart.meters(lat,lon,p.optDouble("lat"),p.optDouble("lon"));
     }
-    private long eventEnd(JSONObject p){
-        long end=p.optLong("raidEnd",0),incident=p.optLong("incidentEnd",0),now=System.currentTimeMillis();
+    private long eventEnd(JSONObject p,long now){
+        long end=p.optLong("raidEnd",0),incident=p.optLong("incidentEnd",0);
         if(end>now)return end;if(incident>now)return incident;return Long.MAX_VALUE;
     }
     String cardTitle(){return selection==null?"":displayName(selection);}
@@ -141,7 +142,7 @@ final class MapPoiLayer {
         JSONObject p=selection;
         double d=distance(p,lat,lon);
         String status=selectionFresh()?tr("Loaded; validity not supplied","Carregado; validade não informada"):tr("Last known data","Último dado conhecido");
-        long now=System.currentTimeMillis(),end=eventEnd(p);
+        long now=System.currentTimeMillis(),end=eventEnd(p,now);
         if(selectionFresh()&&end!=Long.MAX_VALUE)status=tr("Ends in ","Termina em ")+countdown(end-now);
         else if(selectionFresh()&&(p.optLong("raidEnd",0)>0||p.optLong("incidentEnd",0)>0))status=tr("Event ended","Evento encerrado");
         return (snapshots.demo()?tr("Demo — ","Demonstração — "):"")+poiShortLabel(p)+" · "+(Double.isFinite(d)?RouteStart.distance(d):"—")+"\n"+
@@ -172,20 +173,20 @@ final class MapPoiLayer {
             for(int i=0;i<pois.length();i++){
                 JSONObject p=pois.optJSONObject(i);
                 if(p==null||!validPoint(p)||!poiVisible(p,now))continue;
-                String name=displayName(p)+" "+poiShortLabel(p)+" "+CoordinateClipboard.text(p.optDouble("lat"),p.optDouble("lon"));
+                String name=displayName(p,now)+" "+poiShortLabel(p,now)+" "+CoordinateClipboard.text(p.optDouble("lat"),p.optDouble("lon"));
                 if(name.toLowerCase(Locale.ROOT).contains(needle))rows.add(p);
             }
             int mode=order.getSelectedItemPosition();
             java.util.Collections.sort(rows,(a,b)->{
-                int cmp=mode==1?displayName(a).compareToIgnoreCase(displayName(b)):
-                    mode==2?Long.compare(eventEnd(a),eventEnd(b)):Double.compare(distance(a,referenceLat,referenceLon),distance(b,referenceLat,referenceLon));
+                int cmp=mode==1?displayName(a,now).compareToIgnoreCase(displayName(b,now)):
+                    mode==2?Long.compare(eventEnd(a,now),eventEnd(b,now)):Double.compare(distance(a,referenceLat,referenceLon),distance(b,referenceLat,referenceLon));
                 return cmp!=0?cmp:a.optString("id","").compareTo(b.optString("id",""));
             });
             labels.clear();
             for(JSONObject p:rows){
-                double d=distance(p,referenceLat,referenceLon);long end=eventEnd(p);
-                labels.add(displayName(p)+" · "+(Double.isFinite(d)?RouteStart.distance(d):"—")+"\n"+
-                    poiShortLabel(p)+(end==Long.MAX_VALUE?"":" · "+countdown(end-now)));
+                double d=distance(p,referenceLat,referenceLon);long end=eventEnd(p,now);
+                labels.add(displayName(p,now)+" · "+(Double.isFinite(d)?RouteStart.distance(d):"—")+"\n"+
+                    poiShortLabel(p,now)+(end==Long.MAX_VALUE?"":" · "+countdown(end-now)));
             }
             count.setText((snapshots.demo()?tr("Demo — ","Demonstração — "):"")+rows.size()+" · "+tr("Loaded points; active layers","Pontos carregados; camadas ativas"));
         };
@@ -211,8 +212,13 @@ final class MapPoiLayer {
 
     void refresh() {
         if (closed) return; snapshots.setOpen(layers != 0);
-        String snapshot = snapshots.read();
-        if (!snapshot.equals(lastPois)) { lastPois = snapshot; try { pois = new JSONObject(snapshot).optJSONArray("points"); } catch (Exception e) { pois = null; } if (pois == null) pois = new JSONArray(); invalidate.run(); }
+        String snapshot = snapshots.read();if(snapshot==null)snapshot="";
+        if (!snapshot.equals(lastPois)) {
+            lastPois=snapshot;
+            try{JSONObject data=new JSONObject(snapshot);pois=data.has("error")?null:data.optJSONArray("points");}
+            catch(Exception e){pois=null;}
+            if(pois==null)pois=new JSONArray();invalidate.run();
+        }
         if (poiStatus != null) { String message = layers == 0 ? "Nearby layers off" : "Nearby locations loaded by the game (" + pois.length() + ")";
             if (layers != 0 && snapshot.isEmpty()) message = "Waiting for nearby game locations";
             else if (layers != 0) try { if (new JSONObject(snapshot).has("error")) message = "Nearby layers unavailable"; } catch (Exception ignored) {}
@@ -411,8 +417,8 @@ final class MapPoiLayer {
             .setNegativeButton(I18n.t("Close"), null).create(), labels, which -> {if(selectionChanged!=null)selectPoint(hits.get(which));else showPoiDetails(hits.get(which));});
         registerPoiDialog(chooser); chooser.show();
     }
-    private String poiShortLabel(JSONObject point) {
-        long now = System.currentTimeMillis();
+    private String poiShortLabel(JSONObject point){return poiShortLabel(point,System.currentTimeMillis());}
+    private String poiShortLabel(JSONObject point,long now) {
         if (point.optLong("raidEnd") > now) { String tier = point.optString("tier", ""); return "Raid" + (tier.isEmpty() ? "" : " " + tier) + (point.optBoolean("egg") ? " (egg)" : ""); }
         if ("stop".equals(point.optString("kind"))) { String rocket = rocketName(point, now); return rocket == null ? "PokéStop" : "PokéStop · Team GO Rocket " + rocket; }
         String team = point.optString("team", ""); return "Gym" + (team.isEmpty() ? "" : " (" + team + ")");
@@ -458,6 +464,7 @@ final class MapPoiLayer {
         poiDialogs.add(dialog); dialog.show(); refresh[0].run();
     }
     private JSONObject findPoi(String id) {
+        if(id==null||id.isEmpty())return null;
         for (int i = 0; i < pois.length(); i++) { JSONObject point = pois.optJSONObject(i); if (point != null && id.equals(point.optString("id"))) return point; }
         return null;
     }

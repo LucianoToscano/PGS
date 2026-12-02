@@ -44,7 +44,7 @@ class WorldMapFilterPanelTest(unittest.TestCase):
 
     def test_existing_account_settings_and_status_are_preserved(self):
         self.assertIn('AccountProfiles.preferences(activity,"pgs-map")', self.source)
-        self.assertIn('String[] names={"Stops","Gyms","Raids"};', self.source)
+        self.assertIn('String[] names={"Stops","Gyms","Raids","Team GO Rocket"};', self.source)
         self.assertIn("preferences.getBoolean(names[i],false)", self.source)
         self.assertIn("preferences.edit().putBoolean(key,on).apply()", self.source)
         self.assertIn("bottom.addView(coverage); map.setPoiStatus(coverage);", self.source)

@@ -195,17 +195,55 @@ public final class GpxRouteDialog {
         present(activity, ChoiceList.attach(builder.create(), rows, which -> showEntry(activity, entries.get(which), selection)));
     }
 
-    private static void showEntry(Activity activity, GpxStore.Entry entry, Selection selection) {
+    static void showEntry(Activity activity,GpxStore.Entry entry,Selection selection) {
+        if(!alive(activity)||selection==null)return;
+        Context ui=MapTheme.wrap(activity);
+        LinearLayout tools=new LinearLayout(ui);tools.setOrientation(LinearLayout.VERTICAL);
+        android.widget.Button rename=new android.widget.Button(ui),export=new android.widget.Button(ui);
+        rename.setText("pt-BR".equals(I18n.language())?"Renomear rota":I18n.t("Rename route"));
+        export.setText(I18n.t("Export route"));rename.setAllCaps(false);export.setAllCaps(false);
+        tools.addView(rename,new LinearLayout.LayoutParams(-1,MapTheme.dp(ui,48)));
+        tools.addView(export,new LinearLayout.LayoutParams(-1,MapTheme.dp(ui,48)));
+        MapTheme.style(tools);
         AlertDialog dialog = new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(entry.name)
-            .setMessage(I18n.format("%d stops.\n\nUse this route loads it as a draft; Start it yourself afterwards.", entry.count))
+            .setMessage(I18n.format("%d stops.\n\nUse this route loads it as a draft; Start it yourself afterwards.", entry.count)).setView(tools)
             .setNegativeButton(I18n.t("Cancel"), null)
             .setPositiveButton(I18n.t("Use this route"), null)
             .setNeutralButton(I18n.t("Delete"), null).create();
         dialog.setOnShowListener(d -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> loadRoute(activity, entry, selection, dialog));
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> confirmDelete(activity, entry, dialog, selection));
+            rename.setOnClickListener(v->promptRename(activity,entry,dialog,selection));
+            export.setOnClickListener(v->{export.setEnabled(false);run(()->{
+                GpxRoute loaded=null;String error=null;
+                try{loaded=new GpxStore(activity).load(entry.id);}catch(IOException|RuntimeException e){error=message(e,I18n.t("Could not open that route."));}
+                final GpxRoute result=loaded;final String err=error;
+                MAIN.post(()->{if(!alive(activity)||!dialog.isShowing())return;export.setEnabled(true);
+                    if(result==null){note(activity,err);return;}dialog.dismiss();exportRoute(activity,()->result);});
+            });});
         });
         present(activity, dialog);
+    }
+
+    private static void promptRename(Activity activity,GpxStore.Entry entry,AlertDialog detail,Selection selection){
+        Context ui=MapTheme.wrap(activity);LinearLayout form=new LinearLayout(ui);form.setOrientation(LinearLayout.VERTICAL);
+        EditText name=new EditText(ui);name.setSingleLine(true);name.setText(entry.name);
+        name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(NAME_LIMIT)});form.addView(name);
+        AlertDialog dialog=new AlertDialog.Builder(ui).setTitle("pt-BR".equals(I18n.language())?"Renomear rota":I18n.t("Rename route"))
+            .setView(form).setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            final String value=name.getText().toString();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            run(()->{
+                String error=null;try{new GpxStore(activity).rename(entry.id,value);}
+                catch(IOException|RuntimeException e){error=message(e,I18n.t("Could not save the route."));}
+                final String err=error;
+                MAIN.post(()->{if(!alive(activity)||!dialog.isShowing())return;
+                    if(err!=null){name.setError(err);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);return;}
+                    dialog.dismiss();if(detail.isShowing())detail.dismiss();loadList(activity,selection);
+                });
+            });
+        }));
+        present(activity,dialog);
     }
 
     private static void loadRoute(Activity activity, GpxStore.Entry entry, Selection selection, AlertDialog detail) {

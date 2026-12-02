@@ -82,7 +82,8 @@ public final class GpxRouteDialog {
     public static void menu(Activity activity, Source source, Selection selection) {
         if (!alive(activity)) return;
         String[] items = {I18n.t("Save route"), I18n.t("Import GPX"), I18n.t("Saved routes"), I18n.t("Export route"),
-            tr("Paste coordinate list","Colar lista de coordenadas"),tr("Optimize a separate copy","Otimizar uma cópia separada")};
+            tr("Paste coordinate list","Colar lista de coordenadas"),tr("Optimize a separate copy","Otimizar uma cópia separada"),
+            tr("Reorder stops","Reordenar paradas")};
         AlertDialog dialog = ChoiceList.attach(new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(I18n.t("GPX routes"))
             .setNegativeButton(I18n.t("Close"), null).create(), items, which -> {
                 switch (which) {
@@ -92,6 +93,7 @@ public final class GpxRouteDialog {
                     case 3: exportRoute(activity, source); break;
                     case 4: pasteCoordinates(activity,selection); break;
                     case 5: chooseOptimization(activity,source); break;
+                    case 6: editOrder(activity,source==null?null:source.route()); break;
                 }
             });
         present(activity, dialog);
@@ -140,6 +142,82 @@ public final class GpxRouteDialog {
                     });
                 });
             });
+        });
+        present(activity,dialog);
+    }
+
+    /** Explicitly reorder a working copy; closing never changes the current or stored route. */
+    private static void editOrder(Activity activity,GpxRoute original){
+        if(!alive(activity))return;
+        if(original==null){note(activity,tr("Build or select a route first.","Crie ou selecione uma rota primeiro."));return;}
+        final RoutePlanner.Editor editor=new RoutePlanner.Editor(original);
+        final Context ui=MapTheme.wrap(activity);
+        final LinearLayout form=new LinearLayout(ui);form.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ui,12),touch=MapTheme.dp(ui,48);form.setPadding(pad,0,pad,pad);
+        TextView summary=label(ui,"",13);form.addView(summary);
+        final android.widget.ListView list=new android.widget.ListView(ui);
+        list.setChoiceMode(android.widget.ListView.CHOICE_MODE_SINGLE);
+        final int[] selected={0};
+        android.widget.BaseAdapter rows=new android.widget.BaseAdapter(){
+            public int getCount(){return editor.size();}
+            public Object getItem(int position){return editor.point(position);}
+            public long getItemId(int position){return position;}
+            public android.view.View getView(int position,android.view.View recycled,android.view.ViewGroup parent){
+                android.widget.CheckedTextView row=(android.widget.CheckedTextView)(recycled!=null?recycled:
+                    android.view.LayoutInflater.from(ui).inflate(android.R.layout.simple_list_item_single_choice,parent,false));
+                double[] p=editor.point(position);
+                String edge=position==0?tr("Start","Início"):position==editor.size()-1?tr("End","Fim"):tr("Stop","Parada");
+                if(editor.size()==1)edge=tr("Start / end","Início / fim");
+                row.setText((position+1)+". "+edge+" · "+CoordinateClipboard.text(p[0],p[1])+"\n"+
+                    tr("Accumulated: ","Acumulada: ")+RouteStart.distance(editor.cumulative(position)));
+                row.setMinHeight(touch);row.setChecked(position==selected[0]);return row;
+            }
+        };
+        list.setAdapter(rows);
+        int height=Math.max(MapTheme.dp(ui,96),Math.min(MapTheme.dp(ui,240),activity.getResources().getDisplayMetrics().heightPixels/3));
+        form.addView(list,new LinearLayout.LayoutParams(-1,height));
+        LinearLayout actions=new LinearLayout(ui);
+        android.widget.Button up=new android.widget.Button(ui),down=new android.widget.Button(ui),reset=new android.widget.Button(ui);
+        up.setText(tr("Up","Subir"));down.setText(tr("Down","Descer"));reset.setText(tr("Reset","Restaurar"));
+        for(android.widget.Button b:new android.widget.Button[]{up,down,reset}){b.setAllCaps(false);actions.addView(b,new LinearLayout.LayoutParams(0,touch,1));}
+        form.addView(actions);
+        LinearLayout jump=new LinearLayout(ui);EditText target=new EditText(ui);
+        target.setSingleLine(true);target.setInputType(InputType.TYPE_CLASS_NUMBER);
+        target.setHint(tr("Position","Posição"));target.setContentDescription(tr("Target stop position","Posição de destino da parada"));
+        target.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4)});
+        android.widget.Button move=new android.widget.Button(ui);move.setAllCaps(false);move.setText(tr("Move to","Mover para"));
+        jump.addView(target,new LinearLayout.LayoutParams(0,touch,1));jump.addView(move,new LinearLayout.LayoutParams(0,touch,1));form.addView(jump);
+        form.addView(label(ui,tr("Only the separate copy is saved. Distances are straight-line estimates.",
+            "Somente a cópia separada será salva. As distâncias são estimadas em linha reta."),12));
+        AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(tr("Reorder route stops","Reordenar paradas da rota")).setView(form)
+            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(tr("Save copy","Salvar cópia"),null).create();
+        Runnable update=()->{
+            rows.notifyDataSetChanged();list.setItemChecked(selected[0],true);list.setSelection(selected[0]);
+            target.setText(String.valueOf(selected[0]+1));target.setError(null);
+            up.setEnabled(selected[0]>0);down.setEnabled(selected[0]<editor.size()-1);
+            reset.setEnabled(editor.changed());move.setEnabled(editor.size()>1);
+            summary.setText(editor.size()+" "+tr("stops","paradas")+" · "+tr("Straight-line total: ","Total em linha reta: ")+RouteStart.distance(editor.total()));
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(editor.changed());
+        };
+        java.util.function.IntConsumer moveTo=position->{
+            if(position<0||position>=editor.size()){target.setError(tr("Choose a valid position.","Escolha uma posição válida."));return;}
+            editor.move(selected[0],position);selected[0]=position;update.run();
+        };
+        dialog.setOnShowListener(d->{
+            MapTheme.style(form);MapTheme.styleButtons(dialog);
+            list.setOnItemClickListener((parent,row,position,id)->{selected[0]=position;update.run();});
+            up.setOnClickListener(v->moveTo.accept(selected[0]-1));down.setOnClickListener(v->moveTo.accept(selected[0]+1));
+            reset.setOnClickListener(v->{editor.reset();selected[0]=0;update.run();});
+            move.setOnClickListener(v->{try{moveTo.accept(Integer.parseInt(target.getText().toString().trim())-1);}
+                catch(NumberFormatException invalid){target.setError(tr("Choose a valid position.","Escolha uma posição válida."));}});
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                if(!editor.changed())return;
+                String suffix=tr(" (reordered)"," (reordenada)");
+                int end=Math.min(original.name.length(),GpxRoute.NAME_LIMIT-suffix.length());
+                if(end>0&&Character.isHighSurrogate(original.name.charAt(end-1)))end--;
+                GpxRoute copy=editor.copy(original.name.substring(0,end)+suffix);
+                dialog.dismiss();promptSave(activity,copy);
+            });update.run();
         });
         present(activity,dialog);
     }
@@ -300,11 +378,13 @@ public final class GpxRouteDialog {
         if(!alive(activity)||selection==null)return;
         Context ui=MapTheme.wrap(activity);
         LinearLayout tools=new LinearLayout(ui);tools.setOrientation(LinearLayout.VERTICAL);
-        android.widget.Button rename=new android.widget.Button(ui),export=new android.widget.Button(ui);
+        android.widget.Button rename=new android.widget.Button(ui),export=new android.widget.Button(ui),reorder=new android.widget.Button(ui);
         rename.setText("pt-BR".equals(I18n.language())?"Renomear rota":I18n.t("Rename route"));
         export.setText(I18n.t("Export route"));rename.setAllCaps(false);export.setAllCaps(false);
         tools.addView(rename,new LinearLayout.LayoutParams(-1,MapTheme.dp(ui,48)));
         tools.addView(export,new LinearLayout.LayoutParams(-1,MapTheme.dp(ui,48)));
+        reorder.setText(tr("Reorder a copy","Reordenar uma cópia"));reorder.setAllCaps(false);
+        tools.addView(reorder,new LinearLayout.LayoutParams(-1,MapTheme.dp(ui,48)));
         MapTheme.style(tools);
         AlertDialog dialog = new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(entry.name)
             .setMessage(I18n.format("%d stops.\n\nUse this route loads it as a draft; Start it yourself afterwards.", entry.count)).setView(tools)
@@ -315,6 +395,13 @@ public final class GpxRouteDialog {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> loadRoute(activity, entry, selection, dialog));
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> confirmDelete(activity, entry, dialog, selection));
             rename.setOnClickListener(v->promptRename(activity,entry,dialog,selection));
+            reorder.setOnClickListener(v->{reorder.setEnabled(false);run(()->{
+                GpxRoute loaded=null;String error=null;
+                try{loaded=new GpxStore(activity).load(entry.id);}catch(IOException|RuntimeException e){error=message(e,I18n.t("Could not open that route."));}
+                final GpxRoute result=loaded;final String err=error;
+                MAIN.post(()->{if(!alive(activity)||!dialog.isShowing())return;reorder.setEnabled(true);
+                    if(result==null){note(activity,err);return;}dialog.dismiss();editOrder(activity,result);});
+            });});
             export.setOnClickListener(v->{export.setEnabled(false);run(()->{
                 GpxRoute loaded=null;String error=null;
                 try{loaded=new GpxStore(activity).load(entry.id);}catch(IOException|RuntimeException e){error=message(e,I18n.t("Could not open that route."));}

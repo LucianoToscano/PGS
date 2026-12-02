@@ -71,6 +71,13 @@ class GpxJavaTests(unittest.TestCase):
             optimize = dialog.split('private static void optimizeCopy(',1)[1].split('// ---- import',1)[0]
             self.assertIn('promptSave(activity,new GpxRoute',optimize)
             self.assertNotIn('selection.onRoute',optimize)
+            self.assertIn('case 6: editOrder(activity,',dialog)
+            edit = dialog.split('private static void editOrder(',1)[1].split('/** Plan offline',1)[0]
+            self.assertIn('editor.move(selected[0],position)',edit)
+            self.assertIn('editor.reset()',edit)
+            self.assertIn('promptSave(activity,copy)',edit)
+            self.assertNotIn('selection.onRoute',edit)
+            self.assertNotIn('GpxStore',edit)
 
     def test_store(self):
         compiler, runtime = java_tools()

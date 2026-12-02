@@ -79,6 +79,35 @@ final class RoutePlanner {
         cancelled();
         return new Plan(new GpxRoute(original.name,ordered),before,after,duplicates(original));
     }
+    /** A private working copy for manual ordering; no disk writes or motion side effects. */
+    static final class Editor {
+        private final GpxRoute original;
+        private double[][] points;
+        private double[] cumulative;
+        Editor(GpxRoute original){
+            if(original==null)throw new IllegalArgumentException("Missing route.");
+            this.original=original;reset();
+        }
+        int size(){return points.length;}
+        double[] point(int index){return points[index].clone();}
+        double cumulative(int index){return cumulative[index];}
+        double total(){return cumulative[cumulative.length-1];}
+        void reset(){points=original.points();measure();}
+        void move(int from,int to){
+            if(from<0||from>=size()||to<0||to>=size())throw new IllegalArgumentException("Invalid stop position.");
+            if(from==to)return;
+            double[] p=points[from];
+            if(from<to)System.arraycopy(points,from+1,points,from,to-from);
+            else System.arraycopy(points,to,points,to+1,from-to);
+            points[to]=p;measure();
+        }
+        boolean changed(){return !java.util.Arrays.deepEquals(points,original.points());}
+        GpxRoute copy(String name){return new GpxRoute(name,points);}
+        private void measure(){
+            cumulative=new double[points.length];
+            for(int i=1;i<points.length;i++)cumulative[i]=cumulative[i-1]+edge(points[i-1],points[i]);
+        }
+    }
     private static void cancelled() throws InterruptedIOException {
         if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Route planning cancelled.");
     }

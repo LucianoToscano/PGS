@@ -31,6 +31,27 @@ public final class RoutePlannerTest {
             GpxRoute r=RoutePlanner.parse("Fixture "+count,text.toString());
             check(r.size()==count&&RoutePlanner.optimize(r,false).afterMeters<=RoutePlanner.distance(r,false),"reference size");
         }
+        RoutePlanner.Editor editor=new RoutePlanner.Editor(source);
+        check(!editor.changed()&&editor.size()==4,"initial editor");
+        editor.move(1,3);
+        check(editor.changed()&&Arrays.equals(editor.point(3),original[1]),"move down");
+        check(Math.abs(editor.total()-RoutePlanner.distance(editor.copy("copy"),false))<0.001,"total");
+        check(Math.abs(editor.cumulative(3)-editor.total())<0.001,"cumulative");
+        editor.move(3,0);
+        check(Arrays.equals(editor.point(0),original[1]),"move first");
+        double[] escaped=editor.point(0);escaped[1]=99;
+        check(Arrays.equals(editor.point(0),original[1]),"defensive point");
+        try{editor.move(-1,0);throw new AssertionError("invalid from");}catch(IllegalArgumentException expected){}
+        try{editor.move(0,editor.size());throw new AssertionError("invalid to");}catch(IllegalArgumentException expected){}
+        editor.reset();check(!editor.changed()&&Arrays.deepEquals(original,editor.copy("reset").points()),"reset order");
+        check(Arrays.deepEquals(original,source.points()),"original unchanged");
+        RoutePlanner.Editor repeated=new RoutePlanner.Editor(repeat);repeated.move(0,2);
+        check(repeated.size()==3&&RoutePlanner.duplicates(repeated.copy("repeat"))==2,"manual repeats");
+        RoutePlanner.Editor single=new RoutePlanner.Editor(new GpxRoute("one",new double[][]{{0,0}}));
+        single.move(0,0);check(!single.changed()&&single.total()==0,"single stop");
+        double[][] many=new double[GpxCodec.MAX_POINTS][2];many[0][1]=1;
+        RoutePlanner.Editor full=new RoutePlanner.Editor(new GpxRoute("full",many));full.move(0,full.size()-1);
+        check(full.size()==GpxCodec.MAX_POINTS&&full.point(full.size()-1)[1]==1,"maximum point count");
         double[][] large=new double[RoutePlanner.MAX_OPTIMIZE+1][2];
         try{RoutePlanner.optimize(new GpxRoute("large",large),false);throw new AssertionError("cap");}catch(IllegalArgumentException expected){}
         Thread.currentThread().interrupt();

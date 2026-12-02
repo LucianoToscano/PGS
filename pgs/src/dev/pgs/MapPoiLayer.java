@@ -3,7 +3,6 @@ package dev.pgs;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorMatrix;
@@ -210,9 +209,7 @@ final class MapPoiLayer {
     }
     private Bitmap loadIcon(String name) {
         if (markerIcons.containsKey(name)) return markerIcons.get(name);
-        Bitmap bitmap = null;
-        try (InputStream in = PgAssets.open(context, "pgs/map-icons/" + name)) { bitmap = BitmapFactory.decodeStream(in); }
-        catch (IOException | RuntimeException ignored) { bitmap = null; }
+        Bitmap bitmap = PgsAssetManager.mapIcon(context,name);
         markerIcons.put(name, bitmap); return bitmap;
     }
 

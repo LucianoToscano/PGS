@@ -42,6 +42,9 @@ public final class AutomationPanel {
         int pad = MapTheme.dp(ui, 16); body.setPadding(pad, MapTheme.dp(ui, 4), pad, pad);
         final AlertDialog[] holder = new AlertDialog[1];
         final java.util.List<Runnable> recolor = new java.util.ArrayList<>();
+        category(ui, body, "Daily", recolor);
+        task(ui, body, holder, recolor, null, false, "EZ Button Dailies", "Runs your daily tasks in one go",
+            EzDailies.running(), () -> EzDailiesDialog.show(activity));
         category(ui, body, "Catching", recolor);
         task(ui, body, holder, recolor, "auto-shundo.png", true, "Shundo Sniper", "Experimental · teleports to 100% IV spawns and catches the shiny ones",
             ShundoSniper.active(), () -> ShundoSniper.show(activity));
@@ -94,7 +97,7 @@ public final class AutomationPanel {
         LinearLayout tile = new LinearLayout(ui); tile.setGravity(Gravity.CENTER);
         ImageView image = new ImageView(ui); image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         Bitmap bitmap = null;
-        try (java.io.InputStream in = PgAssets.open(ui, "pgs/map-icons/" + icon)) { bitmap = BitmapFactory.decodeStream(in); }
+        if(icon!=null)try (java.io.InputStream in = PgAssets.open(ui, "pgs/map-icons/" + icon)) { bitmap = BitmapFactory.decodeStream(in); }
         catch (Exception missing) { }
         if (bitmap != null) {
             image.setImageBitmap(bitmap); tile.addView(image, new LinearLayout.LayoutParams(MapTheme.dp(ui, 28), MapTheme.dp(ui, 28)));
@@ -122,7 +125,8 @@ public final class AutomationPanel {
 
     /** The status overlay's tap: the dialog of the automation it is showing, else this panel. */
     public static void showRunning(Activity activity) {
-        if (AutoRaid.running()) AutoRaidDialog.show(activity);
+        if (EzDailies.running()) EzDailiesDialog.show(activity);
+        else if (AutoRaid.running()) AutoRaidDialog.show(activity);
         else if (AutoRocket.running()) AutoRocketDialog.show(activity);
         else if (AutoMax.running()) AutoMaxDialog.show(activity);
         else if (StampRally.running()) StampRallyDialog.show(activity);

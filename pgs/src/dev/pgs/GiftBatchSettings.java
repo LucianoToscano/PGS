@@ -42,6 +42,9 @@ public final class GiftBatchSettings {
         synchronized (LOCK) { tick(); return stopping; }
     }
 
+    /** Only a matching terminal done event counts as completed, never stopped/error/idle. */
+    static boolean completedSuccessfully(){synchronized(LOCK){return !running&&!stopping&&"done".equals(phase);}}
+
     /** The current full-bag choice; used as the dialog checkbox's initial state (default on). */
     public static boolean fullBagDefault() {
         synchronized (LOCK) { return fullBag; }
@@ -85,7 +88,10 @@ public final class GiftBatchSettings {
     public static void start(boolean fullBagValue) { start(fullBagValue, false); }
 
     /** As {@link #start(boolean)}; {@code pinValue} pins and then deletes each received gift's postcard. */
-    public static void start(boolean fullBagValue, boolean pinValue) {
+    public static void start(boolean fullBagValue, boolean pinValue) { start(fullBagValue,pinValue,false); }
+    static void startForDailies(boolean fullBagValue, boolean pinValue) { start(fullBagValue,pinValue,true); }
+    private static void start(boolean fullBagValue, boolean pinValue, boolean dailyOwner) {
+        if(!dailyOwner&&EzDailies.running())throw new IllegalStateException("Finish or stop the current Automation task first.");
         // Do not hold our lock while consulting another automation's synchronized state.
         if (!Control.giftsAllowed())
             throw new IllegalStateException("Wait until the game is ready and gifts are available.");

@@ -34,7 +34,7 @@ public final class HotspotsDialog {
         tick[0]=()->{
             long now=System.currentTimeMillis();
             for(int i=0;i<labels.size();i++){Hotspots.Spot spot=Hotspots.ALL.get(i);
-                labels.get(i).setText(spot.name+"\n"+spot.city+", "+spot.country+"\n"+spot.local(now,hours24));}
+                labels.get(i).setText(spot.name+"\n"+spot.city+", "+spot.country+"\n"+spot.local(now,hours24,Locale.forLanguageTag(I18n.language())));}
             if(dialog.isShowing())root.postDelayed(tick[0],30000);
         };
         tick[0].run();

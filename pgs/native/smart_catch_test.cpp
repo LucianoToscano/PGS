@@ -16,6 +16,8 @@ struct Obj {void *cls;uint64_t value=0;};
 Obj wild{tag(1)},pokemon{tag(2)},display{tag(3)},bag{tag(4)},rpc{tag(5)},request{tag(6)},response{tag(7)},boxed_int{tag(9)},boxed_id{tag(11)},spawn{tag(12)},reflection{tag(20)},closed{tag(20)},promise{tag(21)},type{tag(8)},encounter_out{tag(13)},wild_proto{tag(14)};
 void *map_response_ptr=&encounter_out,*response_wild_ptr=&wild_proto,*wild_pokemon_ptr=&pokemon;
 Obj incense_map{tag(15)},incense_response{tag(16)};
+Obj preview{tag(2)},preview_display{tag(3)};
+int encounter_status=1,incense_status=2;
 struct Array {uint64_t header[4];void *items[2];} array_obj{};
 std::unordered_map<uintptr_t,void*> roots;
 uintptr_t next_root=1;int sends=0,stock[800]={},atk=0,def=0,sta=0,cp=100,species=25;
@@ -38,19 +40,21 @@ void gc_free(uintptr_t h){assert(roots.erase(h)==1);}
 void *object_class(void *o){return static_cast<Obj*>(o)->cls;}
 void *object_new(void *cls){assert(cls==request.cls);req_item=0;req_encounter=0;req_spawn=nullptr;return &request;}
 void *unbox(void *o){return &static_cast<Obj*>(o)->value;}
-enum Fields {MAP_RESPONSE=101,RESPONSE_WILD,WILD_POKEMON,SPECIES,CP,ATK,DEF,STA,MULT,ADD,DISPLAY,SHINY,ITEM,ENCID,SPAWN,STATUS,RPC,STRONG,INCENSE_RESPONSE,INCENSE_POKEMON};
+enum Fields {MAP_RESPONSE=101,RESPONSE_WILD,WILD_POKEMON,SPECIES,CP,ATK,DEF,STA,MULT,ADD,DISPLAY,SHINY,ITEM,ENCID,SPAWN,STATUS,RPC,STRONG,INCENSE_RESPONSE,INCENSE_POKEMON,ENCOUNTER_STATUS,INCENSE_STATUS};
 enum Methods {ENCOUNTER=201,SPAWN_ID,COUNT,CTOR,OPEN,MAKE,CLOSED};
 void field_get(void *o,void *field,void *out){
  switch(uintptr_t(field)){
  case MAP_RESPONSE:assert(o==&wild);*static_cast<void**>(out)=map_response_ptr;break;
  case RESPONSE_WILD:assert(o==&encounter_out);*static_cast<void**>(out)=response_wild_ptr;break;
  case WILD_POKEMON:assert(o==&wild_proto);*static_cast<void**>(out)=wild_pokemon_ptr;break;
+ case ENCOUNTER_STATUS:assert(o==&encounter_out);*static_cast<int*>(out)=encounter_status;break;
+ case INCENSE_STATUS:assert(o==&incense_response);*static_cast<int*>(out)=incense_status;break;
  case INCENSE_RESPONSE:assert(o==&incense_map);*static_cast<void**>(out)=&incense_response;break;
  case INCENSE_POKEMON:assert(o==&incense_response);*static_cast<void**>(out)=wild_pokemon_ptr;break;
  case SPECIES:*static_cast<int*>(out)=species;break;case CP:*static_cast<int*>(out)=cp;break;
- case ATK:*static_cast<int*>(out)=atk;break;case DEF:*static_cast<int*>(out)=def;break;case STA:*static_cast<int*>(out)=sta;break;
+ case ATK:*static_cast<int*>(out)=o==&preview?0:atk;break;case DEF:*static_cast<int*>(out)=o==&preview?0:def;break;case STA:*static_cast<int*>(out)=o==&preview?0:sta;break;
  case MULT:case ADD:*static_cast<float*>(out)=0;break;
- case DISPLAY:*static_cast<void**>(out)=&display;break;case SHINY:*static_cast<uint8_t*>(out)=shiny;break;
+ case DISPLAY:assert(o==&pokemon||o==&preview);*static_cast<void**>(out)=o==&preview?&preview_display:&display;break;case SHINY:*static_cast<uint8_t*>(out)=o==&preview_display?false:shiny;break;
  case ITEM:*static_cast<int*>(out)=req_item;break;case ENCID:*static_cast<uint64_t*>(out)=req_encounter;break;
  case SPAWN:*static_cast<void**>(out)=req_spawn;break;case STATUS:*static_cast<int*>(out)=int(response.value);break;
  case RPC:assert(o==&bag);*static_cast<void**>(out)=&rpc;break;default:assert(false);
@@ -86,13 +90,14 @@ void *from_reflection(void *o){assert(o==&closed);return tag(CLOSED);}
 bool inflated(void *m){return m==tag(CLOSED);}
 void *array_new(void *,uintptr_t size){assert(size==2);return &array_obj;}
 PgsSmartBinding binding(){
- PgsSmartBinding b{};b.version=1;b.size=sizeof(b);
+ PgsSmartBinding b{};b.version=PGS_SMART_BINDING_VERSION;b.size=sizeof(b);
  b.gc_new=(void*)gc_new;b.gc_get=(void*)gc_get;b.gc_free=(void*)gc_free;b.object_get_class=(void*)object_class;b.object_new=(void*)object_new;b.object_unbox=(void*)unbox;b.runtime_invoke=(void*)invoke;
  b.field_get_value=(void*)field_get;b.field_set_value=(void*)field_set;b.field_set_value_object=(void*)set_ref;b.array_new=(void*)array_new;
  b.class_get_method_from_name=(void*)method_name;b.method_is_generic=(void*)is_generic;b.method_get_param_count=(void*)param_count;b.method_get_object=(void*)method_object;b.class_get_type=(void*)class_type;b.type_get_object=(void*)type_object;b.gc_wbarrier_set_field=(void*)barrier;b.method_get_from_reflection=(void*)from_reflection;b.method_is_inflated=(void*)inflated;
  b.class_wildmap=wild.cls;b.class_encounter_out=encounter_out.cls;b.class_wild_proto=wild_proto.cls;b.class_pokemon_proto=pokemon.cls;b.class_display_proto=display.cls;b.class_item_bag=bag.cls;b.class_rpc=rpc.cls;b.class_use_item_req=request.cls;b.class_use_item_out=response.cls;b.class_type=type.cls;b.class_int=boxed_int.cls;b.class_bool=tag(10);b.class_ulong=boxed_id.cls;b.class_string=spawn.cls;
  void **fields[]={&b.f_map_response,&b.f_response_wild,&b.f_wild_pokemon,&b.f_proto_id,&b.f_proto_cp,&b.f_proto_atk,&b.f_proto_def,&b.f_proto_sta,&b.f_proto_cpmul,&b.f_proto_addcpmul,&b.f_proto_display,&b.f_display_shiny,&b.f_req_item,&b.f_req_encid,&b.f_req_spawn,&b.f_out_status,&b.f_bag_rpc};
  for(unsigned i=0;i<17;i++)*fields[i]=tag(MAP_RESPONSE+i);
+ b.f_encounter_status=tag(ENCOUNTER_STATUS);b.encounter_success=1;
  b.m_get_encounter_id=tag(ENCOUNTER);b.m_get_spawn_id=tag(SPAWN_ID);b.m_item_count=tag(COUNT);b.m_req_ctor=tag(CTOR);b.rpc_id=42;b.status_success=1;return b;
 }
 PgsSmartSettings parse(const std::string &s){PgsSmartSettings out{};assert(pgs_smart_parse_settings(s.data(),s.size(),&out)==0);return out;}
@@ -104,12 +109,27 @@ void pure_tests(){
  std::string ids;for(int i=1;i<=200;i++){if(i>1)ids+=',';ids+=std::to_string(i);}assert(parse("1;1;1;0;1;1500;30;3;1;"+ids).species_count==200);assert(!parse("1;1;1;0;1;1500;30;3;1;"+ids+",201").enabled);
  s=parse("1;1;2;701;1;1500;30;2;0;25,1,25");assert(s.species_count==2&&s.species[0]==1&&s.species[1]==25);
  PgsSmartDecision d{};
+ // Version 9 splits the premium rules, including when one Pokemon matches both.
+ for(int shiny_rule=0;shiny_rule<2;++shiny_rule)for(int iv_rule=0;iv_rule<2;++iv_rule){
+  auto split=parse("9;1;1;0;"+std::to_string(shiny_rule)+";0;0;3;1;0;75;;;0;0;0;0;0;"+std::to_string(iv_rule));
+  assert(split.enabled&&split.premium==shiny_rule&&split.premium_iv==iv_rule);
+  for(bool is_shiny:{false,true})for(int iv:{40,41,45,46})for(bool known:{false,true}){
+   pgs_smart_decide(&split,is_shiny,iv,known,100,20,99,&d);
+   const bool premium=(shiny_rule&&is_shiny)||(iv_rule&&known&&iv>=41&&iv<=45);
+   assert(d.ball==(premium?3:1)&&d.berry==(premium?706:0));
+  }
+ }
+ for(int on=0;on<2;++on){
+  auto old=parse("8;1;1;0;"+std::to_string(on)+";0;0;3;1;0;75;;;0;0;0;0;0");
+  assert(old.enabled&&old.premium==on&&old.premium_iv==on);
+ }
+ for(const std::string &bad:{"9;1;1;0;1;0;0;3;1;0;75;;;0;0;0;0;0", "9;1;1;0;1;0;0;3;1;0;75;;;0;0;0;0;0;2", "9;1;1;0;1;0;0;3;1;0;75;;;0;0;0;0;0;-1", "9;1;1;0;1;0;0;3;1;0;75;;;0;0;0;0;0;1;"})assert(!parse(bad).enabled);
  pgs_smart_decide(&s,true,0,false,0,-1,25,&d);assert(d.ball==3&&d.berry==706); // premium beats candy
  pgs_smart_decide(&s,false,41,true,0,-1,25,&d);assert(d.ball==3&&d.berry==706);
  pgs_smart_decide(&s,false,40,true,1499,59,25,&d);assert(d.ball==2&&d.berry==705&&d.grade==2&&!d.curve);
  pgs_smart_decide(&s,false,45,false,1500,-1,99,&d);assert(d.ball==3&&d.berry==701); // invalid IV never implies premium
  pgs_smart_decide(&s,false,0,true,0,60,99,&d);assert(d.ball==3);
- s.high_cp=0;s.high_level=0;s.premium=0;pgs_smart_decide(&s,true,45,true,10000,100,25,&d);assert(d.ball==2&&d.berry==705);
+ s.high_cp=0;s.high_level=0;s.premium=0;s.premium_iv=0;pgs_smart_decide(&s,true,45,true,10000,100,25,&d);assert(d.ball==2&&d.berry==705);
  s.enabled=0;pgs_smart_decide(&s,true,45,true,10000,100,25,&d);assert(!d.enabled&&d.ball==0);
  // Version 2: auto ball and its target sit before the species list; version 1 means auto ball off.
  s=parse("2;1;2;701;1;1500;30;3;1;1;85;25");assert(s.enabled&&s.auto_ball==1&&s.auto_target==85&&s.species_count==1&&s.species[0]==25&&s.berry==701);
@@ -134,6 +154,14 @@ void pure_tests(){
  assert(!s.shiny_only);
  s=parse("7;1;2;0;1;1500;30;3;1;0;75;25;415;2;1;2;1");assert(s.enabled&&s.shiny_only&&s.speed==2&&s.mighty_safari&&s.catch_count==1);
  assert(!parse("7;1;2;0;1;1500;30;3;1;0;75;;;0;0;0;0").shiny_only&&parse("7;1;2;0;1;1500;30;3;1;0;75;;;0;0;0;0").enabled);
+ // Version 8: catch only backgrounds appended; version 7 means off.
+ assert(!s.background_only);
+ s=parse("8;1;2;0;1;1500;30;3;1;0;75;25;415;2;1;2;0;1");assert(s.enabled&&s.background_only&&!s.shiny_only&&s.speed==2&&s.catch_count==1);
+ for(const std::string &bad:{"8;1;2;0;1;1500;30;3;1;0;75;;;0;0;0;0","8;1;2;0;1;1500;30;3;1;0;75;;;0;0;0;0;2","8;1;2;0;1;1500;30;3;1;0;75;;;0;0;0;0;1;","7;1;2;0;1;1500;30;3;1;0;75;;;0;0;0;0;1"})assert(!parse(bad).enabled);
+ {PgsSmartSettings r{};assert(pgs_smart_rarity_wanted(&r,false,false));
+  r.shiny_only=1;assert(pgs_smart_rarity_wanted(&r,true,false)&&!pgs_smart_rarity_wanted(&r,false,true));
+  r.background_only=1;assert(pgs_smart_rarity_wanted(&r,false,true)&&pgs_smart_rarity_wanted(&r,true,false)&&!pgs_smart_rarity_wanted(&r,false,false));
+  r.shiny_only=0;assert(pgs_smart_rarity_wanted(&r,false,true)&&!pgs_smart_rarity_wanted(&r,true,false));}
  for(const std::string &bad:{"7;1;2;0;1;1500;30;3;1;0;75;;;0;0;0","7;1;2;0;1;1500;30;3;1;0;75;;;0;0;0;2","7;1;2;0;1;1500;30;3;1;0;75;;;0;0;0;-1","7;1;2;0;1;1500;30;3;1;0;75;;;0;0;0;1;","6;1;2;0;1;1500;30;3;1;0;75;;;0;0;0;1"})assert(!parse(bad).enabled);
  for(const std::string &bad:{"6;1;2;0;1;1500;30;3;1;0;75;;;0;0","6;1;2;0;1;1500;30;3;1;0;75;;;0;0;3","6;1;2;0;1;1500;30;3;1;0;75;;;0;0;-1","6;1;2;0;1;1500;30;3;1;0;75;;;0;0;1;","5;1;2;0;1;1500;30;3;1;0;75;;;0;0;1"})assert(!parse(bad).enabled);
  for(const std::string &bad:{"5;1;2;0;1;1500;30;3;1;0;75;;;0", "5;1;2;0;1;1500;30;3;1;0;75;;;0;2", "5;1;2;0;1;1500;30;3;1;0;75;;;0;-1", "5;1;2;0;1;1500;30;3;1;0;75;;;0;1;", "4;1;2;0;1;1500;30;3;1;0;75;;;0;1"})assert(!parse(bad).enabled);
@@ -169,7 +197,9 @@ bool capture_source(void *target,uint64_t,double out[4]){assert(target==&wild);+
 extern "C" const void *pgs_runtime_transport_api(uint32_t version){return version==1?&transport:nullptr;}
 int main(){
  pure_tests();transport.version=1;transport.size=sizeof(transport);transport.sample=sample;transport.get_bool=get_bool;transport.get_string=get_string;
- auto b=binding();assert(pgs_smart_bind(nullptr)==PGS_SMART_ERR_NULL_ARG);auto bad=b;bad.gc_new=nullptr;assert(pgs_smart_bind(&bad)==PGS_SMART_ERR_MISSING_PTR);assert(pgs_smart_bind(&b)==0);assert(pgs_smart_bind(&b)==0);bad=b;bad.rpc_id++;assert(pgs_smart_bind(&bad)==PGS_SMART_ERR_RECONFIG);
+ auto b=binding();assert(pgs_smart_bind(nullptr)==PGS_SMART_ERR_NULL_ARG);auto bad=b;bad.gc_new=nullptr;assert(pgs_smart_bind(&bad)==PGS_SMART_ERR_MISSING_PTR);bad=b;bad.version=1;assert(pgs_smart_bind(&bad)==PGS_SMART_ERR_BAD_VERSION);
+ for(auto member:{&PgsSmartBinding::class_encounter_out,&PgsSmartBinding::class_wild_proto,&PgsSmartBinding::f_encounter_status,&PgsSmartBinding::f_response_wild,&PgsSmartBinding::f_wild_pokemon}){bad=b;bad.*member=nullptr;assert(pgs_smart_bind(&bad)==PGS_SMART_ERR_MISSING_PTR);}
+ assert(pgs_smart_bind(&b)==0);assert(pgs_smart_bind(&b)==0);bad=b;bad.rpc_id++;assert(pgs_smart_bind(&bad)==PGS_SMART_ERR_RECONFIG);
  auto tid=uint64_t(gettid());PgsSmartDecision d{};stock[1]=10;stock[4]=999;stock[705]=5;
  config="1;1;3;705;1;1500;30;3;1;25";
  assert(pgs_smart_plan(&wild,&bag,tid,&d)==0&&d.ball==1&&d.berry==705);assert(roots.empty());
@@ -191,7 +221,7 @@ int main(){
  // Registered spawn kinds still use their direct encounter Pokemon, without a WildPokemonProto hop.
  wild_pokemon_ptr=&pokemon;atk=15;def=14;sta=12;
  PgsVgpIncense incense{};incense.klass=incense_map.cls;incense.class_response=incense_response.cls;
- incense.f_response=tag(INCENSE_RESPONSE);incense.f_pokemon=tag(INCENSE_POKEMON);
+ incense.f_response=tag(INCENSE_RESPONSE);incense.f_pokemon=tag(INCENSE_POKEMON);incense.f_result=tag(INCENSE_STATUS);incense.success=2;
  g_pgs_vgp_kinds[0].store(&incense);
  assert(pgs_smart_plan(&incense_map,&bag,tid,&d)==0&&d.ball==3&&d.berry==706);assert(roots.empty());
  g_pgs_vgp_kinds[0].store(nullptr);atk=def=sta=0;
@@ -220,6 +250,30 @@ int main(){
  source_ok=true;cp=2000;assert(pgs_smart_plan(&wild,&bag,tid,&d)==0&&d.ball==3);cp=100;          // High CP rule
  stock[1]=0;stock[2]=0;stock[3]=0;assert(pgs_smart_plan(&wild,&bag,tid,&d)==PGS_SMART_NO_BALLS);stock[1]=10;stock[2]=10;stock[3]=10;
  assert(roots.empty());pgs_smart_set_capture_source(nullptr);
+ // Regression: confirmed response has 13/14/15, while preview data has 0/0/0.
+ config="9;1;1;0;0;0;0;3;1;0;75;;;0;0;0;0;0;1";
+ atk=13;def=14;sta=15;stock[706]=5;
+ assert(pgs_smart_plan(&wild,&bag,tid,&d)==0&&d.ball==3&&d.berry==706);assert(roots.empty());
+ stock[706]=0;assert(pgs_smart_plan(&wild,&bag,tid,&d)==0&&d.ball==3&&d.berry==0);stock[706]=5;
+ wild_pokemon_ptr=&preview;assert(pgs_smart_plan(&wild,&bag,tid,&d)==0&&d.ball==1&&d.berry==0);wild_pokemon_ptr=&pokemon;
+ // Shiny-only still selects premium independently from IV, using the response display.
+ config="9;1;1;0;1;0;0;3;1;0;75;;;0;0;0;0;0;0";atk=def=sta=0;shiny=true;
+ assert(pgs_smart_plan(&wild,&bag,tid,&d)==0&&d.ball==3&&d.berry==706);
+ wild_pokemon_ptr=&preview;assert(pgs_smart_plan(&wild,&bag,tid,&d)==0&&d.ball==1&&d.berry==0);wild_pokemon_ptr=&pokemon;
+ shiny=false;assert(pgs_smart_plan(&wild,&bag,tid,&d)==0&&d.ball==1&&d.berry==0);
+ // Missing, failed, or wrong-identity encounter data must not become a default throw.
+ map_response_ptr=nullptr;assert(pgs_smart_plan(&wild,&bag,tid,&d)==PGS_SMART_ERR_IDENTITY&&!d.enabled);map_response_ptr=&encounter_out;
+ map_response_ptr=&wild_proto;assert(pgs_smart_plan(&wild,&bag,tid,&d)==PGS_SMART_ERR_IDENTITY&&!d.enabled);map_response_ptr=&encounter_out;
+ encounter_status=0;assert(pgs_smart_plan(&wild,&bag,tid,&d)==PGS_SMART_ERR_SHAPE&&!d.enabled);encounter_status=1;
+ response_wild_ptr=nullptr;assert(pgs_smart_plan(&wild,&bag,tid,&d)==PGS_SMART_ERR_IDENTITY&&!d.enabled);response_wild_ptr=&pokemon;
+ assert(pgs_smart_plan(&wild,&bag,tid,&d)==PGS_SMART_ERR_IDENTITY&&!d.enabled);response_wild_ptr=&wild_proto;
+ wild_pokemon_ptr=&wild_proto;assert(pgs_smart_plan(&wild,&bag,tid,&d)==PGS_SMART_ERR_IDENTITY&&!d.enabled);wild_pokemon_ptr=&pokemon;
+ assert(roots.empty());
+ // Incense/lure response has a direct PokemonProto instead of a WildPokemonProto wrapper.
+ g_pgs_vgp_kinds[0].store(&incense);shiny=true;
+ assert(pgs_smart_plan(&incense_map,&bag,tid,&d)==0&&d.ball==3&&d.berry==706);
+ incense_status=0;assert(pgs_smart_plan(&incense_map,&bag,tid,&d)==PGS_SMART_ERR_SHAPE&&!d.enabled);
+ incense_status=2;shiny=false;g_pgs_vgp_kinds[0].store(nullptr);assert(roots.empty());
  // Catch-only list: an unlisted species is skipped before stock is read; a listed one is planned.
  config="3;1;3;0;1;1500;30;3;1;0;75;;415";assert(pgs_smart_plan(&wild,&bag,tid,&d)==PGS_SMART_SKIP_SPECIES&&!d.enabled);assert(roots.empty());
  stock[1]=0;stock[2]=0;stock[3]=0;assert(pgs_smart_plan(&wild,&bag,tid,&d)==PGS_SMART_SKIP_SPECIES);stock[1]=10;stock[2]=10;stock[3]=10;

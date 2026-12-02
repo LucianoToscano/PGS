@@ -2,6 +2,8 @@
 
 ## Unreleased — next PGS candidate
 
+- Upstream v0.3.11 candidate integration (Central #529, PR #144): EZ Button Dailies with account-isolated history; background-only catching and independent shiny/high-IV rules; reorderable quick menu with gift shortcut preserved; clipboard coordinate prefill; favorites local time; map GPX progress and start choices; Rocket dialog and team fixes; conditional live Root updates. 52 interface messages added across all eleven catalogs. Candidate only: full source/Android checks, review, device acceptance and signed delivery remain required.
+
 - Export integrity (Central #314): settings and GPX exports are read back and checked by SHA-256 and size; local Root exports stage a verified sibling before atomic replacement. Provider and device acceptance pending.
 
 - Session statistics (Central #301): require a verified account, isolate each profile, preserve incompatible stored values and retry pending saves; an unsuccessful durable save stops account switching without deleting data. Device validation pending.

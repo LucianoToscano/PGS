@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_ko {
     private I18nCatalog_ko() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3080);
+        Map<String, String> values = new HashMap<>(3086);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -406,14 +406,15 @@ final class I18nCatalog_ko {
         values.put("Count", "횟수");
         values.put("Count encounters", "만남 횟수 집계");
         values.put("Count wild encounters for this account in a rolling 24 hours.", "이 계정의 최근 24시간 야생 포켓몬 만남 횟수를 집계합니다.");
+        values.put("Cover the proximity sensor to dim the display. Uncover or tap to restore.", "근접 센서를 가리면 화면이 어두워집니다. 센서를 드러내거나 화면을 터치하면 복원됩니다.");
         values.put("Create a separate profile, then sign in with Google or PTC.", "별도 프로필을 만든 뒤 Google 또는 PTC로 로그인하세요.");
         values.put("Curve VGP+ throws.", "VGP+ 던지기에 커브볼을 사용합니다.");
         values.put("Curve every automatic throw.", "모든 자동 던지기를 커브볼로 합니다.");
         values.put("Curveball", "커브볼");
         values.put("Custom keep list", "사용자 지정 보관 목록");
-        values.put("Custom keep list (%1$s)", "사용자 보관 목록 (%1$s)");
     }
     private static void fill3(Map<String, String> values) {
+        values.put("Custom keep list (%1$s)", "사용자 보관 목록 (%1$s)");
         values.put("DEVICE LOCATION", "기기 위치");
         values.put("Dailies", "일일 과제");
         values.put("Daily", "일일");
@@ -541,9 +542,9 @@ final class I18nCatalog_ko {
         values.put("Feeds", "피드");
         values.put("Feeds the first selected berry with stock above its reserve. The reserve applies separately to every berry. Golden Razz and Silver Pinap are optional premium choices; none are selected by default. Clear the list to disable feeding.", "선택 목록에서 비축량을 초과한 첫 번째 열매를 줍니다. 비축량은 열매마다 따로 적용됩니다. 황금라즈열매와 은파인열매는 선택 가능한 고급 열매이며 기본으로 선택되지 않습니다. 목록을 비우면 먹이 주기가 꺼집니다.");
         values.put("Feeds the gyms you currently defend once, using surplus berries. Nanab is fed down to its reserve, then surplus Razz. Pinap is optional and off by default. A single batch runs now — there is no recurring schedule. The game's own server limits still apply, so some feeds may be declined. No dust or candy payout is promised.", "남는 열매로 현재 방어 중인 체육관에 한 차례 먹이를 줍니다. 나나열매를 비축량까지 사용한 뒤 남는 라즈열매를 사용합니다. 파인열매는 선택 사항이며 기본으로 꺼져 있습니다. 지금 한 번만 실행하고 반복 예약하지 않습니다. 게임 서버 제한이 적용되어 일부 먹이 주기는 거부될 수 있습니다. 별의모래나 사탕 지급을 보장하지 않습니다.");
-        values.put("Feeds the gyms you defend with surplus berries", "방어 중인 체육관 포켓몬에게 여분의 열매 주기");
     }
     private static void fill4(Map<String, String> values) {
+        values.put("Feeds the gyms you defend with surplus berries", "방어 중인 체육관 포켓몬에게 여분의 열매 주기");
         values.put("Field research", "필드리서치");
         values.put("Fill teams with counters and swap to the best counter.", "상성에 유리한 포켓몬으로 팀을 구성하고 최적의 포켓몬으로 교체합니다.");
         values.put("Filter by", "필터 기준");
@@ -671,9 +672,9 @@ final class I18nCatalog_ko {
         values.put("Keep %1$s PvP IVs", "%1$s PvP IV 보관");
         values.put("Keep 0% IV (0/0/0)", "IV 0% (0/0/0) 보관");
         values.put("Keep All on; manual catches are kept", "모두 보관 켜짐: 수동으로 잡은 포켓몬을 보관합니다");
-        values.put("Keep Dynamax Pokemon", "다이맥스 포켓몬 보관");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Keep Dynamax Pokemon", "다이맥스 포켓몬 보관");
         values.put("Keep Gigantamax Pokemon", "거다이맥스 포켓몬 보관");
         values.put("Keep Great League PvP IVs", "슈퍼리그 PvP IV 보관");
         values.put("Keep IV at or above", "기준 이상의 IV 보관");
@@ -801,9 +802,9 @@ final class I18nCatalog_ko {
         values.put("NEWS · LAST SEARCH", "소식 · 마지막 검색");
         values.put("Name this preset", "프리셋 이름 지정");
         values.put("Nanab", "나나");
-        values.put("Nanab Berry", "나나열매");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("Nanab Berry", "나나열매");
         values.put("Nanab Berry reserve (0–1000)", "나나열매 비축량 (0~1000)");
         values.put("Nearby", "주변");
         values.put("Nearby PokéStops", "주변 포켓스톱");
@@ -931,9 +932,9 @@ final class I18nCatalog_ko {
         values.put("Perfect (100% IV)", "완벽 (IV 100%)");
         values.put("Periodically", "주기적으로");
         values.put("Phone notification", "휴대전화 알림");
-        values.put("Pick a ball by catch chance for VGP+.", "VGP+에서 포획 확률에 따라 볼을 선택합니다.");
     }
     private static void fill7(Map<String, String> values) {
+        values.put("Pick a ball by catch chance for VGP+.", "VGP+에서 포획 확률에 따라 볼을 선택합니다.");
         values.put("Pick a destination, walk route or nearby point on the map.", "지도에서 목적지, 도보 경로 또는 주변 지점을 선택하세요.");
         values.put("Pick a random throw quality for each throw.", "던질 때마다 던지기 등급을 무작위로 선택합니다.");
         values.put("Pick the cheapest ball that reaches your target catch chance.", "목표 포획 확률에 도달하는 가장 저렴한 볼을 선택합니다.");
@@ -990,6 +991,8 @@ final class I18nCatalog_ko {
         values.put("Primal-capable", "원시회귀 가능");
         values.put("Priority: %1$s distance", "우선순위: %1$s 거리");
         values.put("Priority: shortest distance", "우선순위: 가장 짧은 거리");
+        values.put("Proximity pocket mode", "근접 센서 주머니 모드");
+        values.put("Proximity sensor unavailable on this device.", "이 기기에서는 근접 센서를 사용할 수 없습니다.");
         values.put("Push notifications", "푸시 알림");
         values.put("PvP", "PvP");
         values.put("PvP keeps a catch whose IVs rank within the chosen top in a league that is on, for it or anything it evolves into. That species must be in PvPoke's top %1$s for the league, and it must still fit under the league's CP cap. Ranks allow levels up to 50.", "활성화된 리그에서 해당 포켓몬 또는 진화형의 IV 순위가 선택 범위 안에 들면 PvP용으로 보관합니다. 해당 종류가 그 리그의 PvPoke 상위 %1$s위 안에 있어야 하며 CP 제한도 충족해야 합니다. 순위는 레벨 50까지 계산합니다.");
@@ -1059,11 +1062,11 @@ final class I18nCatalog_ko {
         values.put("Result", "결과");
         values.put("Results", "결과");
         values.put("Results are areas with that weather right now.", "결과는 현재 해당 날씨인 지역입니다.");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Results may be incomplete.", "결과가 완전하지 않을 수 있습니다.");
         values.put("Retry", "재시도");
         values.put("Retry map tiles", "지도 타일 다시 불러오기");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Retry missed", "놓친 지점 재시도");
         values.put("Retrying in ", "재시도까지 ");
         values.put("Return to nearby PoI planning", "주변 관심 지점 계획으로 돌아가기");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_ko {
         values.put("Show catch chance", "포획 확률 표시");
         values.put("Show caught, broke free or fled as soon as the result is known.", "결과가 확인되는 즉시 포획 성공, 볼에서 벗어남 또는 도망을 표시합니다.");
         values.put("Show everything (overrides the filters below)", "모두 표시 (아래 필터보다 우선)");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Show gym automation overlay", "체육관 자동화 오버레이 표시");
         values.put("Show joystick", "조이스틱 표시");
         values.put("Show level, IVs and PvP rank on the catch screen.", "포획 화면에 레벨, IV 및 PvP 순위를 표시합니다.");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show local time", "현지 시간 표시");
         values.put("Show my backgrounds", "내 배경 표시");
         values.put("Show on map\nPut the pin here", "지도에 표시\n여기에 핀 놓기");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_ko {
         values.put("Switch the whole interface between the dark and light palette.", "전체 인터페이스를 어두운 테마 또는 밝은 테마로 전환합니다.");
         values.put("Switch to %1$s?", "%1$s(으)로 전환할까요?");
         values.put("Switch to dark theme", "어두운 테마로 전환");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Switch to light theme", "밝은 테마로 전환");
         values.put("Switch, add or manage game accounts.", "게임 계정을 전환하거나 추가하거나 관리합니다.");
         values.put("Switching account…", "계정 전환 중…");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Synthetic consumer mismatch", "합성 데이터 소비자 불일치");
         values.put("Synthetic consumer passing", "합성 데이터 소비자 검사 통과");
         values.put("System", "시스템");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_ko {
         values.put("Use charged attacks automatically in battles.", "배틀에서 스페셜 어택을 자동으로 사용합니다.");
         values.put("Use fast attacks automatically in battles.", "배틀에서 노말 어택을 자동으로 사용합니다.");
         values.put("Use my transfer rules", "내 보내기 규칙 사용");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use my transfer rules\nEach catch goes through your Auto transfer rules (Auto transfer must be on). With Keep shadow Pokémon on in those rules, shadows are always kept", "내 보내기 규칙 사용\n잡은 모든 포켓몬에 내 자동 보내기 규칙을 적용합니다. (자동 보내기를 켜야 함) 해당 규칙에서 그림자 포켓몬 보관을 켜면 그림자는 항상 보관합니다.");
         values.put("Use shields automatically in Team Rocket battles.", "로켓단 배틀에서 실드를 자동으로 사용합니다.");
         values.put("Use smart potion choices or heal fully.", "스마트하게 회복약을 선택하거나 완전히 회복합니다.");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use the VGP overlay to start or stop. VGP+ adds ball, berry and throw choices. High CP/level targets use Ultra Balls; set a threshold to 0 to disable it.", "VGP 오버레이에서 시작하거나 중지합니다. VGP+에서는 볼, 열매 및 던지기를 선택할 수 있습니다. CP나 레벨이 높은 대상에게 하이퍼볼을 사용하며, 기준을 0으로 설정하면 끌 수 있습니다.");
         values.put("Use the email/password login on the page (opening the Discord app is not supported here).", "페이지에서 이메일과 비밀번호로 로그인하세요. (여기서는 Discord 앱 열기를 지원하지 않음)");
         values.put("Use the free daily raid pass", "일일 무료 레이드패스 사용");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_ko {
         values.put("starting", "시작 중");
         values.put("stop", "경유지");
         values.put("stopped", "중지됨");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("stops", "경유지");
         values.put("use normal transfer rules", "일반 보내기 규칙 사용");
         values.put("walked", "걸은 거리");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("“%1$s” will be removed. Any active walk is unaffected.", "“%1$s”을(를) 삭제합니다. 진행 중인 걷기는 영향을 받지 않습니다.");
         values.put("✨ Shiny %1$s", "✨ 이로치 %1$s");
         values.put("✨ Shiny caught", "✨ 이로치를 잡았습니다.");

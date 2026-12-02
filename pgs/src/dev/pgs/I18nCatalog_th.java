@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_th {
     private I18nCatalog_th() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3080);
+        Map<String, String> values = new HashMap<>(3086);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -406,14 +406,15 @@ final class I18nCatalog_th {
         values.put("Count", "จำนวน");
         values.put("Count encounters", "นับการเผชิญหน้า");
         values.put("Count wild encounters for this account in a rolling 24 hours.", "นับการเผชิญหน้าโปเกมอนป่าของบัญชีนี้ในช่วง 24 ชั่วโมงล่าสุด");
+        values.put("Cover the proximity sensor to dim the display. Uncover or tap to restore.", "ปิดบังเซ็นเซอร์ตรวจจับระยะใกล้เพื่อหรี่หน้าจอ เปิดเซ็นเซอร์ให้พ้นสิ่งบังหรือแตะเพื่อคืนค่าหน้าจอ");
         values.put("Create a separate profile, then sign in with Google or PTC.", "สร้างโปรไฟล์แยก แล้วเข้าสู่ระบบด้วย Google หรือ PTC");
         values.put("Curve VGP+ throws.", "ใช้ลูกโค้งในการขว้างของ VGP+");
         values.put("Curve every automatic throw.", "ใช้ลูกโค้งในการขว้างอัตโนมัติทุกครั้ง");
         values.put("Curveball", "ลูกโค้ง");
         values.put("Custom keep list", "รายการเก็บที่กำหนดเอง");
-        values.put("Custom keep list (%1$s)", "รายการเก็บที่กำหนดเอง (%1$s)");
     }
     private static void fill3(Map<String, String> values) {
+        values.put("Custom keep list (%1$s)", "รายการเก็บที่กำหนดเอง (%1$s)");
         values.put("DEVICE LOCATION", "ตำแหน่งอุปกรณ์");
         values.put("Dailies", "ภารกิจรายวัน");
         values.put("Daily", "รายวัน");
@@ -541,9 +542,9 @@ final class I18nCatalog_th {
         values.put("Feeds", "ฟีด");
         values.put("Feeds the first selected berry with stock above its reserve. The reserve applies separately to every berry. Golden Razz and Silver Pinap are optional premium choices; none are selected by default. Clear the list to disable feeding.", "ให้ผลไม้ชนิดแรกในรายการที่มีมากกว่าจำนวนสำรอง โดยแยกจำนวนสำรองของแต่ละชนิด ผลราสสีทองและผลพินัปสีเงินเป็นตัวเลือกพรีเมียมและไม่ถูกเลือกโดยค่าเริ่มต้น ล้างรายการเพื่อปิดการให้อาหาร");
         values.put("Feeds the gyms you currently defend once, using surplus berries. Nanab is fed down to its reserve, then surplus Razz. Pinap is optional and off by default. A single batch runs now — there is no recurring schedule. The game's own server limits still apply, so some feeds may be declined. No dust or candy payout is promised.", "ใช้ผลไม้ส่วนเกินให้อาหารยิมที่คุณป้องกันอยู่หนึ่งรอบ ใช้ผลนานับจนถึงจำนวนสำรอง แล้วใช้ผลราสส่วนเกิน ผลพินัปเป็นตัวเลือกที่ปิดไว้โดยค่าเริ่มต้น ทำงานชุดเดียวทันที ไม่มีการตั้งเวลาซ้ำ ยังคงทำตามข้อจำกัดเซิร์ฟเวอร์ของเกม จึงอาจถูกปฏิเสธบางครั้ง ไม่รับประกันสตาร์ดัสต์หรือลูกอม");
-        values.put("Feeds the gyms you defend with surplus berries", "ใช้เบอร์รีส่วนเกินเลี้ยงโปเกมอนในยิมที่คุณป้องกัน");
     }
     private static void fill4(Map<String, String> values) {
+        values.put("Feeds the gyms you defend with surplus berries", "ใช้เบอร์รีส่วนเกินเลี้ยงโปเกมอนในยิมที่คุณป้องกัน");
         values.put("Field research", "งานวิจัยภาคสนาม");
         values.put("Fill teams with counters and swap to the best counter.", "จัดทีมด้วยตัวแก้ทางและสลับไปตัวที่เหมาะที่สุด");
         values.put("Filter by", "กรองตาม");
@@ -671,9 +672,9 @@ final class I18nCatalog_th {
         values.put("Keep %1$s PvP IVs", "เก็บค่า IV สำหรับ PvP ของ %1$s");
         values.put("Keep 0% IV (0/0/0)", "เก็บ IV 0% (0/0/0)");
         values.put("Keep All on; manual catches are kept", "เปิดเก็บทั้งหมดอยู่ โปเกมอนที่จับเองจะถูกเก็บ");
-        values.put("Keep Dynamax Pokemon", "เก็บโปเกมอนไดแมกซ์");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Keep Dynamax Pokemon", "เก็บโปเกมอนไดแมกซ์");
         values.put("Keep Gigantamax Pokemon", "เก็บโปเกมอนกิกะแมกซ์");
         values.put("Keep Great League PvP IVs", "เก็บค่า IV สำหรับ PvP เกรตลีก");
         values.put("Keep IV at or above", "เก็บ IV ตั้งแต่เกณฑ์ขึ้นไป");
@@ -801,9 +802,9 @@ final class I18nCatalog_th {
         values.put("NEWS · LAST SEARCH", "ข่าว · การค้นหาล่าสุด");
         values.put("Name this preset", "ตั้งชื่อพรีเซ็ตนี้");
         values.put("Nanab", "นานับ");
-        values.put("Nanab Berry", "ผลนานับ");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("Nanab Berry", "ผลนานับ");
         values.put("Nanab Berry reserve (0–1000)", "ผลนานับสำรอง (0–1000)");
         values.put("Nearby", "ใกล้เคียง");
         values.put("Nearby PokéStops", "โปเกสต็อปใกล้เคียง");
@@ -931,9 +932,9 @@ final class I18nCatalog_th {
         values.put("Perfect (100% IV)", "สมบูรณ์แบบ (IV 100%)");
         values.put("Periodically", "เป็นระยะ");
         values.put("Phone notification", "การแจ้งเตือนโทรศัพท์");
-        values.put("Pick a ball by catch chance for VGP+.", "เลือกบอลตามอัตราจับให้ VGP+");
     }
     private static void fill7(Map<String, String> values) {
+        values.put("Pick a ball by catch chance for VGP+.", "เลือกบอลตามอัตราจับให้ VGP+");
         values.put("Pick a destination, walk route or nearby point on the map.", "เลือกจุดหมาย เส้นทางเดิน หรือจุดใกล้เคียงบนแผนที่");
         values.put("Pick a random throw quality for each throw.", "สุ่มคุณภาพการขว้างในแต่ละครั้ง");
         values.put("Pick the cheapest ball that reaches your target catch chance.", "เลือกบอลที่ประหยัดที่สุดและถึงอัตราจับเป้าหมาย");
@@ -990,6 +991,8 @@ final class I18nCatalog_th {
         values.put("Primal-capable", "ย้อนกลับสู่สภาพดั้งเดิมได้");
         values.put("Priority: %1$s distance", "ลำดับความสำคัญ: ระยะทาง%1$s");
         values.put("Priority: shortest distance", "ลำดับความสำคัญ: ระยะสั้นที่สุด");
+        values.put("Proximity pocket mode", "โหมดกระเป๋าด้วยเซ็นเซอร์ตรวจจับระยะใกล้");
+        values.put("Proximity sensor unavailable on this device.", "อุปกรณ์นี้ไม่มีเซ็นเซอร์ตรวจจับระยะใกล้ที่ใช้งานได้");
         values.put("Push notifications", "การแจ้งเตือนแบบพุช");
         values.put("PvP", "PvP");
         values.put("PvP keeps a catch whose IVs rank within the chosen top in a league that is on, for it or anything it evolves into. That species must be in PvPoke's top %1$s for the league, and it must still fit under the league's CP cap. Ranks allow levels up to 50.", "PvP จะเก็บโปเกมอนที่ค่า IV อยู่ในอันดับที่เลือกของลีกที่เปิดไว้ ไม่ว่าจะเป็นตัวมันเองหรือร่างวิวัฒนาการ สายพันธุ์นั้นต้องอยู่ในอันดับแรก %1$s ของ PvPoke สำหรับลีก และ CP ต้องไม่เกินเพดานลีก การจัดอันดับนับเลเวลได้ถึง 50");
@@ -1059,11 +1062,11 @@ final class I18nCatalog_th {
         values.put("Result", "ผลลัพธ์");
         values.put("Results", "ผลลัพธ์");
         values.put("Results are areas with that weather right now.", "ผลลัพธ์คือพื้นที่ที่มีสภาพอากาศนั้นในขณะนี้");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Results may be incomplete.", "ผลลัพธ์อาจไม่ครบถ้วน");
         values.put("Retry", "ลองอีกครั้ง");
         values.put("Retry map tiles", "ลองโหลดไทล์แผนที่อีกครั้ง");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Retry missed", "ลองจุดที่พลาดอีกครั้ง");
         values.put("Retrying in ", "จะลองอีกครั้งใน ");
         values.put("Return to nearby PoI planning", "กลับไปวางแผนจุดน่าสนใจใกล้เคียง");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_th {
         values.put("Show catch chance", "แสดงโอกาสจับ");
         values.put("Show caught, broke free or fled as soon as the result is known.", "แสดงผลจับได้ หลุดจากบอล หรือหนีไปทันทีที่ทราบผล");
         values.put("Show everything (overrides the filters below)", "แสดงทั้งหมด (ข้ามตัวกรองด้านล่าง)");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Show gym automation overlay", "แสดงโอเวอร์เลย์ระบบยิมอัตโนมัติ");
         values.put("Show joystick", "แสดงจอยสติ๊ก");
         values.put("Show level, IVs and PvP rank on the catch screen.", "แสดงเลเวล IV และอันดับ PvP บนหน้าจอจับ");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show local time", "แสดงเวลาท้องถิ่น");
         values.put("Show my backgrounds", "แสดงพื้นหลังของฉัน");
         values.put("Show on map\nPut the pin here", "แสดงบนแผนที่\nปักหมุดที่นี่");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_th {
         values.put("Switch the whole interface between the dark and light palette.", "สลับทั้งอินเทอร์เฟซระหว่างสีเข้มและสีอ่อน");
         values.put("Switch to %1$s?", "สลับไปยัง %1$s หรือไม่?");
         values.put("Switch to dark theme", "เปลี่ยนเป็นธีมมืด");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Switch to light theme", "เปลี่ยนเป็นธีมสว่าง");
         values.put("Switch, add or manage game accounts.", "สลับ เพิ่ม หรือจัดการบัญชีเกม");
         values.put("Switching account…", "กำลังสลับบัญชี…");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Synthetic consumer mismatch", "ตัวรับข้อมูลจำลองไม่ตรงกัน");
         values.put("Synthetic consumer passing", "ตัวรับข้อมูลจำลองผ่านการตรวจสอบ");
         values.put("System", "ระบบ");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_th {
         values.put("Use charged attacks automatically in battles.", "ใช้ท่าชาร์จอัตโนมัติในการต่อสู้");
         values.put("Use fast attacks automatically in battles.", "ใช้ท่าเร็วอัตโนมัติในการต่อสู้");
         values.put("Use my transfer rules", "ใช้กฎการส่งของฉัน");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use my transfer rules\nEach catch goes through your Auto transfer rules (Auto transfer must be on). With Keep shadow Pokémon on in those rules, shadows are always kept", "ใช้กฎการส่งของฉัน\nโปเกมอนทุกตัวที่จับได้จะผ่านกฎการส่งอัตโนมัติของคุณ (ต้องเปิดการส่งอัตโนมัติ) หากเปิดเก็บโปเกมอนเงาในกฎเหล่านั้น จะเก็บโปเกมอนเงาเสมอ");
         values.put("Use shields automatically in Team Rocket battles.", "ใช้โล่อัตโนมัติในการต่อสู้กับทีมร็อกเก็ต");
         values.put("Use smart potion choices or heal fully.", "เลือกยารักษาอย่างเหมาะสมหรือรักษาให้เต็ม");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use the VGP overlay to start or stop. VGP+ adds ball, berry and throw choices. High CP/level targets use Ultra Balls; set a threshold to 0 to disable it.", "ใช้โอเวอร์เลย์ VGP เพื่อเริ่มหรือหยุด VGP+ เพิ่มตัวเลือกบอล ผลไม้ และการขว้าง เป้าหมาย CP หรือเลเวลสูงจะใช้อัลตราบอล ตั้งเกณฑ์เป็น 0 เพื่อปิด");
         values.put("Use the email/password login on the page (opening the Discord app is not supported here).", "ใช้การเข้าสู่ระบบด้วยอีเมลและรหัสผ่านบนหน้าเว็บ (ไม่รองรับการเปิดแอป Discord ที่นี่)");
         values.put("Use the free daily raid pass", "ใช้เรดพาสฟรีรายวัน");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_th {
         values.put("starting", "กำลังเริ่ม");
         values.put("stop", "จุดแวะ");
         values.put("stopped", "หยุดแล้ว");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("stops", "จุดแวะ");
         values.put("use normal transfer rules", "ใช้กฎการส่งปกติ");
         values.put("walked", "เดินแล้ว");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("“%1$s” will be removed. Any active walk is unaffected.", "จะลบ “%1$s” การเดินที่กำลังดำเนินอยู่จะไม่ได้รับผลกระทบ");
         values.put("✨ Shiny %1$s", "✨ ไชนี %1$s");
         values.put("✨ Shiny caught", "✨ จับไชนีได้แล้ว");

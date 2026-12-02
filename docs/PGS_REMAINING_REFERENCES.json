@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2308,
-  "text_files": 1221,
-  "remaining_files": 1131,
-  "remaining_occurrences": 33923,
+  "tracked_files": 2313,
+  "text_files": 1226,
+  "remaining_files": 1136,
+  "remaining_occurrences": 33931,
   "remaining_by_category": {
-    "documentation": 1932,
+    "documentation": 1934,
     "java": 137,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
-    "other": 3562,
+    "other": 3565,
     "release_history": 61,
-    "tests": 1221,
+    "tests": 1224,
     "workflows": 722
   },
   "tracked_name_matches": [],
@@ -326,6 +326,11 @@
       "path": "docs/PGS_OFFICIAL_LOGOS.md",
       "category": "documentation",
       "occurrences": 10
+    },
+    {
+      "path": "docs/PGS_POCKET_MODE_544.md",
+      "category": "documentation",
+      "occurrences": 2
     },
     {
       "path": "docs/PGS_REPOSITORY_SETTINGS.md",
@@ -3863,6 +3868,11 @@
       "occurrences": 3
     },
     {
+      "path": "pgs/src/dev/pgs/PocketModePolicy.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/PogoFeedClient.java",
       "category": "other",
       "occurrences": 2
@@ -3921,6 +3931,11 @@
       "path": "pgs/src/dev/pgs/PreviewActivity.java",
       "category": "other",
       "occurrences": 4
+    },
+    {
+      "path": "pgs/src/dev/pgs/ProximityPocketMode.java",
+      "category": "other",
+      "occurrences": 1
     },
     {
       "path": "pgs/src/dev/pgs/QuestPreviewCollector.java",
@@ -4469,6 +4484,11 @@
     },
     {
       "path": "pgs/test/PlaceSearchClientTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/test/PocketModePolicyTest.java",
       "category": "tests",
       "occurrences": 1
     },
@@ -5068,6 +5088,11 @@
       "occurrences": 3
     },
     {
+      "path": "pgs/test/test_pocket_mode_java.py",
+      "category": "tests",
+      "occurrences": 2
+    },
+    {
       "path": "pgs/test/test_pokemon_categories.py",
       "category": "tests",
       "occurrences": 6
@@ -5390,7 +5415,7 @@
     {
       "path": "tools/pgs_branding_audit.py",
       "category": "other",
-      "occurrences": 51
+      "occurrences": 52
     },
     {
       "path": "tools/pgs_build_request.py",
@@ -5675,11 +5700,11 @@
   ],
   "abbreviations": {
     "remaining_files": 606,
-    "remaining_occurrences": 26512,
+    "remaining_occurrences": 26513,
     "by_form": {
       "camelcase": 5804,
       "lowercase": 4213,
-      "uppercase": 16495
+      "uppercase": 16496
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5692,6 +5717,7 @@
       "docs/PGS_NATIVE_ALIAS_INVENTORY.json",
       "docs/PGS_NATIVE_TESTING.md",
       "docs/PGS_OFFICIAL_LOGOS.md",
+      "docs/PGS_POCKET_MODE_544.md",
       "docs/PGS_REPOSITORY_SETTINGS.md",
       "docs/PGS_UPDATE_POLICY.md",
       "docs/PGS_UPSTREAM_V0310.md",
@@ -10486,10 +10512,10 @@
       },
       {
         "path": "tools/pgs_branding_audit.py",
-        "occurrences": 9,
+        "occurrences": 10,
         "by_form": {
           "lowercase": 4,
-          "uppercase": 5
+          "uppercase": 6
         }
       },
       {

@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_zh_Hant {
     private I18nCatalog_zh_Hant() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3080);
+        Map<String, String> values = new HashMap<>(3086);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -406,14 +406,15 @@ final class I18nCatalog_zh_Hant {
         values.put("Count", "計數");
         values.put("Count encounters", "計算遭遇次數");
         values.put("Count wild encounters for this account in a rolling 24 hours.", "計算此帳號過去 24 小時的野生遭遇次數。");
+        values.put("Cover the proximity sensor to dim the display. Uncover or tap to restore.", "遮住近接感應器以降低螢幕亮度。移開遮擋物或輕觸螢幕即可恢復。");
         values.put("Create a separate profile, then sign in with Google or PTC.", "建立獨立設定檔，再使用 Google 或 PTC 登入。");
         values.put("Curve VGP+ throws.", "VGP+ 投球使用曲球。");
         values.put("Curve every automatic throw.", "每次自動投球都使用曲球。");
         values.put("Curveball", "曲球");
         values.put("Custom keep list", "自訂保留清單");
-        values.put("Custom keep list (%1$s)", "自訂保留清單（%1$s）");
     }
     private static void fill3(Map<String, String> values) {
+        values.put("Custom keep list (%1$s)", "自訂保留清單（%1$s）");
         values.put("DEVICE LOCATION", "裝置位置");
         values.put("Dailies", "每日任務");
         values.put("Daily", "每日");
@@ -541,9 +542,9 @@ final class I18nCatalog_zh_Hant {
         values.put("Feeds", "情報來源");
         values.put("Feeds the first selected berry with stock above its reserve. The reserve applies separately to every berry. Golden Razz and Silver Pinap are optional premium choices; none are selected by default. Clear the list to disable feeding.", "餵食所選清單中第一種超過保留量的樹果。各種樹果分別套用保留量。金色蔓莓果與銀色鳳梨果為可選的珍貴樹果，預設皆不選取。清空清單即可停用餵食。");
         values.put("Feeds the gyms you currently defend once, using surplus berries. Nanab is fed down to its reserve, then surplus Razz. Pinap is optional and off by default. A single batch runs now — there is no recurring schedule. The game's own server limits still apply, so some feeds may be declined. No dust or candy payout is promised.", "使用多餘樹果，為你目前防守的道館餵食一輪。先使用蕉香果至保留量，再使用多餘的蔓莓果。鳳梨果為可選項，預設關閉。現在僅執行一個批次，不會定期重複。仍遵守遊戲伺服器限制，因此部分餵食可能被拒絕。不保證星星沙子或糖果收益。");
-        values.put("Feeds the gyms you defend with surplus berries", "使用多餘的樹果餵食你防守的道館寶可夢");
     }
     private static void fill4(Map<String, String> values) {
+        values.put("Feeds the gyms you defend with surplus berries", "使用多餘的樹果餵食你防守的道館寶可夢");
         values.put("Field research", "田野調查");
         values.put("Fill teams with counters and swap to the best counter.", "以剋制寶可夢組隊，並切換至最佳剋制成員。");
         values.put("Filter by", "篩選依據");
@@ -671,9 +672,9 @@ final class I18nCatalog_zh_Hant {
         values.put("Keep %1$s PvP IVs", "保留 %1$s 的 PvP IV");
         values.put("Keep 0% IV (0/0/0)", "保留 0% IV（0/0/0）");
         values.put("Keep All on; manual catches are kept", "全部保留已開啟；手動捕獲的寶可夢會保留");
-        values.put("Keep Dynamax Pokemon", "保留極巨化寶可夢");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Keep Dynamax Pokemon", "保留極巨化寶可夢");
         values.put("Keep Gigantamax Pokemon", "保留超極巨化寶可夢");
         values.put("Keep Great League PvP IVs", "保留超級聯盟 PvP IV");
         values.put("Keep IV at or above", "保留 IV 達到或超過門檻者");
@@ -801,9 +802,9 @@ final class I18nCatalog_zh_Hant {
         values.put("NEWS · LAST SEARCH", "最新資訊 · 上次搜尋");
         values.put("Name this preset", "為此預設命名");
         values.put("Nanab", "蕉香果");
-        values.put("Nanab Berry", "蕉香果");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("Nanab Berry", "蕉香果");
         values.put("Nanab Berry reserve (0–1000)", "蕉香果保留量（0–1000）");
         values.put("Nearby", "附近");
         values.put("Nearby PokéStops", "附近寶可補給站");
@@ -931,9 +932,9 @@ final class I18nCatalog_zh_Hant {
         values.put("Perfect (100% IV)", "完美（100% IV）");
         values.put("Periodically", "定期");
         values.put("Phone notification", "手機通知");
-        values.put("Pick a ball by catch chance for VGP+.", "依捕捉率為 VGP+ 選球。");
     }
     private static void fill7(Map<String, String> values) {
+        values.put("Pick a ball by catch chance for VGP+.", "依捕捉率為 VGP+ 選球。");
         values.put("Pick a destination, walk route or nearby point on the map.", "在地圖上選擇目的地、行走路線或附近地點。");
         values.put("Pick a random throw quality for each throw.", "每次投球隨機選擇投球品質。");
         values.put("Pick the cheapest ball that reaches your target catch chance.", "選擇能達到目標捕捉率的最便宜球種。");
@@ -990,6 +991,8 @@ final class I18nCatalog_zh_Hant {
         values.put("Primal-capable", "可原始回歸");
         values.put("Priority: %1$s distance", "優先順序：%1$s距離");
         values.put("Priority: shortest distance", "優先順序：最短距離");
+        values.put("Proximity pocket mode", "近接感應口袋模式");
+        values.put("Proximity sensor unavailable on this device.", "此裝置無法使用近接感應器。");
         values.put("Push notifications", "推播通知");
         values.put("PvP", "PvP");
         values.put("PvP keeps a catch whose IVs rank within the chosen top in a league that is on, for it or anything it evolves into. That species must be in PvPoke's top %1$s for the league, and it must still fit under the league's CP cap. Ranks allow levels up to 50.", "若寶可夢本身或任一進化型的 IV 在已啟用聯盟中達到所選排名，就會為 PvP 保留。該種類須位於該聯盟 PvPoke 前 %1$s 名，且 CP 不超過聯盟上限。排名計算允許最高 50 級。");
@@ -1059,11 +1062,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Result", "結果");
         values.put("Results", "結果");
         values.put("Results are areas with that weather right now.", "結果顯示目前有該天氣的地區。");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Results may be incomplete.", "結果可能不完整。");
         values.put("Retry", "重試");
         values.put("Retry map tiles", "重試載入地圖圖磚");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Retry missed", "重試未完成地點");
         values.put("Retrying in ", "將於以下時間後重試：");
         values.put("Return to nearby PoI planning", "返回附近興趣點規劃");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Show catch chance", "顯示捕捉機率");
         values.put("Show caught, broke free or fled as soon as the result is known.", "得知結果後立即顯示捕捉成功、掙脫或逃跑。");
         values.put("Show everything (overrides the filters below)", "顯示全部（忽略下方篩選條件）");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Show gym automation overlay", "顯示道館自動化浮層");
         values.put("Show joystick", "顯示搖桿");
         values.put("Show level, IVs and PvP rank on the catch screen.", "在捕捉畫面顯示等級、IV 及 PvP 排名。");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show local time", "顯示當地時間");
         values.put("Show my backgrounds", "顯示我的背景");
         values.put("Show on map\nPut the pin here", "在地圖上顯示\n將圖釘放在此處");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Switch the whole interface between the dark and light palette.", "將整個介面切換為深色或淺色配色。");
         values.put("Switch to %1$s?", "切換至 %1$s？");
         values.put("Switch to dark theme", "切換為深色主題");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Switch to light theme", "切換為淺色主題");
         values.put("Switch, add or manage game accounts.", "切換、新增或管理遊戲帳號。");
         values.put("Switching account…", "正在切換帳號…");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Synthetic consumer mismatch", "模擬資料使用端不相符");
         values.put("Synthetic consumer passing", "模擬資料使用端檢查通過");
         values.put("System", "系統");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Use charged attacks automatically in battles.", "對戰中自動使用特殊招式。");
         values.put("Use fast attacks automatically in battles.", "對戰中自動使用一般招式。");
         values.put("Use my transfer rules", "使用我的傳送規則");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use my transfer rules\nEach catch goes through your Auto transfer rules (Auto transfer must be on). With Keep shadow Pokémon on in those rules, shadows are always kept", "使用我的傳送規則\n每次捕捉都會依你的自動傳送規則處理（必須開啟自動傳送）。若規則開啟「保留暗影寶可夢」，暗影寶可夢一律保留");
         values.put("Use shields automatically in Team Rocket battles.", "火箭隊對戰中自動使用防護罩。");
         values.put("Use smart potion choices or heal fully.", "智慧選擇傷藥或完全恢復。");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use the VGP overlay to start or stop. VGP+ adds ball, berry and throw choices. High CP/level targets use Ultra Balls; set a threshold to 0 to disable it.", "使用 VGP 浮層開始或停止。VGP+ 可選擇球、樹果及投球方式。高 CP／等級目標會使用高級球；將門檻設為 0 可停用。");
         values.put("Use the email/password login on the page (opening the Discord app is not supported here).", "請在網頁上使用電子郵件與密碼登入（此處不支援開啟 Discord 應用程式）。");
         values.put("Use the free daily raid pass", "使用每日免費團體戰入場券");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_zh_Hant {
         values.put("starting", "開始中");
         values.put("stop", "停靠點");
         values.put("stopped", "已停止");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("stops", "停靠點");
         values.put("use normal transfer rules", "使用一般傳送規則");
         values.put("walked", "已行走");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("“%1$s” will be removed. Any active walk is unaffected.", "將移除「%1$s」。目前進行中的行走不受影響。");
         values.put("✨ Shiny %1$s", "✨ 異色 %1$s");
         values.put("✨ Shiny caught", "✨ 已捕捉異色");

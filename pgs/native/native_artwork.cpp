@@ -231,6 +231,9 @@ bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes){
         check(enum_literal(mode.get(),"UnityEngine","SpritePackingMode","Rectangle")&&
               enum_literal(rotation.get(),"UnityEngine","SpritePackingRotation","None"));
     }
+    // Separate alpha textures require a verified compositor, not an opaque copy.
+    auto split=method(klass(s.get()),"get_associatedAlphaSplitTexture","UnityEngine.Texture2D",{});
+    if(split)check(!invoke(split,s.get()));
     validate_four_floats(class_of("UnityEngine","Rect"),"m_XMin","m_YMin","m_Width","m_Height");
     Rect tr=unbox<Rect>(get(s.get(),"get_textureRect","UnityEngine.Rect"),"UnityEngine","Rect");
     Rect lr=unbox<Rect>(get(s.get(),"get_rect","UnityEngine.Rect"),"UnityEngine","Rect");

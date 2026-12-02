@@ -35,6 +35,7 @@ No Windows, rode `./tools/setup-android-studio.ps1` na raiz do repositório. Ap�
 
 - **Gerar APK de teste** usa a `main` do GitHub. Envie e integre as alterações antes de clicar. Com código novo, a ação abre um pedido, acompanha o GitHub Actions e abre a pasta do APK assinado após conferir o SHA-256. Se a candidata já corresponde à `main`, reaproveita o arquivo. O release fica em rascunho até a homologação.
 - **Gerar APK de teste com Root** executa o mesmo fluxo e inclui o instalador e o módulo Root. Use quando precisar testar essa variante.
+- Enquanto o fluxo anterior estiver na `main`, ele ainda vai compilar o pacote Root junto com o APK padrão.
 - **Gerar prévia Android** compila os controles com Android API 36 e Build Tools 36.0.0. Verifica a assinatura de desenvolvimento e mostra o caminho de `pgs/build/pgs-preview.apk` e o SHA-256. O resultado é a prévia dos controles para desenvolvimento.
 - **Preparar candidata assinada** consulta a `main`, o release anterior, o recibo, a assinatura e a disponibilidade da próxima versão. Salva um pedido desativado em `.local/` para revisão, sem submeter alterações. Somente depois de autorizar a versão e o uso da entrada, aplique os dados em `build-request.json` pelo fluxo oficial. O workflow trata compilação, assinatura e retenção em rascunho. [PGS AUTO BUILD](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) · [Guia do pedido de build](PGS_AUTO_BUILD.md)
 

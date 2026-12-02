@@ -145,8 +145,7 @@ def run(root, read_only, open_folder):
             return
         if read_only:
             raise ValueError(f"Há código novo ou pacote faltando. A próxima candidata é {tag}.")
-        if "steps.request.outputs.build_root" not in gh.file(f".github/workflows/{WORKFLOW}", head):
-            raise ValueError("O workflow da main ainda precisa receber o suporte ao build rápido.")
+        optional_root = "steps.request.outputs.build_root" in gh.file(f".github/workflows/{WORKFLOW}", head)
         old_release = next(row for row in rows if row.get("tag_name") == previous_tag and not row.get("draft"))
         receipt, _ = verified_release(gh, old_release)
         code = int(gh.file("pgs/PGS_LAST_VERSION_CODE", head).strip())
@@ -162,8 +161,12 @@ def run(root, read_only, open_folder):
             "previous_version_code": code, "previous_apk_sha256": receipt["sha256"],
             "game_version": profile["game_version"], "game_version_code": profile["version_code"],
             "input_sha256": profile["input_sha256"], "authorized_input": True,
-            "retain_authorized_candidate": True, "build_root": root,
+            "retain_authorized_candidate": True,
         }
+        if optional_root:
+            payload["build_root"] = root
+        elif not root:
+            print("O GitHub ainda usa o fluxo que também compila Root. Você receberá o APK padrão.", flush=True)
         if draft:
             old_receipt, _ = verified_release(gh, draft)
             payload["supersede_draft"] = {"release_id": draft["id"], "source": draft["target_commitish"],

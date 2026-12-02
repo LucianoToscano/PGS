@@ -97,6 +97,42 @@ final class PgsAssetManager {
         return true;
     }
 
+    /**
+     * Boundary for a future verified native adapter. Accepts only a cropped,
+     * unrotated RGBA8888 snapshot with straight alpha (no atlas or Unity pointer).
+     * The caller must validate the sprite/texture identity and readability on
+     * the game owner thread; conversion runs outside the cache lock.
+     */
+    static boolean publishNativePixels(NativeSession session, GameArt kind, String identity,
+                                       int width, int height, boolean bottomUp, byte[] rgba) {
+        synchronized (PgsAssetManager.class) {
+            if (session == null || session != nativeSession || nativeKey(kind, identity) == null) return false;
+        }
+        int[] argb = rgbaToArgb(width, height, bottomUp, rgba);
+        if (argb == null) return false;
+        try {
+            Bitmap bitmap = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888);
+            // A reset during conversion invalidates this publication.
+            return publishNativeArt(session, kind, identity, bitmap);
+        } catch (RuntimeException | OutOfMemoryError unavailable) { return false; }
+    }
+
+    static int[] rgbaToArgb(int width, int height, boolean bottomUp, byte[] rgba) {
+        if (width < 1 || height < 1 || width > MAX_NATIVE_EDGE || height > MAX_NATIVE_EDGE ||
+            rgba == null || rgba.length != width * height * 4 || rgba.length > MAX_NATIVE_BYTES) return null;
+        int[] out;
+        try { out = new int[width * height]; } catch (OutOfMemoryError unavailable) { return null; }
+        for (int y=0; y<height; y++) {
+            int sourceY = bottomUp ? height-1-y : y;
+            for (int x=0; x<width; x++) {
+                int p=(sourceY*width+x)*4;
+                int alpha=rgba[p+3]&255;
+                out[y*width+x] = alpha==0 ? 0 : (alpha<<24)|((rgba[p]&255)<<16)|((rgba[p+1]&255)<<8)|(rgba[p+2]&255);
+            }
+        }
+        return out;
+    }
+
     /** Never blocks on Unity, downloads, reflection or a game RPC. */
     static synchronized Bitmap nativeArt(GameArt kind, String identity) {
         if (nativeSession == null) return null;

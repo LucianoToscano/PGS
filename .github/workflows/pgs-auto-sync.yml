@@ -28,6 +28,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test monitor
+        id: monitor_tests
         run: |
           python3 -B -m unittest discover -s tools -p test_pgs_upstream_monitor.py
           python3 -B -m unittest discover -s tools -p test_pgs_fork_watch.py
@@ -47,7 +48,7 @@ jobs:
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Check public fork branches
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.monitor_tests.outcome == 'success' }}
         env:
           ADDITIONAL_REPOSITORIES: ${{ vars.PGS_FORK_WATCH_ADDITIONAL }}
         shell: bash

@@ -1,9 +1,9 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2325,
-  "text_files": 1238,
-  "remaining_files": 1148,
-  "remaining_occurrences": 33959,
+  "tracked_files": 2327,
+  "text_files": 1240,
+  "remaining_files": 1150,
+  "remaining_occurrences": 33965,
   "remaining_by_category": {
     "documentation": 1935,
     "java": 145,
@@ -12,7 +12,7 @@
     "native": 26292,
     "other": 3543,
     "release_history": 61,
-    "tests": 1238,
+    "tests": 1244,
     "workflows": 730
   },
   "tracked_name_matches": [],
@@ -4248,6 +4248,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/BattleSessionGateTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/BuddyEmotionPreferencesTest.java",
       "category": "tests",
       "occurrences": 1
@@ -4841,6 +4846,11 @@
       "path": "pgs/test/test_battle_counter_native.py",
       "category": "tests",
       "occurrences": 2
+    },
+    {
+      "path": "pgs/test/test_battle_session_gate_java.py",
+      "category": "tests",
+      "occurrences": 5
     },
     {
       "path": "pgs/test/test_buddy_emotion_preferences_java.py",

@@ -110,44 +110,26 @@ final class MapVectorTileRenderer {
         MapVectorData.Tile tile=data(address);checkOpen();
         Bitmap bitmap=Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888);
         try{
-            Canvas canvas=new Canvas(bitmap);canvas.drawColor(color(0xffd8f6cc,0xff172b30));
+            Canvas canvas=new Canvas(bitmap);canvas.drawColor(MapVectorStyle.background(dark));
             Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
             // Layer order is deterministic; holes retain MVT winding, all geometry is clipped to the tile.
-            for(int pass=0;pass<10;pass++){
+            for(int pass=0;pass<MapVectorStyle.PASS_COUNT;pass++){
                 checkOpen();
                 for(MapVectorData.Feature f:tile.features){
-                    if(order(f,placement.zoom)!=pass||!visible(f,address))continue;
-                    drawGeometry(canvas,paint,f,address,placement.zoom);
+                    int order=MapVectorStyle.order(f,placement.zoom);
+                    if(!MapVectorStyle.paintInPass(order,pass)||!visible(f,address))continue;
+                    drawGeometry(canvas,paint,f,address,placement.zoom,order,pass);
                 }
             }
             labels(canvas,paint,tile,address,placement.zoom);
             checkOpen();return bitmap;
         }catch(IOException|RuntimeException|Error failure){bitmap.recycle();throw failure;}
     }
-    private int color(int light,int night){return dark?night:light;}
-    private static int order(MapVectorData.Feature f,int zoom){
-        if(f.type==3){
-            switch(f.layer){
-                case "landuse":return 0;case "landcover":return 1;case "park":return 2;
-                case "water":return 3;case "building":return zoom>=14?4:-1;
-                default:return -1;
-            }
-        }
-        if(f.type!=2)return -1;
-        if(f.layer.equals("waterway"))return 5;
-        if(f.layer.equals("boundary"))return zoom<=12?6:-1;
-        if(!f.layer.equals("transportation"))return -1;
-        if(f.kind.equals("rail")||f.kind.equals("transit"))return zoom>=10?7:-1;
-        if(major(f.kind))return 9;
-        if(f.kind.equals("path")||f.kind.equals("track")||f.kind.equals("minor")||f.kind.equals("service")||f.kind.equals("tertiary")||f.kind.equals("residential")||f.kind.equals("unclassified"))return zoom>=12?8:-1;
-        return -1;
-    }
-    private static boolean major(String kind){return kind.equals("motorway")||kind.equals("trunk")||kind.equals("primary")||kind.equals("secondary");}
     private static boolean visible(MapVectorData.Feature f,MapVectorData.Address a){
         return a.pixel(f.minX,f.extent,a.childX)<264&&a.pixel(f.maxX,f.extent,a.childX)>-8&&
                a.pixel(f.minY,f.extent,a.childY)<264&&a.pixel(f.maxY,f.extent,a.childY)>-8;
     }
-    private void drawGeometry(Canvas canvas,Paint paint,MapVectorData.Feature f,MapVectorData.Address a,int zoom){
+    private void drawGeometry(Canvas canvas,Paint paint,MapVectorData.Feature f,MapVectorData.Address a,int zoom,int order,int pass){
         Path path=new Path();path.setFillType(Path.FillType.WINDING);
         for(int p=0;p<f.parts.length;p++){
             int start=f.parts[p],end=p+1<f.parts.length?f.parts[p+1]:f.xy.length/2;
@@ -158,22 +140,9 @@ final class MapVectorTileRenderer {
             if(f.type==3)path.close();
         }
         paint.setStyle(f.type==3?Paint.Style.FILL:Paint.Style.STROKE);
-        int c;float width=1;
-        switch(f.layer){
-            case "landuse":c=color(0xffd1efc9,0xff20343b);break;
-            case "landcover":c=f.kind.equals("wood")?color(0xffb3e8b1,0xff235044):color(0xffc5edbc,0xff20443b);break;
-            case "park":c=color(0xffc0f4b8,0xff1c403a);break;
-            case "water":c=color(0xff89dff5,0xff153e51);break;
-            case "building":c=color(0xffb9dcc2,0xff293f47);break;
-            case "waterway":c=color(0xff89dff5,0xff153e51);width=Math.max(.7f,Math.min(4,(zoom-8)*.38f));break;
-            case "boundary":c=color(0xff9cbbba,0xff446168);width=.8f;break;
-            default:
-                if(major(f.kind)){c=color(0xff96cdb9,0xff608782);width=Math.max(1,Math.min(11,(zoom-7)*.8f));}
-                else if(f.kind.equals("rail")||f.kind.equals("transit")){c=color(0xff8fb5b0,0xff6b858b);width=1;}
-                else if(f.kind.equals("path")||f.kind.equals("track")){c=color(0xffc2e0cc,0xff3e5c62);width=Math.max(.7f,Math.min(2,(zoom-10)*.25f));}
-                else {c=color(0xffaed9c4,0xff42636a);width=Math.max(.8f,Math.min(6,(zoom-10)*.6f));}
-        }
-        paint.setColor(c);paint.setStrokeWidth(width);canvas.drawPath(path,paint);
+        paint.setColor(MapVectorStyle.ink(f,order,pass,dark));
+        paint.setStrokeWidth(MapVectorStyle.width(order,pass,zoom));
+        canvas.drawPath(path,paint);
     }
     private void labels(Canvas canvas,Paint paint,MapVectorData.Tile tile,MapVectorData.Address a,int zoom)throws IOException{
         List<RectF> occupied=new ArrayList<>();
@@ -201,13 +170,13 @@ final class MapVectorTileRenderer {
                     }
                 }
                 if(!found)continue;
-                paint.setTextSize(layer.equals("place")?12:10);paint.setFakeBoldText(layer.equals("place"));
-                float w=paint.measureText(name)/2+3;RectF box=new RectF(x-w,y-13,x+w,y+4);
+                paint.setTextSize(MapVectorStyle.labelSize(layer,zoom));paint.setFakeBoldText(layer.equals("place"));
+                float w=paint.measureText(name)/2+3;RectF box=new RectF(x-w,y-paint.getTextSize()-2,x+w,y+4);
                 if(box.left<2||box.right>254||box.top<2||box.bottom>254)continue;
                 boolean overlap=false;for(RectF prev:occupied)if(RectF.intersects(prev,box)){overlap=true;break;}
                 if(overlap)continue;occupied.add(box);
-                paint.setStrokeWidth(2.5f);paint.setStyle(Paint.Style.STROKE);paint.setColor(color(0xffeef7e7,0xff14282d));canvas.drawText(name,x,y,paint);
-                paint.setStyle(Paint.Style.FILL);paint.setColor(color(0xff345f67,0xffd7ecec));canvas.drawText(name,x,y,paint);
+                paint.setStrokeWidth(2.5f);paint.setStyle(Paint.Style.STROKE);paint.setColor(MapVectorStyle.halo(dark));canvas.drawText(name,x,y,paint);
+                paint.setStyle(Paint.Style.FILL);paint.setColor(MapVectorStyle.label(dark));canvas.drawText(name,x,y,paint);
             }
         }
     }

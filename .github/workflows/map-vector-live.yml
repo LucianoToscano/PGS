@@ -4,6 +4,8 @@ on:
     paths:
       - 'pgs/src/dev/pgs/MapVectorData.java'
       - 'pgs/src/dev/pgs/MapVectorTileRenderer.java'
+      - 'pgs/src/dev/pgs/MapVectorStyle.java'
+      - 'pgs/test/MapVectorStyleVisual.java'
       - 'pgs/test/verify_live_vector_tiles.py'
       - '.github/workflows/map-vector-live.yml'
   workflow_dispatch:
@@ -22,4 +24,10 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Decode real OpenFreeMap tiles
-        run: python3 pgs/test/verify_live_vector_tiles.py
+        run: python3 pgs/test/verify_live_vector_tiles.py --visual-output map-style-review
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PGS-vector-style-review
+          path: map-style-review/*.png
+          if-no-files-found: error
+          retention-days: 14

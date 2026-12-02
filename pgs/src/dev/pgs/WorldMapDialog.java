@@ -38,6 +38,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Locale;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -649,6 +651,17 @@ public final class WorldMapDialog {
         private final ScaleGestureDetector pinch;
         private float downX, downY, previousX, previousY;
         private boolean dragged, multiTouch;
+        private final Runnable rasterFallback = new Runnable() {
+            public void run() {
+                if(closed||lightweightTiles==null||vectorActive)return;
+                List<MapTileSource.Tile> placed=tiles.tiles();
+                Set<String> missing=new HashSet<>();
+                for(MapTileSource.Tile tile:placed)if(lightweightTiles.bitmap(tile.key)==null)missing.add(tile.key);
+                // Only request tiles that are still missing, not an entire second map.
+                tiles.setViewport(placed,!missing.isEmpty(),missing);
+                invalidate();
+            }
+        };
         private final Runnable locationRefresh = new Runnable() {
             public void run() {
                 if(closed) return;
@@ -660,6 +673,7 @@ public final class WorldMapDialog {
         MapView(Activity activity, double latitude, double longitude, TextView selection, TextView status,MapPoiLayer.Snapshots demo) {
             super(activity);
             this.latitude = latitude; this.longitude = longitude;
+            if(demo!=null)zoom=15;
             centerX = MapProjection.x(longitude); centerY = MapProjection.y(latitude);
             selectionLabel = selection;
             tileSize = dp(activity, 256); slop = ViewConfiguration.get(activity).getScaledTouchSlop();
@@ -711,19 +725,27 @@ public final class WorldMapDialog {
             MapVectorTileRenderer renderer=new MapVectorTileRenderer(new File(activity.getCacheDir(),"pgs-map-vector-v1"),dark);
             lightweightTiles=new MapTileSource(new MapTileSource.Host(){
                 public int zoom(){return zoom;}
-                public void onTilesChanged(){invalidate();}
+                public void onTilesChanged(){
+                    if(lightweightTiles!=null){
+                        boolean complete=true;
+                        for(MapTileSource.Tile tile:tiles.tiles())if(lightweightTiles.bitmap(tile.key)==null){complete=false;break;}
+                        if(complete){removeCallbacks(rasterFallback);tiles.setViewport(tiles.tiles(),false);}
+                    }
+                    invalidate();
+                }
                 public void onTilesFailed(){
                     if(closed||lightweightTiles==null)return;
                     closeLightweight();
                     status.setText(mapText("Vector unavailable — raster. Toggle the vector mode to retry.","Vetorial indisponível — raster. Desative e reative o modo para tentar novamente."));
                     updateRasterTiles();invalidate();
                 }
-            },status,new File(activity.getCacheDir(),"pgs-map-vector-v1"),renderer,dark?"vector-night-v1:":"vector-day-v1:");
+            },status,new File(activity.getCacheDir(),"pgs-map-vector-v1"),renderer,dark?"vector-night-v2:":"vector-day-v2:");
             vectorAttribution(attribution);
             status.setText(mapText("Loading lightweight vector map…","Carregando mapa vetorial leve…"));
             updateRasterTiles();invalidate();
         }
         private void closeLightweight(){
+            removeCallbacks(rasterFallback);
             MapTileSource old=lightweightTiles;lightweightTiles=null;
             if(old!=null)old.close();
             rasterAttribution(lightweightAttribution);
@@ -821,6 +843,7 @@ public final class WorldMapDialog {
         }
         private void updateRasterTiles(){
             if(closed||getWidth()<=0||getHeight()<=0)return;
+            removeCallbacks(rasterFallback);
             if(vectorActive){tiles.setViewport(Collections.<MapTileSource.Tile>emptyList(),false);return;}
             int count = 1 << zoom;
             double pixels = displayedTileSize();
@@ -835,12 +858,15 @@ public final class WorldMapDialog {
                 }
             }
             tiles.setViewport(placed,lightweightTiles==null);
-            if(lightweightTiles!=null)lightweightTiles.setViewport(placed);
+            if(lightweightTiles!=null){
+                lightweightTiles.setViewport(placed);
+                postDelayed(rasterFallback,1200);
+            }
         }
 
         protected void onDraw(Canvas canvas) {
             if(!vectorActive){
-            canvas.drawColor(classicStyle?Color.rgb(225,231,234):MapTheme.dark()?0xff192d35:0xffd8f6cc);
+            canvas.drawColor(MapVectorStyle.loading(MapTheme.dark()));
             paint.setStyle(Paint.Style.FILL);
             for (MapTileSource.Tile tile : tiles.tiles()) {
                 Bitmap bitmap = tiles.bitmap(tile.key);
@@ -848,8 +874,9 @@ public final class WorldMapDialog {
                 float pixels = (float)displayedTileSize();
                 RectF bounds = new RectF(tile.left, tile.top, tile.left + pixels, tile.top + pixels);
                 if(vectorBitmap!=null)canvas.drawBitmap(vectorBitmap,null,bounds,vectorTilePaint);
-                else if (bitmap != null) canvas.drawBitmap(bitmap, null, bounds, tilePaint);
-                else if(!drawParent(canvas,tile,bounds)) {
+                else if(lightweightTiles!=null&&drawParent(canvas,tile,bounds,lightweightTiles,vectorTilePaint)){}
+                else if (bitmap != null) canvas.drawBitmap(bitmap, null, bounds, lightweightTiles!=null?vectorTilePaint:tilePaint);
+                else if(!drawParent(canvas,tile,bounds,tiles,lightweightTiles!=null?vectorTilePaint:tilePaint)) {
                     paint.setColor(Color.rgb(202, 211, 216)); paint.setStyle(Paint.Style.STROKE); canvas.drawRect(bounds, paint); paint.setStyle(Paint.Style.FILL);
                 }
             }
@@ -884,10 +911,10 @@ public final class WorldMapDialog {
             if(!closed){removeCallbacks(locationRefresh);post(locationRefresh);}
         }
 
-        private boolean drawParent(Canvas canvas,MapTileSource.Tile tile,RectF bounds){
-            for(int z=tile.zoom-1;z>=Math.max(0,tile.zoom-5);z--){int factor=1<<(tile.zoom-z);Bitmap parent=tiles.bitmap(z+"-"+(tile.x/factor)+"-"+(tile.y/factor));if(parent==null)continue;
+        private boolean drawParent(Canvas canvas,MapTileSource.Tile tile,RectF bounds,MapTileSource source,Paint bitmapPaint){
+            for(int z=tile.zoom-1;z>=Math.max(0,tile.zoom-5);z--){int factor=1<<(tile.zoom-z);Bitmap parent=source.bitmap(z+"-"+(tile.x/factor)+"-"+(tile.y/factor));if(parent==null)continue;
                 int size=256/factor,x=(tile.x%factor)*size,y=(tile.y%factor)*size;
-                canvas.drawBitmap(parent,new Rect(x,y,x+size,y+size),bounds,tilePaint);return true;
+                canvas.drawBitmap(parent,new Rect(x,y,x+size,y+size),bounds,bitmapPaint);return true;
             }return false;
         }
         private float projectX(double lon){return (float)(getWidth()/2.0+MapProjection.deltaX(MapProjection.x(lon),centerX)*world());}

@@ -10,8 +10,9 @@ for name in ("light", "dark"):
     assert style["version"] == 8
     assert style["sources"]["openmaptiles"]["url"] == "https://tiles.openfreemap.org/planet"
     assert "OpenStreetMap" in style["sources"]["openmaptiles"]["attribution"]
-    assert len(style["layers"]) == 15
-    assert len({layer["id"] for layer in style["layers"]}) == 15
+    assert len(style["layers"]) == 19
+    assert len({layer["id"] for layer in style["layers"]}) == 19
+    assert all(any(layer["id"] == road + "-casing" for layer in style["layers"]) for road in ("roads-minor", "roads-secondary", "roads-main"))
     assert all(layer["type"] == "background" or layer["source"] in style["sources"] for layer in style["layers"])
 manifest = (ROOT / "src/main/AndroidManifest.xml").read_text(encoding="utf-8")
 assert "ACCESS_FINE_LOCATION" not in manifest

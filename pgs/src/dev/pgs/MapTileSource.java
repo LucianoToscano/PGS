@@ -76,10 +76,11 @@ final class MapTileSource {
 
     /** Latest viewport wins: record the placed tiles, bump the generation and debounce a load. */
     void setViewport(List<Tile> tiles) { setViewport(tiles,true); }
-    void setViewport(List<Tile> tiles,boolean load) {
+    void setViewport(List<Tile> tiles,boolean load) {setViewport(tiles,load,null);}
+    void setViewport(List<Tile> tiles,boolean load,Set<String> requested) {
         if (closed) return;
         visible = tiles;networkAllowed=load;
-        Set<String> keys = new HashSet<>(); if(load)for (Tile tile : tiles) keys.add(tile.key); visibleKeys = keys;
+        Set<String> keys = new HashSet<>(); if(load)for (Tile tile : tiles)if(requested==null||requested.contains(tile.key))keys.add(tile.key); visibleKeys = keys;
         generation++;
         // Keep useful in-flight tiles; never disconnect a socket on the UI thread.
         if(!load){main.removeCallbacks(request);return;}
@@ -102,6 +103,7 @@ final class MapTileSource {
         long now = SystemClock.elapsedRealtime();
         int blocked = 0;
         for (Tile tile : visible) {
+            if(!visibleKeys.contains(tile.key))continue;
             Long failedAt = failures.get(tile.key);
             if (cache.memory(tile.key) != null) continue;
             if (failedAt != null && now - failedAt < 60000) { blocked++; continue; }

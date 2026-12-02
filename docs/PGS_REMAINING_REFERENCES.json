@@ -1,19 +1,19 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2368,
-  "text_files": 1281,
-  "remaining_files": 1186,
-  "remaining_occurrences": 34284,
+  "tracked_files": 2372,
+  "text_files": 1285,
+  "remaining_files": 1189,
+  "remaining_occurrences": 34296,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26328,
-    "other": 3638,
+    "other": 3639,
     "release_history": 61,
-    "tests": 1377,
-    "workflows": 765
+    "tests": 1384,
+    "workflows": 769
   },
   "tracked_name_matches": [],
   "files": [
@@ -60,7 +60,7 @@
     {
       "path": ".github/workflows/map-vector-live.yml",
       "category": "workflows",
-      "occurrences": 6
+      "occurrences": 10
     },
     {
       "path": ".github/workflows/maplibre-preview.yml",
@@ -3863,6 +3863,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/src/dev/pgs/MapVectorStyle.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/MapVectorTileRenderer.java",
       "category": "other",
       "occurrences": 3
@@ -4578,6 +4583,11 @@
       "occurrences": 2
     },
     {
+      "path": "pgs/test/MapVectorStyleVisual.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/MotionTest.java",
       "category": "tests",
       "occurrences": 1
@@ -5133,6 +5143,11 @@
       "occurrences": 6
     },
     {
+      "path": "pgs/test/test_map_vector_style.py",
+      "category": "tests",
+      "occurrences": 4
+    },
+    {
       "path": "pgs/test/test_map_visual_558.py",
       "category": "tests",
       "occurrences": 7
@@ -5410,7 +5425,7 @@
     {
       "path": "pgs/test/verify_live_vector_tiles.py",
       "category": "tests",
-      "occurrences": 5
+      "occurrences": 7
     },
     {
       "path": "pgs/vendor/bridge-provenance.json",

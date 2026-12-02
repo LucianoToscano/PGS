@@ -1,8 +1,8 @@
 {
   "version": 8,
-  "name": "PGS Claro — candidato vetorial",
+  "name": "PGS Claro — revisão visual 2",
   "metadata": {
-    "pgs:state": "isolated Android preview; not game-integrated",
+    "pgs:state": "isolated Android visual review; not game-integrated",
     "pgs:reference": "OpenMapTiles schema; owner map screenshots",
     "pgs:provider": "OpenFreeMap; no SLA; no bulk prefetch"
   },
@@ -19,7 +19,7 @@
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "#D8F6CC"
+        "background-color": "#E9F3E4"
       }
     },
     {
@@ -44,7 +44,7 @@
         false
       ],
       "paint": {
-        "fill-color": "#D1EFC9"
+        "fill-color": "#E1EDDE"
       }
     },
     {
@@ -66,7 +66,7 @@
         false
       ],
       "paint": {
-        "fill-color": "#B3E8B1"
+        "fill-color": "#B5DFA9"
       }
     },
     {
@@ -82,7 +82,7 @@
         "Polygon"
       ],
       "paint": {
-        "fill-color": "#C0F4B8"
+        "fill-color": "#BDE7B1"
       }
     },
     {
@@ -91,7 +91,7 @@
       "source": "openmaptiles",
       "source-layer": "water",
       "paint": {
-        "fill-color": "#89DFF5"
+        "fill-color": "#8BD8ED"
       }
     },
     {
@@ -100,7 +100,7 @@
       "source": "openmaptiles",
       "source-layer": "waterway",
       "paint": {
-        "line-color": "#89DFF5",
+        "line-color": "#8BD8ED",
         "line-width": [
           "interpolate",
           [
@@ -122,96 +122,10 @@
       "type": "fill",
       "source": "openmaptiles",
       "source-layer": "building",
-      "minzoom": 14,
+      "minzoom": 15,
       "paint": {
-        "fill-color": "#B9DCC2",
+        "fill-color": "#CEDBD2",
         "fill-opacity": 0.8
-      }
-    },
-    {
-      "id": "roads-minor",
-      "type": "line",
-      "source": "openmaptiles",
-      "source-layer": "transportation",
-      "minzoom": 12,
-      "filter": [
-        "match",
-        [
-          "get",
-          "class"
-        ],
-        [
-          "minor",
-          "service",
-          "tertiary",
-          "residential",
-          "unclassified"
-        ],
-        true,
-        false
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "#AED9C4",
-        "line-width": [
-          "interpolate",
-          [
-            "exponential",
-            1.5
-          ],
-          [
-            "zoom"
-          ],
-          12,
-          0.35,
-          18,
-          6
-        ]
-      }
-    },
-    {
-      "id": "roads-main",
-      "type": "line",
-      "source": "openmaptiles",
-      "source-layer": "transportation",
-      "filter": [
-        "match",
-        [
-          "get",
-          "class"
-        ],
-        [
-          "motorway",
-          "trunk",
-          "primary",
-          "secondary"
-        ],
-        true,
-        false
-      ],
-      "layout": {
-        "line-cap": "round",
-        "line-join": "round"
-      },
-      "paint": {
-        "line-color": "#96CDB9",
-        "line-width": [
-          "interpolate",
-          [
-            "exponential",
-            1.5
-          ],
-          [
-            "zoom"
-          ],
-          6,
-          0.8,
-          18,
-          12
-        ]
       }
     },
     {
@@ -234,7 +148,7 @@
         false
       ],
       "paint": {
-        "line-color": "#C2E0CC",
+        "line-color": "#A3C8AD",
         "line-width": [
           "interpolate",
           [
@@ -275,7 +189,7 @@
         false
       ],
       "paint": {
-        "line-color": "#8FB5B0",
+        "line-color": "#91AEB0",
         "line-width": [
           "interpolate",
           [
@@ -303,11 +217,269 @@
       "source-layer": "boundary",
       "maxzoom": 13,
       "paint": {
-        "line-color": "#9CBBBA",
+        "line-color": "#91AAA9",
         "line-width": 0.8,
         "line-dasharray": [
           3,
           2
+        ]
+      }
+    },
+    {
+      "id": "roads-minor-casing",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 11,
+      "filter": [
+        "match",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "minor",
+          "service",
+          "tertiary",
+          "residential",
+          "unclassified"
+        ],
+        true,
+        false
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#A4C1B5",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          2.8,
+          14,
+          5.199999999999999,
+          18,
+          8.4
+        ]
+      }
+    },
+    {
+      "id": "roads-minor",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 11,
+      "filter": [
+        "match",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "minor",
+          "service",
+          "tertiary",
+          "residential",
+          "unclassified"
+        ],
+        true,
+        false
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#F5FAF1",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          11,
+          1.4,
+          14,
+          3.8,
+          18,
+          7
+        ]
+      }
+    },
+    {
+      "id": "roads-secondary-casing",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 9,
+      "filter": [
+        "match",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "primary",
+          "secondary"
+        ],
+        true,
+        false
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#87ADA9",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          9,
+          3.2,
+          14,
+          7.4,
+          18,
+          10.4
+        ]
+      }
+    },
+    {
+      "id": "roads-secondary",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 9,
+      "filter": [
+        "match",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "primary",
+          "secondary"
+        ],
+        true,
+        false
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#D9EEE7",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          9,
+          1.8,
+          14,
+          6,
+          18,
+          9
+        ]
+      }
+    },
+    {
+      "id": "roads-main-casing",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 6,
+      "filter": [
+        "match",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "motorway",
+          "trunk"
+        ],
+        true,
+        false
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#719D9F",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          6,
+          3.6,
+          14,
+          9.4,
+          18,
+          13.4
+        ]
+      }
+    },
+    {
+      "id": "roads-main",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 6,
+      "filter": [
+        "match",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "motorway",
+          "trunk"
+        ],
+        true,
+        false
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#CAE6E0",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          6,
+          2.2,
+          14,
+          8,
+          18,
+          12
         ]
       }
     },
@@ -336,8 +508,8 @@
         "text-size": 11
       },
       "paint": {
-        "text-color": "#345F67",
-        "text-halo-color": "#EEF7E7",
+        "text-color": "#31525D",
+        "text-halo-color": "#F7FBF4",
         "text-halo-width": 1.25
       }
     },
@@ -346,7 +518,7 @@
       "type": "symbol",
       "source": "openmaptiles",
       "source-layer": "transportation_name",
-      "minzoom": 12,
+      "minzoom": 13,
       "layout": {
         "text-field": [
           "coalesce",
@@ -380,8 +552,8 @@
         "symbol-spacing": 240
       },
       "paint": {
-        "text-color": "#345F67",
-        "text-halo-color": "#EEF7E7",
+        "text-color": "#31525D",
+        "text-halo-color": "#F7FBF4",
         "text-halo-width": 1.25
       }
     },
@@ -424,8 +596,8 @@
         "text-max-width": 9
       },
       "paint": {
-        "text-color": "#345F67",
-        "text-halo-color": "#EEF7E7",
+        "text-color": "#31525D",
+        "text-halo-color": "#F7FBF4",
         "text-halo-width": 1.25
       }
     }

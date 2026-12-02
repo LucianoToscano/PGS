@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2316,
-  "text_files": 1229,
-  "remaining_files": 1136,
-  "remaining_occurrences": 33918,
+  "tracked_files": 2328,
+  "text_files": 1241,
+  "remaining_files": 1148,
+  "remaining_occurrences": 33959,
   "remaining_by_category": {
     "documentation": 1935,
-    "java": 137,
+    "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26273,
+    "native": 26292,
     "other": 3543,
     "release_history": 61,
-    "tests": 1224,
+    "tests": 1238,
     "workflows": 730
   },
   "tracked_name_matches": [],
@@ -2945,12 +2945,12 @@
     {
       "path": "pgs/native/vgp_controller.cpp",
       "category": "native",
-      "occurrences": 323
+      "occurrences": 325
     },
     {
       "path": "pgs/native/vgp_controller.h",
       "category": "native",
-      "occurrences": 134
+      "occurrences": 135
     },
     {
       "path": "pgs/native/vgp_controller_regression_test.cpp",
@@ -2960,7 +2960,7 @@
     {
       "path": "pgs/native/vgp_controller_test.cpp",
       "category": "native",
-      "occurrences": 191
+      "occurrences": 207
     },
     {
       "path": "pgs/native/vgp_discovery.cpp",
@@ -3828,6 +3828,16 @@
       "occurrences": 2
     },
     {
+      "path": "pgs/src/dev/pgs/NicknameDialog.java",
+      "category": "java",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/NicknamePolicy.java",
+      "category": "java",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/OneShotAutomation.java",
       "category": "other",
       "occurrences": 1
@@ -4008,9 +4018,29 @@
       "occurrences": 2
     },
     {
+      "path": "pgs/src/dev/pgs/S2GridGeometry.java",
+      "category": "java",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/S2GridLayer.java",
+      "category": "java",
+      "occurrences": 2
+    },
+    {
       "path": "pgs/src/dev/pgs/SavedPlaces.java",
       "category": "other",
       "occurrences": 2
+    },
+    {
+      "path": "pgs/src/dev/pgs/ScannerAlertPolicy.java",
+      "category": "java",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/ScannerAlerts.java",
+      "category": "java",
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/SessionStats.java",
@@ -4065,7 +4095,7 @@
     {
       "path": "pgs/src/dev/pgs/ShinyScanner.java",
       "category": "java",
-      "occurrences": 6
+      "occurrences": 3
     },
     {
       "path": "pgs/src/dev/pgs/ShundoOverlay.java",
@@ -4468,6 +4498,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/NicknamePolicyTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/OneShotAutomationTest.java",
       "category": "tests",
       "occurrences": 1
@@ -4538,7 +4573,17 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/S2GridGeometryTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/SavedPlacesValidationTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/test/ScannerAlertPolicyTest.java",
       "category": "tests",
       "occurrences": 1
     },
@@ -4998,6 +5043,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/test_nickname_policy_java.py",
+      "category": "tests",
+      "occurrences": 3
+    },
+    {
       "path": "pgs/test/test_one_shot_automation_java.py",
       "category": "tests",
       "occurrences": 27
@@ -5156,6 +5206,16 @@
       "path": "pgs/test/test_runtime_mailbox_java.py",
       "category": "tests",
       "occurrences": 6
+    },
+    {
+      "path": "pgs/test/test_s2_grid_java.py",
+      "category": "tests",
+      "occurrences": 4
+    },
+    {
+      "path": "pgs/test/test_scanner_alert_policy_java.py",
+      "category": "tests",
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_session_stats_history_java.py",
@@ -5700,11 +5760,11 @@
   ],
   "abbreviations": {
     "remaining_files": 604,
-    "remaining_occurrences": 26498,
+    "remaining_occurrences": 26517,
     "by_form": {
-      "camelcase": 5781,
+      "camelcase": 5782,
       "lowercase": 4217,
-      "uppercase": 16500
+      "uppercase": 16518
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -9809,20 +9869,20 @@
       },
       {
         "path": "pgs/native/vgp_controller.cpp",
-        "occurrences": 321,
+        "occurrences": 323,
         "by_form": {
           "camelcase": 75,
           "lowercase": 32,
-          "uppercase": 214
+          "uppercase": 216
         }
       },
       {
         "path": "pgs/native/vgp_controller.h",
-        "occurrences": 134,
+        "occurrences": 135,
         "by_form": {
           "camelcase": 43,
           "lowercase": 4,
-          "uppercase": 87
+          "uppercase": 88
         }
       },
       {
@@ -9836,11 +9896,11 @@
       },
       {
         "path": "pgs/native/vgp_controller_test.cpp",
-        "occurrences": 190,
+        "occurrences": 206,
         "by_form": {
-          "camelcase": 65,
+          "camelcase": 66,
           "lowercase": 10,
-          "uppercase": 115
+          "uppercase": 130
         }
       },
       {

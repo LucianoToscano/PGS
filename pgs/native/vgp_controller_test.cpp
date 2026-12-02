@@ -269,6 +269,30 @@ int main(int argc, char **argv) {
     assert(o.status == PGS_VGC_ST_OUT_BALLS); assert(roots.empty()); }
   { resetScenario(); g_stored = 1000; g_capacity = 1000; PgsVgpControllerTick t = makeTick(); t.mask = 1;
     auto o = run(t); assert(o.status == PGS_VGC_ST_STORAGE_FULL); assert(roots.empty()); }
+  { resetScenario(); g_total = g_maxItems; PgsVgpControllerTick t = makeTick(); t.mask = 2;
+    auto o = run(t); assert(o.status == PGS_VGC_ST_ITEM_FULL && g_seen.empty() && roots.empty()); }
+  // Force a not-issued admission result so the exact chosen action is observable without an RPC.
+  { resetScenario(); g_total = g_maxItems; g_order = 1; g_actionRc = PGS_VA_OK;
+    auto o = run(makeTick()); assert(o.phase == PGS_VGC_PH_NONE && g_seen.count("pCAT") && !g_seen.count("sSTOP") && roots.empty()); }
+  { resetScenario(); g_stored = g_capacity; g_order = 0; g_actionRc = PGS_VA_OK;
+    auto o = run(makeTick()); assert(o.phase == PGS_VGC_PH_NONE && g_seen.count("sSTOP") && !g_seen.count("pCAT") && roots.empty()); }
+  { resetScenario(); g_stored = g_capacity; g_total = g_maxItems;
+    auto o = run(makeTick()); assert(o.status == PGS_VGC_ST_BOTH_FULL && g_seen.empty() && roots.empty());
+    g_total = g_maxItems-1; g_actionRc = PGS_VA_OK;
+    o = run(makeTick()); assert(o.phase == PGS_VGC_PH_NONE && g_seen.count("sSTOP") && !g_seen.count("pCAT") && roots.empty()); }
+  { resetScenario(); g_capacity = 0; auto o = run(makeTick());
+    assert(o.status == PGS_VGC_ST_WAIT_INV && g_seen.empty() && roots.empty()); }
+  { resetScenario(); g_total = -1; auto o = run(makeTick());
+    assert(o.status == PGS_VGC_ST_WAIT_INV && g_seen.empty() && roots.empty()); }
+  { resetScenario(); g_maxItems = 0; auto o = run(makeTick());
+    assert(o.status == PGS_VGC_ST_WAIT_INV && g_seen.empty() && roots.empty()); }
+  { resetScenario(); g_stored = -1; auto o = run(makeTick());
+    assert(o.status == PGS_VGC_ST_WAIT_INV && g_seen.empty() && roots.empty()); }
+  { resetScenario(); g_balls = -1; auto o = run(makeTick());
+    assert(o.status == PGS_VGC_ST_WAIT_INV && g_seen.empty() && roots.empty()); }
+  { resetScenario(); g_stored = g_capacity; g_total = g_maxItems; auto t = makeTick();
+    assert(run(t).status == PGS_VGC_ST_BOTH_FULL); t.mask = 0; g_stored=0; g_total=0;
+    assert(run(t).status == PGS_VGC_ST_OFF && g_seen.empty() && roots.empty()); }
 
   // --- full catch -> transfer handoff -> feedback flow ---------------------------------------------
   resetScenario();

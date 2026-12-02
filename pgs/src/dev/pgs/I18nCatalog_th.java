@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_th {
     private I18nCatalog_th() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3096);
+        Map<String, String> values = new HashMap<>(3102);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -1099,6 +1099,9 @@ final class I18nCatalog_th {
         values.put("Runs the checked dailies one after another. Ones already done today are skipped, unless only those are checked.", "ทำภารกิจที่เลือกทีละรายการ ข้ามรายการที่เสร็จแล้ววันนี้ ยกเว้นเมื่อเลือกเฉพาะรายการเหล่านั้น");
         values.put("Runs your daily tasks in one go", "ทำภารกิจรายวันในครั้งเดียว");
         values.put("S", "S");
+        values.put("S2 L14 (blue)", "S2 L14 (สีน้ำเงิน)");
+        values.put("S2 L17 (orange)", "S2 L17 (สีส้ม)");
+        values.put("S2 grid only. Zoom in if lines are hidden.", "แสดงเฉพาะตาราง S2 ซูมเข้าหากไม่เห็นเส้น");
         values.put("SEEN · BY DISTANCE", "พบแล้ว · ตามระยะทาง");
         values.put("STOPPED", "หยุดแล้ว");
         values.put("SYNTHETIC CONSUMER", "ตัวรับข้อมูลจำลอง");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_th {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "ไชนีหรือ IV ≥90%: อัลตราบอล + ผลราสสีทอง");
         values.put("Shiny: Ultra Ball + Golden Razz", "ไชนี: อัลตร้าบอล + ผลราสทอง");
         values.put("Show %1$s on the map", "แสดง %1$s บนแผนที่");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "แสดง %s ในเมนูด่วน");
         values.put("Show EP overlay", "แสดงโอเวอร์เลย์ EP");
         values.put("Show IV details in the Pokémon storage list.", "แสดงรายละเอียด IV ในรายการที่เก็บโปเกมอน");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show IV details on the Pokémon stats screen.", "แสดงรายละเอียด IV บนหน้าสถานะโปเกมอน");
         values.put("Show a floating Keep All button that holds every catch.", "แสดงปุ่มเก็บทั้งหมดแบบลอยเพื่อเก็บโปเกมอนทุกตัวที่จับได้");
         values.put("Show catch chance", "แสดงโอกาสจับ");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_th {
         values.put("Stops (loading):", "จุดแวะ (กำลังโหลด):");
         values.put("Stops (none nearby):", "จุดแวะ (ไม่มีในบริเวณใกล้เคียง):");
         values.put("Storage list IV display", "แสดง IV ในรายการที่เก็บ");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "แดดจัด");
         values.put("Super Mega", "ซูเปอร์เมก้า");
         values.put("Switch", "สลับ");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Switch account", "สลับบัญชี");
         values.put("Switch accounts before deleting the current account", "สลับบัญชีก่อนลบบัญชีปัจจุบัน");
         values.put("Switch the whole interface between the dark and light palette.", "สลับทั้งอินเทอร์เฟซระหว่างสีเข้มและสีอ่อน");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_th {
         values.put("Use Safari Balls in Auto Ball", "ใช้ซาฟารีบอลในระบบเลือกบอลอัตโนมัติ");
         values.put("Use Safari Balls in VGP+", "ใช้ซาฟารีบอลใน VGP+");
         values.put("Use a Golden Razz Berry on bonus catches", "ใช้ผลราสสีทองในการจับโบนัส");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "ใช้ไข่แห่งความสุขเมื่อไม่มีเอฟเฟกต์ทำงานอยู่");
         values.put("Use a Razz Berry on bonus catches", "ใช้ผลราสในการจับโบนัส");
         values.put("Use a Star Piece whenever none is active.", "ใช้สตาร์พีซเมื่อไม่มีเอฟเฟกต์ทำงานอยู่");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a preset name of 1 to 40 characters.", "ใช้ชื่อพรีเซ็ตยาว 1 ถึง 40 ตัวอักษร");
         values.put("Use berries automatically and show the berry picker overlay.", "ใช้ผลไม้อัตโนมัติและแสดงโอเวอร์เลย์เลือกผลไม้");
         values.put("Use charged attacks automatically in battles.", "ใช้ท่าชาร์จอัตโนมัติในการต่อสู้");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_th {
         values.put("seen", "พบแล้ว");
         values.put("seen · %d%% caught", "พบแล้ว · จับได้ %d%%");
         values.put("selected species only", "เฉพาะสายพันธุ์ที่เลือก");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "กำลังส่งและเปิด");
         values.put("shortest", "สั้นที่สุด");
         values.put("since %1$s", "ตั้งแต่ %1$s");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("species", "สายพันธุ์");
         values.put("stardust gained", "สตาร์ดัสต์ที่ได้รับ");
         values.put("starting", "กำลังเริ่ม");

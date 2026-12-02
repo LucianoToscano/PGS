@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_ru {
     private I18nCatalog_ru() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3096);
+        Map<String, String> values = new HashMap<>(3102);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -1099,6 +1099,9 @@ final class I18nCatalog_ru {
         values.put("Runs the checked dailies one after another. Ones already done today are skipped, unless only those are checked.", "Выполняет отмеченные задачи по очереди. Уже выполненные сегодня пропускаются, если не выбраны только они.");
         values.put("Runs your daily tasks in one go", "Выполняет ежедневные задачи за один раз");
         values.put("S", "Ю");
+        values.put("S2 L14 (blue)", "S2 L14 (синий)");
+        values.put("S2 L17 (orange)", "S2 L17 (оранжевый)");
+        values.put("S2 grid only. Zoom in if lines are hidden.", "Только сетка S2. Увеличьте масштаб, если линии скрыты.");
         values.put("SEEN · BY DISTANCE", "ВСТРЕЧЕНО · ПО РАССТОЯНИЮ");
         values.put("STOPPED", "ОСТАНОВЛЕНО");
         values.put("SYNTHETIC CONSUMER", "ИМИТИРУЕМЫЙ ПОЛУЧАТЕЛЬ");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_ru {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "Шайни или IV ≥90%: Ультрабол + Golden Razz");
         values.put("Shiny: Ultra Ball + Golden Razz", "Сияющий: ультрабол + золотая ягода Разз");
         values.put("Show %1$s on the map", "Показывать %1$s на карте");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "Показывать %s в быстром меню.");
         values.put("Show EP overlay", "Показывать индикатор EP");
         values.put("Show IV details in the Pokémon storage list.", "Показывать подробности IV в списке хранилища покемонов.");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show IV details on the Pokémon stats screen.", "Показывать подробности IV на экране характеристик покемона.");
         values.put("Show a floating Keep All button that holds every catch.", "Показывать плавающую кнопку «Сохранять всех» для всех поимок.");
         values.put("Show catch chance", "Показывать шанс поимки");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_ru {
         values.put("Stops (loading):", "Точки (загрузка):");
         values.put("Stops (none nearby):", "Точки (нет поблизости):");
         values.put("Storage list IV display", "IV в списке хранилища");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "Солнечно");
         values.put("Super Mega", "Супермега");
         values.put("Switch", "Переключить");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Switch account", "Сменить аккаунт");
         values.put("Switch accounts before deleting the current account", "Смените аккаунт перед удалением текущего");
         values.put("Switch the whole interface between the dark and light palette.", "Переключать всю интерфейсную палитру между тёмной и светлой.");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_ru {
         values.put("Use Safari Balls in Auto Ball", "Использовать Safari Balls при автовыборе шара");
         values.put("Use Safari Balls in VGP+", "Использовать Safari Balls в VGP+");
         values.put("Use a Golden Razz Berry on bonus catches", "Использовать ягоду Golden Razz в бонусной ловле");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "Использовать Счастливое яйцо, когда ни одно не активно.");
         values.put("Use a Razz Berry on bonus catches", "Использовать ягоду Razz в бонусной ловле");
         values.put("Use a Star Piece whenever none is active.", "Использовать Звёздный осколок, когда ни один не активен.");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a preset name of 1 to 40 characters.", "Используйте имя предустановки длиной от 1 до 40 символов.");
         values.put("Use berries automatically and show the berry picker overlay.", "Автоматически использовать ягоды и показывать панель их выбора.");
         values.put("Use charged attacks automatically in battles.", "Автоматически использовать заряженные атаки в боях.");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_ru {
         values.put("seen", "встречено");
         values.put("seen · %d%% caught", "встречено · поймано %d%%");
         values.put("selected species only", "только выбранные виды");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "отправка и открытие");
         values.put("shortest", "самый короткий");
         values.put("since %1$s", "с %1$s");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("species", "виды");
         values.put("stardust gained", "получено звёздной пыли");
         values.put("starting", "запуск");

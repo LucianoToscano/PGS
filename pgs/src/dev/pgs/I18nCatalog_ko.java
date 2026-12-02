@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_ko {
     private I18nCatalog_ko() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3096);
+        Map<String, String> values = new HashMap<>(3102);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -1099,6 +1099,9 @@ final class I18nCatalog_ko {
         values.put("Runs the checked dailies one after another. Ones already done today are skipped, unless only those are checked.", "선택한 일일 과제를 순서대로 실행합니다. 오늘 완료한 과제는 건너뛰지만 완료한 과제만 선택한 경우 다시 실행합니다.");
         values.put("Runs your daily tasks in one go", "일일 과제를 한 번에 수행합니다");
         values.put("S", "S");
+        values.put("S2 L14 (blue)", "S2 L14 (파란색)");
+        values.put("S2 L17 (orange)", "S2 L17 (주황색)");
+        values.put("S2 grid only. Zoom in if lines are hidden.", "S2 격자만 표시합니다. 선이 보이지 않으면 확대하세요.");
         values.put("SEEN · BY DISTANCE", "발견 · 거리순");
         values.put("STOPPED", "중지됨");
         values.put("SYNTHETIC CONSUMER", "합성 데이터 소비자");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_ko {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "이로치 또는 IV ≥90%: 하이퍼볼 + 황금라즈열매");
         values.put("Shiny: Ultra Ball + Golden Razz", "색이 다른: 하이퍼볼 + 황금 라즈열매");
         values.put("Show %1$s on the map", "지도에 %1$s 표시");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "빠른 메뉴에 %s을(를) 표시합니다.");
         values.put("Show EP overlay", "EP 오버레이 표시");
         values.put("Show IV details in the Pokémon storage list.", "포켓몬 박스 목록에 IV 세부 정보를 표시합니다.");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show IV details on the Pokémon stats screen.", "포켓몬 능력치 화면에 IV 세부 정보를 표시합니다.");
         values.put("Show a floating Keep All button that holds every catch.", "잡은 포켓몬을 모두 보관하는 모두 보관 플로팅 버튼을 표시합니다.");
         values.put("Show catch chance", "포획 확률 표시");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_ko {
         values.put("Stops (loading):", "경유지 (불러오는 중):");
         values.put("Stops (none nearby):", "경유지 (주변에 없음):");
         values.put("Storage list IV display", "박스 목록 IV 표시");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "맑음");
         values.put("Super Mega", "슈퍼 메가");
         values.put("Switch", "전환");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Switch account", "계정 전환");
         values.put("Switch accounts before deleting the current account", "현재 계정을 삭제하기 전에 다른 계정으로 전환하세요.");
         values.put("Switch the whole interface between the dark and light palette.", "전체 인터페이스를 어두운 테마 또는 밝은 테마로 전환합니다.");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_ko {
         values.put("Use Safari Balls in Auto Ball", "자동 볼 선택에서 사파리볼 사용");
         values.put("Use Safari Balls in VGP+", "VGP+에서 사파리볼 사용");
         values.put("Use a Golden Razz Berry on bonus catches", "보너스 포획에 황금라즈열매 사용");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "행복의알 효과가 없을 때 사용합니다.");
         values.put("Use a Razz Berry on bonus catches", "보너스 포획에 라즈열매 사용");
         values.put("Use a Star Piece whenever none is active.", "별의조각 효과가 없을 때 사용합니다.");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a preset name of 1 to 40 characters.", "프리셋 이름은 1~40자로 입력하세요.");
         values.put("Use berries automatically and show the berry picker overlay.", "열매를 자동으로 사용하고 열매 선택 오버레이를 표시합니다.");
         values.put("Use charged attacks automatically in battles.", "배틀에서 스페셜 어택을 자동으로 사용합니다.");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_ko {
         values.put("seen", "발견");
         values.put("seen · %d%% caught", "발견 · %d%% 포획");
         values.put("selected species only", "선택한 종류만");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "보내고 여는 중");
         values.put("shortest", "최단");
         values.put("since %1$s", "%1$s부터");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("species", "종류");
         values.put("stardust gained", "획득한 별의모래");
         values.put("starting", "시작 중");

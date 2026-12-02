@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_zh_Hant {
     private I18nCatalog_zh_Hant() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3096);
+        Map<String, String> values = new HashMap<>(3102);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -1099,6 +1099,9 @@ final class I18nCatalog_zh_Hant {
         values.put("Runs the checked dailies one after another. Ones already done today are skipped, unless only those are checked.", "依序執行勾選的每日任務。今天已完成的任務會略過，除非只勾選這些任務。");
         values.put("Runs your daily tasks in one go", "一次完成每日任務");
         values.put("S", "S");
+        values.put("S2 L14 (blue)", "S2 L14（藍色）");
+        values.put("S2 L17 (orange)", "S2 L17（橙色）");
+        values.put("S2 grid only. Zoom in if lines are hidden.", "僅顯示 S2 網格。若看不到線條，請放大地圖。");
         values.put("SEEN · BY DISTANCE", "已見過 · 依距離");
         values.put("STOPPED", "已停止");
         values.put("SYNTHETIC CONSUMER", "模擬資料使用端");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "異色或 IV ≥90%：高級球＋金色蔓莓果");
         values.put("Shiny: Ultra Ball + Golden Razz", "異色：高級球＋金色蔓莓果");
         values.put("Show %1$s on the map", "在地圖上顯示 %1$s");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "在快捷選單中顯示 %s。");
         values.put("Show EP overlay", "顯示 EP 浮層");
         values.put("Show IV details in the Pokémon storage list.", "在寶可夢盒子的列表中顯示 IV 詳情。");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show IV details on the Pokémon stats screen.", "在寶可夢能力畫面顯示 IV 詳情。");
         values.put("Show a floating Keep All button that holds every catch.", "顯示「全部保留」浮動按鈕，以保留所有捕捉的寶可夢。");
         values.put("Show catch chance", "顯示捕捉機率");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Stops (loading):", "停靠點（載入中）：");
         values.put("Stops (none nearby):", "停靠點（附近沒有）：");
         values.put("Storage list IV display", "盒子列表 IV 顯示");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "晴");
         values.put("Super Mega", "超級 Mega");
         values.put("Switch", "切換");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Switch account", "切換帳號");
         values.put("Switch accounts before deleting the current account", "刪除目前帳號前，請先切換帳號");
         values.put("Switch the whole interface between the dark and light palette.", "將整個介面切換為深色或淺色配色。");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_zh_Hant {
         values.put("Use Safari Balls in Auto Ball", "自動選球可使用狩獵球");
         values.put("Use Safari Balls in VGP+", "VGP+ 可使用狩獵球");
         values.put("Use a Golden Razz Berry on bonus catches", "獎勵捕捉時使用金色蔓莓果");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "沒有幸運蛋效果時使用幸運蛋。");
         values.put("Use a Razz Berry on bonus catches", "獎勵捕捉時使用蔓莓果");
         values.put("Use a Star Piece whenever none is active.", "沒有星星碎片效果時使用星星碎片。");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a preset name of 1 to 40 characters.", "預設名稱長度須為 1 到 40 個字元。");
         values.put("Use berries automatically and show the berry picker overlay.", "自動使用樹果，並顯示樹果選擇浮層。");
         values.put("Use charged attacks automatically in battles.", "對戰中自動使用特殊招式。");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_zh_Hant {
         values.put("seen", "已見過");
         values.put("seen · %d%% caught", "已見過 · 已捕捉 %d%%");
         values.put("selected species only", "僅限選取的種類");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "傳送與開啟中");
         values.put("shortest", "最短");
         values.put("since %1$s", "自 %1$s 起");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("species", "種類");
         values.put("stardust gained", "獲得的星星沙子");
         values.put("starting", "開始中");

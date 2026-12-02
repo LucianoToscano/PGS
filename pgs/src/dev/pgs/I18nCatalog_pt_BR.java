@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_pt_BR {
     private I18nCatalog_pt_BR() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3096);
+        Map<String, String> values = new HashMap<>(3102);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -1099,6 +1099,9 @@ final class I18nCatalog_pt_BR {
         values.put("Runs the checked dailies one after another. Ones already done today are skipped, unless only those are checked.", "Executa as diárias marcadas em sequência. As já concluídas hoje são ignoradas, salvo se apenas elas estiverem marcadas.");
         values.put("Runs your daily tasks in one go", "Executa suas tarefas diárias de uma vez");
         values.put("S", "S");
+        values.put("S2 L14 (blue)", "S2 L14 (azul)");
+        values.put("S2 L17 (orange)", "S2 L17 (laranja)");
+        values.put("S2 grid only. Zoom in if lines are hidden.", "Apenas malha S2. Aproxime o mapa se as linhas estiverem ocultas.");
         values.put("SEEN · BY DISTANCE", "VISTOS · POR DISTÂNCIA");
         values.put("STOPPED", "PARADO");
         values.put("SYNTHETIC CONSUMER", "CONSUMIDOR SIMULADO");
@@ -1189,11 +1192,11 @@ final class I18nCatalog_pt_BR {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "Shiny ou IV ≥90%: Ultra Bola + Frambo Dourada");
         values.put("Shiny: Ultra Ball + Golden Razz", "Brilhante: Ultra Bola + Fruta Frambo Dourada");
         values.put("Show %1$s on the map", "Mostrar %1$s no mapa");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Show %s in the quick menu.", "Mostrar %s no menu rápido.");
         values.put("Show EP overlay", "Mostrar painel flutuante de EP");
         values.put("Show IV details in the Pokémon storage list.", "Mostrar detalhes de IV na lista de armazenamento de Pokémon.");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show IV details on the Pokémon stats screen.", "Mostrar detalhes de IV na tela de estatísticas do Pokémon.");
         values.put("Show a floating Keep All button that holds every catch.", "Mostrar um botão flutuante Manter todos que guarda cada captura.");
         values.put("Show catch chance", "Mostrar chance de captura");
@@ -1319,11 +1322,11 @@ final class I18nCatalog_pt_BR {
         values.put("Stops (loading):", "Paradas (carregando):");
         values.put("Stops (none nearby):", "Paradas (nenhuma próxima):");
         values.put("Storage list IV display", "Exibição de IV no armazenamento");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Sunny", "Ensolarado");
         values.put("Super Mega", "Super Mega");
         values.put("Switch", "Trocar");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Switch account", "Trocar conta");
         values.put("Switch accounts before deleting the current account", "Troque de conta antes de excluir a conta atual");
         values.put("Switch the whole interface between the dark and light palette.", "Alternar toda a interface entre as paletas escura e clara.");
@@ -1449,11 +1452,11 @@ final class I18nCatalog_pt_BR {
         values.put("Use Safari Balls in Auto Ball", "Usar Bolas Safari na Bola automática");
         values.put("Use Safari Balls in VGP+", "Usar Bolas Safari no VGP+");
         values.put("Use a Golden Razz Berry on bonus catches", "Usar Frambo Dourada nas capturas bônus");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use a Lucky Egg whenever none is active.", "Usar um Ovo da Sorte sempre que nenhum estiver ativo.");
         values.put("Use a Razz Berry on bonus catches", "Usar Frambo nas capturas bônus");
         values.put("Use a Star Piece whenever none is active.", "Usar um Pedaço de Estrela sempre que nenhum estiver ativo.");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use a preset name of 1 to 40 characters.", "Use um nome de 1 a 40 caracteres para a predefinição.");
         values.put("Use berries automatically and show the berry picker overlay.", "Usar frutas automaticamente e mostrar o seletor flutuante de frutas.");
         values.put("Use charged attacks automatically in battles.", "Usar ataques carregados automaticamente nas batalhas.");
@@ -1579,11 +1582,11 @@ final class I18nCatalog_pt_BR {
         values.put("seen", "vistos");
         values.put("seen · %d%% caught", "vistos · %d%% capturados");
         values.put("selected species only", "apenas as espécies selecionadas");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("sending and opening", "enviando e abrindo");
         values.put("shortest", "menor");
         values.put("since %1$s", "desde %1$s");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("species", "espécies");
         values.put("stardust gained", "Poeira Estelar obtida");
         values.put("starting", "iniciando");

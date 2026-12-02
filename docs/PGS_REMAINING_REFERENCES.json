@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2321,
-  "text_files": 1234,
-  "remaining_files": 1144,
-  "remaining_occurrences": 33932,
+  "tracked_files": 2325,
+  "text_files": 1238,
+  "remaining_files": 1148,
+  "remaining_occurrences": 33940,
   "remaining_by_category": {
     "documentation": 1935,
-    "java": 142,
+    "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
     "other": 3543,
     "release_history": 61,
-    "tests": 1233,
+    "tests": 1238,
     "workflows": 730
   },
   "tracked_name_matches": [],
@@ -4018,6 +4018,16 @@
       "occurrences": 2
     },
     {
+      "path": "pgs/src/dev/pgs/S2GridGeometry.java",
+      "category": "java",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/S2GridLayer.java",
+      "category": "java",
+      "occurrences": 2
+    },
+    {
       "path": "pgs/src/dev/pgs/SavedPlaces.java",
       "category": "other",
       "occurrences": 2
@@ -4559,6 +4569,11 @@
     },
     {
       "path": "pgs/test/RuntimeMailboxTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/test/S2GridGeometryTest.java",
       "category": "tests",
       "occurrences": 1
     },
@@ -5191,6 +5206,11 @@
       "path": "pgs/test/test_runtime_mailbox_java.py",
       "category": "tests",
       "occurrences": 6
+    },
+    {
+      "path": "pgs/test/test_s2_grid_java.py",
+      "category": "tests",
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_scanner_alert_policy_java.py",

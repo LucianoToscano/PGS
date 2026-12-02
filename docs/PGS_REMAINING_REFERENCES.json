@@ -3,7 +3,7 @@
   "tracked_files": 2379,
   "text_files": 1292,
   "remaining_files": 1196,
-  "remaining_occurrences": 34344,
+  "remaining_occurrences": 34345,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
@@ -12,7 +12,7 @@
     "native": 26328,
     "other": 3647,
     "release_history": 61,
-    "tests": 1424,
+    "tests": 1425,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -5185,7 +5185,7 @@
     {
       "path": "pgs/test/test_map_visual_558.py",
       "category": "tests",
-      "occurrences": 24
+      "occurrences": 25
     },
     {
       "path": "pgs/test/test_native_artwork_native.py",

@@ -173,6 +173,22 @@ public final class FilterFixture {
             self.assertIn("MapPoiFilter.matches(availableCategories(p,System.currentTimeMillis())",poi)
             self.assertIn("return availableCategories(point,now)!=0",poi)
 
+    def test_history_country_lookup_requires_explicit_consent(self):
+        source=(ROOT/"src/dev/pgs/Cooldown.java").read_text(encoding="utf-8")
+        setup=source.split("private static void country(",1)[1].split("private static void lookupCountry(",1)[0]
+        lookup=source.split("private static void lookupCountry(",1)[1].split("public static void show(",1)[0]
+        render=source.split("public static void show(",1)[1]
+        self.assertIn("setOnClickListener",setup)
+        self.assertIn('setPositiveButton(tr("Look up","Consultar"),(d,w)->lookupCountry',setup)
+        self.assertNotIn("geo.execute",setup)
+        self.assertNotIn("getFromLocation",setup)
+        self.assertNotIn("getFromLocation",render)
+        self.assertIn("getFromLocation(e.lat,e.lon,1)",lookup)
+        self.assertIn("!active.get()",lookup)
+        self.assertIn("profile.equals(AccountProfiles.currentId())",lookup)
+        self.assertIn("active.set(false)",render)
+        self.assertEqual(source.count("getFromLocation("),1)
+
     def test_local_search_and_current_location_are_read_only(self):
         source=(ROOT/"src/dev/pgs/MapSearchDialog.java").read_text(encoding="utf-8")
         local=source.split("private void showLocalSuggestions(){",1)[1].split("void pasteAndPreview()",1)[0]

@@ -18,7 +18,7 @@ class GameRoutesJavaTests(unittest.TestCase):
         self.assertIn('gameRoutesPlanning || gameRoutes.protectsSession()',control)
         self.assertIn('gameRoutes.resetSession()',control)
         self.assertIn('!StampRally.running() && !gameRoutesSpinProtected()',control)
-        self.assertIn('if(!locationKnown()||gameRoutesSpinProtected())return false',control)
+        self.assertIn('guardVgpCooldown();return !gameRoutesSpinProtected()&&vgpEnabled',control)
         self.assertIn('!vgpHeld()&&!Control.gameRoutesSpinProtected()',smart)
 
     def test_controller(self):

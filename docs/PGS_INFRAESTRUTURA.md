@@ -17,7 +17,7 @@ Verificação de 2 de dezembro de 2026. A Central PGS mantém a revisão privada
 
 ## Prioridade 1 — Windows e ponte de desenvolvimento
 
-Notebook com 15,7 GiB de RAM, 8 processadores lógicos e Intel Iris Xe. PowerShell 5.1 e 7, Git, GitHub CLI, Node 24, npm, Python 3.13, Java 17 e ADB foram encontrados e executados. Android Studio e Windows OpenSSH estão instalados. O SDK local tinha Android 37 e Build Tools 36.0.0. O executável WSL existe. Uma distribuição funcional, Docker, Gradle global e os dois NDKs fixados para o APK de jogo ainda precisam ser verificados ou instalados. O fluxo PGS usa scripts Python para Android. [Compilação PGS](BUILDING.md)
+Notebook com 15,7 GiB de RAM, 8 processadores lógicos e Intel Iris Xe. PowerShell 5.1 e 7, Git, GitHub CLI, Node 24, npm, Python 3.13, Java 17 e ADB foram encontrados e executados. O Android Studio tem Android API 36 e 37, Build Tools 36.0.0, NDK 27.3.13750724 e 29.0.14206865. CMake 4.4.4 e Ninja 1.13.2 ficam no ambiente dedicado. O fluxo Android usa scripts Python. [Compilação PGS](BUILDING.md)
 
 | Verificação | Resultado |
 | --- | --- |
@@ -28,6 +28,15 @@ Notebook com 15,7 GiB de RAM, 8 processadores lógicos e Intel Iris Xe. PowerShe
 | IA | Qwen2.5-Coder-1.5B em CPU por llama.cpp respondeu localmente. Duas revisões independentes retornaram com Qwen e Copilot Student sobre o mesmo trecho fictício. A alternância para o Copilot funcionou com o modelo local desligado quando o modo nuvem foi explicitamente selecionado. |
 
 ### Execução
+
+#### Gerar um APK pelo Android Studio
+
+No Windows, rode `./tools/setup-android-studio.ps1` na raiz do repositório. Após reabrir o Android Studio, abra **PGS no Android Studio** no menu Iniciar. Use **Tools → PGS** no editor. As duas ações também estão no menu Iniciar.
+
+- **Gerar prévia Android** compila os controles com Android API 36 e Build Tools 36.0.0. Verifica a assinatura de desenvolvimento e mostra o caminho de `pgs/build/pgs-preview.apk` e o SHA-256. O resultado é a prévia dos controles para desenvolvimento.
+- **Preparar candidata assinada** consulta a `main`, o release anterior, o recibo, a assinatura e a disponibilidade da próxima versão. Salva um pedido desativado em `.local/` para revisão, sem submeter alterações. Somente depois de autorizar a versão e o uso da entrada, aplique os dados em `build-request.json` pelo fluxo oficial. O workflow trata compilação, assinatura e retenção em rascunho. [PGS AUTO BUILD](https://github.com/LucianoToscano/PGS/actions/workflows/pgs-build.yml) · [Guia do pedido de build](PGS_AUTO_BUILD.md)
+
+O repositório tem regras na `main` para impedir exclusão e reescrita do histórico. A página oficial está vinculada na seção About do GitHub. [Página oficial](https://lucianotoscano.github.io/PGS/)
 
 Clone o PGS e execute na raiz com Node 24. Instale as dependências do site com `npm ci` na pasta `website`. Para repetir os testes de navegador, use `npx playwright install chromium` e `npm test` dentro de `website`.
 
@@ -52,6 +61,8 @@ codex mcp add pgs-dev -- node (Join-Path (Get-Location) 'tools/pgs-dev.mjs') mcp
 `ask` usa o modelo local. Com `--cloud`, permite alternância para Copilot quando o local falha. `review --cloud` consulta os dois de forma independente e mostra modelo, tokens e créditos reportados, quando disponíveis. Use `--cloud` com conteúdo que possa ser enviado ao Copilot. A CLI reporta o uso da consulta, e o painel do GitHub é a fonte do saldo da conta. As operações MCP utilizam o checkout confiável em que foram configuradas e aceitam apenas os comandos predefinidos.
 
 O MCP registrado funciona por entrada e saída padrão no notebook. Para o ChatGPT normal chamar os testes, valide o plano, a associação Workspace–Platform, um Secure MCP Tunnel privado e uma chamada a partir do ChatGPT web. A conexão de dispositivo do Codex é um fluxo próprio. [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) · [MCP no ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)
+
+O conector do Remote Desktop Commander respondeu nesta sessão, mas retornou zero computadores na conta conectada. O plano gratuito do fornecedor inclui até 10 mil chamadas mensais. O consumo do ChatGPT segue as condições da assinatura da OpenAI. Uma sessão de revisão ou de compilação local não precisa do Desktop Commander. [Planos do Desktop Commander](https://desktopcommander.app/help/account-billing/plans-and-tool-call-limits)
 
 ## Prioridade 2 — cotas, benefícios e custo
 

@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2309,
-  "text_files": 1222,
-  "remaining_files": 1132,
-  "remaining_occurrences": 33936,
+  "tracked_files": 2312,
+  "text_files": 1225,
+  "remaining_files": 1135,
+  "remaining_occurrences": 33977,
   "remaining_by_category": {
-    "documentation": 1955,
+    "documentation": 1963,
     "java": 137,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
-    "other": 3552,
+    "other": 3585,
     "release_history": 61,
     "tests": 1221,
     "workflows": 722
@@ -310,7 +310,7 @@
     {
       "path": "docs/PGS_INFRAESTRUTURA.md",
       "category": "documentation",
-      "occurrences": 23
+      "occurrences": 31
     },
     {
       "path": "docs/PGS_LANGUAGES.md",
@@ -5378,6 +5378,11 @@
       "occurrences": 5
     },
     {
+      "path": "tools/pgs-apk.ps1",
+      "category": "other",
+      "occurrences": 14
+    },
+    {
       "path": "tools/pgs-dev.mjs",
       "category": "other",
       "occurrences": 14
@@ -5401,6 +5406,11 @@
       "path": "tools/pgs_candidate_draft.py",
       "category": "other",
       "occurrences": 31
+    },
+    {
+      "path": "tools/pgs_candidate_plan.py",
+      "category": "other",
+      "occurrences": 10
     },
     {
       "path": "tools/pgs_reference_inventory.py",
@@ -5494,6 +5504,11 @@
     },
     {
       "path": "tools/pvp_data.py",
+      "category": "other",
+      "occurrences": 9
+    },
+    {
+      "path": "tools/setup-android-studio.ps1",
       "category": "other",
       "occurrences": 9
     },
@@ -5679,12 +5694,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 604,
-    "remaining_occurrences": 26494,
+    "remaining_files": 606,
+    "remaining_occurrences": 26509,
     "by_form": {
       "camelcase": 5781,
-      "lowercase": 4214,
-      "uppercase": 16499
+      "lowercase": 4217,
+      "uppercase": 16511
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -5728,6 +5743,7 @@
       "tools/pgs_branding_audit.py",
       "tools/pgs_build_request.py",
       "tools/pgs_candidate_draft.py",
+      "tools/pgs_candidate_plan.py",
       "tools/pgs_reference_inventory.py",
       "tools/pgs_release_notes.py",
       "tools/pgs_upstream_monitor.py",
@@ -6090,9 +6106,9 @@
       },
       {
         "path": "docs/PGS_INFRAESTRUTURA.md",
-        "occurrences": 1,
+        "occurrences": 2,
         "by_form": {
-          "uppercase": 1
+          "uppercase": 2
         }
       },
       {
@@ -10460,6 +10476,14 @@
         }
       },
       {
+        "path": "tools/pgs-apk.ps1",
+        "occurrences": 10,
+        "by_form": {
+          "lowercase": 1,
+          "uppercase": 9
+        }
+      },
+      {
         "path": "tools/pgs-dev.mjs",
         "occurrences": 4,
         "by_form": {
@@ -10496,6 +10520,14 @@
         "by_form": {
           "lowercase": 7,
           "uppercase": 3
+        }
+      },
+      {
+        "path": "tools/pgs_candidate_plan.py",
+        "occurrences": 4,
+        "by_form": {
+          "lowercase": 2,
+          "uppercase": 2
         }
       },
       {

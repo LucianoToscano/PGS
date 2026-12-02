@@ -94,7 +94,7 @@ public final class WorldMapDialog {
 
     /** Test data are accepted only by the separately packaged controls preview. */
     static AlertDialog showVectorPreview(Activity activity,double latitude,double longitude,DestinationListener listener,DestinationListener walk,RouteListener route,MapPoiLayer.Snapshots demo) {
-        if(!MapBackdrop.previewAllowed(activity)||demo==null||!demo.demo())throw new IllegalArgumentException("Preview-only map");
+        if(!MapReviewPreview.allowed(activity)||demo==null||!demo.demo())throw new IllegalArgumentException("Preview-only map");
         return showInternal(activity,latitude,longitude,listener,walk,route,demo);
     }
     private static AlertDialog showInternal(Activity activity,double latitude,double longitude,DestinationListener listener,DestinationListener walk,RouteListener route,MapPoiLayer.Snapshots demo) {

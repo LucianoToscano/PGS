@@ -1,0 +1,62 @@
+name: Standard map review preview
+on:
+  push:
+    paths:
+      - 'pgs/src/dev/pgs/Map*.java'
+      - 'pgs/src/dev/pgs/WorldMapDialog.java'
+      - 'pgs/src/dev/pgs/PreviewActivity.java'
+      - '.github/workflows/map-review-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PGS_BUILD_TOOLS: 36.0.0
+      PGS_ANDROID_PLATFORM: android-36
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Install SDK for conventional controls preview
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Build conventional preview
+        run: python3 -B pgs/build.py
+      - name: Verify standalone package and absence of added native SDK
+        run: |
+          APK=pgs/build/pgs-preview.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/map-review-badging.txt"
+          grep "^package: name='dev.pgs.preview'" "$RUNNER_TEMP/map-review-badging.txt"
+          ! grep -E "uses-permission.*ACCESS_(FINE|COARSE)_LOCATION" "$RUNNER_TEMP/map-review-badging.txt"
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          apk=pathlib.Path("pgs/build/pgs-preview.apk")
+          with zipfile.ZipFile(apk) as z:
+              names=z.namelist()
+              assert len(names)==len(set(names))
+              assert not any(n.startswith("lib/") for n in names)
+              dex=z.read("classes.dex")
+              assert b"Ldev/pgs/MapReviewPreview;" in dex
+              assert b"Ldev/pgs/MapVectorTileRenderer;" in dex
+              assert b"Lorg/maplibre/android/maps/MapView;" not in dex
+              print("DEX bytes:",len(dex))
+          print("Standard preview APK bytes:",apk.stat().st_size)
+          print("SHA256:",hashlib.sha256(apk.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PGS-standard-map-review-preview
+          path: pgs/build/pgs-preview.apk
+          if-no-files-found: error
+          retention-days: 14

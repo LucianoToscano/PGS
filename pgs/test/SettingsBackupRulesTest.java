@@ -94,6 +94,11 @@ public class SettingsBackupRulesTest {
         tapSetting.getJSONObject("settings").put("mapTap","4");rejects(tapSetting);
         for(int scale:new int[]{100,75,50,25}){JSONObject scaled=valid();scaled.getJSONObject("settings").put("uiScalePercent",String.valueOf(scale));SettingsBackupRules.validate(scaled);}
         for(String scale:new String[]{"0","24","101","50.5","bad"}){JSONObject scaled=valid();scaled.getJSONObject("settings").put("uiScalePercent",scale);rejects(scaled);}
+        for(String key:new String[]{"localTimeFormat","localTimeStyle","localTimeBackground","localTimeDetails"}){
+            int max=key.equals("localTimeFormat")||key.equals("localTimeBackground")?2:3;
+            for(int value=0;value<=max;value++){JSONObject clock=valid();clock.getJSONObject("settings").put(key,String.valueOf(value));SettingsBackupRules.validate(clock);}
+            for(String invalid:new String[]{"-1",String.valueOf(max+1),"bad","1.5"}){JSONObject clock=valid();clock.getJSONObject("settings").put(key,invalid);rejects(clock);}
+        }
         for(int color:new int[]{0,1,2,3}){JSONObject colored=valid();colored.getJSONObject("settings").put("cooldownWaitColor",String.valueOf(color));SettingsBackupRules.validate(colored);}
         for(String color:new String[]{"-1","4","bad","1.5"}){JSONObject colored=valid();colored.getJSONObject("settings").put("cooldownWaitColor",color);rejects(colored);}
         for(int radius:new int[]{0,32,56,96}){JSONObject sized=valid();sized.getJSONObject("settings").put("joystickRadiusDp",String.valueOf(radius));SettingsBackupRules.validate(sized);}

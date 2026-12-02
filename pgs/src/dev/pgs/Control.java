@@ -321,8 +321,17 @@ public final class Control {
     // Small draggable overlay showing the local wall-clock time at the spoofed coordinates (never the
     // device time). Off by default; the overlay view reads engine coordinates and formats time offline.
     private static volatile boolean localTimeOverlay;
+    private static volatile int localTimeFormat,localTimeStyle,localTimeBackground,localTimeDetails;
     public static boolean localTimeOverlay(){return localTimeOverlay;}
     public static void setLocalTimeOverlay(boolean value){localTimeOverlay=value;saveSettings();}
+    public static int localTimeFormat(){return localTimeFormat;}
+    public static int localTimeStyle(){return localTimeStyle;}
+    public static int localTimeBackground(){return localTimeBackground;}
+    public static int localTimeDetails(){return localTimeDetails;}
+    public static void setLocalTimeOptions(int format,int style,int background,int details){
+        if(format<0||format>2||style<0||style>3||background<0||background>2||details<0||details>3)return;
+        localTimeFormat=format;localTimeStyle=style;localTimeBackground=background;localTimeDetails=details;saveSettings();
+    }
     // Encounter counter (rolling 24 hours, per account) and its optional map badge.
     private static volatile boolean encounterCounter=true,encounterOverlay;
     public static boolean encounterCounter(){return encounterCounter;}
@@ -1382,6 +1391,8 @@ public final class Control {
                 if(cooldownWaitColor<0||cooldownWaitColor>3)cooldownWaitColor=0;
                 skipTeleportConfirm=Boolean.parseBoolean(p.getProperty("skipTeleportConfirm","false"));
                 localTimeOverlay=Boolean.parseBoolean(p.getProperty("localTimeOverlay","false"));
+                localTimeFormat=boundedSetting(p,"localTimeFormat",2);localTimeStyle=boundedSetting(p,"localTimeStyle",3);
+                localTimeBackground=boundedSetting(p,"localTimeBackground",2);localTimeDetails=boundedSetting(p,"localTimeDetails",3);
                 encounterCounter=Boolean.parseBoolean(p.getProperty("encounterCounter","true"));encounterOverlay=Boolean.parseBoolean(p.getProperty("encounterOverlay","false"));
                 quickSummaryEnabled=Boolean.parseBoolean(p.getProperty("autoDismiss","false"));
                 spawnBooster=Boolean.parseBoolean(p.getProperty("spawnBooster","false"));
@@ -1606,7 +1617,9 @@ public final class Control {
         p.setProperty("autoIncubate",String.valueOf(autoIncubate));
         p.setProperty("incubateLongest",String.valueOf(incubateLongest));
         p.setProperty("cooldownWaitColor",String.valueOf(cooldownWaitColor));
-        p.setProperty("cooldownOverlay",String.valueOf(cooldownOverlay));p.setProperty("skipTeleportConfirm",String.valueOf(skipTeleportConfirm));p.setProperty("localTimeOverlay",String.valueOf(localTimeOverlay));p.setProperty("encounterCounter",String.valueOf(encounterCounter));p.setProperty("encounterOverlay",String.valueOf(encounterOverlay));p.setProperty("berryPriority",berryPriority);
+        p.setProperty("cooldownOverlay",String.valueOf(cooldownOverlay));p.setProperty("skipTeleportConfirm",String.valueOf(skipTeleportConfirm));p.setProperty("localTimeOverlay",String.valueOf(localTimeOverlay));
+        p.setProperty("localTimeFormat",String.valueOf(localTimeFormat));p.setProperty("localTimeStyle",String.valueOf(localTimeStyle));
+        p.setProperty("localTimeBackground",String.valueOf(localTimeBackground));p.setProperty("localTimeDetails",String.valueOf(localTimeDetails));p.setProperty("encounterCounter",String.valueOf(encounterCounter));p.setProperty("encounterOverlay",String.valueOf(encounterOverlay));p.setProperty("berryPriority",berryPriority);
         p.setProperty("encounterBerry",String.valueOf(encounterBerryEnabled));
         p.setProperty("battleOptions",String.valueOf(battleOptions));
         p.setProperty("gymRepeatEnabled",String.valueOf(gymRepeatEnabled));

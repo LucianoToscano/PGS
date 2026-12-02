@@ -450,6 +450,8 @@ final class SettingsPanel {
         localTimeSwitch = switchRow(overlays, "Show local time"); localTimeSwitch.setChecked(Control.localTimeOverlay());
         localTimeSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.localTimeOverlay())return; Control.setLocalTimeOverlay(localTimeSwitch.isChecked()); host.refresh(); });
         caption(overlays, "Time at your spoofed location.");
+        Button clockStyle=button(sizeText("Local clock appearance","Aparência do relógio local"));overlays.addView(clockStyle);
+        clockStyle.setOnClickListener(v->chooseLocalClock());
         LinearLayout encounters = group(loc, "Encounter counter");
         encounterCounterSwitch = switchRow(encounters, "Count encounters"); encounterCounterSwitch.setChecked(Control.encounterCounter());
         encounterCounterSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.encounterCounter())return; Control.setEncounterCounter(encounterCounterSwitch.isChecked()); host.refresh(); });
@@ -1394,6 +1396,33 @@ final class SettingsPanel {
     }
 
     private static String sizeText(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
+    private void chooseLocalClock(){
+        Context ui=dialogContext();LinearLayout form=new LinearLayout(ui);form.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ui,16);form.setPadding(pad,0,pad,pad);
+        String[] labels={sizeText("Time format","Formato do horário"),sizeText("Text color / palette","Cor do texto / paleta"),sizeText("Background","Fundo"),sizeText("Additional details","Informações adicionais")};
+        String[][] choices={
+            {sizeText("Follow device","Seguir aparelho"),"24 h","12 h"},
+            {sizeText("Follow theme","Seguir tema"),sizeText("White / dark","Branco / escuro"),sizeText("Dark / light","Escuro / claro"),sizeText("Teal / dark","Turquesa / escuro")},
+            {sizeText("Translucent","Semitransparente"),sizeText("Solid","Sólido"),sizeText("Transparent","Transparente")},
+            {sizeText("Time and zone","Horário e fuso"),sizeText("Add UTC offset","Adicionar diferença UTC"),sizeText("Add nearby reference city","Adicionar cidade de referência próxima"),sizeText("UTC offset and reference city","UTC e cidade de referência")}
+        };
+        int[] values={Control.localTimeFormat(),Control.localTimeStyle(),Control.localTimeBackground(),Control.localTimeDetails()};
+        Spinner[] inputs=new Spinner[labels.length];
+        for(int i=0;i<labels.length;i++){
+            TextView title=new TextView(ui);title.setText(labels[i]);form.addView(title);
+            Spinner spinner=new Spinner(ui);inputs[i]=spinner;spinner.setContentDescription(labels[i]);
+            ArrayAdapter<String> adapter=new ArrayAdapter<>(ui,android.R.layout.simple_spinner_item,choices[i]);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner.setAdapter(adapter);spinner.setSelection(values[i]);form.addView(spinner);
+        }
+        TextView notice=new TextView(ui);notice.setText(sizeText("The time zone is estimated offline. A city appears only near a curated reference point; otherwise it is unknown. No geocoding request is sent.",
+            "O fuso é estimado offline. A cidade aparece apenas perto de um ponto de referência cadastrado; caso contrário, é desconhecida. Nenhuma consulta de geocodificação é enviada."));form.addView(notice);
+        ScrollView scroll=new ScrollView(ui);scroll.addView(form);
+        AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(sizeText("Local clock appearance","Aparência do relógio local")).setView(scroll)
+            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),(d,w)->{
+                Control.setLocalTimeOptions(inputs[0].getSelectedItemPosition(),inputs[1].getSelectedItemPosition(),inputs[2].getSelectedItemPosition(),inputs[3].getSelectedItemPosition());host.refresh();
+            }).create();
+        DialogLifecycle.bind(activity,dialog,null);dialog.show();MapTheme.style(form);MapTheme.styleButtons(dialog);
+    }
     private void chooseCooldownColor(){
         String[] colors={sizeText("Amber (default)","Âmbar (padrão)"),sizeText("Red","Vermelho"),sizeText("Blue","Azul"),sizeText("Purple","Roxo")};
         new AlertDialog.Builder(dialogContext()).setTitle(sizeText("Cooldown wait color","Cor do cooldown durante a espera"))

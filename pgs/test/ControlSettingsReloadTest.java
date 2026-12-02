@@ -16,6 +16,9 @@ public final class ControlSettingsReloadTest {
         load.setAccessible(true); load.invoke(null,app);
         if(Control.joystickRadiusDp()!=0)throw new AssertionError("Old settings must retain automatic joystick scale");
         if(Control.cooldownWaitColor()!=0)throw new AssertionError("Old settings must retain default cooldown color");
+        if(Control.localTimeFormat()!=0||Control.localTimeStyle()!=0||Control.localTimeBackground()!=0||Control.localTimeDetails()!=0)throw new AssertionError("Old settings must preserve clock defaults");
+        Control.setLocalTimeOptions(2,3,2,3);Control.setLocalTimeOptions(9,0,0,0);
+        if(Control.localTimeFormat()!=2||Control.localTimeStyle()!=3||Control.localTimeBackground()!=2||Control.localTimeDetails()!=3||!"3".equals(Control.exportSettings().getProperty("localTimeDetails")))throw new AssertionError("Clock preferences range and export");
         Control.setCooldownWaitColor(2);Control.setCooldownWaitColor(9);
         if(Control.cooldownWaitColor()!=2||!"2".equals(Control.exportSettings().getProperty("cooldownWaitColor")))throw new AssertionError("Cooldown color range and export");
         Control.setJoystickRadiusDp(56);Control.setJoystickRadiusDp(97);
@@ -36,6 +39,7 @@ public final class ControlSettingsReloadTest {
         Control.importSettings(app,incoming,9.3); Control.flushSettings(5000);
         if(Control.joystickRadiusDp()!=56)throw new AssertionError("An old backup must preserve an unmentioned live joystick radius");
         if(Control.cooldownWaitColor()!=2)throw new AssertionError("An old backup must preserve an unmentioned live cooldown color");
+        if(Control.localTimeFormat()!=2||Control.localTimeStyle()!=3||Control.localTimeBackground()!=2||Control.localTimeDetails()!=3)throw new AssertionError("Old backup must preserve clock preferences");
         java.util.Properties sizeOverride=new java.util.Properties();sizeOverride.setProperty("joystickRadiusDp","0");
         Control.importSettings(app,sizeOverride,9.3);Control.flushSettings(5000);
         if(Control.joystickRadiusDp()!=0)throw new AssertionError("Explicit automatic joystick radius was not restored");

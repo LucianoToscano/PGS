@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2305,
-  "text_files": 1218,
-  "remaining_files": 1130,
-  "remaining_occurrences": 34013,
+  "tracked_files": 2310,
+  "text_files": 1223,
+  "remaining_files": 1135,
+  "remaining_occurrences": 34083,
   "remaining_by_category": {
     "documentation": 1942,
     "java": 137,
     "javascript": 9,
     "legal": 6,
-    "native": 26273,
-    "other": 3555,
+    "native": 26309,
+    "other": 3569,
     "release_history": 61,
-    "tests": 1308,
+    "tests": 1328,
     "workflows": 722
   },
   "tracked_name_matches": [],
@@ -1505,7 +1505,7 @@
     {
       "path": "pgs/native/encounter_host.cpp",
       "category": "native",
-      "occurrences": 526
+      "occurrences": 532
     },
     {
       "path": "pgs/native/encounter_host.h",
@@ -1810,7 +1810,7 @@
     {
       "path": "pgs/native/jni_core.cpp",
       "category": "native",
-      "occurrences": 18
+      "occurrences": 20
     },
     {
       "path": "pgs/native/managed_handle_abi.h",
@@ -1906,6 +1906,26 @@
       "path": "pgs/native/menu_visibility_test.cpp",
       "category": "native",
       "occurrences": 5
+    },
+    {
+      "path": "pgs/native/native_artwork.cpp",
+      "category": "native",
+      "occurrences": 16
+    },
+    {
+      "path": "pgs/native/native_artwork.h",
+      "category": "native",
+      "occurrences": 3
+    },
+    {
+      "path": "pgs/native/native_artwork_jni.cpp",
+      "category": "native",
+      "occurrences": 8
+    },
+    {
+      "path": "pgs/native/native_artwork_policy.h",
+      "category": "native",
+      "occurrences": 1
     },
     {
       "path": "pgs/native/outgoing_gifts.cpp",
@@ -3345,7 +3365,7 @@
     {
       "path": "pgs/src/dev/pgs/BuddyEmotionSettings.java",
       "category": "other",
-      "occurrences": 1
+      "occurrences": 2
     },
     {
       "path": "pgs/src/dev/pgs/CameraHeadingState.java",
@@ -3825,7 +3845,7 @@
     {
       "path": "pgs/src/dev/pgs/NativeRuntimeTransport.java",
       "category": "other",
-      "occurrences": 2
+      "occurrences": 6
     },
     {
       "path": "pgs/src/dev/pgs/OneShotAutomation.java",
@@ -3850,7 +3870,7 @@
     {
       "path": "pgs/src/dev/pgs/PgsAssetManager.java",
       "category": "other",
-      "occurrences": 13
+      "occurrences": 20
     },
     {
       "path": "pgs/src/dev/pgs/PgsLiveShareCapture.java",
@@ -3915,7 +3935,7 @@
     {
       "path": "pgs/src/dev/pgs/PokemonSpeciesDialog.java",
       "category": "other",
-      "occurrences": 3
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/PreviewActivity.java",
@@ -4760,7 +4780,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 87
+      "occurrences": 97
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -4968,6 +4988,11 @@
       "occurrences": 4
     },
     {
+      "path": "pgs/test/test_native_artwork_native.py",
+      "category": "tests",
+      "occurrences": 6
+    },
+    {
       "path": "pgs/test/test_native_build.py",
       "category": "tests",
       "occurrences": 9
@@ -4985,7 +5010,7 @@
     {
       "path": "pgs/test/test_native_runtime_transport_java.py",
       "category": "tests",
-      "occurrences": 8
+      "occurrences": 12
     },
     {
       "path": "pgs/test/test_native_schemas.py",
@@ -5669,12 +5694,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 615,
-    "remaining_occurrences": 26595,
+    "remaining_files": 624,
+    "remaining_occurrences": 26659,
     "by_form": {
-      "camelcase": 5886,
-      "lowercase": 4213,
-      "uppercase": 16496
+      "camelcase": 5919,
+      "lowercase": 4243,
+      "uppercase": 16497
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -7375,10 +7400,10 @@
       },
       {
         "path": "pgs/native/encounter_host.cpp",
-        "occurrences": 508,
+        "occurrences": 514,
         "by_form": {
           "camelcase": 108,
-          "lowercase": 134,
+          "lowercase": 140,
           "uppercase": 266
         }
       },
@@ -7887,10 +7912,10 @@
       },
       {
         "path": "pgs/native/jni_core.cpp",
-        "occurrences": 16,
+        "occurrences": 18,
         "by_form": {
           "camelcase": 7,
-          "lowercase": 8,
+          "lowercase": 10,
           "uppercase": 1
         }
       },
@@ -8044,6 +8069,37 @@
         "occurrences": 5,
         "by_form": {
           "lowercase": 5
+        }
+      },
+      {
+        "path": "pgs/native/native_artwork.cpp",
+        "occurrences": 13,
+        "by_form": {
+          "camelcase": 5,
+          "lowercase": 7,
+          "uppercase": 1
+        }
+      },
+      {
+        "path": "pgs/native/native_artwork.h",
+        "occurrences": 3,
+        "by_form": {
+          "lowercase": 3
+        }
+      },
+      {
+        "path": "pgs/native/native_artwork_jni.cpp",
+        "occurrences": 7,
+        "by_form": {
+          "camelcase": 1,
+          "lowercase": 6
+        }
+      },
+      {
+        "path": "pgs/native/native_artwork_policy.h",
+        "occurrences": 1,
+        "by_form": {
+          "lowercase": 1
         }
       },
       {
@@ -10119,6 +10175,13 @@
         }
       },
       {
+        "path": "pgs/src/dev/pgs/BuddyEmotionSettings.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
+      },
+      {
         "path": "pgs/src/dev/pgs/GameRoutesOverlay.java",
         "occurrences": 1,
         "by_form": {
@@ -10197,6 +10260,13 @@
         }
       },
       {
+        "path": "pgs/src/dev/pgs/NativeRuntimeTransport.java",
+        "occurrences": 4,
+        "by_form": {
+          "camelcase": 4
+        }
+      },
+      {
         "path": "pgs/src/dev/pgs/Pad.java",
         "occurrences": 4,
         "by_form": {
@@ -10205,9 +10275,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/PgsAssetManager.java",
-        "occurrences": 3,
+        "occurrences": 10,
         "by_form": {
-          "camelcase": 3
+          "camelcase": 10
         }
       },
       {
@@ -10219,6 +10289,13 @@
       },
       {
         "path": "pgs/src/dev/pgs/PogoFeedIcons.java",
+        "occurrences": 2,
+        "by_form": {
+          "camelcase": 2
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/PokemonSpeciesDialog.java",
         "occurrences": 2,
         "by_form": {
           "camelcase": 2
@@ -10254,9 +10331,9 @@
       },
       {
         "path": "pgs/test/test_asset_manager_java.py",
-        "occurrences": 79,
+        "occurrences": 89,
         "by_form": {
-          "camelcase": 79
+          "camelcase": 89
         }
       },
       {
@@ -10310,6 +10387,13 @@
         }
       },
       {
+        "path": "pgs/test/test_native_artwork_native.py",
+        "occurrences": 5,
+        "by_form": {
+          "lowercase": 5
+        }
+      },
+      {
         "path": "pgs/test/test_native_build.py",
         "occurrences": 8,
         "by_form": {
@@ -10321,6 +10405,13 @@
         "occurrences": 5,
         "by_form": {
           "uppercase": 5
+        }
+      },
+      {
+        "path": "pgs/test/test_native_runtime_transport_java.py",
+        "occurrences": 3,
+        "by_form": {
+          "camelcase": 3
         }
       },
       {

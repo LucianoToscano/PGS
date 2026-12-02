@@ -41,6 +41,7 @@ final class PgsAssetManager {
 
     /** Only exact item IDs with verified fallback artwork; never guess from a label. */
     static Bitmap item(Context context, int id) {
+        if (id == 1401) return mapIcon(context, "auto-raid.png"); // Verified free raid ticket, not premium or remote.
         return berry(context, id);
     }
 

@@ -38,7 +38,19 @@ public final class GpxStoreTest {
         try { store.save(new GpxRoute("alpha", new double[][]{{9, 9}})); throw new AssertionError("Collision was accepted"); }
         catch (IOException expected) { }
         check(store.list().size() == 2, "A rejected collision leaves the store unchanged");
+        check(alpha.metadata!=null&&alpha.metadata.searchable().trim().isEmpty(),"Old route has empty metadata");
+        GpxStore.Metadata meta=new GpxStore.Metadata("São Paulo","Brasil","Evento","Caminhada","Importação manual","2028-02-29");
+        byte[] beforeMetadata=java.nio.file.Files.readAllBytes(new File(new File(context.getFilesDir(),"pgs-gpx-routes-v1"),alpha.id+".gpx").toPath());
+        GpxStore.Entry organized=store.saveMetadata(alpha.id,meta);
+        check(organized.metadata.city.equals("São Paulo")&&organized.metadata.event.equals("Evento"),"Unicode metadata");
+        check(new GpxStore(context).list().get(0).metadata.source.equals("Importação manual"),"Metadata persists");
+        check(java.util.Arrays.equals(beforeMetadata,java.nio.file.Files.readAllBytes(new File(new File(context.getFilesDir(),"pgs-gpx-routes-v1"),alpha.id+".gpx").toPath())),"Metadata does not rewrite GPX");
+        check(!meta.expired(java.time.Instant.parse("2028-02-29T23:59:59Z").toEpochMilli())&&meta.expired(java.time.Instant.parse("2028-03-01T00:00:00Z").toEpochMilli()),"Inclusive UTC validity");
+        for(String invalid:new String[]{"2027-02-29","2028-13-01","2028-1-01","bad","0000-01-01"}){
+            try{new GpxStore.Metadata("","","","","",invalid);throw new AssertionError("Invalid date accepted");}catch(IllegalArgumentException expected){}
+        }
         GpxStore.Entry renamed=store.rename(alpha.id,"Alpha novo");
+        check(renamed.metadata.city.equals("São Paulo"),"Rename preserves metadata");
         check(renamed.id.equals(alpha.id)&&renamed.name.equals("Alpha novo")&&renamed.firstLatitude==1,"Rename retains identity and summary");
         check(store.load(alpha.id).points()[1][0]==2,"Rename preserves point order");
         try{store.rename(alpha.id,"Bravo");throw new AssertionError("Rename collision accepted");}catch(IOException expected){}
@@ -80,9 +92,16 @@ public final class GpxStoreTest {
             java.nio.file.Files.delete(link.toPath());
         }
 
+        File sidecar=new File(directory,alpha.id+".meta");
+        java.nio.file.Files.write(sidecar.toPath(),"version=invalid".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        check(store.list().size()==2&&store.list().get(0).metadata==null,"Corrupt sidecar does not hide route");
+        check(store.load(alpha.id).size()==2,"Corrupt metadata does not affect GPX");
+        store.saveMetadata(alpha.id,meta);
+        check(store.list().get(0).metadata.city.equals("São Paulo"),"Explicit metadata repair");
         // Delete removes the route and is idempotent on a missing id.
         store.delete(alpha.id);
         check(store.list().size() == 1, "Delete removes the route");
+        check(!sidecar.exists(),"Delete removes metadata");
         store.delete(alpha.id);
         try { store.load(alpha.id); throw new AssertionError("Loaded a deleted route"); }
         catch (FileNotFoundException expected) { }

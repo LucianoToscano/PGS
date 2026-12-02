@@ -371,37 +371,96 @@ public final class GpxRouteDialog {
         });
     }
 
+    static String metadataSummary(GpxStore.Entry e,long now){
+        GpxStore.Metadata m=e.metadata;
+        if(m==null)return tr("Route metadata unavailable","Metadados da rota indisponíveis");
+        java.util.ArrayList<String> details=new java.util.ArrayList<>();
+        for(String v:new String[]{m.city,m.country,m.event,m.purpose,m.source})if(!v.isEmpty())details.add(v);
+        if(!m.validThrough.isEmpty())details.add((m.expired(now)?tr("Expired: ","Expirada: "):tr("Valid through: ","Válida até: "))+m.validThrough+" UTC");
+        return String.join(" · ",details);
+    }
     private static void showList(Activity activity, List<GpxStore.Entry> entries, Selection selection) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(MapTheme.wrap(activity))
+        Context ui=MapTheme.wrap(activity);
+        AlertDialog.Builder builder = new AlertDialog.Builder(ui)
             .setTitle(I18n.format("Saved routes (%1$s)", String.valueOf((Object)(entries.size())))).setNegativeButton(I18n.t("Close"), null);
-        if (entries.isEmpty()) { builder.setMessage(I18n.t("No saved routes yet. Import a GPX file, or save a route you build on the map.")); present(activity, builder.create()); return; }
-        String[] rows = new String[entries.size()];
-        for (int i = 0; i < rows.length; i++) {
-            GpxStore.Entry e = entries.get(i);
-            rows[i] = String.format(Locale.US, "%s\n%d stops", e.name, e.count);
-        }
-        present(activity, ChoiceList.attach(builder.create(), rows, which -> showEntry(activity, entries.get(which), selection)));
+        if(entries.isEmpty()){builder.setMessage(I18n.t("No saved routes yet. Import a GPX file, or save a route you build on the map."));present(activity,builder.create());return;}
+        LinearLayout panel=new LinearLayout(ui);panel.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ui,12);panel.setPadding(pad,0,pad,0);
+        EditText search=new EditText(ui);search.setSingleLine(true);search.setHint(tr("Search name, city, event or purpose","Buscar nome, cidade, evento ou finalidade"));panel.addView(search);
+        android.widget.Spinner order=new android.widget.Spinner(ui);
+        String[] options={tr("Name","Nome"),tr("Country / city","País / cidade"),tr("Event / purpose","Evento / finalidade"),tr("Validity","Validade")};
+        android.widget.ArrayAdapter<String> sorts=new android.widget.ArrayAdapter<>(ui,android.R.layout.simple_spinner_item,options);
+        sorts.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);order.setAdapter(sorts);panel.addView(order);
+        android.widget.CheckBox hide=new android.widget.CheckBox(ui);hide.setText(tr("Hide expired routes","Ocultar rotas expiradas"));panel.addView(hide);
+        TextView count=label(ui,"",12);panel.addView(count);
+        android.widget.ListView list=new android.widget.ListView(ui);
+        panel.addView(list,new LinearLayout.LayoutParams(-1,Math.max(MapTheme.dp(ui,100),Math.min(MapTheme.dp(ui,260),activity.getResources().getDisplayMetrics().heightPixels/3))));
+        java.util.ArrayList<GpxStore.Entry> visible=new java.util.ArrayList<>();
+        android.widget.ArrayAdapter<String> rows=new android.widget.ArrayAdapter<>(ui,android.R.layout.simple_list_item_1,new java.util.ArrayList<String>());
+        list.setAdapter(rows);
+        Runnable rebuild=()->{
+            visible.clear();String needle=search.getText().toString().trim().toLowerCase(Locale.ROOT);long now=System.currentTimeMillis();
+            for(GpxStore.Entry e:entries){
+                GpxStore.Metadata m=e.metadata;
+                if(hide.isChecked()&&m!=null&&m.expired(now))continue;
+                if((e.name+" "+(m==null?"":m.searchable())).toLowerCase(Locale.ROOT).contains(needle))visible.add(e);
+            }
+            java.util.Comparator<GpxStore.Entry> sorter;
+            switch(order.getSelectedItemPosition()){
+                case 1:sorter=java.util.Comparator.comparing(e->e.metadata==null||e.metadata.country.isEmpty()&&e.metadata.city.isEmpty()?"\uffff":e.metadata.country+" "+e.metadata.city,String.CASE_INSENSITIVE_ORDER);break;
+                case 2:sorter=java.util.Comparator.comparing(e->e.metadata==null||e.metadata.event.isEmpty()&&e.metadata.purpose.isEmpty()?"\uffff":e.metadata.event+" "+e.metadata.purpose,String.CASE_INSENSITIVE_ORDER);break;
+                case 3:sorter=java.util.Comparator.comparing(e->e.metadata==null||e.metadata.validThrough.isEmpty()?"\uffff":e.metadata.validThrough);break;
+                default:sorter=java.util.Comparator.comparing(e->e.name,String.CASE_INSENSITIVE_ORDER);
+            }
+            visible.sort(sorter.thenComparing(e->e.name,String.CASE_INSENSITIVE_ORDER).thenComparing(e->e.id));
+            rows.clear();
+            for(GpxStore.Entry e:visible){String meta=metadataSummary(e,now);rows.add(e.name+"\n"+e.count+" "+tr("stops","paradas")+(meta.isEmpty()?"":" · "+meta));}
+            count.setText(visible.size()+" "+tr("results","resultados"));
+        };
+        AlertDialog dialog=builder.setView(panel).create();
+        list.setOnItemClickListener((parent,v,pos,id)->{if(pos>=0&&pos<visible.size()){GpxStore.Entry e=visible.get(pos);dialog.dismiss();showEntry(activity,e,selection);}});
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){rebuild.run();}
+            public void afterTextChanged(android.text.Editable s){}
+        });
+        hide.setOnCheckedChangeListener((v,on)->rebuild.run());
+        order.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){rebuild.run();}
+            public void onNothingSelected(android.widget.AdapterView<?> p){}
+        });
+        present(activity,dialog);MapTheme.style(panel);rebuild.run();
     }
 
     static void showEntry(Activity activity,GpxStore.Entry entry,Selection selection) {
         if(!alive(activity)||selection==null)return;
         Context ui=MapTheme.wrap(activity);
         LinearLayout tools=new LinearLayout(ui);tools.setOrientation(LinearLayout.VERTICAL);
-        android.widget.Button rename=new android.widget.Button(ui),export=new android.widget.Button(ui),reorder=new android.widget.Button(ui);
+        android.widget.Button rename=new android.widget.Button(ui),export=new android.widget.Button(ui),reorder=new android.widget.Button(ui),organize=new android.widget.Button(ui);
         rename.setText("pt-BR".equals(I18n.language())?"Renomear rota":I18n.t("Rename route"));
         export.setText(I18n.t("Export route"));rename.setAllCaps(false);export.setAllCaps(false);
         tools.addView(rename,new LinearLayout.LayoutParams(-1,MapTheme.dp(ui,48)));
         tools.addView(export,new LinearLayout.LayoutParams(-1,MapTheme.dp(ui,48)));
         reorder.setText(tr("Reorder a copy","Reordenar uma cópia"));reorder.setAllCaps(false);
         tools.addView(reorder,new LinearLayout.LayoutParams(-1,MapTheme.dp(ui,48)));
+        organize.setText(tr("Organization & validity","Organização e validade"));organize.setAllCaps(false);
+        tools.addView(organize,new LinearLayout.LayoutParams(-1,MapTheme.dp(ui,48)));
         MapTheme.style(tools);
         AlertDialog dialog = new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(entry.name)
-            .setMessage(I18n.format("%d stops.\n\nUse this route loads it as a draft; Start it yourself afterwards.", entry.count)).setView(tools)
+            .setMessage(I18n.format("%d stops.\n\nUse this route loads it as a draft; Start it yourself afterwards.", entry.count)+"\n"+metadataSummary(entry,System.currentTimeMillis())).setView(tools)
             .setNegativeButton(I18n.t("Cancel"), null)
             .setPositiveButton(I18n.t("Use this route"), null)
             .setNeutralButton(I18n.t("Delete"), null).create();
         dialog.setOnShowListener(d -> {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> loadRoute(activity, entry, selection, dialog));
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                if(entry.metadata!=null&&entry.metadata.expired(System.currentTimeMillis())){
+                    AlertDialog warning=new AlertDialog.Builder(ui).setTitle(tr("Expired route","Rota expirada"))
+                        .setMessage(tr("The user-entered validity date has passed. Load as a draft anyway?","A data de validade informada já passou. Carregar como rascunho mesmo assim?"))
+                        .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(tr("Load draft","Carregar rascunho"),(w,i)->loadRoute(activity,entry,selection,dialog)).create();
+                    present(activity,warning);
+                }else loadRoute(activity,entry,selection,dialog);
+            });
+            organize.setOnClickListener(v->editMetadata(activity,entry,dialog,selection));
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> confirmDelete(activity, entry, dialog, selection));
             rename.setOnClickListener(v->promptRename(activity,entry,dialog,selection));
             reorder.setOnClickListener(v->{reorder.setEnabled(false);run(()->{
@@ -420,6 +479,41 @@ public final class GpxRouteDialog {
             });});
         });
         present(activity, dialog);
+    }
+
+    private static void editMetadata(Activity activity,GpxStore.Entry entry,AlertDialog detail,Selection selection){
+        Context ui=MapTheme.wrap(activity);LinearLayout form=new LinearLayout(ui);form.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ui,16);form.setPadding(pad,0,pad,pad);
+        GpxStore.Metadata m=entry.metadata==null?GpxStore.Metadata.empty():entry.metadata;
+        form.addView(label(ui,tr("Optional, user-entered data only. Validity uses the UTC date and never implies live availability.","Dados opcionais informados por você. Validade usa a data UTC e não garante disponibilidade em tempo real."),12));
+        if(entry.metadata==null)form.addView(label(ui,tr("Previous metadata is unreadable. Saving replaces it.","Metadados anteriores ilegíveis. Salvar os substitui."),12));
+        String[] labels={tr("City","Cidade"),tr("Country","País"),tr("Event","Evento"),tr("Purpose","Finalidade"),tr("Source","Origem"),tr("Valid through (YYYY-MM-DD, UTC)","Válida até (AAAA-MM-DD, UTC)")};
+        String[] values={m.city,m.country,m.event,m.purpose,m.source,m.validThrough};EditText[] fields=new EditText[labels.length];
+        for(int i=0;i<labels.length;i++){
+            form.addView(label(ui,labels[i],13));EditText field=new EditText(ui);fields[i]=field;
+            field.setSingleLine(true);field.setText(values[i]);field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(i==5?10:GpxStore.Metadata.TEXT_LIMIT)});
+            field.setContentDescription(labels[i]);form.addView(field);
+        }
+        android.widget.ScrollView scroll=new android.widget.ScrollView(ui);scroll.addView(form);
+        AlertDialog editor=new AlertDialog.Builder(ui).setTitle(tr("Route organization","Organização da rota"))
+            .setView(scroll).setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),null).create();
+        editor.setOnShowListener(d->editor.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            final GpxStore.Metadata value;
+            try{value=new GpxStore.Metadata(fields[0].getText().toString(),fields[1].getText().toString(),fields[2].getText().toString(),fields[3].getText().toString(),fields[4].getText().toString(),fields[5].getText().toString());}
+            catch(IllegalArgumentException invalid){note(activity,tr("Check the fields and the validity date.","Confira os campos e a data de validade."));return;}
+            editor.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            run(()->{
+                GpxStore.Entry updated=null;String error=null;
+                try{updated=new GpxStore(activity).saveMetadata(entry.id,value);}catch(IOException|RuntimeException e){error=message(e,tr("Could not save metadata.","Não foi possível salvar os metadados."));}
+                final GpxStore.Entry result=updated;final String err=error;
+                MAIN.post(()->{
+                    if(!alive(activity)||!editor.isShowing())return;
+                    if(result==null){editor.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);note(activity,err);return;}
+                    editor.dismiss();if(detail.isShowing())detail.dismiss();showEntry(activity,result,selection);
+                });
+            });
+        }));
+        present(activity,editor);MapTheme.style(form);
     }
 
     private static void promptRename(Activity activity,GpxStore.Entry entry,AlertDialog detail,Selection selection){

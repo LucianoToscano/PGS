@@ -3,7 +3,7 @@
   "tracked_files": 2379,
   "text_files": 1292,
   "remaining_files": 1196,
-  "remaining_occurrences": 34339,
+  "remaining_occurrences": 34341,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
@@ -12,7 +12,7 @@
     "native": 26328,
     "other": 3647,
     "release_history": 61,
-    "tests": 1419,
+    "tests": 1421,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -4535,7 +4535,7 @@
     {
       "path": "pgs/test/GpxStoreTest.java",
       "category": "tests",
-      "occurrences": 2
+      "occurrences": 4
     },
     {
       "path": "pgs/test/GymAutomationPreferencesTest.java",

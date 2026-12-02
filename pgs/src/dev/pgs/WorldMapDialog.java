@@ -694,7 +694,8 @@ public final class WorldMapDialog {
                     if(includeRoutes)try{
                         for(GpxStore.Entry e:new GpxStore(activity).list()){
                             String key="route:"+e.id;data.routes.put(key,e);
-                            data.items.add(item(key,e.name,e.count+" "+mapText("GPX points","pontos GPX"),MapPlaceOrder.ROUTE,e.firstLatitude,e.firstLongitude,e.modifiedAtMs,now,lat,lon));
+                            String meta=GpxRouteDialog.metadataSummary(e,now);
+                            data.items.add(item(key,e.name,e.count+" "+mapText("GPX points","pontos GPX")+(meta.isEmpty()?"":" · "+meta),MapPlaceOrder.ROUTE,e.firstLatitude,e.firstLongitude,e.modifiedAtMs,now,lat,lon));
                         }
                     }catch(IOException|RuntimeException unavailable){data.routeError=true;}
                     main.post(()->{if(!closed){opener.setEnabled(true);showLibrary(data);}});

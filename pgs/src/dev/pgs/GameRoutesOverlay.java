@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.*;
 import android.view.View;
-import java.io.InputStream;
 
 /** Small active-run indicator. Dragging/scaling is owned by Pad, as for other overlays. */
 final class GameRoutesOverlay extends View {
@@ -15,11 +14,7 @@ final class GameRoutesOverlay extends View {
 
     GameRoutesOverlay(Activity activity) {
         super(activity);this.activity=activity;
-        Bitmap decoded=null;
-        try(InputStream in=PgAssets.open(activity, "pgs/map-icons/routes.png")) {
-            decoded=BitmapFactory.decodeStream(in);
-        } catch(Exception ignored) { }
-        icon=decoded;setClickable(true);setFocusable(true);
+        icon=PgsAssetManager.mapIcon(activity,"routes.png");setClickable(true);setFocusable(true);
         setOnClickListener(v->{
             if(details!=null&&details.isShowing())return;
             details=GameRoutesDetailsDialog.show(activity);

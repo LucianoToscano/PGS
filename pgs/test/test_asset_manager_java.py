@@ -1,0 +1,183 @@
+"""Host fixture for the actual artwork resolver; no game data or network."""
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from test_control_java import java_tools
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class AssetManagerJavaTests(unittest.TestCase):
+    def test_asset_identity_cache_and_fallback(self):
+        compiler, runtime = java_tools()
+        fixtures = {
+            "android/content/Context.java": """package android.content;
+public class Context {}""",
+            "android/graphics/Bitmap.java": """package android.graphics;
+public class Bitmap {
+  public enum Config { ALPHA_8, ARGB_8888 }
+  private final int width,height; private final Config config; private final boolean mutable;
+  private boolean recycled;
+  public Bitmap() { this(16,16,Config.ARGB_8888,false); }
+  public Bitmap(int w,int h,Config c,boolean m) { width=w;height=h;config=c;mutable=m; }
+  public static Bitmap createBitmap(int w,int h,Config c) { return new Bitmap(w,h,c,true); }
+  public static Bitmap createBitmap(int[] colors,int w,int h,Config c) { return new Bitmap(w,h,c,false); }
+  public int getAllocationByteCount() { return width*height*4; }
+  public int getWidth() { return width; }
+  public int getHeight() { return height; }
+  public boolean isMutable() { return mutable; }
+  public boolean isRecycled() { return recycled; }
+  public Config getConfig() { return config; }
+  public void recycle() { recycled=true; }
+}""",
+            "android/graphics/BitmapFactory.java": """package android.graphics;
+import java.io.InputStream;
+public class BitmapFactory {
+  public static class Options { public Bitmap.Config inPreferredConfig; public int inSampleSize; }
+  public static Bitmap decodeStream(InputStream in,Object padding,Options opts) { return new Bitmap(); }
+}""",
+            "android/util/LruCache.java": """package android.util;
+import java.util.LinkedHashMap;
+public class LruCache<K,V> {
+  private final LinkedHashMap<K,V> map = new LinkedHashMap<>(16,0.75f,true);
+  private final int max; private int size;
+  public LruCache(int max) { this.max=max; }
+  protected int sizeOf(K key,V value) { return 1; }
+  public V get(K key) { return map.get(key); }
+  public java.util.Map<K,V> snapshot() { return new LinkedHashMap<>(map); }
+  public V remove(K key) { V old=map.remove(key); if(old!=null)size-=sizeOf(key,old); return old; }
+  public V put(K key,V value) {
+    V old=map.put(key,value); size+=sizeOf(key,value);
+    if(old!=null)size-=sizeOf(key,old);
+    while(size>max){
+      K first=map.keySet().iterator().next();
+      size-=sizeOf(first,map.remove(first));
+    }
+    return old;
+  }
+}""",
+            "dev/pgs/PgAssets.java": """package dev.pgs;
+import android.content.Context;
+import java.io.*;
+public class PgAssets {
+  static boolean root; static int opens; static String last;
+  public static boolean rooted(){ return root; }
+  public static InputStream open(Context context,String path)throws IOException {
+    opens++; last=path;
+    if(path.endsWith("missing.png"))throw new FileNotFoundException(path);
+    return new ByteArrayInputStream(new byte[]{1});
+  }
+}""",
+            "dev/pgs/AssetManagerTest.java": """package dev.pgs;
+import android.content.Context;
+import android.graphics.Bitmap;
+public class AssetManagerTest {
+  static void check(boolean ok,String msg){if(!ok)throw new AssertionError(msg);}
+  public static void main(String[] args) throws Exception {
+    Context c=new Context();
+    check(PgsAssetManager.berryPath(708).endsWith("berry-707.png"),"Silver Pinap mapping");
+    check(PgsAssetManager.berryPath(707)==null,"Do not reinterpret unrelated item ID");
+    check(PgsAssetManager.item(c,1)==null,"Unverified item retains fallback");
+    check(PgsAssetManager.item(c,1402)==null,"Do not substitute a free ticket for a premium pass");
+    check(PgsAssetManager.species(c,0)==null && PgsAssetManager.species(c,1026)==null,"Bounded species");
+    check(PgsAssetManager.mapIcon(c,"../unknown.png")==null,"Reject path traversal");
+    check(PgAssets.opens==0,"Invalid identities never load");
+    Bitmap b=PgsAssetManager.berry(c,701);
+    check(b!=null && PgsAssetManager.item(c,701)==b,"Share berry and item");
+    check(PgsAssetManager.mapIcon(c,"berry-701.png")==b && PgAssets.opens==1,"Share map art");
+    check(PgsAssetManager.mapIcon(c,"berry-701.png",8)!=b,"Keep sample sizes separate");
+    check(PgsAssetManager.item(c,1401)==PgsAssetManager.mapIcon(c,"auto-raid.png"),"Exact free raid ticket");
+    check(PgsAssetManager.mapIcon(c,"missing.png")==null,"Missing stays missing");
+    int opens=PgAssets.opens;
+    check(PgsAssetManager.mapIcon(c,"missing.png")==null && PgAssets.opens==opens,"Negative cache");
+    PgAssets.root=true;
+    check(PgsAssetManager.berry(c,701)!=b,"Separate Root and APK sources");
+    check(PgsAssetManager.species(c,25)!=null && PgAssets.last.endsWith("/25.png"),"Exact dex key");
+    for(int i=0;i<1600;i++)PgsAssetManager.mapIcon(c,"fixture-"+i+".png");
+    opens=PgAssets.opens;
+    PgsAssetManager.berry(c,701);
+    check(PgAssets.opens==opens+1,"Bounded cache evicts old entry");
+    Bitmap stock=PgsAssetManager.berry(c,701);
+    Bitmap custom=PgsAssetManager.mapIcon(c,"routes.png");
+    long revision=PgsAssetManager.nativeRevision();
+    PgsAssetManager.NativeSession session=PgsAssetManager.beginNativeSession();
+    check(PgsAssetManager.nativeRevision()>revision,"Session change invalidates UI");
+    Bitmap real=new Bitmap();
+    check(!PgsAssetManager.publishNativeArt(null,PgsAssetManager.GameArt.ITEM,"701",real),"Reject missing session");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"0701",real),"Reject noncanonical ID");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"0",real),"Reject zero ID");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"../701",real),"Reject unsafe identity");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",Bitmap.createBitmap(16,16,Bitmap.Config.ARGB_8888)),"Reject mutable pixels");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",new Bitmap(513,16,Bitmap.Config.ARGB_8888,false)),"Bound dimensions");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",new Bitmap(16,16,Bitmap.Config.ALPHA_8,false)),"Require RGBA artwork");
+    Bitmap recycled=new Bitmap();recycled.recycle();
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",recycled),"Reject recycled art");
+    check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",real),"Accept exact immutable artwork");
+    check(PgsAssetManager.item(c,701)==real && PgsAssetManager.berry(c,701)==real,"Native item takes precedence");
+    check(PgsAssetManager.mapIcon(c,"berry-701.png")==stock,"Packaged artwork remains separate");
+    Bitmap ball=new Bitmap();
+    check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"1",ball),"Accept item without packaged fallback");
+    check(PgsAssetManager.item(c,1)==ball,"Native ball needs no PNG");
+    byte[] rgba={(byte)255,0,0,(byte)255, 0,(byte)255,0,(byte)128, 1,2,3,0, 0,0,(byte)255,(byte)255};
+    int[] top=PgsAssetManager.rgbaToArgb(2,2,false,rgba), flipped=PgsAssetManager.rgbaToArgb(2,2,true,rgba);
+    check(top[0]==0xffff0000 && top[1]==0x8000ff00 && top[2]==0 && top[3]==0xff0000ff,"RGBA and alpha");
+    check(flipped[0]==0 && flipped[1]==0xff0000ff && flipped[2]==0xffff0000 && flipped[3]==0x8000ff00,"Unity row orientation");
+    check(PgsAssetManager.rgbaToArgb(2,2,false,new byte[15])==null,"Reject truncated image");
+    check(PgsAssetManager.rgbaToArgb(Integer.MAX_VALUE,2,false,rgba)==null,"Reject oversized image");
+    check(PgsAssetManager.publishNativePixels(session,PgsAssetManager.GameArt.ITEM,"2",2,2,true,rgba),"Publish pixels without a packaged asset");
+    check(PgsAssetManager.item(c,2)!=null,"Pixel snapshot available to item renderer");
+    check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.SPECIES_VARIANT,"25-form-1",real),"Separate exact variant");
+    check(PgsAssetManager.species(c,25)!=real,"Variant never substitutes base species");
+    Bitmap gym=new Bitmap();
+    check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.GYM,"gym",gym),"Accept verified gym art");
+    check(PgsAssetManager.gameMapIcon(c,"gym.png")==gym,"Game map icon prefers native");
+    check(PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.MAP_OBJECT,"routes",real),"Publish game artwork");
+    check(PgsAssetManager.gameMapIcon(c,"routes.png")==custom,"PGS/custom route icon remains protected");
+    PgsAssetManager.NativeSession next=PgsAssetManager.beginNativeSession();
+    check(PgsAssetManager.berry(c,701)==stock && PgsAssetManager.item(c,1)==null,"No stale native art after session change");
+    check(!PgsAssetManager.publishNativeArt(session,PgsAssetManager.GameArt.ITEM,"701",real),"Reject late result");
+    check(!PgsAssetManager.publishNativePixels(session,PgsAssetManager.GameArt.ITEM,"2",2,2,true,rgba),"Reject late pixel result");
+    PgsAssetManager.endNativeSession(session);
+    check(PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.ITEM,"701",real),"Old session cannot end current session");
+    java.lang.reflect.Method request=PgsAssetManager.class.getDeclaredMethod("requestFor",PgsAssetManager.GameArt.class,String.class);
+    request.setAccessible(true);
+    Object req=request.invoke(null,PgsAssetManager.GameArt.ITEM,"2");
+    check(req!=null,"Native item route");
+    check(request.invoke(null,PgsAssetManager.GameArt.TYPE,"18-3")!=null,"Exact type style");
+    check(request.invoke(null,PgsAssetManager.GameArt.TYPE,"19-3")==null,"Invalid type");
+    check(request.invoke(null,PgsAssetManager.GameArt.BUDDY,"emotion-4")!=null,"Emotion route");
+    check(request.invoke(null,PgsAssetManager.GameArt.SPECIES_VARIANT,"25-form-1")==null,"No guessed variants");
+    java.lang.reflect.Method accept=PgsAssetManager.class.getDeclaredMethod("acceptPacket",PgsAssetManager.NativeSession.class,req.getClass(),byte[].class);
+    accept.setAccessible(true);
+    byte[] packet=java.nio.ByteBuffer.allocate(28).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x54524150).putInt(1).putInt(2).putInt(0).putInt(1).putInt(1)
+        .put(new byte[]{1,2,3,(byte)255}).array();
+    check((Boolean)accept.invoke(null,next,req,packet),"Native packet reaches exact item");
+    check(PgsAssetManager.item(c,2)!=null,"Native packet rendered");
+    check(!(Boolean)accept.invoke(null,session,req,packet),"Stale epoch rejected");
+    packet[8]=3;
+    check(!(Boolean)accept.invoke(null,next,req,packet),"Wrong item rejected");
+    check(!(Boolean)accept.invoke(null,next,req,new byte[23]),"Truncated header rejected");
+    PgsAssetManager.endNativeSession(next);
+    check(PgsAssetManager.berry(c,701)==stock,"Fallback on native shutdown");
+  }
+}""",
+        }
+        with tempfile.TemporaryDirectory(prefix="pgs-asset-test-") as directory:
+            work = Path(directory)
+            sources = [ROOT / "src/dev/pgs/PgsAssetManager.java"]
+            for relative, source in fixtures.items():
+                target = work / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(source, encoding="utf-8")
+                sources.append(target)
+            result = subprocess.run([str(compiler), "-encoding", "UTF-8", "-d", str(work), *map(str, sources)], capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            result = subprocess.run([str(runtime), "-cp", str(work), "dev.pgs.AssetManagerTest"], capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

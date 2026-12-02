@@ -9,7 +9,6 @@ import android.graphics.BitmapFactory;
 import android.graphics.RectF;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
-import java.io.InputStream;
 import android.graphics.Typeface;
 import android.view.View;
 import android.widget.Toast;
@@ -17,11 +16,13 @@ import android.widget.Toast;
 /** Draggable map handle; Pad owns its OverlayDrag, visibility, scale, and lifecycle. */
 public final class GymFeedOverlay extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-    private final Bitmap gymIcon,berryIcon;
+    private final Bitmap gymIcon;
+    private Bitmap berryIcon;
+    private long artRevision=-1;
 
     public GymFeedOverlay(Context context){
         super(context);
-        gymIcon=loadIcon(context,"gym-automation.png");berryIcon=loadIcon(context,"berry-701.png");
+        gymIcon=loadIcon(context,"gym-automation.png");berryIcon=PgsAssetManager.berry(context,701);
         setClickable(true);setFocusable(true);
         setOnClickListener(v->{
             boolean wasOn=GymAutomationSettings.running();
@@ -35,6 +36,8 @@ public final class GymFeedOverlay extends View {
     /** Pad calls this on each heartbeat, hiding it beneath settings and quick menu. */
     public void refresh(boolean visible){
         boolean on=GymAutomationSettings.running();
+        long revision=PgsAssetManager.nativeRevision();
+        if(artRevision!=revision){artRevision=revision;berryIcon=PgsAssetManager.berry(getContext(),701);}
         setVisibility(visible&&GymAutomationSettings.overlayEnabled()?VISIBLE:GONE);
         setContentDescription(I18n.format("Gym Slotter and Berry Feeder %1$s. Drag to reposition. %2$s", String.valueOf((Object)((on?I18n.t("on; tap to stop"):I18n.t("off; tap to start")))), String.valueOf((Object)(GymAutomationSettings.status()))));
         invalidate();
@@ -43,11 +46,7 @@ public final class GymFeedOverlay extends View {
     public void close(){setOnClickListener(null);setVisibility(GONE);}
 
     private static Bitmap loadIcon(Context context,String name){
-        try(InputStream in=PgAssets.open(context, "pgs/map-icons/"+name)){
-            BitmapFactory.Options options=new BitmapFactory.Options();
-            options.inSampleSize="gym-automation.png".equals(name)?8:1;
-            return BitmapFactory.decodeStream(in,null,options);
-        }catch(Exception ignored){return null;}
+        return PgsAssetManager.mapIcon(context,name,"gym-automation.png".equals(name)?8:1);
     }
     private void drawIcon(Canvas canvas,Bitmap icon,float left,float top,float right,float bottom){
         if(icon==null)return;

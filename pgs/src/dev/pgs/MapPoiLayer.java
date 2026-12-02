@@ -3,7 +3,6 @@ package dev.pgs;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorMatrix;
@@ -61,10 +60,6 @@ final class MapPoiLayer {
         rocketStopPaint.setColorFilter(new ColorMatrixColorFilter(dark));
     }
     private final Paint labelOutline = new Paint(Paint.ANTI_ALIAS_FLAG);
-    // Bundled POI art is decoded once and reused every frame; a null entry marks a tried-but-missing
-    // asset so the vector fallback renders without re-hitting the AssetManager each draw.
-    private final Map<String, Bitmap> markerIcons = new HashMap<>();
-    private final LiveFeedIcons speciesIcons;
     private final Path gymFrame = new Path();
     // Raid-boss base-species id -> English game name, read once from the bundled table (null if unreadable).
     private Map<String, String> bossNames;
@@ -85,7 +80,6 @@ final class MapPoiLayer {
     MapPoiLayer(Context context, Context dialogContext, Projector projector, Snapshots snapshots, Runnable invalidate) {
         this.context = context; this.dialogContext = dialogContext; this.projector = projector;
         this.snapshots = snapshots; this.invalidate = invalidate;
-        this.speciesIcons = new LiveFeedIcons(context);
         for (String icon : new String[]{"stop.png","gym.png","raid-normal.png","raid-rare.png","raid-legendary.png","raid-primal.png","raid-ultra.png","raid-shadow.png","raid-active.png","raid-mega-active.png","raid-primal-active.png","raid-shadow-active.png"}) loadIcon(icon);
         // White glyphs on a dark outline keep the count legible over any street colour.
         labelFill.setColor(Color.WHITE); labelFill.setTextAlign(Paint.Align.CENTER); labelFill.setFakeBoldText(true);
@@ -140,7 +134,7 @@ final class MapPoiLayer {
             String tier = point.optString("tier","");
             // Snapshot has species but not a verified form. Show base art only for ordinary confirmed raids,
             // never predict an egg boss or substitute a base sprite for Mega/Primal/Shadow/unknown tiers.
-            Bitmap icon = !egg && tier.matches("_?[135]") ? speciesIcons.species(point.optInt("boss",0)) : null;
+            Bitmap icon = !egg && tier.matches("_?[135]") ? PgsAssetManager.species(context,point.optInt("boss",0)) : null;
             if(icon==null)icon=loadIcon(raidIcon(point));
             drawIconOrFallback(canvas,icon,x,y,radius*.76f,egg?"E":"R",0xfff47d38);
             if(tier.matches("_?[13456]")){
@@ -240,11 +234,7 @@ final class MapPoiLayer {
         return Color.rgb(150, 150, 150);
     }
     private Bitmap loadIcon(String name) {
-        if (markerIcons.containsKey(name)) return markerIcons.get(name);
-        Bitmap bitmap = null;
-        try (InputStream in = PgAssets.open(context, "pgs/map-icons/" + name)) { bitmap = BitmapFactory.decodeStream(in); }
-        catch (IOException | RuntimeException ignored) { bitmap = null; }
-        markerIcons.put(name, bitmap); return bitmap;
+        return PgsAssetManager.gameMapIcon(context,name);
     }
 
     /** Visible markers within the tap radius, nearest first; respects the active layers. */

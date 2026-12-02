@@ -21,7 +21,7 @@ PgsBootBinding boot{};const PgsSharedMetadataOutput *md=nullptr;
 bool initialized=false,busy=false,paused=false;uint64_t owner=0,next_poll=0,next_action=0,last_stats=0,last_publish=0;
 // A timed-out request (often the game's connection stalling) pauses buddy care for this long only.
 constexpr uint64_t kTimeoutResumeMs=60000;uint64_t resume_at=0;
-std::string account,config,status;History history;int ep=-1,feed_burst=0;bool excited=false;int64_t prevention=0;
+std::string account,config,status;History history;int ep=-1,feed_burst=0,mood=-1;bool excited=false;int64_t prevention=0;
 uint64_t clock_ms(clockid_t c=CLOCK_BOOTTIME){timespec t{};clock_gettime(c,&t);return uint64_t(t.tv_sec)*1000+t.tv_nsec/1000000;}
 template<class F>F fn(void *p){require(p,"missing runtime export");return reinterpret_cast<F>(p);}
 void *exp(const char *name){std::string n="il2cpp_";n+=name;void *p=dlsym(boot.handle,n.c_str());require(p,name);return p;}
@@ -99,7 +99,7 @@ Permission permission(){
 void publish(const std::string &message,bool force=false){
  uint64_t now=clock_ms();if(!force&&message==status&&now-last_publish<5000)return;status=message;last_publish=now;
  auto wall=clock_ms(CLOCK_REALTIME);uint64_t maintenance=history.interaction&&wall>=history.interaction?((wall-history.interaction>=1200000)?0:(1200000-(wall-history.interaction))/1000):0;
- std::string json="{\"message\":\""+message+"\",\"ep\":"+std::to_string(ep)+",\"excited\":"+(excited?"true":"false")+",\"maintenanceSeconds\":"+std::to_string(maintenance)+",\"history\":\""+encode(history)+"\",\"account\":\""+account+"\"}";
+ std::string json="{\"message\":\""+message+"\",\"ep\":"+std::to_string(ep)+",\"emotionLevel\":"+std::to_string(mood)+",\"excited\":"+(excited?"true":"false")+",\"maintenanceSeconds\":"+std::to_string(maintenance)+",\"history\":\""+encode(history)+"\",\"account\":\""+account+"\"}";
  __android_log_print(ANDROID_LOG_INFO,"PGSBuddyEP","%s EP=%d excited=%d",message.c_str(),ep,int(excited));
  auto tr=static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));PgsRuntimeTransportString values[]={{"buddy-emotion",13},{json.c_str(),uint32_t(json.size())}};
  if(tr&&tr->emit(19,nullptr,0,values,2))paused=true;
@@ -111,7 +111,7 @@ void adopt_buddy(const std::string &id,uint64_t buddy,const std::string &saved_t
  if(pending.phase)pending.canceled=true;
  account=id;history={};history.buddy=buddy;History saved;
  if(saved_text.find(id+"|")==0&&parse_history(saved_text.substr(id.size()+1),saved)&&saved.buddy==buddy)history=saved;
- ep=-1;excited=false;last_stats=0;feed_burst=0;paused=false;next_action=next_poll=0;
+ ep=-1;mood=-1;excited=false;last_stats=0;feed_burst=0;paused=false;next_action=next_poll=0;
 }
 uint64_t current_buddy(bool *available=nullptr){Root svc=resolve("Niantic.Holoholo.Buddy","IBuddyPokemonService");if(available)*available=bool(svc);if(!svc||!boxed<bool>(call(svc.get(),"get_HasBuddy"),"System.Boolean"))return 0;Root b(call(svc.get(),"get_BuddyPokemon"));if(available)*available=bool(b);return b?field<uint64_t>(b.get(),"BuddyPokemonId","System.UInt64"):0;}
 Root stats(){Root s=resolve("Niantic.Holoholo.Buddy","IBuddyStatsService");return s?Root(call(s.get(),"get_BuddyStats")):Root{};}
@@ -121,6 +121,16 @@ void observe(Root &s){
  Root util=resolve("Niantic.Holoholo.Buddy","IBuddyEmotionLevelUtil");require(bool(util),"buddy mood service");void *args[]={s.get()};
  excited=boxed<bool>(call(util.get(),"IsInYatta",1,args),"System.Boolean");
  Root settings(call(util.get(),"CurrentEmotionSettings",1,args));require(bool(settings),"buddy mood settings");prevention=field<int64_t>(settings.get(),"DecayPreventionDurationMs","System.Int64");
+ // Visual-only observation: an unknown metadata layout must never stop buddy care.
+ mood=-1;try{
+   auto f=field_info(klass(settings.get()),"EmotionLevel","Holoholo.Rpc.BuddyEmotionLevel");
+   auto type=fn<void*(*)(void*)>(boot.meta.field_get_type)(f);
+   auto k=fn<void*(*)(void*)>(boot.meta.class_from_type)(type);
+   require(k&&fn<bool(*)(void*)>(boot.meta.class_is_enum)(k),"mood enum");
+   require(typename_of(fn<void*(*)(void*)>(boot.meta.class_enum_basetype)(k))=="System.Int32","mood enum size");
+   int32_t level=-1;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(settings.get(),f,&level);
+   if(level>=0&&level<=100)mood=level;
+ }catch(...){}
 }
 bool hungry(Root &s){void *args[]={s.get()};if(boxed<bool>(invoke(h(H_BD_M_COOLDOWN),nullptr,args),"System.Boolean"))return false;
  float remain=boxed<float>(invoke(h(H_BD_M_REMAINING),nullptr,args),"System.Single"),full=boxed<float>(invoke(h(H_BD_M_FULLNESS),nullptr,args),"System.Single");

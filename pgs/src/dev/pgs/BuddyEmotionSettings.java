@@ -18,6 +18,8 @@ public final class BuddyEmotionSettings {
     private static final int[] BERRIES={701,703,705,706,708};
     private static final String[] BERRY_LABELS={"Razz Berry","Nanab Berry","Pinap Berry","Golden Razz Berry (premium)","Silver Pinap Berry (premium)"};
     private static volatile String status="Off", savedHistory="", metric="EP: waiting";
+    private static volatile int emotionLevel=-1;
+    private static volatile String emotionAccount="";
     public static String status(){return metric+"\n"+status;}
     public static String history(){return savedHistory;}
     public static void publish(String json){try{
@@ -26,11 +28,14 @@ public final class BuddyEmotionSettings {
         long seconds=event.optLong("maintenanceSeconds",0);
         if(seconds>0)metric+=" | Maintenance ~"+(seconds/60)+"m "+(seconds%60)+"s";
         String account=event.optString("account",""), h=event.optString("history","");
+        int level=event.optInt("emotionLevel",-1);
+        emotionLevel=AccountProfiles.matchesAutomationIdentity(account)&&level>=0&&level<=100?level:-1;
+        emotionAccount=account;
         if(AccountProfiles.matchesAutomationIdentity(account)&&h.matches("[0-9]+(;[0-9]+){5}")&&!h.startsWith("0;")&&h.length()<=256){
             String next=account+"|"+h;if(!next.equals(savedHistory)){savedHistory=next;Control.saveSettings();}
         }
     }catch(Exception ignored){}}
-    public static void read(Properties p){preferences.read(p);String h=p.getProperty("buddyEmotionHistory","");savedHistory=h.length()<=256?h:"";status="Waiting for buddy data";metric="EP: waiting";}
+    public static void read(Properties p){preferences.read(p);String h=p.getProperty("buddyEmotionHistory","");savedHistory=h.length()<=256?h:"";status="Waiting for buddy data";metric="EP: waiting";emotionLevel=-1;emotionAccount="";}
     public static void write(Properties p){preferences.write(p);p.setProperty("buddyEmotionHistory",savedHistory);}
     public static String config(){return preferences.config();}
     public static boolean enabled(){return preferences.enabled();}
@@ -44,6 +49,7 @@ public final class BuddyEmotionSettings {
         description.setText(I18n.t("Builds buddy mood with snapshots and petting while the game is in the foreground, including menus when buddy services are available. EP comes from the game; maintenance is an estimate. Walking and battles remain manual."));body.addView(description);
         CheckBox master=new CheckBox(ui);master.setText(I18n.t("Run the Buddy Emotion Engine"));body.addView(master);
         TextView progress=new TextView(ui);body.addView(progress);
+        progress.setCompoundDrawablePadding(MapTheme.dp(ui,8));
         TextView priority=button(body,"");
         TextView reserve=button(body,"");
         CheckBox gifts=new CheckBox(ui);gifts.setText(I18n.t("Open gifts your buddy brings back"));body.addView(gifts);
@@ -54,7 +60,18 @@ public final class BuddyEmotionSettings {
             refreshing[0]=true;
             boolean on=preferences.enabled();master.setChecked(on);gifts.setChecked(preferences.gifts());
             overlay.setChecked(preferences.overlay());
-            progress.setText(status());priority.setText(I18n.format("Feeding priority: %1$s", String.valueOf((Object)(priorityLabel(preferences.berries())))));
+            progress.setText(status());
+            int level=emotionLevel;
+            android.graphics.Bitmap art=on&&level>=0&&AccountProfiles.matchesAutomationIdentity(emotionAccount)?PgsAssetManager.buddyEmotion(level):null;
+            android.graphics.drawable.Drawable icon=null;
+            if(art!=null){
+                icon=new android.graphics.drawable.BitmapDrawable(ui.getResources(),art);
+                int edge=MapTheme.dp(ui,32);
+                float scale=Math.min((float)edge/art.getWidth(),(float)edge/art.getHeight());
+                icon.setBounds(0,0,Math.max(1,Math.round(art.getWidth()*scale)),Math.max(1,Math.round(art.getHeight()*scale)));
+            }
+            progress.setCompoundDrawablesRelative(icon,null,null,null);
+            priority.setText(I18n.format("Feeding priority: %1$s", String.valueOf((Object)(priorityLabel(preferences.berries())))));
             reserve.setText(I18n.format("Reserve per berry: %1$s", String.valueOf((Object)(preferences.reserve()))));
             for(android.view.View v:new android.view.View[]{priority,reserve,gifts,overlay,explanation}){v.setEnabled(on);v.setAlpha(on?1f:0.45f);}
             refreshing[0]=false;

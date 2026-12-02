@@ -1,0 +1,90 @@
+"""Compile the actual native artwork worker without Android or a live game."""
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+NATIVE = Path(__file__).resolve().parents[1] / 'native'
+COMPILER = shutil.which('g++') or shutil.which('clang++')
+
+FIXTURE = r'''
+#include "native_artwork_policy.h"
+#include "runtime_metadata.h"
+#include "runtime_bootstrap.h"
+#include <cassert>
+#include <limits>
+#include <iostream>
+#include <unistd.h>
+extern "C" const void *pgs_runtime_metadata_api(uint32_t){return nullptr;}
+extern "C" const void *pgs_runtime_bootstrap_api(uint32_t){return nullptr;}
+
+int main(){
+    using namespace pgs_artwork;
+    Crop c{};
+    assert(crop({4,8,32,16},{0,0,32,16},64,64,c));
+    assert(c.x==4&&c.y==8&&c.w==32&&c.h==16);
+    assert(!crop({4,8,32,16},{0,0,33,16},64,64,c));
+    assert(!crop({40,0,32,16},{0,0,32,16},64,64,c));
+    assert(!crop({4.5f,0,32,16},{0,0,32,16},64,64,c));
+    assert(!crop({0,0,513,2},{0,0,513,2},1024,1024,c));
+    Color rgba[]={{1,0,0,1},{0,1,0,.5f},{1,1,1,0},{0,0,1,1}};
+    uint8_t out[16]{};
+    assert(pixels(rgba,4,out,sizeof(out)));
+    assert(out[0]==255&&out[3]==255&&out[5]==255&&out[7]==128);
+    assert(out[8]==0&&out[9]==0&&out[10]==0&&out[11]==0&&out[14]==255);
+    assert(!pixels(rgba,4,out,15));
+    rgba[1].r=std::numeric_limits<float>::quiet_NaN();
+    assert(!pixels(rgba,4,out,sizeof(out)));
+    assert(valid({ITEM,701,0,""})&&!valid({ITEM,0,0,""}));
+    assert(valid({TYPE,18,3,""})&&!valid({TYPE,19,0,""})&&!valid({TYPE,1,4,""}));
+    assert(valid({EGG_IN_INCUBATOR,12,0,""})&&valid({BEST_BUDDY,0,0,""}));
+    assert(valid({QUEST_ICON,0,0,"Quest_Icon-1"})&&!valid({QUEST_ICON,0,0,"../icon"}));
+    assert(valid({BADGE,4,0,"known_badge"})&&!valid({BADGE,5,0,"known_badge"}));
+    assert(!start(0)&&start(1)&&start(1));
+    assert(!submit(2,{ITEM,701,0,""}));
+    assert(submit(1,{ITEM,701,0,""}));
+    assert(!submit(1,{ITEM,1,0,""}));
+    std::vector<uint8_t> result;
+    assert(!take(1,result));
+    // Missing boot metadata must produce an ordinary unavailable frame, never invoke the game.
+    pgs_native_artwork_tick(uint64_t(gettid()),reinterpret_cast<void*>(1));
+    assert(take(1,result)&&result.size()==kHeader);
+    assert(result[0]=='P'&&result[1]=='A'&&result[2]=='R'&&result[3]=='T');
+    assert(result[4]==ITEM&&result[8]==(701&255)&&result[9]==(701>>8));
+    assert(result[16]==0&&result[20]==0);
+    assert(!take(1,result));
+    assert(submit(1,{ITEM,1,0,""}));
+    assert(start(2));
+    assert(!take(1,result)&&!submit(1,{ITEM,1,0,""}));
+    assert(submit(2,{ITEM,701,0,""}));
+    reset(1);
+    assert(!submit(2,{ITEM,1,0,""}));
+    reset(2);
+    assert(!submit(2,{ITEM,1,0,""}));
+    assert(start(3)&&submit(3,{ITEM,1,0,""}));
+    pgs_native_artwork_stop(uint64_t(gettid()));
+    assert(!submit(3,{ITEM,1,0,""}));
+    std::cout<<"PASS native artwork: bounded crop, RGBA, typed keys, mailbox and fail-closed lifecycle\n";
+}
+'''
+
+@unittest.skipUnless(sys.platform.startswith('linux') and COMPILER, 'Requires Linux C++17')
+class NativeArtworkTest(unittest.TestCase):
+    def test_real_worker_and_policy(self):
+        with tempfile.TemporaryDirectory(prefix='pgs-native-artwork-') as folder:
+            root=Path(folder)
+            fixture=root/'fixture.cpp'
+            fixture.write_text(FIXTURE,encoding='utf-8')
+            exe=root/'fixture'
+            result=subprocess.run([COMPILER,'-std=c++17','-O2','-pthread','-I'+str(NATIVE),
+                str(NATIVE/'native_artwork.cpp'),str(fixture),'-ldl','-o',str(exe)],
+                capture_output=True,text=True,timeout=60)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            result=subprocess.run([str(exe)],capture_output=True,text=True,timeout=20)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            self.assertIn('PASS native artwork:',result.stdout)
+
+if __name__=='__main__':
+    unittest.main()

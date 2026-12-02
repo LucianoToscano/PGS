@@ -84,6 +84,19 @@ public final class PreviewActivity extends Activity {
         LinearLayout.LayoutParams modeParams = new LinearLayout.LayoutParams(-1, -2); modeParams.topMargin = SettingsUi.dp(this, 10);
         card.addView(modeText, modeParams);
 
+        // A separate visual review of the real map dialog, without game integration.
+        if(MapReviewPreview.allowed(this)){
+            boolean pt="pt-BR".equals(I18n.language());
+            for(boolean night:new boolean[]{false,true}){
+                Button review=SettingsUi.button(this,pt?(night?"Homologar mapa — escuro":"Homologar mapa — claro"):(night?"Review map — dark":"Review map — light"));
+                LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,SettingsUi.dp(this,52));
+                rp.topMargin=SettingsUi.dp(this,8);screen.addView(review,rp);
+                review.setOnClickListener(v->MapReviewPreview.open(this,night));
+            }
+            TextView reviewNote=SettingsUi.text(this,pt?"Pontos fictícios; não altera GPS. A cartografia recebe a área de teste.":"Synthetic points; GPS unchanged. The tile provider receives the test viewport.",11,SettingsUi.muted());
+            screen.addView(reviewNote);
+        }
+
         Button export = SettingsUi.button(this, I18n.t("Export this run's log (.txt)"));
         LinearLayout.LayoutParams exportParams = new LinearLayout.LayoutParams(-1, SettingsUi.dp(this, 52)); exportParams.topMargin = SettingsUi.dp(this, 32);
         screen.addView(export, exportParams);

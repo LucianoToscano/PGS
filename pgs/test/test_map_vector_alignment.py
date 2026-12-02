@@ -40,7 +40,7 @@ public final class AlignmentTest{
         seam=(ROOT/"src/dev/pgs/MapBackdrop.java").read_text(encoding="utf-8")
         self.assertIn('"dev.pgs.vector.preview".equals(context.getPackageName())',seam)
         self.assertIn("if(!previewAllowed(owner))return null;",seam)
-        self.assertIn("if(!MapBackdrop.previewAllowed(activity)||demo==null||!demo.demo())",source)
+        self.assertIn("if(!MapReviewPreview.allowed(activity)||demo==null||!demo.demo())",source)
         self.assertIn("root.addView(backdrop.view(),0,",source)
         self.assertIn("if(!vectorActive){",source)
         self.assertIn("grid.draw(canvas);",source)

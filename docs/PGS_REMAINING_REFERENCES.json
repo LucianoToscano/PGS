@@ -1,19 +1,19 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2364,
-  "text_files": 1277,
-  "remaining_files": 1182,
-  "remaining_occurrences": 34250,
+  "tracked_files": 2368,
+  "text_files": 1281,
+  "remaining_files": 1186,
+  "remaining_occurrences": 34284,
   "remaining_by_category": {
-    "documentation": 1951,
+    "documentation": 1955,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26328,
-    "other": 3634,
+    "other": 3638,
     "release_history": 61,
-    "tests": 1370,
-    "workflows": 746
+    "tests": 1377,
+    "workflows": 765
   },
   "tracked_name_matches": [],
   "files": [
@@ -51,6 +51,11 @@
       "path": ".github/workflows/liveshare-runtime-once.yml",
       "category": "workflows",
       "occurrences": 1
+    },
+    {
+      "path": ".github/workflows/map-review-preview.yml",
+      "category": "workflows",
+      "occurrences": 19
     },
     {
       "path": ".github/workflows/map-vector-live.yml",
@@ -419,6 +424,11 @@
     },
     {
       "path": "docs/engineering/map-fullscreen-vector-558.md",
+      "category": "documentation",
+      "occurrences": 4
+    },
+    {
+      "path": "docs/engineering/map-review-preview-558.md",
       "category": "documentation",
       "occurrences": 4
     },
@@ -3813,6 +3823,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/src/dev/pgs/MapReviewPreview.java",
+      "category": "other",
+      "occurrences": 4
+    },
+    {
       "path": "pgs/src/dev/pgs/MapSearchDialog.java",
       "category": "other",
       "occurrences": 3
@@ -5098,6 +5113,11 @@
       "occurrences": 4
     },
     {
+      "path": "pgs/test/test_map_review_preview.py",
+      "category": "tests",
+      "occurrences": 7
+    },
+    {
       "path": "pgs/test/test_map_tile_file_java.py",
       "category": "tests",
       "occurrences": 4
@@ -5929,12 +5949,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 628,
-    "remaining_occurrences": 26690,
+    "remaining_files": 629,
+    "remaining_occurrences": 26692,
     "by_form": {
       "camelcase": 5923,
       "lowercase": 4247,
-      "uppercase": 16520
+      "uppercase": 16522
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -6018,6 +6038,13 @@
         "occurrences": 5,
         "by_form": {
           "camelcase": 5
+        }
+      },
+      {
+        "path": ".github/workflows/map-review-preview.yml",
+        "occurrences": 2,
+        "by_form": {
+          "uppercase": 2
         }
       },
       {

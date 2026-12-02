@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2300,
-  "text_files": 1213,
-  "remaining_files": 1126,
-  "remaining_occurrences": 33887,
+  "tracked_files": 2303,
+  "text_files": 1216,
+  "remaining_files": 1129,
+  "remaining_occurrences": 33933,
   "remaining_by_category": {
-    "documentation": 1931,
+    "documentation": 1938,
     "java": 137,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
-    "other": 3527,
+    "other": 3539,
     "release_history": 61,
-    "tests": 1221,
+    "tests": 1248,
     "workflows": 722
   },
   "tracked_name_matches": [],
@@ -401,6 +401,11 @@
       "path": "docs/en/releases/v0.0.2.md",
       "category": "documentation",
       "occurrences": 13
+    },
+    {
+      "path": "docs/engineering/native-asset-manager-537.md",
+      "category": "documentation",
+      "occurrences": 7
     },
     {
       "path": "docs/engineering/quest-card-v017-foreground.md",
@@ -3315,7 +3320,7 @@
     {
       "path": "pgs/src/dev/pgs/BerryOverlay.java",
       "category": "other",
-      "occurrences": 1
+      "occurrences": 2
     },
     {
       "path": "pgs/src/dev/pgs/BerryPriority.java",
@@ -3325,7 +3330,7 @@
     {
       "path": "pgs/src/dev/pgs/BerryPriorityPicker.java",
       "category": "other",
-      "occurrences": 2
+      "occurrences": 3
     },
     {
       "path": "pgs/src/dev/pgs/BootstrapProvider.java",
@@ -3670,7 +3675,7 @@
     {
       "path": "pgs/src/dev/pgs/LiveFeedIcons.java",
       "category": "other",
-      "occurrences": 3
+      "occurrences": 4
     },
     {
       "path": "pgs/src/dev/pgs/LiveFeedSession.java",
@@ -3838,6 +3843,11 @@
       "occurrences": 6
     },
     {
+      "path": "pgs/src/dev/pgs/PgsAssetManager.java",
+      "category": "other",
+      "occurrences": 7
+    },
+    {
       "path": "pgs/src/dev/pgs/PgsLiveShareCapture.java",
       "category": "other",
       "occurrences": 3
@@ -3875,7 +3885,7 @@
     {
       "path": "pgs/src/dev/pgs/PogoFeedIcons.java",
       "category": "other",
-      "occurrences": 3
+      "occurrences": 4
     },
     {
       "path": "pgs/src/dev/pgs/PogoFeedModeFilterDialog.java",
@@ -4020,7 +4030,7 @@
     {
       "path": "pgs/src/dev/pgs/SettingsPanel.java",
       "category": "other",
-      "occurrences": 18
+      "occurrences": 19
     },
     {
       "path": "pgs/src/dev/pgs/SettingsSearch.java",
@@ -4741,6 +4751,11 @@
       "path": "pgs/test/test_account_sessions.py",
       "category": "tests",
       "occurrences": 8
+    },
+    {
+      "path": "pgs/test/test_asset_manager_java.py",
+      "category": "tests",
+      "occurrences": 27
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -5649,10 +5664,10 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 602,
-    "remaining_occurrences": 26489,
+    "remaining_files": 614,
+    "remaining_occurrences": 26525,
     "by_form": {
-      "camelcase": 5781,
+      "camelcase": 5817,
       "lowercase": 4213,
       "uppercase": 16495
     },
@@ -5691,6 +5706,7 @@
       "pgs/pgs_candidate.py",
       "pgs/pgs_rebrand.py",
       "pgs/pgs_update.py",
+      "pgs/src/dev/pgs/PgsAssetManager.java",
       "pgs/src/dev/pgs/PgsLiveShareCapture.java",
       "tools/liveshare/android/PgsCaptureCheck.java",
       "tools/pgs_authorized_updater_publish.py",
@@ -10070,6 +10086,48 @@
         }
       },
       {
+        "path": "pgs/src/dev/pgs/AutomationPanel.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/BerryOverlay.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/BerryPriorityPicker.java",
+        "occurrences": 2,
+        "by_form": {
+          "camelcase": 2
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/GameRoutesOverlay.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/GymFeedOverlay.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/LiveFeedIcons.java",
+        "occurrences": 2,
+        "by_form": {
+          "camelcase": 2
+        }
+      },
+      {
         "path": "pgs/src/dev/pgs/LiveFeedSession.java",
         "occurrences": 2,
         "by_form": {
@@ -10091,6 +10149,20 @@
         }
       },
       {
+        "path": "pgs/src/dev/pgs/MapPoiLayer.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/MenuIcon.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
+      },
+      {
         "path": "pgs/src/dev/pgs/NativeCore.java",
         "occurrences": 1,
         "by_form": {
@@ -10107,9 +10179,16 @@
       },
       {
         "path": "pgs/src/dev/pgs/Pad.java",
-        "occurrences": 3,
+        "occurrences": 4,
         "by_form": {
-          "camelcase": 3
+          "camelcase": 4
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/PgsAssetManager.java",
+        "occurrences": 2,
+        "by_form": {
+          "camelcase": 2
         }
       },
       {
@@ -10117,6 +10196,20 @@
         "occurrences": 2,
         "by_form": {
           "camelcase": 2
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/PogoFeedIcons.java",
+        "occurrences": 2,
+        "by_form": {
+          "camelcase": 2
+        }
+      },
+      {
+        "path": "pgs/src/dev/pgs/SettingsPanel.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
         }
       },
       {
@@ -10145,6 +10238,13 @@
         "occurrences": 2,
         "by_form": {
           "lowercase": 2
+        }
+      },
+      {
+        "path": "pgs/test/test_asset_manager_java.py",
+        "occurrences": 20,
+        "by_form": {
+          "camelcase": 20
         }
       },
       {

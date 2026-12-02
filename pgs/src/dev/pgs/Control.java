@@ -52,7 +52,7 @@ public final class Control {
         StampRally.reset();
         GiftBatchSettings.reset();
         EzDailies.reset();
-        gameRoutes.stop("Account switch"); gameRoutesPlanning=false; gameRoutes.setPlanning(false); autoWalkPlanning=false;
+        gameRoutes.resetSession(); gameRoutesPlanning=false; autoWalkPlanning=false;
         vgp.suspend();
         mapTapEpoch++; invalidateQuickBallOutcome();
         engine.stop(); saveState();
@@ -87,7 +87,9 @@ public final class Control {
     public static String takeGameRoutesRewardNotice() { return gameRoutes.takeRewardNotice(); }
     public static String gameRoutesDetails() { return gameRoutes.details(); }
     public static String gameRoutesCommand() { return gameRoutes.command(); }
-    public static boolean gameRoutesAllowed() { return hostLive() && desiredEnabled && (gameRoutesPlanning || gameRoutes.running()); }
+    public static boolean gameRoutesSpinProtected(){return gameRoutes.protectsSession();}
+    // Continue reading an already observed session after a local stop; an empty command authorizes no action.
+    public static boolean gameRoutesAllowed() { return hostLive() && desiredEnabled && (gameRoutesPlanning || gameRoutes.protectsSession()); }
     public static void setGameRoutesReady(boolean value,String reason) {
         gameRoutesReadiness=reason==null||reason.isEmpty()?"Waiting for Route support":reason;
         gameRoutes.setReady(value);
@@ -235,7 +237,10 @@ public final class Control {
     public static void setVgpReady(boolean ready,String status){vgpReady=ready;vgp.setStatus(status);}
     public static void setVgpStatus(String status){vgp.setStatus(status);}
     /** A guard reason (cooldown pause/refusal), or the VGP+ auto off trigger's reason, is shown in place of a generic native status. */
-    public static String vgpStatus(){String held=vgpEnabled?SmartCatchSettings.vgpHeldStatus():"";return held.isEmpty()?vgp.status():held;}
+    public static String vgpStatus(){
+        if(vgpEnabled&&gameRoutesSpinProtected())return "pt-BR".equals(I18n.language())?"VGP pausado: rota oficial ativa":"VGP paused: official Route active";
+        String held=vgpEnabled?SmartCatchSettings.vgpHeldStatus():"";return held.isEmpty()?vgp.status():held;
+    }
     /**
      * When the guard is armed, a live cooldown trips VGP off before the next request and it stays
      * off (no auto-resume). Driven by the vgpEnabled()/vgpAllowed() heartbeat; the Cooldown read
@@ -251,7 +256,7 @@ public final class Control {
     public static float vgpTargetY(){return vgp.targetY();}
     public static boolean vgpTargetSpin(){return vgp.targetSpin();}
 
-    public static boolean vgpAllowed(){if(!locationKnown())return false;guardVgpCooldown();return vgpEnabled&&vgpReady&&itemAccessAllowed()&&!ShundoSniper.active()&&!AutoRaid.running()&&!AutoRocket.pausesVgp()&&!AutoMax.pausesVgp()&&!StampRally.pausesVgp()&&!SmartCatchSettings.vgpHeld();}  // Shundo Sniper pauses VGP+; walking Auto Rocket and Auto Max run it between stops; the VGP+ auto off trigger holds it off
+    public static boolean vgpAllowed(){if(!locationKnown()||gameRoutesSpinProtected())return false;guardVgpCooldown();return vgpEnabled&&vgpReady&&itemAccessAllowed()&&!ShundoSniper.active()&&!AutoRaid.running()&&!AutoRocket.pausesVgp()&&!AutoMax.pausesVgp()&&!StampRally.pausesVgp()&&!SmartCatchSettings.vgpHeld();}  // Shundo Sniper pauses VGP+; walking Auto Rocket and Auto Max run it between stops; the VGP+ auto off trigger holds it off
     public static void vgpResult(String action,boolean success){vgp.result(action,success);}
     private static volatile boolean autoIncubate, incubateLongest, incubatorReady;
     private static volatile String incubatorStatus="Waiting for incubation support";
@@ -446,7 +451,7 @@ public final class Control {
     public static String quickSpinStatus() { return quickSpinStatus; }
     public static void setQuickSpinEnabled(boolean value) { quickSpinEnabled=value; saveSettings(); event("quick-spin-setting",value?"ON":"OFF"); }
     public static void setQuickSpinReady(boolean value,String status) { quickSpinReady=value; quickSpinStatus=status; }
-    public static boolean quickSpinAllowed() { return quickSpinEnabled && quickSpinReady && quickSummaryReady() && hostLive() && !StampRally.running(); }  // a Stamp Rally never spins the stamp PokéStop
+    public static boolean quickSpinAllowed() { return quickSpinEnabled && quickSpinReady && quickSummaryReady() && hostLive() && !StampRally.running() && !gameRoutesSpinProtected(); }  // a Stamp Rally never spins the stamp PokéStop
     private static volatile boolean cameraSteeringConfigured;
     private static final CameraHeadingState cameraHeading = new CameraHeadingState();
     private static final Handler main = new Handler(Looper.getMainLooper());

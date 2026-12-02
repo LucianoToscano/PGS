@@ -12,6 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class GameRoutesJavaTests(unittest.TestCase):
+    def test_conflicting_spin_gates(self):
+        control=(ROOT/'src/dev/pgs/Control.java').read_text(encoding='utf-8')
+        smart=(ROOT/'src/dev/pgs/SmartCatchSettings.java').read_text(encoding='utf-8')
+        self.assertIn('gameRoutesPlanning || gameRoutes.protectsSession()',control)
+        self.assertIn('gameRoutes.resetSession()',control)
+        self.assertIn('!StampRally.running() && !gameRoutesSpinProtected()',control)
+        self.assertIn('if(!locationKnown()||gameRoutesSpinProtected())return false',control)
+        self.assertIn('!vgpHeld()&&!Control.gameRoutesSpinProtected()',smart)
+
     def test_controller(self):
         sdk = Path(os.environ.get('ANDROID_HOME', str(Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'Android/Sdk')))
         candidates = sorted((sdk / 'sources').glob('android-*/org/json'), reverse=True)

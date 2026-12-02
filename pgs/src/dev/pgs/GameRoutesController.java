@@ -98,6 +98,15 @@ final class GameRoutesController {
     void setReady(boolean value) { synchronized(lock) { ready=value; if(!value) { halt("Waiting for Route support."); snapshotReceived=false; } } }
     boolean ready() { return ready; }
     boolean running() { synchronized (lock) { return running; } }
+    /** Keep conflicting actions held for an observed, unrewarded official session even after local walking stops. */
+    boolean protectsSession(){synchronized(lock){return running||(hasCurrent&&current!=null&&!current.acquiredReward);}}
+    /** Clear only on an explicit account lifecycle transition; command sequence stays monotonic. */
+    void resetSession(){synchronized(lock){
+        halt("Account switch");planning=false;rawSnapshot="";routes=new RouteInfo[0];
+        current=null;hasCurrent=false;snapshotReceived=false;snapshotAt=0;
+        rewardedId="";rewardedSeq=-1;selectedId=null;selectedPoints=null;
+        completions=0;visited.clear();lastReward="";pendingReward="";
+    }}
     String status() { synchronized (lock) { return status; } }
     String lastReward() { synchronized(lock) { return lastReward; } }
     String takeRewardNotice() { synchronized(lock) { String value=pendingReward; pendingReward=""; return value; } }
@@ -161,8 +170,11 @@ final class GameRoutesController {
                 if(json==null||json.length()>700000)return false;
                 JSONObject root = new JSONObject(json);
                 if(!root.has("current")||root.optJSONArray("routes")==null)return false;
-                RouteInfo[] parsed = parseRoutes(root.optJSONArray("routes"));
                 JSONObject cur = root.optJSONObject("current");
+                // A malformed current field is not proof that a previously observed session ended.
+                if(cur==null&&!root.isNull("current"))return false;
+                if(cur!=null&&(cur.optString("id","").isEmpty()||cur.optString("id","").length()>128))return false;
+                RouteInfo[] parsed = parseRoutes(root.optJSONArray("routes"));
                 routes = parsed;
                 JSONObject reward=root.optJSONObject("completion");
                 rewardedId=reward==null?"":reward.optString("id","");

@@ -3,7 +3,7 @@
   "tracked_files": 2379,
   "text_files": 1292,
   "remaining_files": 1196,
-  "remaining_occurrences": 34342,
+  "remaining_occurrences": 34344,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
@@ -12,7 +12,7 @@
     "native": 26328,
     "other": 3647,
     "release_history": 61,
-    "tests": 1422,
+    "tests": 1424,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -5070,7 +5070,7 @@
     {
       "path": "pgs/test/test_game_routes_java.py",
       "category": "tests",
-      "occurrences": 4
+      "occurrences": 6
     },
     {
       "path": "pgs/test/test_game_update.py",

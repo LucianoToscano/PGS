@@ -74,6 +74,21 @@ public final class GameRoutesBridgeTest {
         ranked.getJSONArray("routes").put(new JSONObject("{\"id\":\"long\",\"name\":\"Long\",\"distanceMeters\":4300,\"points\":[[0,0],[0,0.04]]}"));
         f.controller.acceptSnapshot(ranked.toString());f.controller.start(1);f.controller.tick(true);
         check(new JSONObject(f.controller.command()).getString("id").equals("a"),"minimize total travel rather than choosing a long route at the same start");
+        f=new Fixture();f.started();check(f.controller.protectsSession(),"running route holds conflicts");
+        f.controller.stop("local stop");check(f.controller.protectsSession(),"local stop must not end official session");
+        f.now+=GameRoutesController.SNAPSHOT_STALE_MS+1;
+        check(f.controller.protectsSession(),"stale route stays protected");
+        check(!f.controller.acceptSnapshot(SNAPSHOT.replace("\"current\":null","\"current\":\"invalid\"")),"malformed current rejected");
+        check(f.controller.protectsSession(),"malformed current cannot release guard");
+        check(!f.controller.acceptSnapshot(SNAPSHOT.replace("\"current\":null","\"current\":{}")),"missing route id rejected");
+        f.controller.acceptSnapshot(SNAPSHOT);check(!f.controller.protectsSession(),"authoritative empty current releases guard");
+        f.controller.acceptSnapshot(SNAPSHOT.replace("\"current\":null","\"current\":{\"id\":\"manual\",\"started\":true,\"paused\":true}"));
+        check(f.controller.protectsSession(),"observed paused manual route remains protected");
+        f.controller.setReady(false);check(f.controller.protectsSession(),"readiness loss does not release known session");
+        f.controller.acceptSnapshot(SNAPSHOT.replace("\"current\":null","\"current\":{\"id\":\"manual\",\"acquiredReward\":true}"));
+        check(!f.controller.protectsSession(),"confirmed reward releases guard");
+        f.controller.acceptSnapshot(SNAPSHOT.replace("\"current\":null","\"current\":{\"id\":\"another\",\"started\":true}"));
+        f.controller.resetSession();check(!f.controller.protectsSession()&&f.controller.snapshot().isEmpty()&&f.controller.command().isEmpty(),"account reset clears previous route");
         System.out.println("Route mailbox/cancellation regressions passed");
     }
 }

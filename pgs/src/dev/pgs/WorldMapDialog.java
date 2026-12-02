@@ -255,7 +255,9 @@ public final class WorldMapDialog {
         current.setContentDescription(mapText("Copy current coordinates","Copiar coordenadas atuais"));
         pin.setContentDescription(mapText("Copy selected coordinates","Copiar coordenadas selecionadas"));
         current.setOnClickListener(v -> {
-            CoordinateClipboard.copy(activity, Control.engine.latitude, Control.engine.longitude, I18n.t("Your location copied"));
+            double lat=map.referenceLatitude(),lon=map.referenceLongitude();
+            if(!Double.isFinite(lat)||!Double.isFinite(lon)){Toast.makeText(activity,mapText("Location unavailable","Localização indisponível"),Toast.LENGTH_SHORT).show();return;}
+            CoordinateClipboard.copy(activity,lat,lon,I18n.t("Your location copied"));
         });
         pin.setOnClickListener(v -> {CoordinateClipboard.copy(activity,map.latitude,map.longitude,I18n.t("Pin location copied"));});
         copyRow.addView(current,new LinearLayout.LayoutParams(0,dp(activity,48),1));
@@ -300,7 +302,7 @@ public final class WorldMapDialog {
         saved.setOnClickListener(v -> places.openLibrary());
         RouteUi routes=route==null?null:new RouteUi(activity,ui,map,routeMode,hint,globe,center,retry,gpx,clearRoute,loop,route,walk!=null,action,walkButton,more,detailsScroll);
         places.routeUi=routes;
-        if(routes!=null){routes.reopen=()->showInternal(activity,Control.engine.latitude,Control.engine.longitude,listener,walk,route,demo);routes.teleport=listener;routeShortcut.setOnClickListener(v -> routes.toggleEditing());}
+        if(routes!=null){routes.reopen=()->showInternal(activity,map.latitude,map.longitude,listener,walk,route,demo);routes.teleport=listener;routeShortcut.setOnClickListener(v -> routes.toggleEditing());}
         more.setOnClickListener(v -> {
             if(routes!=null&&routes.editing){routes.toggleEditing();return;}
             boolean open=detailsScroll.getVisibility()!=View.VISIBLE;
@@ -991,8 +993,10 @@ public final class WorldMapDialog {
         void zoom(int amount) { int next = MapOptics.step(zoom, amount); if (next != zoom) { zoom = next; zoomScale=1; viewportChanged(); } }
         void worldView() { zoomScale=1; zoom = 0; centerX = .5; centerY = .5; viewportChanged(); }
         void centerCurrentLocation() {
-            double lat=Control.engine.latitude,lon=Control.engine.longitude;
-            if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+            double lat=referenceLatitude(),lon=referenceLongitude();
+            if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){
+                Toast.makeText(getContext(),mapText("Location unavailable","Localização indisponível"),Toast.LENGTH_SHORT).show();return;
+            }
             zoomScale=1;if(zoom==0)zoom=14;
             centerX=MapProjection.x(lon);centerY=MapProjection.y(lat);viewportChanged();
         }
@@ -1091,7 +1095,7 @@ public final class WorldMapDialog {
 
         /** Independent of the destination: selecting or searching never changes this position. */
         private void drawCurrentLocation(Canvas canvas) {
-            double lat=Control.engine.latitude,lon=Control.engine.longitude;
+            double lat=referenceLatitude(),lon=referenceLongitude();
             if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
             float x=projectX(lon),y=projectY(lat),radius=dp(getContext(),5);
             if(x < -radius*3 || x > getWidth()+radius*3 || y < -radius*3 || y > getHeight()+radius*3)return;

@@ -1265,6 +1265,11 @@ public final class Control {
     }
     private static String quickMenuOrderText(){StringBuilder out=new StringBuilder();for(int id:quickMenuOrder){if(out.length()>0)out.append(',');out.append(id);}return out.toString();}
     private static volatile int uiScalePercent=100;
+    /** Zero preserves the original global-overlay scale; otherwise a requested disc radius in dp. */
+    private static volatile int joystickRadiusDp;
+    public static int joystickRadiusDp(){return joystickRadiusDp;}
+    public static boolean validJoystickRadius(int value){return value==0||value>=32&&value<=96;}
+    public static void setJoystickRadiusDp(int value){if(!validJoystickRadius(value)||value==joystickRadiusDp)return;joystickRadiusDp=value;saveSettings();}
     public static int uiScalePercent(){return uiScalePercent;}
     public static void setUiScalePercent(int value){if(value!=25&&value!=50&&value!=75&&value!=100)return;uiScalePercent=value;saveSettings();}
     /** Saved selector choice, including a pending change that takes effect after restart. */
@@ -1365,6 +1370,8 @@ public final class Control {
                 quickMenuOrder=parseQuickMenuOrder(p.getProperty("quickMenuOrder",""));
                 try{uiScalePercent=Integer.parseInt(p.getProperty("uiScalePercent","100"));}catch(NumberFormatException invalid){uiScalePercent=100;}
                 if(uiScalePercent!=25&&uiScalePercent!=50&&uiScalePercent!=75&&uiScalePercent!=100)uiScalePercent=100;
+                try{joystickRadiusDp=Integer.parseInt(p.getProperty("joystickRadiusDp","0"));}catch(NumberFormatException invalid){joystickRadiusDp=0;}
+                if(!validJoystickRadius(joystickRadiusDp))joystickRadiusDp=0;
                 joystickVisible=Boolean.parseBoolean(p.getProperty("joystickVisible","true"));
                 idleWalking=Boolean.parseBoolean(p.getProperty("idleWalking","false"));engine.setIdleWalking(idleWalking);
                 cooldownOverlay=Boolean.parseBoolean(p.getProperty("cooldownOverlay","false"));
@@ -1581,6 +1588,7 @@ public final class Control {
         p.setProperty("locationSpoofing",String.valueOf(desiredEnabled));
         p.setProperty("darkTheme",String.valueOf(darkTheme));p.setProperty("uiScalePercent",String.valueOf(uiScalePercent));
         p.setProperty("joystickVisible",String.valueOf(joystickVisible));
+        p.setProperty("joystickRadiusDp",String.valueOf(joystickRadiusDp));
         p.setProperty("quickMenuHidden",String.valueOf(quickMenuHidden));
         p.setProperty("quickMenuOrder",quickMenuOrderText());
         p.setProperty("idleWalking",String.valueOf(idleWalking));

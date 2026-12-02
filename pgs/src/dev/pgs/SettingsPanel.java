@@ -68,7 +68,7 @@ final class SettingsPanel {
     private int current=-1, homeScroll;
     private Switch incubatorSwitch, eggPreviewSwitch, questPreviewSwitch;
     private Button incubatorPriority;
-    private Button uiScale, languageChoice;
+    private Button uiScale, languageChoice, joystickSize;
     private TextView incubatorStatus, eggPreviewStatus, questPreviewStatus;
     // Primary action and cycle/dialog rows.
     private Button mapTap, throwGrade, throwVariety, storageIv, ivCatchMode, ivOwnedMode, itemSettings, cameraSample, interactionCapture, transferKeepList;
@@ -423,6 +423,8 @@ final class SettingsPanel {
         launch(core, "World map", host::openMap);
         joystickSwitch = switchRow(core, "Show joystick"); joystickSwitch.setChecked(Control.joystickVisible());
         joystickSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.joystickVisible())return; host.setJoystickVisible(checked); });
+        joystickSize=button(joystickSizeLabel());core.addView(joystickSize);
+        joystickSize.setOnClickListener(v->chooseJoystickSize());
         idleWalkSwitch = switchRow(core, "Idle walking");idleWalkSwitch.setChecked(Control.idleWalking());
         idleWalkSwitch.setOnCheckedChangeListener((v,checked)->{if(checked!=Control.idleWalking())Control.setIdleWalking(checked);});
         caption(core, "When idle, start walking in a circle. Speed 0 pauses it.");
@@ -1387,7 +1389,35 @@ final class SettingsPanel {
         SettingsUi.enabled(mapTap,Control.desiredEnabled()&&Control.quickBallConfigured());
     }
 
+    private static String sizeText(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
+    private static String joystickSizeLabel(){
+        int radius=Control.joystickRadiusDp();
+        return sizeText("Joystick size: ","Tamanho do joystick: ")+(radius==0?sizeText("Automatic","Automático"):radius+" dp");
+    }
+    private void chooseJoystickSize(){
+        Context ctx=dialogContext();LinearLayout form=new LinearLayout(ctx);form.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ctx,16);form.setPadding(pad,0,pad,0);
+        int value=Control.joystickRadiusDp();
+        CheckBox automatic=new CheckBox(ctx);automatic.setText(sizeText("Follow general overlay scale","Seguir escala geral dos menus"));automatic.setChecked(value==0);form.addView(automatic);
+        TextView label=new TextView(ctx);form.addView(label);
+        SeekBar slider=new SeekBar(ctx);slider.setMax(64);slider.setProgress((value==0?38:value)-32);
+        slider.setEnabled(value!=0);slider.setContentDescription(sizeText("Requested joystick radius","Raio desejado do joystick"));form.addView(slider);
+        label.setText((32+slider.getProgress())+" dp");
+        TextView hint=new TextView(ctx);hint.setText(sizeText("The requested radius is limited to fit the screen. Other overlays keep their size.","O raio escolhido é limitado ao espaço da tela. Os outros menus mantêm o tamanho."));form.addView(hint);
+        automatic.setOnCheckedChangeListener((b,on)->slider.setEnabled(!on));
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){label.setText((32+progress)+" dp");}
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){}
+        });
+        new AlertDialog.Builder(ctx).setTitle(sizeText("Joystick size","Tamanho do joystick")).setView(form)
+            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),(d,w)->{
+                host.releaseJoystick(true);Control.setJoystickRadiusDp(automatic.isChecked()?0:32+slider.getProgress());host.refresh();
+            }).show();
+    }
+
     private void refreshLocationStatus() {
+        if(joystickSize!=null)joystickSize.setText(joystickSizeLabel());
         if(uiScale!=null)set(uiScale,I18n.format("UI scale: %1$s%%",Control.uiScalePercent()));
         set(coords,String.format(Locale.US,"%.6f, %.6f",Control.engine.latitude,Control.engine.longitude));
         set(speedReadout,String.format(Locale.US,"%.1f km/h",Control.engine.speedKmh));

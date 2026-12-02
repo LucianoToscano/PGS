@@ -119,3 +119,15 @@ public class LibraryFixture {
             self.assertEqual(r.returncode,0,r.stdout+r.stderr)
             r=subprocess.run([str(runtime),"-cp",work,"dev.pgs.LibraryFixture"],capture_output=True,text=True,timeout=30)
             self.assertEqual(r.returncode,0,r.stdout+r.stderr)
+
+    def test_local_search_and_current_location_are_read_only(self):
+        source=(ROOT/"src/dev/pgs/MapSearchDialog.java").read_text(encoding="utf-8")
+        local=source.split("private void showLocalSuggestions(){",1)[1].split("void pasteAndPreview()",1)[0]
+        self.assertIn("Hotspots.ALL",local)
+        self.assertIn("favorites",local)
+        self.assertNotIn(".search(",local)
+        self.assertNotIn("onDestination",local)
+        self.assertIn("++generation;explicitSearch=false",source)
+        dialog=(ROOT/"src/dev/pgs/WorldMapDialog.java").read_text(encoding="utf-8")
+        self.assertIn("private void drawCurrentLocation(Canvas canvas) {\n            double lat=referenceLatitude(),lon=referenceLongitude();",dialog)
+        self.assertIn("void centerCurrentLocation() {\n            double lat=referenceLatitude(),lon=referenceLongitude();",dialog)

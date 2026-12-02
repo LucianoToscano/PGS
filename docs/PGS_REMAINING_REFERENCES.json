@@ -3,7 +3,7 @@
   "tracked_files": 2373,
   "text_files": 1286,
   "remaining_files": 1190,
-  "remaining_occurrences": 34309,
+  "remaining_occurrences": 34313,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
@@ -12,7 +12,7 @@
     "native": 26328,
     "other": 3641,
     "release_history": 61,
-    "tests": 1395,
+    "tests": 1399,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -4705,7 +4705,7 @@
     {
       "path": "pgs/test/SettingsBackupRulesTest.java",
       "category": "tests",
-      "occurrences": 20
+      "occurrences": 22
     },
     {
       "path": "pgs/test/SettingsSearchTest.java",
@@ -5155,7 +5155,7 @@
     {
       "path": "pgs/test/test_map_visual_558.py",
       "category": "tests",
-      "occurrences": 16
+      "occurrences": 18
     },
     {
       "path": "pgs/test/test_native_artwork_native.py",

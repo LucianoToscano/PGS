@@ -384,7 +384,7 @@ public final class WorldMapDialog {
             final AlertDialog[] holder = new AlertDialog[1];
             if (snapshot.entries.isEmpty()) builder.setMessage(snapshot.damaged ? I18n.t("Favorites could not be read. You can add new places here.") : I18n.t("No favorites yet. Add the selected map destination to find it again later."));
             else {
-                ChoiceList.attach(holder[0] = builder.create(), QuickLocationDialogs.favoriteLabels(snapshot), which ->
+                ChoiceList.attach(holder[0] = builder.create(), QuickLocationDialogs.favoriteLabels(activity, snapshot), which ->
                     QuickLocationDialogs.favoriteActions(activity, snapshot.entries.get(which), teleport, walk,
                         entry -> map.select(entry.latitude, entry.longitude), () -> { if (!closed) openLibrary(); }));
             }

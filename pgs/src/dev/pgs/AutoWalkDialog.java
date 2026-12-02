@@ -331,6 +331,7 @@ public final class AutoWalkDialog {
             if (closed) return;
             try { Control.startAutoWalk(points, looping); }
             catch (IllegalArgumentException e) { toast(e.getMessage()); return; }
+            WorldMapDialog.noteRouteStart(first, route.points().length);  // the map numbers its stops as in the GPX
             Control.event("autowalk-gpx-started", String.format(Locale.US, "name=%s stops=%d from=%d loop=%s",
                 route.name, route.points().length, first + 1, looping));
             toast(I18n.format("Walking “%1$s”%2$s: %3$s%4$s%5$s", String.valueOf((Object)(route.name)), String.valueOf((Object)((first > 0 ? " from stop " + (first + 1) : ""))), String.valueOf((Object)(points.length)), String.valueOf((Object)((points.length == 1 ? I18n.t(" stop") : I18n.t(" stops")))), String.valueOf((Object)((looping ? I18n.t(", looping.") : ".")))));

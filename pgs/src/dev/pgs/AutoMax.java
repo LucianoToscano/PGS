@@ -39,11 +39,21 @@ public final class AutoMax {
     public static String status(){synchronized(LOCK){return I18n.t(message)+(session==null?"":" · "+I18n.format("%1$s/%2$s battles",completed,session.maxBattles));}}
     public static void start(AutoMaxPreferences value){
         if(!Control.automationReady())throw new IllegalStateException("Wait for the game and location to be ready.");
-        if(EzDailies.running()||AutoRaid.running()||AutoRocket.running()||StampRally.running()||OneShotAutomation.enabled()||GiftBatchSettings.running()||BatchEvolutionSettings.enabled()||ShundoSniper.active()||GymAutomationSettings.running())
+        if(EzDailies.running()||AutoRocket.running()||StampRally.running()||OneShotAutomation.enabled()||GiftBatchSettings.running()||BatchEvolutionSettings.enabled()||ShundoSniper.active()||GymAutomationSettings.running())
             throw new IllegalStateException("Stop the current automation before starting Auto Max.");
         if(Control.engine.walking||Control.gameRoutesRunning()||Control.automationPlanning())throw new IllegalStateException("Stop the current walk or Route first.");
-        configure(value);
-        synchronized(LOCK){session=preferences.copy();token++;completed=0;travelSerial=route=0;motionGeneration=Control.engine.routeGeneration();lastEvent=SystemClock.elapsedRealtime();running=true;stopping=false;message="Looking for Max Battles";}
+        // Serialize only Raid/Max admission; never hold this gate during persistence or event delivery.
+        AutoMaxPreferences copy=value.copy();copy.validate();
+        synchronized(AutoRaid.class){
+            if(AutoRaid.running())
+                throw new IllegalStateException("Stop the current automation before starting Auto Max.");
+            synchronized(LOCK){
+                if(running||stopping)throw new IllegalStateException("Stop Auto Max before changing its settings.");
+                preferences=copy;
+                session=preferences.copy();token++;completed=0;travelSerial=route=0;motionGeneration=Control.engine.routeGeneration();lastEvent=SystemClock.elapsedRealtime();running=true;stopping=false;message="Looking for Max Battles";
+            }
+        }
+        Control.saveSettings();
         Control.event("auto-max-session","Started; "+AutoMaxPreferences.tierSummary(value.tierMask)+(value.bosses.isEmpty()?"":"; bosses "+value.bosses)
             +"; min trainers "+value.minPlayers+(value.station?"; stationing":"")+(value.collect?"; collecting Max Particles":""));
     }

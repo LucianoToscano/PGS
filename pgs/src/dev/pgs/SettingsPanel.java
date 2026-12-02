@@ -440,6 +440,8 @@ final class SettingsPanel {
         LinearLayout overlays = group(loc, "Cooldown & time");
         cooldownSwitch = switchRow(overlays, "Cooldown overlay"); cooldownSwitch.setChecked(Control.cooldownOverlay());
         cooldownSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.cooldownOverlay())return; Control.setCooldownOverlay(cooldownSwitch.isChecked()); host.refresh(); });
+        Button cooldownColor=button(sizeText("Cooldown wait color","Cor do cooldown durante a espera"));overlays.addView(cooldownColor);
+        cooldownColor.setOnClickListener(v->chooseCooldownColor());
         launch(overlays, "Cooldown history", () -> Cooldown.show(activity));
         skipTeleportSwitch = switchRow(overlays, "Skip teleport confirmation"); skipTeleportSwitch.setChecked(Control.skipTeleportConfirm());
         skipTeleportSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.skipTeleportConfirm())return; Control.setSkipTeleportConfirm(checked); });
@@ -1390,6 +1392,12 @@ final class SettingsPanel {
     }
 
     private static String sizeText(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
+    private void chooseCooldownColor(){
+        String[] colors={sizeText("Amber (default)","Âmbar (padrão)"),sizeText("Red","Vermelho"),sizeText("Blue","Azul"),sizeText("Purple","Roxo")};
+        new AlertDialog.Builder(dialogContext()).setTitle(sizeText("Cooldown wait color","Cor do cooldown durante a espera"))
+            .setSingleChoiceItems(colors,Control.cooldownWaitColor(),(dialog,which)->{Control.setCooldownWaitColor(which);host.refresh();dialog.dismiss();})
+            .setNegativeButton(I18n.t("Cancel"),null).show();
+    }
     private static String joystickSizeLabel(){
         int radius=Control.joystickRadiusDp();
         return sizeText("Joystick size: ","Tamanho do joystick: ")+(radius==0?sizeText("Automatic","Automático"):radius+" dp");

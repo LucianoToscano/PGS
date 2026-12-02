@@ -31,7 +31,27 @@ public final class Cooldown {
     /** Read-only destination estimate: never records teleporting as a cooldown action. */
     public static synchronized long remainingAt(double lat,double lon){return state.remaining(System.currentTimeMillis(),lat,lon);}
     public static synchronized boolean hasHistory(){return !state.rows.isEmpty();}
-    public static synchronized String label(){if(state.rows.isEmpty())return I18n.t("Est. 0:00:00");if(!Control.locationKnown())return I18n.t("Waiting for GPS");long seconds=(remaining()+999)/1000;return String.format(Locale.US,"Est. %d:%02d:%02d",seconds/3600,(seconds/60)%60,seconds%60);}
+    static final class Display {
+        final long remaining;
+        final String label,description;
+        Display(long remaining,String label,String description){this.remaining=remaining;this.label=label;this.description=description;}
+    }
+    private static String tr(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
+    /** Read one presentation state. Do not change the automation or destination estimates. */
+    static synchronized Display display(){
+        boolean known=Control.locationKnown();
+        double lat=Control.currentLatitude(),lon=Control.currentLongitude();
+        long wait=state.displayRemaining(System.currentTimeMillis(),known,lat,lon);
+        if(wait<0){
+            String reason=!known||!CooldownState.valid(lat,lon)?tr("Location unavailable","Localização indisponível"):
+                tr("No recorded actions yet","Nenhuma ação registrada");
+            return new Display(-1,"Est. —",tr("Cooldown estimate unavailable: ","Estimativa de cooldown indisponível: ")+reason);
+        }
+        long seconds=(wait+999)/1000;
+        String label=String.format(Locale.US,"Est. %d:%02d:%02d",seconds/3600,(seconds/60)%60,seconds%60);
+        return new Display(wait,label,tr("Local cooldown estimate, not server status: ","Estimativa local de cooldown, não estado do servidor: ")+label);
+    }
+    public static synchronized String label(){return display().label;}
     private static synchronized ArrayList<CooldownState.Entry> entries(){return new ArrayList<>(state.rows);}
     private static synchronized void remove(long id){state.rows.removeIf(e->e.id==id);save();}
     private static Button button(Context c,String text){Button b=new Button(c);b.setText(text);b.setAllCaps(false);b.setTextSize(12);return b;}

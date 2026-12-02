@@ -308,9 +308,12 @@ public final class Control {
     public static boolean encounterBerryVisible(){return encounterBerryEnabled&&catchScreenVisible();}
     public static boolean encounterBerryBusy(){return encounterBerryBusy;}
     private static volatile boolean cooldownOverlay;
+    private static volatile int cooldownWaitColor;
     private static volatile String cooldownEncounter="";
     public static boolean cooldownOverlay(){return cooldownOverlay;}
     public static void setCooldownOverlay(boolean value){cooldownOverlay=value;saveSettings();}
+    public static int cooldownWaitColor(){return cooldownWaitColor;}
+    public static void setCooldownWaitColor(int value){if(value<0||value>3||value==cooldownWaitColor)return;cooldownWaitColor=value;saveSettings();}
     // Skip the teleport cooldown confirmation: teleports start right away (a toast shows the cooldown).
     private static volatile boolean skipTeleportConfirm;
     public static boolean skipTeleportConfirm(){return skipTeleportConfirm;}
@@ -1375,6 +1378,8 @@ public final class Control {
                 joystickVisible=Boolean.parseBoolean(p.getProperty("joystickVisible","true"));
                 idleWalking=Boolean.parseBoolean(p.getProperty("idleWalking","false"));engine.setIdleWalking(idleWalking);
                 cooldownOverlay=Boolean.parseBoolean(p.getProperty("cooldownOverlay","false"));
+                try{cooldownWaitColor=Integer.parseInt(p.getProperty("cooldownWaitColor","0"));}catch(NumberFormatException invalid){cooldownWaitColor=0;}
+                if(cooldownWaitColor<0||cooldownWaitColor>3)cooldownWaitColor=0;
                 skipTeleportConfirm=Boolean.parseBoolean(p.getProperty("skipTeleportConfirm","false"));
                 localTimeOverlay=Boolean.parseBoolean(p.getProperty("localTimeOverlay","false"));
                 encounterCounter=Boolean.parseBoolean(p.getProperty("encounterCounter","true"));encounterOverlay=Boolean.parseBoolean(p.getProperty("encounterOverlay","false"));
@@ -1600,6 +1605,7 @@ public final class Control {
         p.setProperty("buddyBerry",String.valueOf(buddyBerry));
         p.setProperty("autoIncubate",String.valueOf(autoIncubate));
         p.setProperty("incubateLongest",String.valueOf(incubateLongest));
+        p.setProperty("cooldownWaitColor",String.valueOf(cooldownWaitColor));
         p.setProperty("cooldownOverlay",String.valueOf(cooldownOverlay));p.setProperty("skipTeleportConfirm",String.valueOf(skipTeleportConfirm));p.setProperty("localTimeOverlay",String.valueOf(localTimeOverlay));p.setProperty("encounterCounter",String.valueOf(encounterCounter));p.setProperty("encounterOverlay",String.valueOf(encounterOverlay));p.setProperty("berryPriority",berryPriority);
         p.setProperty("encounterBerry",String.valueOf(encounterBerryEnabled));
         p.setProperty("battleOptions",String.valueOf(battleOptions));

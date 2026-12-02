@@ -15,6 +15,9 @@ public final class ControlSettingsReloadTest {
         if(Control.localTimeOverlay())throw new AssertionError("Local clock should default off");
         load.setAccessible(true); load.invoke(null,app);
         if(Control.joystickRadiusDp()!=0)throw new AssertionError("Old settings must retain automatic joystick scale");
+        if(Control.cooldownWaitColor()!=0)throw new AssertionError("Old settings must retain default cooldown color");
+        Control.setCooldownWaitColor(2);Control.setCooldownWaitColor(9);
+        if(Control.cooldownWaitColor()!=2||!"2".equals(Control.exportSettings().getProperty("cooldownWaitColor")))throw new AssertionError("Cooldown color range and export");
         Control.setJoystickRadiusDp(56);Control.setJoystickRadiusDp(97);
         if(Control.joystickRadiusDp()!=56||!"56".equals(Control.exportSettings().getProperty("joystickRadiusDp")))throw new AssertionError("Joystick radius validation and export");
         Control.setGymRepeatEnabled(true);
@@ -32,6 +35,7 @@ public final class ControlSettingsReloadTest {
         incoming.setProperty("idleWalking","false"); incoming.setProperty("battleOptions","5"); incoming.setProperty("autoBerry","701"); incoming.setProperty("gymRepeatEnabled","false");
         Control.importSettings(app,incoming,9.3); Control.flushSettings(5000);
         if(Control.joystickRadiusDp()!=56)throw new AssertionError("An old backup must preserve an unmentioned live joystick radius");
+        if(Control.cooldownWaitColor()!=2)throw new AssertionError("An old backup must preserve an unmentioned live cooldown color");
         java.util.Properties sizeOverride=new java.util.Properties();sizeOverride.setProperty("joystickRadiusDp","0");
         Control.importSettings(app,sizeOverride,9.3);Control.flushSettings(5000);
         if(Control.joystickRadiusDp()!=0)throw new AssertionError("Explicit automatic joystick radius was not restored");

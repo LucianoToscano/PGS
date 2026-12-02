@@ -3,14 +3,14 @@
   "tracked_files": 2295,
   "text_files": 1208,
   "remaining_files": 1122,
-  "remaining_occurrences": 33795,
+  "remaining_occurrences": 33796,
   "remaining_by_category": {
     "documentation": 1905,
     "java": 137,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
-    "other": 3471,
+    "other": 3472,
     "release_history": 61,
     "tests": 1221,
     "workflows": 712
@@ -5580,7 +5580,7 @@
     {
       "path": "website/src/featureGuides.pt-BR.a.js",
       "category": "other",
-      "occurrences": 7
+      "occurrences": 8
     },
     {
       "path": "website/src/featureGuides.pt-BR.b.js",

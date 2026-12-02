@@ -48,7 +48,8 @@ export const guidesA = {
     where: 'Menu rápido > Locais populares ou Favoritos e Mapa mundial. A lista tem 14 destinos selecionados.',
     steps: [
       'Salve um local no Mapa mundial para adicioná-lo aos Favoritos; o menu usa os mesmos locais salvos do mapa.',
-      'Abra Favoritos ou a lista de locais populares pelo Menu rápido.',
+      'Abra Favoritos ou a lista de locais populares pelo Menu rápido. Na candidata de integração v0.3.11, ambos mostram a data, hora local e fuso UTC no idioma selecionado no PGS.',
+      'Na candidata, Menu rápido > Teleportar preenche coordenadas válidas copiadas. Confira antes de escolher Caminhar ou Teleportar.',
       'No Menu rápido, escolha Caminhar ou Teleportar. No mapa, escolher um local popular apenas seleciona um ponto de destino.',
       'Confira a estimativa de tempo de espera exibida antes de teleportar a um favorito ou local popular.',
     ],

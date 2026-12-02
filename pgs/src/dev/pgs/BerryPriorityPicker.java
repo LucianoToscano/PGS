@@ -20,6 +20,8 @@ final class BerryPriorityPicker {
     private AlertDialog picker;
     private LinearLayout[] rows;
     private TextView[] labels,ranks;
+    private ImageView[] imageViews;
+    private long artRevision = -1;
     private Context pickerContext;
     BerryPriorityPicker(Activity activity,Runnable changed){
         this.activity=activity;this.changed=changed;
@@ -44,10 +46,10 @@ final class BerryPriorityPicker {
         ui.applyOverrideConfiguration(density);pickerContext=ui;
         LinearLayout body=new LinearLayout(ui);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(pickerDp(12),pickerDp(4),pickerDp(12),pickerDp(4));
         TextView help=new TextView(ui);help.setText(I18n.t("Choose up to 3. The next choice starts a new list."));help.setTextSize(12);help.setTextColor(MapTheme.ink());help.setPadding(pickerDp(6),0,pickerDp(6),pickerDp(8));body.addView(help);
-        rows=new LinearLayout[IDS.length];labels=new TextView[IDS.length];ranks=new TextView[IDS.length];
+        rows=new LinearLayout[IDS.length];labels=new TextView[IDS.length];ranks=new TextView[IDS.length];imageViews=new ImageView[IDS.length];artRevision=-1;
         for(int i=0;i<IDS.length;i++){
             final int id=IDS[i];LinearLayout row=new LinearLayout(ui);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(pickerDp(8),pickerDp(3),pickerDp(8),pickerDp(3));rows[i]=row;
-            ImageView icon=new ImageView(ui);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);if(icons[i]!=null)icon.setImageBitmap(icons[i]);
+            ImageView icon=new ImageView(ui);imageViews[i]=icon;icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);if(icons[i]!=null)icon.setImageBitmap(icons[i]);
             row.addView(icon,new LinearLayout.LayoutParams(pickerDp(40),pickerDp(40)));
             TextView name=new TextView(ui);name.setTextSize(15);name.setPadding(pickerDp(8),0,0,0);labels[i]=name;row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
             TextView rank=new TextView(ui);rank.setGravity(Gravity.CENTER);rank.setTextSize(18);rank.setTypeface(Typeface.DEFAULT_BOLD);ranks[i]=rank;row.addView(rank,new LinearLayout.LayoutParams(pickerDp(34),pickerDp(40)));
@@ -56,7 +58,7 @@ final class BerryPriorityPicker {
         }
         ScrollView scroll=new ScrollView(ui);scroll.addView(body);
         picker=new AlertDialog.Builder(ui).setTitle(I18n.t("Berry priority")).setView(scroll).setPositiveButton(I18n.t("Done"),null).create();
-        picker.setOnDismissListener(d->{picker=null;rows=null;labels=null;ranks=null;pickerContext=null;});
+        picker.setOnDismissListener(d->{picker=null;rows=null;labels=null;ranks=null;imageViews=null;pickerContext=null;});
         picker.show();
         int baseWidth=Math.min(dp(400),activity.getResources().getDisplayMetrics().widthPixels-dp(48));
         if(picker.getWindow()!=null)picker.getWindow().setLayout(Math.max(1,Math.round(baseWidth*scale)),android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -64,6 +66,11 @@ final class BerryPriorityPicker {
     }
     void refresh(){
         if(picker==null||rows==null)return;
+        long revision=PgsAssetManager.nativeRevision();
+        if(artRevision!=revision){
+            artRevision=revision;
+            for(int i=1;i<IDS.length;i++){icons[i]=PgsAssetManager.berry(activity,IDS[i]);imageViews[i].setImageBitmap(icons[i]);}
+        }
         int[] priority=BerryPriority.parse(Control.berryPriority());
         for(int i=0;i<IDS.length;i++){
             int rank=0;for(int j=0;j<priority.length;j++)if(priority[j]==IDS[i])rank=j+1;

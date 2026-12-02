@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_zh_Hant {
     private I18nCatalog_zh_Hant() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3076);
+        Map<String, String> values = new HashMap<>(3096);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -312,6 +312,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Check for updates on startup", "啟動時檢查更新");
         values.put("Check items to trim and set the maximum to keep. Saving applies to your current bag and future items. A limit of 0 removes all of that item. Unchecked items are kept.", "勾選要清理的道具並設定保留上限。儲存後會套用至目前背包與未來取得的道具。上限為 0 會移除該道具全部數量。未勾選的道具會保留。");
         values.put("Check nearby wild Pokémon for shinies without catching.", "檢查附近野生寶可夢是否為異色，不進行捕捉。");
+        values.put("Check the pattern and values. The preview must fit within 12 characters.", "請檢查格式和數值。預覽結果不得超過 12 個字元。");
         values.put("Checking %s · %s · %d s", "正在檢查 %s · %s · %d 秒");
         values.put("Checking for updates…", "正在檢查更新…");
         values.put("Checks wild Pokémon within 80 m for shinies. Each check uses one encounter.", "檢查 80 公尺內的野生寶可夢是否為異色。每次檢查會使用一次遭遇。");
@@ -365,7 +366,9 @@ final class I18nCatalog_zh_Hant {
         values.put("Coordinates", "座標");
         values.put("Coordinates & speed", "座標與速度");
         values.put("Coordinates copied", "座標已複製");
+        values.put("Copied to clipboard", "已複製到剪貼簿");
         values.put("Copy", "複製");
+        values.put("Copy failed", "複製失敗");
         values.put("Copy my location", "複製我的位置");
         values.put("Copy pin location", "複製圖釘位置");
         values.put("Copy your current coordinates", "複製目前座標");
@@ -406,14 +409,15 @@ final class I18nCatalog_zh_Hant {
         values.put("Count wild encounters for this account in a rolling 24 hours.", "計算此帳號過去 24 小時的野生遭遇次數。");
         values.put("Cover the proximity sensor to dim the display. Uncover or tap to restore.", "遮住近接感應器以降低螢幕亮度。移開遮擋物或輕觸螢幕即可恢復。");
         values.put("Create a separate profile, then sign in with Google or PTC.", "建立獨立設定檔，再使用 Google 或 PTC 登入。");
+        values.put("Current name (optional)", "目前名稱（選填）");
         values.put("Curve VGP+ throws.", "VGP+ 投球使用曲球。");
         values.put("Curve every automatic throw.", "每次自動投球都使用曲球。");
+    }
+    private static void fill3(Map<String, String> values) {
         values.put("Curveball", "曲球");
         values.put("Custom keep list", "自訂保留清單");
         values.put("Custom keep list (%1$s)", "自訂保留清單（%1$s）");
         values.put("DEVICE LOCATION", "裝置位置");
-    }
-    private static void fill3(Map<String, String> values) {
         values.put("Dailies", "每日任務");
         values.put("Daily", "每日");
         values.put("Daily Incense Session", "每日薰香時段");
@@ -480,6 +484,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Enter a whole number from %1$s to %2$s.", "請輸入 %1$s 至 %2$s 的整數。");
         values.put("Enter a whole number from 0 to 1000.", "請輸入 0 至 1000 的整數。");
         values.put("Enter at least two characters to search.", "請至少輸入兩個字元以搜尋。");
+        values.put("Enter the values shown in Pokémon details. Copy the preview to rename manually.", "輸入寶可夢詳細資料中的數值。複製預覽結果後手動重新命名。");
         values.put("Enter valid coordinates", "請輸入有效座標");
         values.put("Enter valid coordinates and speed (0.5–30).", "請輸入有效座標與速度（0.5–30）。");
         values.put("Enter your username and password.", "請輸入使用者名稱與密碼。");
@@ -537,13 +542,13 @@ final class I18nCatalog_zh_Hant {
         values.put("Feeding berries", "正在餵食樹果");
         values.put("Feeding priority", "餵食優先順序");
         values.put("Feeding priority: %1$s", "餵食優先順序：%1$s");
+    }
+    private static void fill4(Map<String, String> values) {
         values.put("Feeds", "情報來源");
         values.put("Feeds the first selected berry with stock above its reserve. The reserve applies separately to every berry. Golden Razz and Silver Pinap are optional premium choices; none are selected by default. Clear the list to disable feeding.", "餵食所選清單中第一種超過保留量的樹果。各種樹果分別套用保留量。金色蔓莓果與銀色鳳梨果為可選的珍貴樹果，預設皆不選取。清空清單即可停用餵食。");
         values.put("Feeds the gyms you currently defend once, using surplus berries. Nanab is fed down to its reserve, then surplus Razz. Pinap is optional and off by default. A single batch runs now — there is no recurring schedule. The game's own server limits still apply, so some feeds may be declined. No dust or candy payout is promised.", "使用多餘樹果，為你目前防守的道館餵食一輪。先使用蕉香果至保留量，再使用多餘的蔓莓果。鳳梨果為可選項，預設關閉。現在僅執行一個批次，不會定期重複。仍遵守遊戲伺服器限制，因此部分餵食可能被拒絕。不保證星星沙子或糖果收益。");
         values.put("Feeds the gyms you defend with surplus berries", "使用多餘的樹果餵食你防守的道館寶可夢");
         values.put("Field research", "田野調查");
-    }
-    private static void fill4(Map<String, String> values) {
         values.put("Fill teams with counters and swap to the best counter.", "以剋制寶可夢組隊，並切換至最佳剋制成員。");
         values.put("Filter by", "篩選依據");
         values.put("Filter presets", "篩選預設");
@@ -633,6 +638,7 @@ final class I18nCatalog_zh_Hant {
         values.put("IV display", "IV 顯示");
         values.put("IV ≥90%: Ultra Ball + Golden Razz", "IV ≥90%：高級球＋金色蔓莓果");
         values.put("IVs shown", "已顯示 IV");
+        values.put("IVs: attack/defense/stamina (0–15)", "IV：攻擊/防禦/體力（0–15）");
         values.put("Idle", "閒置");
         values.put("Idle walk", "閒置行走");
         values.put("Idle walking", "閒置行走");
@@ -666,14 +672,14 @@ final class I18nCatalog_zh_Hant {
         values.put("Joystick follows the camera", "搖桿跟隨相機方向");
         values.put("Joystick locked; hold the lock icon to stop", "搖桿已鎖定；長按鎖頭圖示可停止");
         values.put("Joystick unlocked", "搖桿已解鎖");
+    }
+    private static void fill5(Map<String, String> values) {
         values.put("KEEP", "保留");
         values.put("Keep %1$s PvP IVs", "保留 %1$s 的 PvP IV");
         values.put("Keep 0% IV (0/0/0)", "保留 0% IV（0/0/0）");
         values.put("Keep All on; manual catches are kept", "全部保留已開啟；手動捕獲的寶可夢會保留");
         values.put("Keep Dynamax Pokemon", "保留極巨化寶可夢");
         values.put("Keep Gigantamax Pokemon", "保留超極巨化寶可夢");
-    }
-    private static void fill5(Map<String, String> values) {
         values.put("Keep Great League PvP IVs", "保留超級聯盟 PvP IV");
         values.put("Keep IV at or above", "保留 IV 達到或超過門檻者");
         values.put("Keep IV at or above, percent", "保留 IV 達到或超過門檻者，百分比");
@@ -713,6 +719,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Let Virtual Go Plus catch nearby Pokémon.", "讓 Virtual Go Plus 捕捉附近寶可夢。");
         values.put("Let Virtual Go Plus spin nearby PokéStops.", "讓 Virtual Go Plus 轉動附近寶可補給站。");
         values.put("Level (none = any)", "等級（未選擇＝不限）");
+        values.put("Level (optional)", "等級（選填）");
         values.put("Light", "淺色");
         values.put("Limit to 20 FPS", "限制為 20 FPS");
         values.put("Lists only Pokémon ranked within the max rank in a ticked league.", "僅列出在勾選聯盟中排名不超過上限的寶可夢。");
@@ -795,6 +802,8 @@ final class I18nCatalog_zh_Hant {
         values.put("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet.", "移動與自動化將停止。遊戲會以此帳號已儲存的登入狀態與位置重新啟動。若尚未儲存此帳號，請登入。");
         values.put("My Shinies filters", "我的異色篩選器");
         values.put("Mythical", "幻之寶可夢");
+    }
+    private static void fill6(Map<String, String> values) {
         values.put("NEWS · LAST SEARCH", "最新資訊 · 上次搜尋");
         values.put("Name this preset", "為此預設命名");
         values.put("Nanab", "蕉香果");
@@ -802,8 +811,6 @@ final class I18nCatalog_zh_Hant {
         values.put("Nanab Berry reserve (0–1000)", "蕉香果保留量（0–1000）");
         values.put("Nearby", "附近");
         values.put("Nearby PokéStops", "附近寶可補給站");
-    }
-    private static void fill6(Map<String, String> values) {
         values.put("Nearby Pokémon", "附近寶可夢");
         values.put("Nearby Routes are unavailable right now.", "目前無法取得附近路線。");
         values.put("Nearby here (%1$s)", "此處附近（%1$s）");
@@ -825,6 +832,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Next check (estimated): %1$s", "下次檢查（預計）：%1$s");
         values.put("Nice", "不錯");
         values.put("Nickname (optional)", "暱稱（選填）");
+        values.put("Nickname pattern", "暱稱格式");
         values.put("No Route running", "沒有進行中的路線");
         values.put("No Routes loaded yet.", "尚未載入路線。");
         values.put("No Routes loaded yet. Move around in-game to discover some.", "尚未載入路線。請在遊戲中移動以尋找。");
@@ -924,6 +932,8 @@ final class I18nCatalog_zh_Hant {
         values.put("Paused while Auto-Raid runs", "自動團體戰執行期間暫停");
         values.put("Paused while Shundo Sniper runs", "Shundo 狙擊手執行期間暫停");
         values.put("Paused while VGP+ is on", "VGP+ 開啟期間暫停");
+    }
+    private static void fill7(Map<String, String> values) {
         values.put("Pauses while VGP+, Shundo Sniper or Auto-Raid runs.", "VGP+、Shundo Sniper 或自動團體戰運作時會暫停。");
         values.put("Perfect (100% IV)", "完美（100% IV）");
         values.put("Periodically", "定期");
@@ -932,8 +942,6 @@ final class I18nCatalog_zh_Hant {
         values.put("Pick a destination, walk route or nearby point on the map.", "在地圖上選擇目的地、行走路線或附近地點。");
         values.put("Pick a random throw quality for each throw.", "每次投球隨機選擇投球品質。");
         values.put("Pick the cheapest ball that reaches your target catch chance.", "選擇能達到目標捕捉率的最便宜球種。");
-    }
-    private static void fill7(Map<String, String> values) {
         values.put("Picks counters for the Pokémon you are fighting: fills your team before gym, raid and Rocket battles, and swaps to your best counter during gym and Rocket battles.", "針對對手選擇剋制寶可夢：在道館、團體戰與火箭隊對戰前組隊，並在道館及火箭隊對戰中切換至最佳剋制成員。");
         values.put("Pin location copied", "圖釘位置已複製");
         values.put("Pin postcards for Vivillon medal", "為彩粉蝶獎牌釘選明信片");
@@ -965,6 +973,7 @@ final class I18nCatalog_zh_Hant {
         values.put("Pokémon (none = any)", "寶可夢（未選擇＝不限）");
         values.put("Pokémon caught", "已捕捉寶可夢");
         values.put("Pokémon filters", "寶可夢篩選");
+        values.put("Pokémon nickname generator", "寶可夢暱稱產生器");
         values.put("Pokémon not caught", "未捕捉到寶可夢");
         values.put("Pokémon stats IV display", "寶可夢能力畫面 IV 顯示");
         values.put("Pokémon stats screen: %1$s", "寶可夢能力畫面：%1$s");
@@ -992,6 +1001,7 @@ final class I18nCatalog_zh_Hant {
         values.put("PvP", "PvP");
         values.put("PvP keeps a catch whose IVs rank within the chosen top in a league that is on, for it or anything it evolves into. That species must be in PvPoke's top %1$s for the league, and it must still fit under the league's CP cap. Ranks allow levels up to 50.", "若寶可夢本身或任一進化型的 IV 在已啟用聯盟中達到所選排名，就會為 PvP 保留。該種類須位於該聯盟 PvPoke 前 %1$s 名，且 CP 不超過聯盟上限。排名計算允許最高 50 級。");
         values.put("PvP only (ignore IV, level and size)", "僅限 PvP（忽略 IV、等級及體型）");
+        values.put("PvP rank (optional)", "PvP 排名（選填）");
         values.put("Quest", "課題");
         values.put("Quest filters", "調查篩選");
         values.put("Quests", "調查");
@@ -1052,6 +1062,8 @@ final class I18nCatalog_zh_Hant {
         values.put("Reset sign-in choices?", "重設登入選項？");
         values.put("Resize the joystick and map overlays.", "調整搖桿與地圖浮層的大小。");
         values.put("Restart", "重新啟動");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Restart to load settings?", "重新啟動以載入設定？");
         values.put("Restoring backup...", "正在還原備份…");
         values.put("Result", "結果");
@@ -1062,8 +1074,6 @@ final class I18nCatalog_zh_Hant {
         values.put("Retry map tiles", "重試載入地圖圖磚");
         values.put("Retry missed", "重試未完成地點");
         values.put("Retrying in ", "將於以下時間後重試：");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Return to nearby PoI planning", "返回附近興趣點規劃");
         values.put("Return to previous account", "返回上一個帳號");
         values.put("Review recent cooldown actions and locations.", "檢視最近的冷卻時間動作及位置。");
@@ -1182,6 +1192,8 @@ final class I18nCatalog_zh_Hant {
         values.put("Show %s in the quick menu.", "在快捷選單中顯示 %s。");
         values.put("Show EP overlay", "顯示 EP 浮層");
         values.put("Show IV details in the Pokémon storage list.", "在寶可夢盒子的列表中顯示 IV 詳情。");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Show IV details on the Pokémon stats screen.", "在寶可夢能力畫面顯示 IV 詳情。");
         values.put("Show a floating Keep All button that holds every catch.", "顯示「全部保留」浮動按鈕，以保留所有捕捉的寶可夢。");
         values.put("Show catch chance", "顯示捕捉機率");
@@ -1192,8 +1204,6 @@ final class I18nCatalog_zh_Hant {
         values.put("Show level, IVs and PvP rank on the catch screen.", "在捕捉畫面顯示等級、IV 及 PvP 排名。");
         values.put("Show local time", "顯示當地時間");
         values.put("Show my backgrounds", "顯示我的背景");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Show on map\nPut the pin here", "在地圖上顯示\n將圖釘放在此處");
         values.put("Show reward Pokemon on research cards", "在研究卡片上顯示獎勵寶可夢");
         values.put("Show the Pokémon and IVs each egg will hatch into.", "顯示每顆蛋預測的寶可夢和 IV。");
@@ -1312,6 +1322,8 @@ final class I18nCatalog_zh_Hant {
         values.put("Sunny", "晴");
         values.put("Super Mega", "超級 Mega");
         values.put("Switch", "切換");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Switch account", "切換帳號");
         values.put("Switch accounts before deleting the current account", "刪除目前帳號前，請先切換帳號");
         values.put("Switch the whole interface between the dark and light palette.", "將整個介面切換為深色或淺色配色。");
@@ -1322,8 +1334,6 @@ final class I18nCatalog_zh_Hant {
         values.put("Switching account…", "正在切換帳號…");
         values.put("Synthetic consumer mismatch", "模擬資料使用端不相符");
         values.put("Synthetic consumer passing", "模擬資料使用端檢查通過");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("System", "系統");
         values.put("Tag name (for example, Evolve)", "標籤名稱（例如 Evolve）");
         values.put("Takes effect after restarting the game.", "重新啟動遊戲後生效。");
@@ -1442,6 +1452,8 @@ final class I18nCatalog_zh_Hant {
         values.put("Use a Lucky Egg whenever none is active.", "沒有幸運蛋效果時使用幸運蛋。");
         values.put("Use a Razz Berry on bonus catches", "獎勵捕捉時使用蔓莓果");
         values.put("Use a Star Piece whenever none is active.", "沒有星星碎片效果時使用星星碎片。");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Use a preset name of 1 to 40 characters.", "預設名稱長度須為 1 到 40 個字元。");
         values.put("Use berries automatically and show the berry picker overlay.", "自動使用樹果，並顯示樹果選擇浮層。");
         values.put("Use charged attacks automatically in battles.", "對戰中自動使用特殊招式。");
@@ -1452,8 +1464,6 @@ final class I18nCatalog_zh_Hant {
         values.put("Use smart potion choices or heal fully.", "智慧選擇傷藥或完全恢復。");
         values.put("Use the VGP overlay to start or stop. VGP+ adds ball, berry and throw choices. High CP/level targets use Ultra Balls; set a threshold to 0 to disable it.", "使用 VGP 浮層開始或停止。VGP+ 可選擇球、樹果及投球方式。高 CP／等級目標會使用高級球；將門檻設為 0 可停用。");
         values.put("Use the email/password login on the page (opening the Discord app is not supported here).", "請在網頁上使用電子郵件與密碼登入（此處不支援開啟 Discord 應用程式）。");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use the free daily raid pass", "使用每日免費團體戰入場券");
         values.put("Use the premium ball and berry above this CP.", "超過此 CP 時，使用高級球及珍貴樹果設定。");
         values.put("Use the premium ball and berry above this level.", "超過此等級時，使用高級球及珍貴樹果設定。");
@@ -1572,6 +1582,8 @@ final class I18nCatalog_zh_Hant {
         values.put("sending and opening", "傳送與開啟中");
         values.put("shortest", "最短");
         values.put("since %1$s", "自 %1$s 起");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("species", "種類");
         values.put("stardust gained", "獲得的星星沙子");
         values.put("starting", "開始中");
@@ -1582,8 +1594,6 @@ final class I18nCatalog_zh_Hant {
         values.put("walked", "已行走");
         values.put("“%1$s” will be removed. Any active walk is unaffected.", "將移除「%1$s」。目前進行中的行走不受影響。");
         values.put("✨ Shiny %1$s", "✨ 異色 %1$s");
-    }
-    private static void fill12(Map<String, String> values) {
         values.put("✨ Shiny caught", "✨ 已捕捉異色");
         values.put("✨ Shiny found", "✨ 發現異色");
     }

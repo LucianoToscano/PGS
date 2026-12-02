@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2317,
-  "text_files": 1230,
-  "remaining_files": 1140,
-  "remaining_occurrences": 33926,
+  "tracked_files": 2321,
+  "text_files": 1234,
+  "remaining_files": 1144,
+  "remaining_occurrences": 33932,
   "remaining_by_category": {
     "documentation": 1935,
-    "java": 140,
+    "java": 142,
     "javascript": 9,
     "legal": 6,
     "native": 26273,
     "other": 3543,
     "release_history": 61,
-    "tests": 1229,
+    "tests": 1233,
     "workflows": 730
   },
   "tracked_name_matches": [],
@@ -3828,6 +3828,16 @@
       "occurrences": 2
     },
     {
+      "path": "pgs/src/dev/pgs/NicknameDialog.java",
+      "category": "java",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/NicknamePolicy.java",
+      "category": "java",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/OneShotAutomation.java",
       "category": "other",
       "occurrences": 1
@@ -4478,6 +4488,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/NicknamePolicyTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/OneShotAutomationTest.java",
       "category": "tests",
       "occurrences": 1
@@ -5011,6 +5026,11 @@
       "path": "pgs/test/test_native_schemas.py",
       "category": "tests",
       "occurrences": 1
+    },
+    {
+      "path": "pgs/test/test_nickname_policy_java.py",
+      "category": "tests",
+      "occurrences": 3
     },
     {
       "path": "pgs/test/test_one_shot_automation_java.py",

@@ -276,13 +276,19 @@ public final class WorldMapDialog {
             stops.setOnClickListener(v -> {if(editing)showStops();else map.retry();});
             gpx.setOnClickListener(v -> {if(editing)GpxRouteDialog.menu(activity,this::sourceRoute,this::onGpxChosen);});
         }
-        void attach(AlertDialog parent) {this.parent=parent;if(pendingRoute!=null){editing=true;maybeLoadPending();}refresh();}
+        void attach(AlertDialog parent) {
+            this.parent=parent;if(pendingRoute!=null){editing=true;maybeLoadPending();}refresh();
+            ticker.postDelayed(progress,2000);
+            MotionEngine.RouteSnapshot walked=editing?null:Control.engine.routeSnapshot();
+            if(walked!=null&&walked.points.length>0){double[] next=walked.points[Math.min(walked.visited,walked.points.length-1)];map.select(next[0],next[1]);}
+        }
         void refresh() {
             if(draft.isEmpty())imported=false;
             boolean big=draft.size()>LIMIT;
             mode.setText(editing ? I18n.t("Map") : I18n.t("Route"));
             mode.setContentDescription(editing ? I18n.t("Leave route builder without starting") : I18n.t("Open route builder"));
-            hint.setText(!editing ? I18n.t("Blue dot: you. Red pin: destination. Tap to select; drag to pan.")
+            MotionEngine.RouteSnapshot walked=editing?null:Control.engine.routeSnapshot();
+            hint.setText(walked!=null ? walkedText(walked) : !editing ? I18n.t("Blue dot: you. Red pin: destination. Tap to select; drag to pan.")
                 : big ? "GPX route: "+draft.size()+" stops. Tap Start to walk it in order."
                 : "Route: "+draft.size()+"/"+LIMIT+" stops. Tap map, then Add stop.");
             add.setText(editing ? I18n.t("Add stop") : I18n.t("World")); add.setContentDescription(editing ? I18n.t("Add selected destination as next route stop") : I18n.t("Show world map"));

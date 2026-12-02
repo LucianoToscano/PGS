@@ -1236,10 +1236,31 @@ public final class Control {
     public static int quickMenuHidden(){return quickMenuHidden;}
     public static boolean quickMenuVisible(int bit){return (quickMenuHidden&bit)==0;}
     public static void setQuickMenuVisible(int bit,boolean visible){
-        if(bit<=0||bit>8192||(bit&(bit-1))!=0)return;
+        if(bit<=0||bit>32768||(bit&(bit-1))!=0)return;
         quickMenuHidden=visible?quickMenuHidden&~bit:quickMenuHidden|bit;
         saveSettings();
     }
+    // Keep PGS gift shortcut ID 13; append new controls at IDs 14 and 15.
+    public static final int QUICK_MENU_ENTRIES=16;
+    private static final int[] DEFAULT_QUICK_MENU_ORDER={0,1,2,3,4,5,6,7,8,9,10,11,13,12,14,15};
+    private static volatile int[] quickMenuOrder=parseQuickMenuOrder("");
+    public static int[] quickMenuOrder(){return quickMenuOrder.clone();}
+    public static void setQuickMenuOrder(int[] order){quickMenuOrder=normalQuickMenuOrder(order);saveSettings();}
+    static int[] parseQuickMenuOrder(String saved){
+        int[] parsed=new int[QUICK_MENU_ENTRIES];int n=0;
+        if(saved!=null&&!saved.isEmpty())for(String part:saved.split(",",-1)){
+            if(n==parsed.length)break;
+            try{parsed[n]=Integer.parseInt(part.trim());n++;}catch(NumberFormatException skip){}
+        }
+        return normalQuickMenuOrder(java.util.Arrays.copyOf(parsed,n));
+    }
+    private static int[] normalQuickMenuOrder(int[] order){
+        int[] out=new int[QUICK_MENU_ENTRIES];boolean[] seen=new boolean[QUICK_MENU_ENTRIES];int n=0;
+        if(order!=null)for(int id:order)if(id>=0&&id<QUICK_MENU_ENTRIES&&!seen[id]){seen[id]=true;out[n++]=id;}
+        for(int id:DEFAULT_QUICK_MENU_ORDER)if(!seen[id])out[n++]=id;
+        return out;
+    }
+    private static String quickMenuOrderText(){StringBuilder out=new StringBuilder();for(int id:quickMenuOrder){if(out.length()>0)out.append(',');out.append(id);}return out.toString();}
     private static volatile int uiScalePercent=100;
     public static int uiScalePercent(){return uiScalePercent;}
     public static void setUiScalePercent(int value){if(value!=25&&value!=50&&value!=75&&value!=100)return;uiScalePercent=value;saveSettings();}
@@ -1329,13 +1350,15 @@ public final class Control {
                 AutoRaid.read(p);
                 AutoRocket.read(p);
                 AutoMax.read(p);
+                EzDailies.read(p);
                 BuddyEmotionSettings.read(p);
                 ResearchSettings.read(p);
                 ShundoSniper.read(p);
                 ShinyScanner.read(p);
                 desiredEnabled=Boolean.parseBoolean(p.getProperty("locationSpoofing","true"));
                 darkTheme=Boolean.parseBoolean(p.getProperty("darkTheme","true"));
-                quickMenuHidden=boundedSetting(p,"quickMenuHidden",16383);
+                quickMenuHidden=boundedSetting(p,"quickMenuHidden",65535);
+                quickMenuOrder=parseQuickMenuOrder(p.getProperty("quickMenuOrder",""));
                 try{uiScalePercent=Integer.parseInt(p.getProperty("uiScalePercent","100"));}catch(NumberFormatException invalid){uiScalePercent=100;}
                 if(uiScalePercent!=25&&uiScalePercent!=50&&uiScalePercent!=75&&uiScalePercent!=100)uiScalePercent=100;
                 joystickVisible=Boolean.parseBoolean(p.getProperty("joystickVisible","true"));

@@ -101,7 +101,7 @@ final class Updater {
             case FAILED: return installFallback.useDownloads(tag) ? note + " · " + I18n.t("Tap to download") + " (Downloads)" : I18n.format("%1$s · tap to try again", note);
             case DOWNLOADED:
                 // Downloads lists the file under its download title, "PGS <tag>".
-                return PgAssets.rooted() ? I18n.format("Tap to open PGS %1$s in Downloads: update the installer, open it, tap Install Module, then reboot", tag)
+                return PgAssets.rooted() ? I18n.format("Tap to open PGS %1$s in Downloads: update the installer, open it and tap Install module", tag)
                     : I18n.format("Tap to open PGS %1$s in Downloads and install it", tag);
             default:
                 String megabytes = UpdateRules.megabytes(size);

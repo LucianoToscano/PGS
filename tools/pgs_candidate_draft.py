@@ -219,7 +219,7 @@ def archive_superseded_draft(cli, env, request):
         result = parse_json(run_gh(cli, env, ["api", "--method", "PATCH",
             f"repos/{REPOSITORY}/releases/{request.superseded_id}",
             "-f", "tag_name=" + request.archive_tag,
-            "-f", name=ARCHIVED - " + request.prior_draft_tag + " candidate " + str(request.superseded_code),
+            "-f", "name=ARCHIVED - " + request.prior_draft_tag + " candidate " + str(request.superseded_code),
             "-f", "body=" + (row.get("body") or "") +
             "\n\nSuperseded by a new signed candidate; preserve all original receipts and assets. Do not publish."]))
         if (result.get("id") != request.superseded_id or result.get("draft") is not True

@@ -235,6 +235,14 @@ int main(){
     assert(result[4]==ITEM&&result[8]==(701&255)&&result[9]==(701>>8));
     assert(result[16]==0&&result[20]==0);
     assert(!take(1,result));
+    assert(submit(1,{EXPLORER_MAP_DEVICE,0,0,""}));
+    bool explorer_error=false;
+    for(int i=0;i<30&&!explorer_error;i++){
+        usleep(10000);pgs_native_artwork_tick(uint64_t(gettid()),reinterpret_cast<void*>(1));
+        explorer_error=take(1,result);
+    }
+    assert(explorer_error&&result.size()==kHeader&&result[4]==EXPLORER_MAP_DEVICE);
+    assert(result[16]==0&&result[20]==1); // bootstrap unavailable, no invented pixels
     assert(submit(1,{ITEM,1,0,""}));
     assert(start(2));
     assert(!take(1,result)&&!submit(1,{ITEM,1,0,""}));

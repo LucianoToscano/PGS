@@ -3,16 +3,16 @@
   "tracked_files": 2404,
   "text_files": 1319,
   "remaining_files": 1214,
-  "remaining_occurrences": 34607,
+  "remaining_occurrences": 34621,
   "remaining_by_category": {
     "documentation": 1960,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26424,
-    "other": 3710,
+    "other": 3712,
     "release_history": 61,
-    "tests": 1523,
+    "tests": 1535,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -4000,7 +4000,7 @@
     {
       "path": "pgs/src/dev/pgs/PgsAssetManager.java",
       "category": "other",
-      "occurrences": 23
+      "occurrences": 24
     },
     {
       "path": "pgs/src/dev/pgs/PgsLiveShareCapture.java",
@@ -4225,7 +4225,7 @@
     {
       "path": "pgs/src/dev/pgs/SettingsPanel.java",
       "category": "other",
-      "occurrences": 18
+      "occurrences": 19
     },
     {
       "path": "pgs/src/dev/pgs/SettingsSearch.java",
@@ -4995,7 +4995,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 152
+      "occurrences": 163
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -5240,7 +5240,7 @@
     {
       "path": "pgs/test/test_native_artwork_native.py",
       "category": "tests",
-      "occurrences": 8
+      "occurrences": 9
     },
     {
       "path": "pgs/test/test_native_build.py",
@@ -6090,12 +6090,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 6041,
-      "lowercase": 4296,
+      "camelcase": 6054,
+      "lowercase": 4297,
       "uppercase": 16546
     },
-    "remaining_files": 634,
-    "remaining_occurrences": 26883,
+    "remaining_files": 635,
+    "remaining_occurrences": 26897,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -10705,9 +10705,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/PgsAssetManager.java",
-        "occurrences": 13,
+        "occurrences": 14,
         "by_form": {
-          "camelcase": 13
+          "camelcase": 14
         }
       },
       {
@@ -10730,6 +10730,13 @@
         },
         "occurrences": 2,
         "path": "pgs/src/dev/pgs/PokemonSpeciesDialog.java"
+      },
+      {
+        "path": "pgs/src/dev/pgs/SettingsPanel.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
       },
       {
         "by_form": {
@@ -10761,9 +10768,9 @@
       },
       {
         "path": "pgs/test/test_asset_manager_java.py",
-        "occurrences": 143,
+        "occurrences": 154,
         "by_form": {
-          "camelcase": 143
+          "camelcase": 154
         }
       },
       {
@@ -10825,10 +10832,10 @@
       },
       {
         "path": "pgs/test/test_native_artwork_native.py",
-        "occurrences": 7,
+        "occurrences": 8,
         "by_form": {
           "camelcase": 1,
-          "lowercase": 6
+          "lowercase": 7
         }
       },
       {

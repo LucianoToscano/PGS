@@ -32,7 +32,7 @@ HandoffLease handoff_lease;
 uint64_t handoff_retry=0;
 struct OutcomeIntent {uint64_t epoch=0,lease=0,serial=0,sample=0;std::vector<uint16_t> text;std::vector<RewardNotice> rewards;CaptureRewardTotals capture;SpecialSpinRewards special;};
 OutcomeIntent outcome_intent;
-struct OutcomeDetail {uint64_t epoch=0,lease=0,sample=0;int kind=0;bool success=false;int xp=-1;std::vector<uint16_t> name;std::vector<RewardNotice> rewards;CaptureRewardTotals capture;SpecialSpinRewards special;};
+struct OutcomeDetail {uint64_t epoch=0,lease=0,sample=0,result_serial=0;int kind=0;bool success=false;int xp=-1;std::vector<uint16_t> name;std::vector<RewardNotice> rewards;CaptureRewardTotals capture;SpecialSpinRewards special;};
 OutcomeDetail outcome_detail;
 uint64_t outcome_seen=0;
 struct OutcomeLease {uintptr_t receipt=0;uint64_t until=0;};
@@ -1081,8 +1081,8 @@ void present_capture_rewards(const HandoffIntent &intent,void *service,CaptureRe
         auto permitted=[&](){
             const uint64_t now=now_ms();
             {std::lock_guard<std::mutex> lock(mailbox);
-             check(generation==intent.epoch&&handoff_intent.serial==intent.serial&&
-                   now<handoff_intent.until&&fresh_outcome(now,sampled));}
+             check(current_visual_lease(intent.epoch,intent.serial,handoff_intent.until,handoff_ack,handoff_ack_until,
+                                        generation,handoff_intent.serial,now,sampled));}
             check(pgs_map_hud_visible&&pgs_map_hud_visible());
         };
         // Presentation only: the response was already confirmed. No inventory
@@ -1124,8 +1124,8 @@ void present_spin_rewards(const HandoffIntent &intent,void *toast,void *view,con
         auto permitted=[&](){
             const uint64_t now=now_ms();
             {std::lock_guard<std::mutex> lock(mailbox);
-             check(generation==intent.epoch&&handoff_intent.serial==intent.serial&&
-                   now<handoff_intent.until&&fresh_outcome(now,sampled));}
+             check(current_visual_lease(intent.epoch,intent.serial,handoff_intent.until,handoff_ack,handoff_ack_until,
+                                        generation,handoff_intent.serial,now,sampled));}
             check(pgs_map_hud_visible&&pgs_map_hud_visible());
         };
         auto item_toast=[&](int32_t id,int32_t count,int32_t category){
@@ -1272,9 +1272,11 @@ void tick_outcome(const HandoffIntent &intent,void *view,uint64_t now,const PgsS
         Root message(fn<void*(*)(const uint16_t*,int32_t)>(symbol("string_new_utf16"))(item.text.data(),int32_t(item.text.size())));
         check(exact(message.get(),"System","String"));
         toast_ref(params.get(),base,"Message","System.String",message.get());
-        // Recheck ownership before the only presentation call.
+        // Recheck the current clock and acknowledged ownership immediately
+        // before presentation, not the tick's older time sample.
         {std::lock_guard<std::mutex> lock(mailbox);
-         check(generation==intent.epoch&&handoff_intent.serial==intent.serial&&now<handoff_intent.until);}
+         check(current_visual_lease(intent.epoch,intent.serial,handoff_intent.until,handoff_ack,handoff_ack_until,
+                                    generation,handoff_intent.serial,now_ms(),item.sample));}
         check(pgs_map_hud_visible&&pgs_map_hud_visible());
         void *args[]={message.get(),params.get()};
         Root receipt(visual_interface_call(service.get(),iface,"AnchoredOneLine","Niantic.Holoholo.UI.IToastReceipt",
@@ -1369,8 +1371,19 @@ void tick_handoff(uint64_t current,uint64_t now,const PgsSharedMetadataOutput &m
         check(unity_alive(v)&&unity_alive(c)&&unity_alive(g)&&unity_alive(p)&&
               bool_field(c,"isVisible")&&boolean(v,"get_IsVisible")&&!boolean(v,"get_IsActivated")&&
               !boolean(p,"get_isPlaying")&&suppressed_group(group_state(g)));
+        // A live object alone is insufficient: a scene transition may
+        // replace the controller or group without destroying the old object.
+        auto base=class_of("Niantic.Holoholo.UI","BaseInteractiveMapButton");
+        auto controller_class=class_of("Niantic.Holoholo.UI","MapGridIconAnimVisibilityController");
+        Root linked_controller(handoff_ref(v,base,"animIconVisibilityController","Niantic.Holoholo.UI.MapGridIconAnimVisibilityController"));
+        check(linked_controller.get()==c);
+        Root linked_group(handoff_ref(c,controller_class,"canvasGroup","UnityEngine.CanvasGroup"));
+        check(same_handoff_identity(c,g,linked_controller.get(),linked_group.get())&&
+              handoff_ref(v,klass(v),"circlePulseParticles","UnityEngine.ParticleSystem")==p);
         if(now>=handoff_lease.next_geometry){
-            check(same_native_slot(v,intent));handoff_lease.next_geometry=now+500;
+            // Recheck unique native control ownership as well as geometry.
+            Root current_view(explorer_button());
+            check(current_view.get()==v&&same_native_slot(v,intent));handoff_lease.next_geometry=now+500;
         }
         bool current_intent=false;
         {std::lock_guard<std::mutex> lock(mailbox);
@@ -1535,7 +1548,7 @@ bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std:
        now>=handoff_intent.until||handoff_ack!=handoff_intent.serial||now>=handoff_ack_until||serial<=outcome_seen)return false;
     auto detail=std::move(outcome_detail);outcome_detail={};
     const bool matched=detail.epoch==epoch&&detail.lease==handoff_intent.serial&&
-        fresh_outcome(now,detail.sample)&&outcome_detail_matches(detail.sample,sampled,detail.kind,kind,detail.success,success);
+        fresh_outcome(now,detail.sample)&&outcome_detail_matches(detail.result_serial,serial,detail.sample,sampled,detail.kind,kind,detail.success,success);
     auto message=matched?outcome_text(text,detail.name,detail.xp,success):text;
     std::vector<RewardNotice> rewards;
     if(matched&&kind==2&&success&&valid_reward_batch(detail.rewards))rewards=std::move(detail.rewards);
@@ -1560,9 +1573,9 @@ bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTarget
         *out=value;return true;
     }catch(...){return false;}
 }
-void pgs_native_explorer_outcome_detail(void *response,void *target,void *bag,bool spin,bool success){
-    if(!bound||inside||!owner||owner!=uint64_t(gettid()))return;
-    OutcomeDetail detail;const uint64_t start=now_ms();
+void pgs_native_explorer_outcome_detail(void *response,void *target,void *bag,bool spin,bool success,uint64_t result_serial){
+    if(!bound||inside||!owner||owner!=uint64_t(gettid())||!result_serial)return;
+    OutcomeDetail detail;detail.result_serial=result_serial;const uint64_t start=now_ms();
     {std::lock_guard<std::mutex> lock(mailbox);
      outcome_detail={};
      if(!generation||!handoff_intent.serial||handoff_intent.epoch!=generation||

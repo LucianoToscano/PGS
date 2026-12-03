@@ -39,7 +39,7 @@ final class VgpController {
     private MarkerClock stagedClock,activeClock;
     private MarkerPlacement stagedPlacement,activePlacement;
     private volatile Application application;
-    private long outcomeSerial;
+    private long lastOutcomeSerial,outcomeAcceptAfter;
     private OutcomeNotice outcome;
 
     private final BooleanSupplier enabled;
@@ -73,7 +73,7 @@ final class VgpController {
 
     /** The overlay toggle persists; turning it off also clears the runtime enable, target and guard. */
     void setOverlay(boolean value) {
-        synchronized(lock) { overlayWriter.accept(value); if(!value)enabledWriter.accept(false); targetAt=0; clearMarkerClock(); outcome=null; guardReason=""; }
+        synchronized(lock) { overlayWriter.accept(value); if(!value)enabledWriter.accept(false); targetAt=0; clearMarkerClock(); revokeOutcome(); guardReason=""; }
         save.run();
     }
     /**
@@ -81,14 +81,14 @@ final class VgpController {
      * armed and a cooldown is live is refused with a visible reason; turning it off clears the guard.
      */
     void setEnabled(boolean value) {
-        if(!value){synchronized(lock){enabledWriter.accept(false);targetAt=0;clearMarkerClock();outcome=null;guardReason="";status="Off";}return;}
+        if(!value){synchronized(lock){enabledWriter.accept(false);targetAt=0;clearMarkerClock();revokeOutcome();guardReason="";status="Off";}return;}
         // Read Cooldown before taking the lock so the two locks are never nested.
         boolean cooldownActive=stopOnCooldown.getAsBoolean()&&cooldownRemaining.getAsLong()>0;
         boolean refused=false,on=false;
         synchronized(lock){
-            if(!overlay.getAsBoolean()||!foreground.getAsBoolean()){enabledWriter.accept(false);targetAt=0;clearMarkerClock();}
-            else if(cooldownActive){enabledWriter.accept(false);targetAt=0;clearMarkerClock();guardReason="Cooldown active; tap VGP after it clears";refused=true;}
-            else{enabledWriter.accept(true);guardReason="";on=true;}
+            if(!overlay.getAsBoolean()||!foreground.getAsBoolean()){enabledWriter.accept(false);targetAt=0;clearMarkerClock();revokeOutcome();}
+            else if(cooldownActive){enabledWriter.accept(false);targetAt=0;clearMarkerClock();revokeOutcome();guardReason="Cooldown active; tap VGP after it clears";refused=true;}
+            else{if(!enabled.getAsBoolean())revokeOutcome();enabledWriter.accept(true);guardReason="";on=true;}
         }
         if(refused)event.accept("vgp-cooldown-guard","Enable refused; cooldown active");
         else if(on)event.accept("vgp-enabled","ON; runtime only");
@@ -103,7 +103,7 @@ final class VgpController {
         synchronized(lock){
             stopWriter.accept(value);
             if(!value)guardReason="";
-            else if(enabled.getAsBoolean()&&cooldownActive){enabledWriter.accept(false);targetAt=0;clearMarkerClock();guardReason=COOLDOWN_PAUSE;tripped=true;}
+            else if(enabled.getAsBoolean()&&cooldownActive){enabledWriter.accept(false);targetAt=0;clearMarkerClock();revokeOutcome();guardReason=COOLDOWN_PAUSE;tripped=true;}
         }
         save.run();
         event.accept("vgp-stop-on-cooldown",value?(tripped?"ON; switched VGP off for active cooldown":"ON"):"OFF");
@@ -118,7 +118,7 @@ final class VgpController {
         if(cooldownRemaining.getAsLong()<=0)return;
         boolean tripped=false;
         synchronized(lock){
-            if(enabled.getAsBoolean()&&stopOnCooldown.getAsBoolean()){enabledWriter.accept(false);targetAt=0;clearMarkerClock();guardReason=COOLDOWN_PAUSE;tripped=true;}
+            if(enabled.getAsBoolean()&&stopOnCooldown.getAsBoolean()){enabledWriter.accept(false);targetAt=0;clearMarkerClock();revokeOutcome();guardReason=COOLDOWN_PAUSE;tripped=true;}
         }
         if(tripped)event.accept("vgp-cooldown-guard","VGP switched off; cooldown active");
     }
@@ -247,6 +247,19 @@ final class VgpController {
             this.serial=serial;this.sample=sample;this.key=key;this.kind=kind;this.success=success;
         }
         boolean fresh(long now){return sample>0&&now>=sample&&now-sample<=600;}
+        static OutcomeNotice parse(String detail,long now){
+            if(detail==null||detail.length()>96)return null;
+            try{
+                String[] p=detail.split("\\|",-1);if(p.length!=4)return null;
+                long serial=Long.parseLong(p[0]),sample=Long.parseLong(p[1]);
+                int kind=Integer.parseInt(p[2]),ok=Integer.parseInt(p[3]);
+                if(serial<=0||sample<=0||now<sample||now-sample>600||
+                   (kind!=1&&kind!=2)||(ok!=0&&ok!=1))return null;
+                boolean success=ok==1;
+                return new OutcomeNotice(serial,sample,key(kind==1?"catch":"spin",success),kind,success);
+            }catch(RuntimeException invalid){return null;}
+        }
+        boolean newerThan(long previous,long revokedAt){return serial>previous&&sample>revokedAt;}
         static String key(String action,boolean success){
             if("catch".equals(action))return success?"Pokémon caught":"Pokémon not caught";
             if("spin".equals(action))return success?"PokéStop spun":"Spin unsuccessful";
@@ -260,18 +273,25 @@ final class VgpController {
             return outcome;
         }
     }
-    void discardOutcome(){synchronized(lock){outcome=null;}}
+    // Caller holds lock. A delayed receipt from before disable/menu cannot
+    // become a new visual outcome when the overlay is enabled again.
+    private void revokeOutcome(){outcome=null;outcomeAcceptAfter=SystemClock.elapsedRealtime();}
+    void discardOutcome(){synchronized(lock){revokeOutcome();}}
     void consumeOutcome(long serial){synchronized(lock){if(outcome!=null&&outcome.serial==serial)outcome=null;}}
+    void visualOutcome(String detail){
+        synchronized(lock){
+            OutcomeNotice next=OutcomeNotice.parse(detail,SystemClock.elapsedRealtime());
+            if(next==null||!next.newerThan(lastOutcomeSerial,outcomeAcceptAfter)||
+               !enabled.getAsBoolean()||!overlay.getAsBoolean()||!foreground.getAsBoolean())return;
+            lastOutcomeSerial=next.serial;outcome=next;
+        }
+    }
     void result(String action,boolean success) {
         String key=OutcomeNotice.key(action,success);
         if(key==null)return;
+        // Existing opcode 58 still owns the gameplay cooldown and notification.
+        // Only the separately serial-bound visual receipt can create a toast.
         if(success&&"spin".equals(action))cooldownAction.accept("Pokestop spin");
-        synchronized(lock){
-            if(enabled.getAsBoolean()&&overlay.getAsBoolean()&&foreground.getAsBoolean()){
-                if(++outcomeSerial<=0)outcomeSerial=1;
-                outcome=new OutcomeNotice(outcomeSerial,SystemClock.elapsedRealtime(),key,"catch".equals(action)?1:2,success);
-            }else outcome=null;
-        }
         Application app=application;if(!enabled.getAsBoolean()||(options.getAsInt()&4)==0||app==null)return;
         if(android.os.Build.VERSION.SDK_INT>=33&&app.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
         try{android.app.NotificationManager manager=(android.app.NotificationManager)app.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
@@ -282,6 +302,6 @@ final class VgpController {
     }
     /** Losing the foreground switches VGP off, clears any target, and never auto-resumes. */
     void suspend() {
-        synchronized(lock){enabledWriter.accept(false);targetAt=0;clearMarkerClock();outcome=null;guardReason="App left foreground; tap VGP to start";}
+        synchronized(lock){enabledWriter.accept(false);targetAt=0;clearMarkerClock();revokeOutcome();guardReason="App left foreground; tap VGP to start";}
     }
 }

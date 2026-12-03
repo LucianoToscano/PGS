@@ -126,6 +126,28 @@ public final class VgpControllerTest {
         VgpController.OutcomeNotice notice=new VgpController.OutcomeNotice(1,1000,"Pokémon caught",1,true);
         check(notice.fresh(1600)&&!notice.fresh(1601)&&!notice.fresh(999),"Bounded outcome lifetime");
         check(notice.kind==1&&notice.success,"Notice carries explicit action and confirmed outcome");
+        VgpController.OutcomeNotice visual=VgpController.OutcomeNotice.parse("17|1000|2|1",1100);
+        check(visual!=null&&visual.serial==17&&visual.sample==1000&&visual.kind==2&&visual.success,"Parse actual native result serial");
+        check(visual.newerThan(16,999)&&!visual.newerThan(17,999)&&!visual.newerThan(16,1000),"Reject replay or pre-revocation receipt");
+        check(VgpController.OutcomeNotice.parse("17|1000|2|1",1601)==null,"Expired native visual receipt");
+        check(VgpController.OutcomeNotice.parse("17|1001|2|1",1000)==null,"Future native visual receipt");
+        check(VgpController.OutcomeNotice.parse("17|1000|3|1",1100)==null&&VgpController.OutcomeNotice.parse("17|1000|2|2",1100)==null,"Malformed kind/result rejected");
+        check(VgpController.OutcomeNotice.parse("0|1000|2|1",1100)==null,"No anonymous native result");
+        // Exercise the actual controller bridge without changing the old
+        // notification/cooldown opcode contract.
+        long priorClock=android.os.SystemClock.now;
+        Control.discardVgpOutcome();
+        android.os.SystemClock.now=priorClock+1;
+        Control.event("vgp-visual-outcome","17|"+android.os.SystemClock.now+"|1|1");
+        VgpController.OutcomeNotice offered=Control.vgpOutcomeNotice();
+        if(Control.vgpEnabled()&&Control.vgpOverlay()){
+            check(offered!=null&&offered.serial==17,"Actual native receipt queued");
+            Control.consumeVgpOutcome(17);
+            Control.event("vgp-visual-outcome","17|"+android.os.SystemClock.now+"|1|1");
+            check(Control.vgpOutcomeNotice()==null,"Consumed serial cannot be replayed");
+        }
+        Control.discardVgpOutcome();
+        android.os.SystemClock.now=priorClock;
 
         // The option mask is a saved preference, independent of the runtime flag.
         Control.setVgpOptions(5);

@@ -1763,6 +1763,7 @@ public final class Control {
         // Ephemeral, not logged or shared: actual scheduled Smart Catch wait only.
         if("vgp-marker-clock".equals(kind)){vgp.stageMarkerClock(detail);return;}
         if("vgp-marker-geometry".equals(kind)){vgp.stageMarkerPlacement(detail);return;}
+        if("vgp-visual-outcome".equals(kind)){vgp.visualOutcome(detail);return;}
         if("trainer-streamer-probe".equals(kind)){
             try{int value=Integer.parseInt(detail);if(value>=0&&value<=3)trainerStreamerProbe=value;}
             catch(RuntimeException ignored){}

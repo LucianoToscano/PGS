@@ -34,9 +34,19 @@ inline bool valid_outcome_text(const std::vector<uint16_t> &s){
     return true;
 }
 inline bool fresh_outcome(uint64_t now,uint64_t sample){return sample&&now>=sample&&now-sample<=600;}
-inline bool outcome_detail_matches(uint64_t native_sample,uint64_t java_sample,int native_kind,int java_kind,bool native_success,bool java_success){
-    return native_sample>0&&java_sample>=native_sample&&java_sample-native_sample<=250&&
+inline bool outcome_detail_matches(uint64_t native_serial,uint64_t visual_serial,uint64_t native_sample,uint64_t java_sample,
+                                   int native_kind,int java_kind,bool native_success,bool java_success){
+    return native_serial>0&&native_serial==visual_serial&&native_sample>0&&java_sample>=native_sample&&java_sample-native_sample<=250&&
            (native_kind==1||native_kind==2)&&native_kind==java_kind&&native_success==java_success;
+}
+inline bool current_visual_lease(uint64_t epoch,uint64_t serial,uint64_t until,uint64_t ack,uint64_t ack_until,
+                                uint64_t generation,uint64_t current_serial,uint64_t now,uint64_t sample){
+    return epoch>0&&epoch==generation&&serial>0&&serial==current_serial&&serial==ack&&
+           now<until&&now<ack_until&&fresh_outcome(now,sample);
+}
+inline bool same_handoff_identity(const void *expected_controller,const void *expected_group,
+                                  const void *live_controller,const void *live_group){
+    return expected_controller&&expected_group&&expected_controller==live_controller&&expected_group==live_group;
 }
 inline bool valid_reward_xp(int xp){return xp>=0&&xp<=10000000;}
 struct CaptureRewardTotals {int xp=-1,candy=-1,xl=-1,dust=-1,family=0;};

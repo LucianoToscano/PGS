@@ -3,16 +3,16 @@
   "tracked_files": 2394,
   "text_files": 1307,
   "remaining_files": 1208,
-  "remaining_occurrences": 34428,
+  "remaining_occurrences": 34447,
   "remaining_by_category": {
     "documentation": 1957,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26364,
-    "other": 3651,
+    "native": 26366,
+    "other": 3660,
     "release_history": 61,
-    "tests": 1466,
+    "tests": 1474,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -1965,7 +1965,7 @@
     {
       "path": "pgs/native/native_artwork_jni.cpp",
       "category": "native",
-      "occurrences": 8
+      "occurrences": 10
     },
     {
       "path": "pgs/native/native_artwork_policy.h",
@@ -3400,7 +3400,7 @@
     {
       "path": "pgs/src/dev/pgs/BerryOverlay.java",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 6
     },
     {
       "path": "pgs/src/dev/pgs/BerryPriority.java",
@@ -3410,7 +3410,7 @@
     {
       "path": "pgs/src/dev/pgs/BerryPriorityPicker.java",
       "category": "other",
-      "occurrences": 5
+      "occurrences": 7
     },
     {
       "path": "pgs/src/dev/pgs/BootstrapProvider.java",
@@ -3630,7 +3630,7 @@
     {
       "path": "pgs/src/dev/pgs/GymFeedOverlay.java",
       "category": "other",
-      "occurrences": 5
+      "occurrences": 7
     },
     {
       "path": "pgs/src/dev/pgs/Hotspots.java",
@@ -3710,7 +3710,7 @@
     {
       "path": "pgs/src/dev/pgs/ItemArtworkView.java",
       "category": "other",
-      "occurrences": 3
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/ItemRulePreview.java",
@@ -3850,7 +3850,7 @@
     {
       "path": "pgs/src/dev/pgs/MapPoiLayer.java",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/MapProjection.java",
@@ -4990,7 +4990,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 97
+      "occurrences": 105
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -6060,12 +6060,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 5932,
-      "lowercase": 4261,
+      "camelcase": 5949,
+      "lowercase": 4263,
       "uppercase": 16533
     },
     "remaining_files": 633,
-    "remaining_occurrences": 26726,
+    "remaining_occurrences": 26745,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -8464,9 +8464,9 @@
       {
         "by_form": {
           "camelcase": 1,
-          "lowercase": 6
+          "lowercase": 8
         },
-        "occurrences": 7,
+        "occurrences": 9,
         "path": "pgs/native/native_artwork_jni.cpp"
       },
       {
@@ -10559,16 +10559,16 @@
       },
       {
         "by_form": {
-          "camelcase": 3
+          "camelcase": 5
         },
-        "occurrences": 3,
+        "occurrences": 5,
         "path": "pgs/src/dev/pgs/BerryOverlay.java"
       },
       {
         "by_form": {
-          "camelcase": 4
+          "camelcase": 6
         },
-        "occurrences": 4,
+        "occurrences": 6,
         "path": "pgs/src/dev/pgs/BerryPriorityPicker.java"
       },
       {
@@ -10587,16 +10587,16 @@
       },
       {
         "by_form": {
-          "camelcase": 4
+          "camelcase": 6
         },
-        "occurrences": 4,
+        "occurrences": 6,
         "path": "pgs/src/dev/pgs/GymFeedOverlay.java"
       },
       {
         "by_form": {
-          "camelcase": 2
+          "camelcase": 4
         },
-        "occurrences": 2,
+        "occurrences": 4,
         "path": "pgs/src/dev/pgs/ItemArtworkView.java"
       },
       {
@@ -10629,9 +10629,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/MapPoiLayer.java",
-        "occurrences": 2,
+        "occurrences": 3,
         "by_form": {
-          "camelcase": 2
+          "camelcase": 3
         }
       },
       {
@@ -10728,9 +10728,9 @@
       },
       {
         "by_form": {
-          "camelcase": 89
+          "camelcase": 97
         },
-        "occurrences": 89,
+        "occurrences": 97,
         "path": "pgs/test/test_asset_manager_java.py"
       },
       {

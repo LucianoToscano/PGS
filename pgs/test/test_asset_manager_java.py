@@ -221,7 +221,29 @@ public class AssetManagerTest {
     check((Boolean)accept.invoke(null,next,pause,badgePacket),"New HUD exact badge");
     java.nio.ByteBuffer.wrap(badgePacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(36,Float.NaN);
     check(!(Boolean)accept.invoke(null,next,pause,badgePacket),"Reject invalid badge placement");
+    Object marker=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_TARGET_ART,"soft-marker-base");
+    check(marker!=null&&request.invoke(null,PgsAssetManager.GameArt.EXPLORER_TARGET_ART,"guess")==null,"Exact target graphic key");
+    byte[] markerPacket=java.nio.ByteBuffer.allocate(96).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(18).putInt(0).putInt(0).putInt(740).putInt(1536).putInt(0)
+        .putFloat(80).putFloat(90).putInt(2)
+        .putFloat(0).putFloat(0).putFloat(1).putFloat(.9f).putInt(1).putInt(1).put(new byte[]{1,2,3,(byte)255})
+        .putFloat(.2f).putFloat(.1f).putFloat(.8f).putFloat(1).putInt(1).putInt(1).put(new byte[]{4,5,6,(byte)255}).array();
+    check((Boolean)accept.invoke(null,next,marker,markerPacket),"Read two original base layers");
+    PgsAssetManager.ExplorerTargetArt target=PgsAssetManager.explorerTargetArt(740,1536);
+    check(target!=null&&target.width==80&&target.height==90&&target.center.b==1,"Native target dimensions and layer order");
+    check(PgsAssetManager.explorerTargetArt(1536,740)==null,"Reject different viewport");
+    check(!(Boolean)accept.invoke(null,next,marker,java.util.Arrays.copyOf(markerPacket,95)),"Reject truncated marker packet");
+    check(!PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.EXPLORER_TARGET_ART,"soft-marker-base",real),"Marker requires both layers");
+    java.nio.ByteBuffer.wrap(markerPacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(40,Float.NaN);
+    check(!(Boolean)accept.invoke(null,next,marker,markerPacket),"Reject invalid bounds");
+    java.nio.ByteBuffer.wrap(markerPacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(40,0);
+    PgsAssetManager.setExplorerHudVisible(false);PgsAssetManager.setExplorerHudVisible(true);
+    check(PgsAssetManager.explorerTargetArt(740,1536)==null,"Clear old map marker art");
+    check(!(Boolean)accept.invoke(null,next,marker,markerPacket),"Reject late map marker art");
+    marker=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_TARGET_ART,"soft-marker-base");
+    check((Boolean)accept.invoke(null,next,marker,markerPacket),"New map marker art");
     PgsAssetManager.endNativeSession(next);
+    check(PgsAssetManager.explorerTargetArt(740,1536)==null,"Clear marker art on session end");
     check(PgsAssetManager.explorerMapBadge(2,740,1536)==null,"Clear badge on session end");
     check(PgsAssetManager.explorerMapLayout(740,1536)==null,"Clear geometry on session end");
     check(PgsAssetManager.berry(c,701)==stock,"Fallback on native shutdown");

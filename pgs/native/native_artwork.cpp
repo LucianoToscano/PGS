@@ -221,8 +221,8 @@ void *explorer_image(void *view,const char *name){
     check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="UnityEngine.UI.Image");
     return ref_field(view,name);
 }
-Bounds explorer_bounds(void *image,int h,void *expected_sprite=nullptr){
-    check(exact(image,"UnityEngine.UI","Image")&&unity_alive(image)&&simple_image(image));
+Bounds explorer_bounds(void *image,int h,void *expected_sprite=nullptr,bool addressable=false){
+    check((exact(image,"UnityEngine.UI","Image")||(addressable&&exact(image,"UnityEngine.UI","AddressablesImage")))&&unity_alive(image)&&simple_image(image));
     Root canvas(get(image,"get_canvas","UnityEngine.Canvas"));
     check(exact(canvas.get(),"UnityEngine","Canvas")&&unity_alive(canvas.get()));
     Root root_canvas(get(canvas.get(),"get_rootCanvas","UnityEngine.Canvas"));
@@ -267,10 +267,10 @@ Bounds explorer_bounds(void *image,int h,void *expected_sprite=nullptr){
           p[2].x>p[0].x&&p[1].y>p[0].y);
     return {p[0].x,float(h)-p[1].y,p[2].x,float(h)-p[0].y};
 }
-// Resolve the unique live Explorer Gadget only; never search by a UI label.
-void *explorer_button(){
+// Exact class, unique live object, never a guessed UI label.
+void *unique_live_visual(const char *ns,const char *name){
     auto object=class_of("UnityEngine","Object");
-    auto button=class_of("Niantic.Holoholo.UI","SoftSfidaMapButton");
+    auto button=class_of(ns,name);
     Root type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(button)));
     check(type.get()!=nullptr);
     void *args[]={type.get()};
@@ -289,6 +289,7 @@ void *explorer_button(){
     check(view.get()&&klass(view.get())==button&&unity_alive(view.get()));
     return view.get();
 }
+void *explorer_button(){return unique_live_visual("Niantic.Holoholo.UI","SoftSfidaMapButton");}
 bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
     Root view(explorer_button());
     check(unity_alive(view.get())&&boolean(view.get(),"get_IsVisible"));
@@ -398,6 +399,100 @@ bool same_or_child(void *component,void *root_transform){
     if(tr.get()==root_transform)return true;
     void *a[]={root_transform};
     return unbox<uint8_t>(invoke(method(klass(tr.get()),"IsChildOf","System.Boolean",{"UnityEngine.Transform"}),tr.get(),a),"System","Boolean")!=0;
+}
+// Exact source receipt: PgpMapMarkerGuiController selects its SoftSfida
+// center graphic in Configure. Both MarkPokemon and MarkPokestop enter the
+// same marker presentation routine. Borrow only already visible native art;
+// never call Configure, MarkPokemon, MarkPokestop, ClearTarget or UpdateTime.
+void *marker_center_image(void *root){
+    auto component=class_of("UnityEngine","Component");
+    auto graphic=class_of("UnityEngine.UI","Graphic");
+    Root type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(graphic)));
+    check(type.get()!=nullptr);
+    uint8_t inactive=0;void *args[]={type.get(),&inactive};
+    Root arr(invoke(method(klass(root),"GetComponentsInChildren","UnityEngine.Component[]",{"System.Type","System.Boolean"}),root,args),true);
+    check(arr.get()!=nullptr);
+    auto k=klass(arr.get());
+    check(fn<int(*)(void*)>(symbol("class_get_rank"))(k)==1&&
+          fn<void*(*)(void*)>(symbol("class_get_element_class"))(k)==component&&
+          fn<uintptr_t(*)(void*)>(symbol("array_length"))(arr.get())==1&&
+          fn<uint32_t(*)(void*)>(symbol("array_get_byte_length"))(arr.get())==sizeof(void*));
+    auto offset=fn<uint32_t(*)()>(symbol("array_object_header_size"))();
+    check(offset>=16&&offset<=128&&offset%alignof(void*)==0);
+    void *v=nullptr;memcpy(&v,static_cast<const uint8_t*>(arr.get())+offset,sizeof(v));
+    Root image(v);
+    check((exact(image.get(),"UnityEngine.UI","Image")||exact(image.get(),"UnityEngine.UI","AddressablesImage"))&&unity_alive(image.get()));
+    return image.get();
+}
+struct MarkerLayer {Bounds box{};Crop crop{};int depth=0;std::vector<uint8_t> rgba;};
+MarkerLayer marker_layer(void *image,int w,int h){
+    check(unity_alive(image)&&boolean(image,"get_isActiveAndEnabled")&&simple_image(image));
+    Root renderer(get(image,"get_canvasRenderer","UnityEngine.CanvasRenderer"));
+    check(exact(renderer.get(),"UnityEngine","CanvasRenderer")&&unity_alive(renderer.get())&&
+          !boolean(renderer.get(),"get_cull")&&!boolean(renderer.get(),"get_hasRectClipping"));
+    Root material(get(image,"get_material","UnityEngine.Material"));
+    Root standard(get(image,"get_defaultMaterial","UnityEngine.Material"));
+    check(exact(material.get(),"UnityEngine","Material")&&unity_alive(material.get())&&material.get()==standard.get());
+    Root sprite(get(image,"get_overrideSprite","UnityEngine.Sprite"));
+    check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
+    MarkerLayer layer;
+    layer.box=explorer_bounds(image,h,sprite.get(),true);
+    check(valid_marker_box(layer.box,w,h));
+    layer.depth=unbox<int32_t>(get(image,"get_depth","System.Int32"),"System","Int32");
+    check(layer.depth>=0);
+    validate_four_floats(class_of("UnityEngine","Color"),"r","g","b","a");
+    const Color color=unbox<Color>(get(image,"get_color","UnityEngine.Color"),"UnityEngine","Color");
+    check(color_unit(color)&&color.a>0&&read_sprite(sprite.get(),layer.crop,layer.rgba,&color)&&
+          layer.crop.w<=256&&layer.crop.h<=256);
+    return layer;
+}
+bool read_explorer_marker(Crop &crop,std::vector<uint8_t> &bytes){
+    // Source must already be a live SoftSfida presentation. The original
+    // accessory's alternate graphic and any unsupported hierarchy are rejected.
+    Root controller(unique_live_visual("Niantic.Holoholo.Pgp","PgpMapMarkerGuiController"));
+    check(boolean(controller.get(),"get_IsVisible"));
+    auto k=klass(controller.get());
+    Root soft(handoff_ref(controller.get(),k,"softSfidaCenterGraphic","UnityEngine.GameObject"));
+    Root physical(handoff_ref(controller.get(),k,"sfidaCenterGraphic","UnityEngine.GameObject"));
+    Root indicator(handoff_ref(controller.get(),k,"indicator","UnityEngine.RectTransform"));
+    Root backdrop(handoff_ref(controller.get(),k,"backdrop","UnityEngine.UI.AddressablesImage"));
+    check(exact(soft.get(),"UnityEngine","GameObject")&&exact(physical.get(),"UnityEngine","GameObject")&&
+          soft.get()!=physical.get()&&unity_alive(soft.get())&&unity_alive(physical.get())&&
+          boolean(soft.get(),"get_activeInHierarchy")&&!boolean(physical.get(),"get_activeInHierarchy")&&
+          exact(indicator.get(),"UnityEngine","RectTransform")&&unity_alive(indicator.get())&&
+          exact(backdrop.get(),"UnityEngine.UI","AddressablesImage")&&unity_alive(backdrop.get()));
+    Root center(marker_center_image(soft.get()));
+    check(center.get()!=backdrop.get()&&same_or_child(center.get(),indicator.get())&&same_or_child(backdrop.get(),indicator.get()));
+    Root cc(get(center.get(),"get_canvas","UnityEngine.Canvas"));
+    Root bc(get(backdrop.get(),"get_canvas","UnityEngine.Canvas"));
+    check(exact(cc.get(),"UnityEngine","Canvas")&&unity_alive(cc.get())&&cc.get()==bc.get());
+    auto screen=class_of("UnityEngine","Screen");
+    Root width(invoke(method(screen,"get_width","System.Int32",{},true),nullptr));
+    Root height(invoke(method(screen,"get_height","System.Int32",{},true),nullptr));
+    int w=unbox<int32_t>(width.get(),"System","Int32"),h=unbox<int32_t>(height.get(),"System","Int32");
+    check(w>0&&h>0&&w<=16384&&h<=16384);
+    MarkerLayer a=marker_layer(backdrop.get(),w,h),b=marker_layer(center.get(),w,h);
+    check(a.depth<b.depth); // original backdrop must draw first
+    Bounds box{std::fmin(a.box.l,b.box.l),std::fmin(a.box.t,b.box.t),std::fmax(a.box.r,b.box.r),std::fmax(a.box.b,b.box.b)};
+    check(valid_marker_box(box,w,h));
+    float bw=box.r-box.l,bh=box.b-box.t;
+    auto relative=[&](Bounds x){return Bounds{(x.l-box.l)/bw,(x.t-box.t)/bh,(x.r-box.l)/bw,(x.b-box.t)/bh};};
+    Bounds ar=relative(a.box),br=relative(b.box);
+    check(valid_marker_pair(ar,br)&&unity_alive(controller.get())&&boolean(controller.get(),"get_IsVisible")&&
+          boolean(soft.get(),"get_activeInHierarchy")&&!boolean(physical.get(),"get_activeInHierarchy"));
+    // Bounded, typed two-layer snapshot. Keep native pixel sizes and relative
+    // bounds; no timer pixels or fabricated target-specific glyph.
+    bytes.resize(12);
+    auto write_float=[&](size_t at,float f){uint32_t bits=0;memcpy(&bits,&f,4);put32(bytes,at,bits);};
+    write_float(0,bw);write_float(4,bh);put32(bytes,8,2);
+    auto append=[&](const MarkerLayer &layer,Bounds r){
+        size_t at=bytes.size();bytes.resize(at+24);
+        write_float(at,r.l);write_float(at+4,r.t);write_float(at+8,r.r);write_float(at+12,r.b);
+        put32(bytes,at+16,uint32_t(layer.crop.w));put32(bytes,at+20,uint32_t(layer.crop.h));
+        bytes.insert(bytes.end(),layer.rgba.begin(),layer.rgba.end());
+    };
+    append(a,ar);append(b,br);check(bytes.size()<=kBytes);
+    crop={0,0,w,h};return true;
 }
 bool single_component(void *root,void *wanted_class,void *expected){
     Root type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(wanted_class)));
@@ -834,6 +929,10 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
         }
         check(fn<void*(*)()>(boot.runtime.thread_current)()!=nullptr);
         if(now>=work.deadline){finish({},{});return;}
+        if(work.key.kind==EXPLORER_TARGET_ART){
+            Crop c{};std::vector<uint8_t> out;
+            check(pgs_map_hud_visible&&pgs_map_hud_visible()&&read_explorer_marker(c,out));finish(c,out);return;
+        }
         if(work.key.kind==EXPLORER_MAP_DEVICE||work.key.kind==EXPLORER_MAP_BACKGROUND||work.key.kind==EXPLORER_MAP_LAYOUT||work.key.kind==EXPLORER_MAP_BADGE){
             Crop c{};std::vector<uint8_t> out;
             check(read_explorer(work.key,c,out));finish(c,out);return;

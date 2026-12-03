@@ -400,8 +400,35 @@ public final class Pad {
     }
     private final class VgpMarker extends View {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint art=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        private final RectF dst=new RectF();
+        private PgsAssetManager.ExplorerTargetArt nativeArt;
         VgpMarker(Context context){super(context);setClickable(false);setFocusable(false);setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
-        protected void onDraw(Canvas canvas){super.onDraw(canvas);canvas.save();canvas.scale(getWidth()/38f,getHeight()/46f);
+        void place(boolean preferNative){
+            int w=parent.getWidth(),h=parent.getHeight();
+            if(getWidth()<1||getHeight()<1)return;
+            nativeArt=preferNative?PgsAssetManager.explorerTargetArt(w,h):null;
+            Rect safe=UiViewport.bounds(parent);
+            if(nativeArt!=null&&(nativeArt.width>safe.width()||nativeArt.height>safe.height()))nativeArt=null;
+            float scale=UiViewportPolicy.fit(Control.uiScalePercent()/100f,getWidth(),getHeight(),safe.width(),safe.height());
+            setPivotX(0);setPivotY(0);
+            setScaleX(nativeArt!=null?nativeArt.width/getWidth():scale);
+            setScaleY(nativeArt!=null?nativeArt.height/getHeight():scale);
+            // Preserve the existing target anchor and lifetime. The native
+            // Pokemon-scale and Pokestop offsets are a separate evidence gate.
+            setX(Control.vgpTargetX()*w-getWidth()*getScaleX()/2f);
+            setY(Control.vgpTargetY()*h-dp(36)-getHeight()*getScaleY());
+            invalidate();
+        }
+        private void drawLayer(Canvas canvas,PgsAssetManager.ExplorerTargetArt.Layer l){
+            dst.set(l.l*getWidth(),l.t*getHeight(),l.r*getWidth(),l.b*getHeight());
+            canvas.drawBitmap(l.image,null,dst,art);
+        }
+        protected void onDraw(Canvas canvas){super.onDraw(canvas);
+            if(nativeArt!=null&&nativeArt.matches(parent.getWidth(),parent.getHeight())&&Control.vgpEnabled()){
+                drawLayer(canvas,nativeArt.backdrop);drawLayer(canvas,nativeArt.center);return;
+            }
+            canvas.save();canvas.scale(getWidth()/38f,getHeight()/46f);
             paint.setStyle(Paint.Style.FILL);paint.setColor(surface());canvas.drawCircle(19,18,17,paint);
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.2f);paint.setColor(SettingsUi.border());canvas.drawCircle(19,18,16.4f,paint);
             paint.setStyle(Paint.Style.FILL);paint.setColor(Control.vgpTargetSpin()?accent():SettingsUi.danger());canvas.drawCircle(19,18,14,paint);
@@ -527,7 +554,7 @@ public final class Pad {
         if(automationStatus!=null){automationStatus.setVisibility((OneShotAutomation.overlayVisible()||EzDailies.running()||AutoRaid.running()||AutoRocket.running()||AutoMax.running()||StampRally.running())&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(automationStatus,EzDailies.running()?I18n.t("Dailies")+" | "+EzDailies.status():AutoRaid.running()?I18n.t("Auto-Raid")+" | "+AutoRaid.status():AutoRocket.running()?I18n.t("Auto Rocket")+" | "+AutoRocket.status():AutoMax.running()?I18n.t("Auto Max")+" | "+AutoMax.status():StampRally.running()?I18n.t("PokéStop Tour")+" | "+StampRally.status():OneShotAutomation.overlayStatus());automationDrag.refreshBounds();}
         if(vgpActivity!=null){vgpActivity.setVisibility(showVgp?View.VISIBLE:View.GONE);setTextIfChanged(vgpActivity,I18n.format("VGP  |  %1$s",Control.vgpStatus()));}
         if(mapCatchBadge!=null)mapCatchBadge.refresh(!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())&&!Control.catchScreenVisible());
-        if(vgpMarker!=null){boolean show=mapOverlayAllowed&&Control.mapHudVisible()&&Control.vgpTargetVisible();vgpMarker.setVisibility(show?View.VISIBLE:View.GONE);if(show){vgpMarker.setX(Control.vgpTargetX()*parent.getWidth()-dp(19)*vgpMarker.getScaleX());vgpMarker.setY(Control.vgpTargetY()*parent.getHeight()-dp(36)-dp(46)*vgpMarker.getScaleY());vgpMarker.invalidate();}}
+        if(vgpMarker!=null){boolean show=mapOverlayAllowed&&Control.mapHudVisible()&&Control.vgpTargetVisible();vgpMarker.setVisibility(show?View.VISIBLE:View.GONE);if(show)vgpMarker.place(showVgp&&Control.vgpAllowed());else vgpMarker.nativeArt=null;}
         if(transferToggle!=null){transferToggle.setVisibility(Control.transferOverlayVisible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);transferToggle.setContentDescription(transferToggleDescription());transferToggle.invalidate();}
 
         String routeReward=Control.takeGameRoutesRewardNotice();

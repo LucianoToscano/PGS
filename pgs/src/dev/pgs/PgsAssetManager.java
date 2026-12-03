@@ -31,7 +31,7 @@ final class PgsAssetManager {
     // before touching a game resource. Unavailable artwork always falls back.
     enum GameArt {
         ITEM, SPECIES_BASE, SPECIES_VARIANT, EGG, INCUBATOR, MEDAL, TYPE,
-        BUDDY, REWARD, TEAM, GYM, MAP_OBJECT, RAID, EFFECT_FRAME, MODEL_THUMBNAIL, EXPLORER_DEVICE, EXPLORER_BACKGROUND, EXPLORER_LAYOUT, EXPLORER_BADGE
+        BUDDY, REWARD, TEAM, GYM, MAP_OBJECT, RAID, EFFECT_FRAME, MODEL_THUMBNAIL, EXPLORER_DEVICE, EXPLORER_BACKGROUND, EXPLORER_LAYOUT, EXPLORER_BADGE, EXPLORER_TARGET_ART
     }
     static final class NativeSession {
         private NativeSession() {}
@@ -39,6 +39,7 @@ final class PgsAssetManager {
     private static NativeSession nativeSession;
     private static long nativeRevision;
     private static ExplorerLayout explorerLayout;
+    private static ExplorerTargetArt explorerTargetArt;
     private static final ExplorerBadge[] explorerBadges=new ExplorerBadge[3];
     private static boolean explorerHudVisible;
     private static long explorerHudGeneration;
@@ -118,7 +119,44 @@ final class PgsAssetManager {
     private static int badgeState(String identity){
         return "off".equals(identity)?0:"on".equals(identity)?1:"pause".equals(identity)?2:-1;
     }
-    private static boolean hudScoped(GameArt art){return art==GameArt.EXPLORER_LAYOUT||art==GameArt.EXPLORER_BADGE;}
+    private static boolean hudScoped(GameArt art){return art==GameArt.EXPLORER_LAYOUT||art==GameArt.EXPLORER_BADGE||art==GameArt.EXPLORER_TARGET_ART;}
+
+    // A common static base for both target types, not a captured timer frame.
+    static final class ExplorerTargetArt {
+        static final class Layer {
+            final float l,t,r,b;
+            final Bitmap image;
+            Layer(float l,float t,float r,float b,Bitmap image){this.l=l;this.t=t;this.r=r;this.b=b;this.image=image;}
+            static Layer decode(ByteBuffer data){
+                if(data.remaining()<24)return null;
+                float l=data.getFloat(),t=data.getFloat(),r=data.getFloat(),b=data.getFloat();
+                int w=data.getInt(),h=data.getInt();
+                if(!Float.isFinite(l)||!Float.isFinite(t)||!Float.isFinite(r)||!Float.isFinite(b)||
+                   l<0||t<0||r>1||b>1||r<=l||b<=t||w<1||w>256||h<1||h>256||data.remaining()<w*h*4)return null;
+                byte[] rgba=new byte[w*h*4];data.get(rgba);
+                int[] argb=rgbaToArgb(w,h,true,rgba);if(argb==null)return null;
+                return new Layer(l,t,r,b,Bitmap.createBitmap(argb,w,h,Bitmap.Config.ARGB_8888));
+            }
+        }
+        final int viewportWidth,viewportHeight;
+        final float width,height;
+        final Layer backdrop,center;
+        private ExplorerTargetArt(int vw,int vh,float w,float h,Layer a,Layer b){
+            viewportWidth=vw;viewportHeight=vh;width=w;height=h;backdrop=a;center=b;
+        }
+        static ExplorerTargetArt decode(int vw,int vh,ByteBuffer data){
+            if(vw<1||vh<1||vw>16384||vh>16384||data.remaining()<12)return null;
+            float w=data.getFloat(),h=data.getFloat();int count=data.getInt();
+            if(count!=2||!Float.isFinite(w)||!Float.isFinite(h)||w<1||h<1||w>512||h>512||w>vw*.4f||h>vh*.4f)return null;
+            try{
+                Layer a=Layer.decode(data);if(a==null)return null;
+                Layer b=Layer.decode(data);if(b==null||data.hasRemaining()||
+                    Math.min(a.l,b.l)>.001f||Math.min(a.t,b.t)>.001f||Math.max(a.r,b.r)<.999f||Math.max(a.b,b.b)<.999f)return null;
+                return new ExplorerTargetArt(vw,vh,w,h,a,b);
+            }catch(RuntimeException|OutOfMemoryError unavailable){return null;}
+        }
+        boolean matches(int w,int h){return viewportWidth==w&&viewportHeight==h&&!backdrop.image.isRecycled()&&!center.image.isRecycled();}
+    }
 
     private PgsAssetManager() {}
 
@@ -163,6 +201,7 @@ final class PgsAssetManager {
                     kind=15;flags=identity.equals("map-on")?1:0;break;
                 case EXPLORER_LAYOUT:if(!identity.equals("map-layout"))return null;kind=16;break;
                 case EXPLORER_BADGE:kind=17;flags=badgeState(identity);if(flags<0)return null;break;
+                case EXPLORER_TARGET_ART:if(!identity.equals("soft-marker-base"))return null;kind=18;break;
                 // No guessed identities for form, team, map or 3D thumbnails.
                 default:return null;
             }
@@ -264,6 +303,13 @@ final class PgsAssetManager {
         int w=b.getInt(),h=b.getInt(),nameSize=b.getInt();
         if(nameSize<0||nameSize>MAX_NATIVE_NAME||nameSize!=req.name.length()||b.remaining()<nameSize)return false;
         for(int i=0;i<nameSize;i++)if((b.get()&255)!=req.name.charAt(i))return false;
+        if(req.art==GameArt.EXPLORER_TARGET_ART){
+            ExplorerTargetArt marker=ExplorerTargetArt.decode(w,h,b);
+            synchronized(PgsAssetManager.class){
+                if(session==null||session!=nativeSession||marker==null||!explorerHudVisible||req.hudGeneration!=explorerHudGeneration)return false;
+                explorerTargetArt=marker;nativeRevision++;return true;
+            }
+        }
         if(req.art==GameArt.EXPLORER_LAYOUT){
             ExplorerLayout layout=ExplorerLayout.decode(w,h,b,System.nanoTime());
             synchronized(PgsAssetManager.class){
@@ -314,7 +360,7 @@ final class PgsAssetManager {
     }
 
     private static void clearNative() {
-        explorerLayout=null;explorerHudGeneration++;java.util.Arrays.fill(explorerBadges,null);
+        explorerLayout=null;explorerTargetArt=null;explorerHudGeneration++;java.util.Arrays.fill(explorerBadges,null);
         for (String key : CACHE.snapshot().keySet())
             if (key.startsWith(NATIVE_PREFIX)) CACHE.remove(key);
     }
@@ -327,6 +373,7 @@ final class PgsAssetManager {
         if (kind == GameArt.EXPLORER_DEVICE && !"map-device".equals(identity)) return null;
         if (kind == GameArt.EXPLORER_LAYOUT && !"map-layout".equals(identity)) return null;
         if (kind == GameArt.EXPLORER_BADGE && badgeState(identity)<0) return null;
+        if (kind == GameArt.EXPLORER_TARGET_ART && !"soft-marker-base".equals(identity)) return null;
         if (kind == GameArt.EXPLORER_BACKGROUND && !"map-on".equals(identity) && !"map-off".equals(identity)) return null;
         if (kind == GameArt.ITEM || kind == GameArt.SPECIES_BASE) {
             try {
@@ -458,7 +505,8 @@ final class PgsAssetManager {
     static synchronized void setExplorerHudVisible(boolean visible){
         if(!visible)explorerHandoff(null);
         if(explorerHudVisible==visible)return;
-        explorerHudVisible=visible;explorerHudGeneration++;explorerLayout=null;
+        explorerHudVisible=visible;explorerHudGeneration++;explorerLayout=null;explorerTargetArt=null;
+        String targetKey=nativeKey(GameArt.EXPLORER_TARGET_ART,"soft-marker-base");pending.remove(targetKey);retry.remove(targetKey);
         java.util.Arrays.fill(explorerBadges,null);
         String key=nativeKey(GameArt.EXPLORER_LAYOUT,"map-layout");
         pending.remove(key);retry.remove(key);
@@ -480,6 +528,12 @@ final class PgsAssetManager {
         ExplorerBadge badge=explorerBadges[state];
         if(badge!=null&&badge.matches(width,height))return badge;
         offer(GameArt.EXPLORER_BADGE,identity);return null;
+    }
+
+    static synchronized ExplorerTargetArt explorerTargetArt(int width,int height){
+        if(nativeSession==null||!explorerHudVisible||width<1||height<1)return null;
+        if(explorerTargetArt!=null&&explorerTargetArt.matches(width,height))return explorerTargetArt;
+        offer(GameArt.EXPLORER_TARGET_ART,"soft-marker-base");return null;
     }
 
     /** Even if no artwork ever arrives, visible controls can retry after queue pressure/cooldown. */

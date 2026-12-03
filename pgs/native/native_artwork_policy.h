@@ -115,6 +115,20 @@ inline bool valid_badge_rect(Bounds b){
         b.l>=-1.f&&b.t>=-1.f&&b.r<=2.f&&b.b<=2.f&&
         b.r>b.l&&b.b>b.t&&b.r-b.l<=1.f&&b.b-b.t<=1.f;
 }
+// Two native static marker layers are accepted only as a bounded composition.
+inline bool valid_marker_box(Bounds b,int w,int h){
+    return valid_bounds(b,w,h)&&b.r-b.l<=512.f&&b.b-b.t<=512.f&&
+           b.r-b.l<=w*.4f&&b.b-b.t<=h*.4f;
+}
+inline bool valid_marker_layer(Bounds b){
+    return std::isfinite(b.l)&&std::isfinite(b.t)&&std::isfinite(b.r)&&std::isfinite(b.b)&&
+           b.l>=0&&b.t>=0&&b.r<=1&&b.b<=1&&b.r>b.l&&b.b>b.t;
+}
+inline bool valid_marker_pair(Bounds a,Bounds b){
+    return valid_marker_layer(a)&&valid_marker_layer(b)&&
+           std::fmin(a.l,b.l)<=.001f&&std::fmin(a.t,b.t)<=.001f&&
+           std::fmax(a.r,b.r)>=.999f&&std::fmax(a.b,b.b)>=.999f;
+}
 inline bool valid_key(const Key &k){
     if(k.name.size()>kNameMax)return false;
     for(char c:k.name)if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))return false;
@@ -125,7 +139,7 @@ inline bool valid_key(const Key &k){
         case TYPE:return k.id>0&&k.id<=18&&k.flags>=0&&k.flags<=3&&k.name.empty();
         case EGG:case EGG_IN_INCUBATOR:return k.id>0&&k.id<=100&&k.flags==0&&k.name.empty();
         case BUDDY_EMOTION:return k.id>=0&&k.id<=100&&k.flags==0&&k.name.empty();
-        case BEST_BUDDY:case EXPLORER_MAP_DEVICE:case EXPLORER_MAP_LAYOUT:return k.id==0&&k.flags==0&&k.name.empty();
+        case BEST_BUDDY:case EXPLORER_MAP_DEVICE:case EXPLORER_MAP_LAYOUT:case EXPLORER_TARGET_ART:return k.id==0&&k.flags==0&&k.name.empty();
         case EXPLORER_MAP_BACKGROUND:return k.id==0&&(k.flags==0||k.flags==1)&&k.name.empty();
         case EXPLORER_MAP_BADGE:return k.id==0&&k.flags>=0&&k.flags<=2&&k.name.empty();
         case GYM_BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&k.name.empty();

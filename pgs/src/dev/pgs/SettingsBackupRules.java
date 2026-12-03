@@ -128,7 +128,7 @@ public final class SettingsBackupRules {
         for(String row:value.split(";")){if(row.isEmpty())continue;require(row.matches("[0-9]{1,7}:[0-9]{1,6}"),"Invalid item limit");String[] pair=row.split(":");int id=Integer.parseInt(pair[0]),cap=Integer.parseInt(pair[1]);require(id>0&&cap<=100000&&ids.add(id),"Invalid item limit");}
     }
     private static void places(String value)throws JSONException{
-        require(value.length()<=65536,"Too many favorites");JSONArray list=new JSONArray(value);require(list.length()<=50,"Too many favorites");Set<String> ids=new HashSet<>(),names=new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        require(SavedPlacesBounds.withinLimit(value),"Too many favorites");JSONArray list=new JSONArray(value);require(list.length()<=50,"Too many favorites");Set<String> ids=new HashSet<>(),names=new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for(int i=0;i<list.length();i++){
             JSONObject p=list.getJSONObject(i);Object rawId=p.get("id"),rawName=p.get("name");
             require(rawId instanceof String&&rawName instanceof String,"Invalid favorite ID or name type");

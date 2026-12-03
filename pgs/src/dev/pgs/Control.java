@@ -261,6 +261,7 @@ public final class Control {
     public static float vgpTargetX(){return vgp.targetX();}
     public static float vgpTargetY(){return vgp.targetY();}
     public static boolean vgpTargetSpin(){return vgp.targetSpin();}
+    static float vgpTargetRemaining(){return !mapCatching()&&vgpAllowed()?vgp.targetRemaining():-1f;}
 
     public static boolean vgpAllowed(){if(!locationKnown())return false;guardVgpCooldown();return !gameRoutesSpinProtected()&&vgpEnabled&&vgpReady&&itemAccessAllowed()&&!ShundoSniper.active()&&!AutoRaid.running()&&!AutoRocket.pausesVgp()&&!AutoMax.pausesVgp()&&!StampRally.pausesVgp()&&!SmartCatchSettings.vgpHeld();}  // Shundo Sniper pauses VGP+; walking Auto Rocket and Auto Max run it between stops; the VGP+ auto off trigger holds it off
     public static void vgpResult(String action,boolean success){vgp.result(action,success);}
@@ -1755,6 +1756,8 @@ public final class Control {
     /** The current encounter's class (lowercased), for naming a hand-thrown catch's kind on the live map. */
     static String encounterClass(){return cooldownEncounter;}
     public static void event(String kind, String detail) {
+        // Ephemeral, not logged or shared: actual scheduled Smart Catch wait only.
+        if("vgp-marker-clock".equals(kind)){vgp.stageMarkerClock(detail);return;}
         if("trainer-streamer-probe".equals(kind)){
             try{int value=Integer.parseInt(detail);if(value>=0&&value<=3)trainerStreamerProbe=value;}
             catch(RuntimeException ignored){}

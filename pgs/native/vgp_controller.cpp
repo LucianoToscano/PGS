@@ -108,7 +108,7 @@ struct Pending {
   char key[PGS_VC_KEY_CAPACITY]{};
   bool smart=false,berry_done=false;
   uint32_t attempts=0;
-  uint64_t item_bag=0,next_throw=0;
+  uint64_t item_bag=0,next_throw=0,throw_wait_started=0;
   std::string smart_config;
 } pend;
 int32_t smartEscapeStatus=-1;
@@ -228,12 +228,35 @@ uint32_t currentPhase() {
   if (pend.active) return pend.phase;
   return PGS_VGC_PH_NONE;
 }
+// Optional, ephemeral timing receipt; existing marker opcode and controller ABI
+// stay unchanged. Publish immediately before the host emits the matching target.
+bool marker_clock_sent=false;
+void publish_marker_clock(const PgsVgpControllerOut *o){
+  const uint64_t now=nowMs();
+  const bool waiting=pend.active&&pend.phase==PGS_VGC_PH_SMART_WAIT&&pend.throw_wait_started>0&&
+      now>=pend.throw_wait_started&&now<pend.next_throw&&pend.next_throw-pend.throw_wait_started<=1800;
+  const bool visible=(o->flags&PGS_VGC_EV_MARKER_UPDATE)&&!(o->flags&PGS_VGC_EV_MARKER_HIDE)&&
+      o->marker_visible&&o->marker_x>=0&&o->marker_x<=1&&o->marker_y>=0&&o->marker_y<=1;
+  const bool publish=waiting&&visible;
+  if(!publish&&(!marker_clock_sent||(waiting&&!(o->flags&(PGS_VGC_EV_MARKER_UPDATE|PGS_VGC_EV_MARKER_HIDE)))))return;
+  const auto *tr=static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));
+  if(!tr)return;
+  const char kind[]="vgp-marker-clock";
+  char detail[160];int n=publish?snprintf(detail,sizeof(detail),"%llu|%llu|%llu|%.9g|%.9g",
+      (unsigned long long)now,(unsigned long long)pend.throw_wait_started,
+      (unsigned long long)pend.next_throw,o->marker_x,o->marker_y):snprintf(detail,sizeof(detail),"0");
+  if(n>0&&size_t(n)<sizeof(detail)){
+    PgsRuntimeTransportString strings[]={{kind,sizeof(kind)-1},{detail,uint32_t(n)}};
+    if(tr->emit(19,nullptr,0,strings,2)==0)marker_clock_sent=publish;
+  }
+}
 void finalize(PgsVgpControllerOut *o) {
   if (o->flags) o->event_serial = ++eventSerial;
   o->phase = currentPhase();
   publishedPhase.store(o->phase);
   lastStatus = o->status;
   lastError = o->error;
+  publish_marker_clock(o);
 }
 
 // ---- root lifecycle -------------------------------------------------------------------------------
@@ -438,6 +461,7 @@ void smartWait(uint64_t now){
   rootFree(pend.promise);rootFree(pend.reflection);
   pend.phase=PGS_VGC_PH_SMART_WAIT;pend.berry_done=false;
   const int speed=smartSpeed(pend.smart_config);
+  pend.throw_wait_started=now;
   pend.next_throw=now+pgs_smart_throw_base_ms(speed)+(now%pgs_smart_throw_jitter_ms(speed));pend.deadline=now+20000;
 }
 void tickSmartWait(const PgsVgpControllerTick *in,PgsVgpControllerOut *o,uint64_t now,bool stale){

@@ -98,6 +98,15 @@ public final class VgpControllerTest {
         Control.setVgpTarget(true,2.0,0.5,false);
         check(Control.vgpTargetX()==0.25f,"Out-of-range marker leaves prior coordinates intact");
 
+        // The actual scheduled wait, never the RPC timeout, owns the radial clock.
+        VgpController.MarkerClock clock=VgpController.MarkerClock.parse("1100|1000|1800|0.25|0.75",1100);
+        check(clock!=null&&Math.abs(clock.remaining(1200)-.75f)<.0001,"Real remaining fraction");
+        check(clock.remaining(1400)<0&&clock.remaining(1800)<0,"Stale or expired timing not rendered");
+        check(VgpController.MarkerClock.parse("1100|1000|21000|0.25|0.75",1100)==null,"RPC timeout cannot be displayed as wait");
+        check(VgpController.MarkerClock.parse("1200|1000|1800|0.25|0.75",1100)==null,"Reject future sample");
+        check(VgpController.MarkerClock.parse("1100|1000|1800|NaN|0.75",1100)==null,"Reject invalid target");
+        check(clock.matches(.25,.75,1100)&&!clock.matches(.3,.75,1100),"Clock requires matching target coordinates");
+
         // The option mask is a saved preference, independent of the runtime flag.
         Control.setVgpOptions(5);
         check(Control.vgpOptions()==5,"Option mask stored");

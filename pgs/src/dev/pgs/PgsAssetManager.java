@@ -140,22 +140,36 @@ final class PgsAssetManager {
         }
         final int viewportWidth,viewportHeight;
         final float width,height;
-        final Layer backdrop,center;
-        private ExplorerTargetArt(int vw,int vh,float w,float h,Layer a,Layer b){
+        final Layer backdrop,center,radial;
+        final int origin;
+        final boolean clockwise;
+        private ExplorerTargetArt(int vw,int vh,float w,float h,Layer a,Layer b,Layer timer,int origin,boolean clockwise){
             viewportWidth=vw;viewportHeight=vh;width=w;height=h;backdrop=a;center=b;
+            radial=timer;this.origin=origin;this.clockwise=clockwise;
         }
+        float startAngle(){return 90f-90f*origin;}
+        float sweepAngle(float fraction){return (clockwise?360f:-360f)*Math.max(0,Math.min(1,fraction));}
         static ExplorerTargetArt decode(int vw,int vh,ByteBuffer data){
             if(vw<1||vh<1||vw>16384||vh>16384||data.remaining()<12)return null;
             float w=data.getFloat(),h=data.getFloat();int count=data.getInt();
-            if(count!=2||!Float.isFinite(w)||!Float.isFinite(h)||w<1||h<1||w>512||h>512||w>vw*.4f||h>vh*.4f)return null;
+            if((count!=2&&count!=3)||!Float.isFinite(w)||!Float.isFinite(h)||w<1||h<1||w>512||h>512||w>vw*.4f||h>vh*.4f)return null;
             try{
                 Layer a=Layer.decode(data);if(a==null)return null;
-                Layer b=Layer.decode(data);if(b==null||data.hasRemaining()||
+                Layer b=Layer.decode(data);if(b==null||
                     Math.min(a.l,b.l)>.001f||Math.min(a.t,b.t)>.001f||Math.max(a.r,b.r)<.999f||Math.max(a.b,b.b)<.999f)return null;
-                return new ExplorerTargetArt(vw,vh,w,h,a,b);
+                Layer timer=null;int origin=0,direction=0;
+                if(count==3){
+                    if(data.remaining()<8)return null;
+                    origin=data.getInt();direction=data.getInt();timer=Layer.decode(data);
+                    if(origin<0||origin>3||(direction!=0&&direction!=1)||timer==null)return null;
+                    float rw=(timer.r-timer.l)*w,rh=(timer.b-timer.t)*h;
+                    if(rw<1||rh<1||Math.abs(rw-rh)>.25f)return null;
+                }
+                if(data.hasRemaining())return null;
+                return new ExplorerTargetArt(vw,vh,w,h,a,b,timer,origin,direction==1);
             }catch(RuntimeException|OutOfMemoryError unavailable){return null;}
         }
-        boolean matches(int w,int h){return viewportWidth==w&&viewportHeight==h&&!backdrop.image.isRecycled()&&!center.image.isRecycled();}
+        boolean matches(int w,int h){return viewportWidth==w&&viewportHeight==h&&!backdrop.image.isRecycled()&&!center.image.isRecycled()&&(radial==null||!radial.image.isRecycled());}
     }
 
     private PgsAssetManager() {}
@@ -307,7 +321,9 @@ final class PgsAssetManager {
             ExplorerTargetArt marker=ExplorerTargetArt.decode(w,h,b);
             synchronized(PgsAssetManager.class){
                 if(session==null||session!=nativeSession||marker==null||!explorerHudVisible||req.hudGeneration!=explorerHudGeneration)return false;
-                explorerTargetArt=marker;nativeRevision++;return true;
+                // A static refresh must not discard an already verified radial layer in this viewport.
+                if(explorerTargetArt==null||!explorerTargetArt.matches(w,h)||explorerTargetArt.radial==null||marker.radial!=null){explorerTargetArt=marker;nativeRevision++;}
+                return true;
             }
         }
         if(req.art==GameArt.EXPLORER_LAYOUT){
@@ -532,7 +548,10 @@ final class PgsAssetManager {
 
     static synchronized ExplorerTargetArt explorerTargetArt(int width,int height){
         if(nativeSession==null||!explorerHudVisible||width<1||height<1)return null;
-        if(explorerTargetArt!=null&&explorerTargetArt.matches(width,height))return explorerTargetArt;
+        if(explorerTargetArt!=null&&explorerTargetArt.matches(width,height)){
+            if(explorerTargetArt.radial==null)offer(GameArt.EXPLORER_TARGET_ART,"soft-marker-base");
+            return explorerTargetArt;
+        }
         offer(GameArt.EXPLORER_TARGET_ART,"soft-marker-base");return null;
     }
 

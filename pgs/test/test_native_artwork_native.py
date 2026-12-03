@@ -54,6 +54,11 @@ int main(){
     assert(!valid_marker_pair({.1f,0,1,.9f},{.2f,.1f,.8f,1}));
     assert(!valid_marker_layer({0,0,2,1})&&!valid_marker_layer({.2f,0,.1f,1}));
     assert(!valid_marker_layer({0,0,std::numeric_limits<float>::quiet_NaN(),1}));
+    assert(valid_marker_radial({0,0,1,1},80,80,0,1));
+    assert(valid_marker_radial({.125f,0,.875f,60.f/90.f},80,90,3,0));
+    assert(!valid_marker_radial({0,0,1,1},80,90,0,1));
+    assert(!valid_marker_radial({0,0,1,1},80,80,4,1));
+    assert(!valid_marker_radial({0,0,1,1},80,80,0,2));
     for(int s=0;s<3;s++)assert(valid({EXPLORER_MAP_BADGE,0,s,""}));
     assert(!valid({EXPLORER_MAP_BADGE,0,3,""})&&!valid({EXPLORER_MAP_BADGE,1,0,""})&&!valid({EXPLORER_MAP_BADGE,0,0,"guess"}));
     std::string pause_name="softSfida_PAUSE";

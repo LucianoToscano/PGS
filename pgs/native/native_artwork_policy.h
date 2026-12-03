@@ -124,6 +124,12 @@ inline bool valid_marker_layer(Bounds b){
     return std::isfinite(b.l)&&std::isfinite(b.t)&&std::isfinite(b.r)&&std::isfinite(b.b)&&
            b.l>=0&&b.t>=0&&b.r<=1&&b.b<=1&&b.r>b.l&&b.b>b.t;
 }
+inline bool valid_marker_radial(Bounds b,float width,float height,int origin,int clockwise){
+    if(!valid_marker_layer(b)||!std::isfinite(width)||!std::isfinite(height)||
+       width<1||height<1||origin<0||origin>3||(clockwise!=0&&clockwise!=1))return false;
+    const float w=(b.r-b.l)*width,h=(b.b-b.t)*height;
+    return w>=1&&h>=1&&std::fabs(w-h)<=.25f;
+}
 inline bool valid_marker_pair(Bounds a,Bounds b){
     return valid_marker_layer(a)&&valid_marker_layer(b)&&
            std::fmin(a.l,b.l)<=.001f&&std::fmin(a.t,b.t)<=.001f&&

@@ -230,7 +230,23 @@ public class AssetManagerTest {
         .putFloat(.2f).putFloat(.1f).putFloat(.8f).putFloat(1).putInt(1).putInt(1).put(new byte[]{4,5,6,(byte)255}).array();
     check((Boolean)accept.invoke(null,next,marker,markerPacket),"Read two original base layers");
     PgsAssetManager.ExplorerTargetArt target=PgsAssetManager.explorerTargetArt(740,1536);
-    check(target!=null&&target.width==80&&target.height==90&&target.center.b==1,"Native target dimensions and layer order");
+    check(target!=null&&target.width==80&&target.height==90&&target.center.b==1&&target.radial==null,"Native target dimensions and layer order");
+    byte[] timed=java.nio.ByteBuffer.allocate(132).order(java.nio.ByteOrder.LITTLE_ENDIAN).put(markerPacket)
+        .putInt(1).putInt(1)
+        .putFloat(.125f).putFloat(0).putFloat(.875f).putFloat(60f/90f).putInt(1).putInt(1).put(new byte[]{7,8,9,(byte)255}).array();
+    java.nio.ByteBuffer.wrap(timed).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(36,3);
+    check((Boolean)accept.invoke(null,next,marker,timed),"Read optional original Radial360 sprite");
+    PgsAssetManager.ExplorerTargetArt radial=PgsAssetManager.explorerTargetArt(740,1536);
+    check(radial.radial!=null&&radial.startAngle()==0&&radial.sweepAngle(.25f)==90,"Measured fill origin and direction");
+    java.nio.ByteBuffer.wrap(timed).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(96,4);
+    check(!(Boolean)accept.invoke(null,next,marker,timed),"Reject unsupported fill origin");
+    java.nio.ByteBuffer.wrap(timed).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(96,1).putInt(100,2);
+    check(!(Boolean)accept.invoke(null,next,marker,timed),"Reject unsupported fill direction");
+    java.nio.ByteBuffer.wrap(timed).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(100,0);
+    check((Boolean)accept.invoke(null,next,marker,timed),"Counter-clockwise native timer");
+    check(PgsAssetManager.explorerTargetArt(740,1536).sweepAngle(.5f)==-180,"Counter-clockwise sweep");
+    check(!(Boolean)accept.invoke(null,next,marker,java.util.Arrays.copyOf(timed,131)),"Reject truncated radial");
+    check((Boolean)accept.invoke(null,next,marker,markerPacket)&&PgsAssetManager.explorerTargetArt(740,1536).radial!=null,"Static refresh preserves verified optional layer");
     check(PgsAssetManager.explorerTargetArt(1536,740)==null,"Reject different viewport");
     check(!(Boolean)accept.invoke(null,next,marker,java.util.Arrays.copyOf(markerPacket,95)),"Reject truncated marker packet");
     check(!PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.EXPLORER_TARGET_ART,"soft-marker-base",real),"Marker requires both layers");

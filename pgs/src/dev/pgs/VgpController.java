@@ -36,6 +36,7 @@ final class VgpController {
     private volatile float targetX, targetY;
     private volatile long targetAt;
     private volatile boolean targetSpin;
+    private MarkerClock stagedClock,activeClock;
     private volatile Application application;
 
     private final BooleanSupplier enabled;
@@ -77,13 +78,13 @@ final class VgpController {
      * armed and a cooldown is live is refused with a visible reason; turning it off clears the guard.
      */
     void setEnabled(boolean value) {
-        if(!value){synchronized(lock){enabledWriter.accept(false);targetAt=0;guardReason="";status="Off";}return;}
+        if(!value){synchronized(lock){enabledWriter.accept(false);targetAt=0;clearMarkerClock();guardReason="";status="Off";}return;}
         // Read Cooldown before taking the lock so the two locks are never nested.
         boolean cooldownActive=stopOnCooldown.getAsBoolean()&&cooldownRemaining.getAsLong()>0;
         boolean refused=false,on=false;
         synchronized(lock){
-            if(!overlay.getAsBoolean()||!foreground.getAsBoolean()){enabledWriter.accept(false);targetAt=0;}
-            else if(cooldownActive){enabledWriter.accept(false);targetAt=0;guardReason="Cooldown active; tap VGP after it clears";refused=true;}
+            if(!overlay.getAsBoolean()||!foreground.getAsBoolean()){enabledWriter.accept(false);targetAt=0;clearMarkerClock();}
+            else if(cooldownActive){enabledWriter.accept(false);targetAt=0;clearMarkerClock();guardReason="Cooldown active; tap VGP after it clears";refused=true;}
             else{enabledWriter.accept(true);guardReason="";on=true;}
         }
         if(refused)event.accept("vgp-cooldown-guard","Enable refused; cooldown active");
@@ -99,7 +100,7 @@ final class VgpController {
         synchronized(lock){
             stopWriter.accept(value);
             if(!value)guardReason="";
-            else if(enabled.getAsBoolean()&&cooldownActive){enabledWriter.accept(false);targetAt=0;guardReason=COOLDOWN_PAUSE;tripped=true;}
+            else if(enabled.getAsBoolean()&&cooldownActive){enabledWriter.accept(false);targetAt=0;clearMarkerClock();guardReason=COOLDOWN_PAUSE;tripped=true;}
         }
         save.run();
         event.accept("vgp-stop-on-cooldown",value?(tripped?"ON; switched VGP off for active cooldown":"ON"):"OFF");
@@ -114,7 +115,7 @@ final class VgpController {
         if(cooldownRemaining.getAsLong()<=0)return;
         boolean tripped=false;
         synchronized(lock){
-            if(enabled.getAsBoolean()&&stopOnCooldown.getAsBoolean()){enabledWriter.accept(false);targetAt=0;guardReason=COOLDOWN_PAUSE;tripped=true;}
+            if(enabled.getAsBoolean()&&stopOnCooldown.getAsBoolean()){enabledWriter.accept(false);targetAt=0;clearMarkerClock();guardReason=COOLDOWN_PAUSE;tripped=true;}
         }
         if(tripped)event.accept("vgp-cooldown-guard","VGP switched off; cooldown active");
     }
@@ -130,13 +131,59 @@ final class VgpController {
     /** A guard reason (cooldown pause/refusal) is shown in place of a generic native status. */
     String status() { String reason=guardReason; return reason.length()>0?I18n.t(reason):status; }
 
+    // Clock is accepted only alongside the following matching marker update.
+    // CLOCK_BOOTTIME and elapsedRealtime share the same device clock.
+    static final class MarkerClock {
+        final long sample,start,end;
+        final double x,y;
+        MarkerClock(long sample,long start,long end,double x,double y){
+            this.sample=sample;this.start=start;this.end=end;this.x=x;this.y=y;
+        }
+        static MarkerClock parse(String detail,long now){
+            if(detail==null||detail.length()>160)return null;
+            try{
+                String[] p=detail.split("\\|",-1);if(p.length!=5)return null;
+                long sample=Long.parseLong(p[0]),start=Long.parseLong(p[1]),end=Long.parseLong(p[2]);
+                double x=Double.parseDouble(p[3]),y=Double.parseDouble(p[4]);
+                if(start<=0||sample<start||end<=sample||end-start>1800||sample>now||now-sample>250||now>=end||
+                   !Double.isFinite(x)||!Double.isFinite(y)||x<0||x>1||y<0||y>1)return null;
+                return new MarkerClock(sample,start,end,x,y);
+            }catch(RuntimeException invalid){return null;}
+        }
+        boolean matches(double x,double y,long now){
+            return now>=sample&&now-sample<=250&&now<end&&Math.abs(this.x-x)<=.000001&&Math.abs(this.y-y)<=.000001;
+        }
+        float remaining(long now){
+            if(now<sample||now-sample>250||now>=end)return -1;
+            return Math.max(0f,Math.min(1f,(float)(end-now)/(end-start)));
+        }
+    }
+    private void clearMarkerClock(){stagedClock=null;activeClock=null;}
+    void stageMarkerClock(String detail){
+        synchronized(lock){
+            stagedClock=MarkerClock.parse(detail,SystemClock.elapsedRealtime());
+            if(stagedClock==null)activeClock=null;
+        }
+    }
+    float targetRemaining(){
+        synchronized(lock){
+            if(activeClock==null||targetAt<=0||targetSpin||!overlay.getAsBoolean()||
+               !enabled.getAsBoolean()||!foreground.getAsBoolean())return -1;
+            return activeClock.remaining(SystemClock.elapsedRealtime());
+        }
+    }
     void setTarget(boolean visible,double x,double y,boolean spin) {
-        if(!visible){if(targetAt>0)targetAt=Math.min(targetAt,SystemClock.elapsedRealtime()-600);return;}
-        if(!Double.isFinite(x)||!Double.isFinite(y)||x<0||x>1||y<0||y>1){targetAt=0;return;}
-        targetX=(float)x;targetY=(float)y;targetSpin=spin;targetAt=SystemClock.elapsedRealtime();
+        synchronized(lock){
+            long now=SystemClock.elapsedRealtime();
+            MarkerClock offered=stagedClock;clearMarkerClock();
+            if(!visible){if(targetAt>0)targetAt=Math.min(targetAt,now-600);return;}
+            if(!Double.isFinite(x)||!Double.isFinite(y)||x<0||x>1||y<0||y>1){targetAt=0;return;}
+            targetX=(float)x;targetY=(float)y;targetSpin=spin;targetAt=now;
+            if(!spin&&offered!=null&&offered.matches(x,y,now)&&enabled.getAsBoolean()&&overlay.getAsBoolean())activeClock=offered;
+        }
     }
     /** Drops any pending target without touching the enable/guard state (used on settings reload). */
-    void clearTarget() { targetAt=0; }
+    void clearTarget() { synchronized(lock){targetAt=0;clearMarkerClock();} }
     boolean targetVisible(boolean allowed,boolean mapVisible) {
         long age=SystemClock.elapsedRealtime()-targetAt;
         return allowed&&mapVisible&&targetAt>0&&age>=0&&age<1200;
@@ -157,6 +204,6 @@ final class VgpController {
     }
     /** Losing the foreground switches VGP off, clears any target, and never auto-resumes. */
     void suspend() {
-        synchronized(lock){enabledWriter.accept(false);targetAt=0;guardReason="App left foreground; tap VGP to start";}
+        synchronized(lock){enabledWriter.accept(false);targetAt=0;clearMarkerClock();guardReason="App left foreground; tap VGP to start";}
     }
 }

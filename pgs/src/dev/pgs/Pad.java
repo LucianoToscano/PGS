@@ -424,9 +424,27 @@ public final class Pad {
             dst.set(l.l*getWidth(),l.t*getHeight(),l.r*getWidth(),l.b*getHeight());
             canvas.drawBitmap(l.image,null,dst,art);
         }
+        private final Path timerClip=new Path();
+        private final RectF timerOval=new RectF();
+        private void drawNativeTimer(Canvas canvas,PgsAssetManager.ExplorerTargetArt source){
+            float fraction=Control.vgpTargetRemaining();
+            if(source.radial==null||!Float.isFinite(fraction)||fraction<=0)return;
+            // Clip the original square Radial360 sprite in measured pixel space,
+            // not in the non-square base View's coordinate system.
+            PgsAssetManager.ExplorerTargetArt.Layer l=source.radial;
+            canvas.save();canvas.scale(getWidth()/source.width,getHeight()/source.height);
+            dst.set(l.l*source.width,l.t*source.height,l.r*source.width,l.b*source.height);
+            if(fraction<1){
+                float x=dst.centerX(),y=dst.centerY(),r=(float)Math.hypot(dst.width()/2f,dst.height()/2f)+1;
+                timerOval.set(x-r,y-r,x+r,y+r);
+                timerClip.reset();timerClip.moveTo(x,y);timerClip.arcTo(timerOval,source.startAngle(),source.sweepAngle(fraction),false);timerClip.close();
+                canvas.clipPath(timerClip);
+            }
+            canvas.drawBitmap(l.image,null,dst,art);canvas.restore();
+        }
         protected void onDraw(Canvas canvas){super.onDraw(canvas);
             if(nativeArt!=null&&nativeArt.matches(parent.getWidth(),parent.getHeight())&&Control.vgpEnabled()){
-                drawLayer(canvas,nativeArt.backdrop);drawLayer(canvas,nativeArt.center);return;
+                drawLayer(canvas,nativeArt.backdrop);drawNativeTimer(canvas,nativeArt);drawLayer(canvas,nativeArt.center);return;
             }
             canvas.save();canvas.scale(getWidth()/38f,getHeight()/46f);
             paint.setStyle(Paint.Style.FILL);paint.setColor(surface());canvas.drawCircle(19,18,17,paint);

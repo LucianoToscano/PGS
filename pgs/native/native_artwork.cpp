@@ -201,28 +201,38 @@ void validate_vector(void *k,std::initializer_list<const char*> fields){
     }
     int alignment=0;check(fn<int(*)(void*,int*)>(boot.meta.class_value_size)(k,&alignment)==int(4*fields.size()));
 }
-bool simple_image(void *image){
-    Root type_value(get(image,"get_type","UnityEngine.UI.Image.Type"));
-    check(type_value.get()!=nullptr);
-    auto type_class=klass(type_value.get());
+bool image_enum_literal(void *value,const char *literal){
+    check(value!=nullptr);
+    auto type_class=klass(value);
     check(fn<bool(*)(void*)>(boot.meta.class_is_enum)(type_class)&&
           name_of(fn<const void*(*)(void*)>(boot.meta.class_enum_basetype)(type_class))=="System.Int32");
-    auto simple=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(type_class,"Simple");
+    auto simple=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(type_class,literal);
     check(simple&&(fn<int(*)(void*)>(boot.meta.field_get_flags)(simple)&0x8050)==0x8050);
     int32_t simple_value=0,current_type=0;
     fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(simple,&simple_value);
     int alignment=0;check(fn<int(*)(void*,int*)>(boot.meta.class_value_size)(type_class,&alignment)==sizeof(int32_t));
-    auto raw=fn<void*(*)(void*)>(boot.runtime.object_unbox)(type_value.get());
+    auto raw=fn<void*(*)(void*)>(boot.runtime.object_unbox)(value);
     check(raw!=nullptr);memcpy(&current_type,raw,sizeof(current_type));
-    return current_type==simple_value&&!boolean(image,"get_useSpriteMesh");
+    return current_type==simple_value;
+}
+bool image_type(void *image,const char *literal){
+    Root type_value(get(image,"get_type","UnityEngine.UI.Image.Type"));
+    return image_enum_literal(type_value.get(),literal)&&!boolean(image,"get_useSpriteMesh");
+}
+bool simple_image(void *image){return image_type(image,"Simple");}
+bool radial_image(void *image){
+    if(!image_type(image,"Filled"))return false;
+    Root method_value(get(image,"get_fillMethod","UnityEngine.UI.Image.FillMethod"));
+    return image_enum_literal(method_value.get(),"Radial360");
 }
 void *explorer_image(void *view,const char *name){
     auto f=field(view,name);
     check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="UnityEngine.UI.Image");
     return ref_field(view,name);
 }
-Bounds explorer_bounds(void *image,int h,void *expected_sprite=nullptr,bool addressable=false){
-    check((exact(image,"UnityEngine.UI","Image")||(addressable&&exact(image,"UnityEngine.UI","AddressablesImage")))&&unity_alive(image)&&simple_image(image));
+Bounds explorer_bounds(void *image,int h,void *expected_sprite=nullptr,bool addressable=false,bool radial=false){
+    check((exact(image,"UnityEngine.UI","Image")||(addressable&&exact(image,"UnityEngine.UI","AddressablesImage")))&&unity_alive(image)&&
+          (radial?radial_image(image):simple_image(image)));
     Root canvas(get(image,"get_canvas","UnityEngine.Canvas"));
     check(exact(canvas.get(),"UnityEngine","Canvas")&&unity_alive(canvas.get()));
     Root root_canvas(get(canvas.get(),"get_rootCanvas","UnityEngine.Canvas"));
@@ -425,8 +435,8 @@ void *marker_center_image(void *root){
     return image.get();
 }
 struct MarkerLayer {Bounds box{};Crop crop{};int depth=0;std::vector<uint8_t> rgba;};
-MarkerLayer marker_layer(void *image,int w,int h){
-    check(unity_alive(image)&&boolean(image,"get_isActiveAndEnabled")&&simple_image(image));
+MarkerLayer marker_layer(void *image,int w,int h,bool radial=false){
+    check(unity_alive(image)&&boolean(image,"get_isActiveAndEnabled")&&(radial?radial_image(image):simple_image(image)));
     Root renderer(get(image,"get_canvasRenderer","UnityEngine.CanvasRenderer"));
     check(exact(renderer.get(),"UnityEngine","CanvasRenderer")&&unity_alive(renderer.get())&&
           !boolean(renderer.get(),"get_cull")&&!boolean(renderer.get(),"get_hasRectClipping"));
@@ -436,7 +446,7 @@ MarkerLayer marker_layer(void *image,int w,int h){
     Root sprite(get(image,"get_overrideSprite","UnityEngine.Sprite"));
     check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
     MarkerLayer layer;
-    layer.box=explorer_bounds(image,h,sprite.get(),true);
+    layer.box=explorer_bounds(image,h,sprite.get(),true,radial);
     check(valid_marker_box(layer.box,w,h));
     layer.depth=unbox<int32_t>(get(image,"get_depth","System.Int32"),"System","Int32");
     check(layer.depth>=0);
@@ -480,18 +490,44 @@ bool read_explorer_marker(Crop &crop,std::vector<uint8_t> &bytes){
     Bounds ar=relative(a.box),br=relative(b.box);
     check(valid_marker_pair(ar,br)&&unity_alive(controller.get())&&boolean(controller.get(),"get_IsVisible")&&
           boolean(soft.get(),"get_activeInHierarchy")&&!boolean(physical.get(),"get_activeInHierarchy"));
-    // Bounded, typed two-layer snapshot. Keep native pixel sizes and relative
-    // bounds; no timer pixels or fabricated target-specific glyph.
+    // Optional third layer is the original timer sprite and its verified
+    // fill configuration, never a captured progress fraction from another target.
+    // A missing/unsupported timer must not invalidate the static base.
+    MarkerLayer timer;Bounds tr{};int origin=0,clockwise=0;bool has_timer=false;
+    try{
+        Root timer_root(handoff_ref(controller.get(),k,"timerRoot","UnityEngine.GameObject"));
+        Root radial(handoff_ref(controller.get(),k,"timeLeftRadial","UnityEngine.UI.AddressablesImage"));
+        check(exact(timer_root.get(),"UnityEngine","GameObject")&&unity_alive(timer_root.get())&&
+              boolean(timer_root.get(),"get_activeInHierarchy")&&exact(radial.get(),"UnityEngine.UI","AddressablesImage")&&
+              unity_alive(radial.get())&&radial.get()!=backdrop.get()&&radial.get()!=center.get()&&
+              same_or_child(radial.get(),indicator.get()));
+        Root rc(get(radial.get(),"get_canvas","UnityEngine.Canvas"));
+        check(rc.get()==cc.get()&&radial_image(radial.get()));
+        origin=unbox<int32_t>(get(radial.get(),"get_fillOrigin","System.Int32"),"System","Int32");
+        clockwise=boolean(radial.get(),"get_fillClockwise")?1:0;
+        const float observed=unbox<float>(get(radial.get(),"get_fillAmount","System.Single"),"System","Single");
+        check(std::isfinite(observed)&&observed>=0&&observed<=1);
+        timer=marker_layer(radial.get(),w,h,true);tr=relative(timer.box);
+        // Supported draw order is backdrop -> timer -> center.
+        check(a.depth<timer.depth&&timer.depth<b.depth&&valid_marker_radial(tr,bw,bh,origin,clockwise));
+        has_timer=true;
+    }catch(...){has_timer=false;}
+    // Original images plus measured relative rectangles, bounded as a unit.
     bytes.resize(12);
     auto write_float=[&](size_t at,float f){uint32_t bits=0;memcpy(&bits,&f,4);put32(bytes,at,bits);};
-    write_float(0,bw);write_float(4,bh);put32(bytes,8,2);
+    write_float(0,bw);write_float(4,bh);put32(bytes,8,has_timer?3:2);
     auto append=[&](const MarkerLayer &layer,Bounds r){
         size_t at=bytes.size();bytes.resize(at+24);
         write_float(at,r.l);write_float(at+4,r.t);write_float(at+8,r.r);write_float(at+12,r.b);
         put32(bytes,at+16,uint32_t(layer.crop.w));put32(bytes,at+20,uint32_t(layer.crop.h));
         bytes.insert(bytes.end(),layer.rgba.begin(),layer.rgba.end());
     };
-    append(a,ar);append(b,br);check(bytes.size()<=kBytes);
+    append(a,ar);append(b,br);
+    if(has_timer){
+        const size_t at=bytes.size();bytes.resize(at+8);
+        put32(bytes,at,uint32_t(origin));put32(bytes,at+4,uint32_t(clockwise));append(timer,tr);
+    }
+    check(bytes.size()<=kBytes);
     crop={0,0,w,h};return true;
 }
 bool single_component(void *root,void *wanted_class,void *expected){

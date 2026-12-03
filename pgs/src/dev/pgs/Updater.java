@@ -202,13 +202,25 @@ final class Updater {
         }
     }
 
+    /** The collapsed header shows only the current sanitized outcome. */
+    static String checkSummary(Context context) {
+        synchronized (LOCK) {
+            initialize(context);
+            return outcomeText(checkResult, lastCheckTag, lastCheckReason, lastCheckHttp);
+        }
+    }
+
     /** Display sanitized status, never raw provider responses or paths. */
     static String checkDetail(Context context) {
         synchronized (LOCK) {
             initialize(context);
             String detail = outcomeText(checkResult, lastCheckTag, lastCheckReason, lastCheckHttp);
-            if (lastCheckTime > 0) detail += "\n" + I18n.format("Last check: %1$s", dateTime(lastCheckTime))
-                + "\n" + I18n.format("Last result: %1$s", outcomeText(lastCheckResult, lastCheckTag, lastCheckReason, lastCheckHttp));
+            if (lastCheckTime > 0) {
+                detail += "\n" + I18n.format("Last check: %1$s", dateTime(lastCheckTime));
+                // The current outcome is already shown above; preserve the previous one only when different.
+                if (checkResult != lastCheckResult)
+                    detail += "\n" + I18n.format("Last result: %1$s", outcomeText(lastCheckResult, lastCheckTag, lastCheckReason, lastCheckHttp));
+            }
             long now = android.os.SystemClock.elapsedRealtime(), wait = checks.manualWait(now);
             if (updateActive()) detail += "\n" + I18n.t("Finish the current update before checking again.");
             else if (wait > 0 && checkResult != CHECKING)

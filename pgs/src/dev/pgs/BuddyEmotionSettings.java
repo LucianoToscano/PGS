@@ -112,12 +112,15 @@ public final class BuddyEmotionSettings {
         if(!preferences.berries().isEmpty())java.util.Collections.addAll(order,preferences.berries().split(","));
         LinearLayout body=new LinearLayout(ui);body.setOrientation(LinearLayout.VERTICAL);
         TextView help=new TextView(ui);help.setText(I18n.t("Tap berries in the order to try them. Uncheck and reselect a berry to move it to the end. Premium berries require an explicit selection."));body.addView(help);
-        CheckBox[] rows=new CheckBox[BERRIES.length];boolean[] syncing={false};
+        CheckBox[] rows=new CheckBox[BERRIES.length];ItemArtworkView[] artwork=new ItemArtworkView[BERRIES.length];boolean[] syncing={false};
         Runnable redraw=()->{syncing[0]=true;for(int i=0;i<rows.length;i++){
             int position=order.indexOf(String.valueOf(BERRIES[i]));rows[i].setChecked(position>=0);
             rows[i].setText((position<0?"":(position+1)+". ")+I18n.t(BERRY_LABELS[i]));
         }syncing[0]=false;};
-        for(int i=0;i<rows.length;i++){final String id=String.valueOf(BERRIES[i]);rows[i]=new CheckBox(ui);body.addView(rows[i]);rows[i].setOnCheckedChangeListener((v,on)->{
+        for(int i=0;i<rows.length;i++){final String id=String.valueOf(BERRIES[i]);rows[i]=new CheckBox(ui);artwork[i]=new ItemArtworkView(ui,BERRIES[i]);
+            LinearLayout itemRow=new LinearLayout(ui);itemRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            itemRow.addView(artwork[i],new LinearLayout.LayoutParams(MapTheme.dp(ui,32),MapTheme.dp(ui,32)));
+            itemRow.addView(rows[i],new LinearLayout.LayoutParams(0,-2,1f));body.addView(itemRow);rows[i].setOnCheckedChangeListener((v,on)->{
             if(syncing[0])return;if(on){if(!order.contains(id))order.add(id);}else order.remove(id);redraw.run();
         });}
         LinearLayout actions=new LinearLayout(ui);actions.setOrientation(LinearLayout.HORIZONTAL);body.addView(actions);
@@ -130,7 +133,9 @@ public final class BuddyEmotionSettings {
         reset.setOnClickListener(v->{order.clear();java.util.Collections.addAll(order,"703","701","705");redraw.run();});
         redraw.run();ScrollView scroll=new ScrollView(ui);scroll.addView(body);
         AlertDialog d=new AlertDialog.Builder(ui).setTitle(I18n.t("Feeding priority")).setView(scroll).setPositiveButton(I18n.t("Save"),null).setNegativeButton(I18n.t("Cancel"),null).create();
-        DialogLifecycle.bind(activity,d,null);d.setOnShowListener(x->{MapTheme.style(body);MapTheme.styleButtons(d);d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        android.os.Handler artHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+        Runnable refreshArtwork=new Runnable(){public void run(){if(!d.isShowing())return;for(ItemArtworkView icon:artwork)icon.refresh();artHandler.postDelayed(this,1000);}};
+        DialogLifecycle.bind(activity,d,()->artHandler.removeCallbacks(refreshArtwork));d.setOnShowListener(x->{MapTheme.style(body);MapTheme.styleButtons(d);artHandler.post(refreshArtwork);d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             if(sameAccount(account)&&preferences.enabled())set("Berries",android.text.TextUtils.join(",",order));refresh.run();d.dismiss();
         });});d.show();
     }

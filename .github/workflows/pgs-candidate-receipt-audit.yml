@@ -1,0 +1,31 @@
+name: PGS candidate receipt audit
+on:
+  push:
+    branches: [pgs/candidate-receipt-020-1628]
+    paths: [.github/workflows/pgs-candidate-receipt-audit.yml]
+permissions:
+  contents: read
+jobs:
+  receipt:
+    if: github.repository == 'LucianoToscano/PGS' && github.ref == 'refs/heads/pgs/candidate-receipt-020-1628'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify existing v0.0.20 candidate identity (read only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" | python3 -c '
+          import json, sys
+          rows = [r for page in json.load(sys.stdin) for r in page]
+          drafts = [r for r in rows if r.get("draft") and r.get("tag_name") == "v0.0.20"]
+          if len(drafts) != 1:
+              raise SystemExit("Cannot verify exactly one current draft with read-only token")
+          d = drafts[0]
+          assert d["target_commitish"] == "c88a81cee924d30fdc108d313ef5e7bb46fd413e", "Current draft source differs"
+          apk = [a for a in d["assets"] if a["name"] == "PGS.v0.0.20.apk" and a["state"] == "uploaded"]
+          assert len(apk) == 1 and apk[0]["digest"] == "sha256:70085a64a7836b92ed035dbf3e028a49ee062e18bf3bf5d5f7fbb0fe3bfc8d71" and apk[0]["size"] == 187565078, "Current draft APK differs from verified receipt"
+          print("VERIFIED_SUPERSEDE=" + json.dumps({"release_id":d["id"],"source":d["target_commitish"],"sha256":apk[0]["digest"][7:],"version_code":2026111628}))
+          '

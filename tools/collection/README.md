@@ -15,6 +15,6 @@ CSV geral com cabeçalho, aspas RFC 4180, proteção de fórmulas em texto; JSON
 
 ## Evidências e escopo
 - Central #283, #284, #448, #449, #140, #141, #142, #149: ferramenta independente para **arquivo local fornecido pelo responsável**, sem leitura nativa da bolsa, sem Android ou integração de menus.
-- Referências: PGBR PR #22 e #251, PGBR PR #170 (prévia cancelável), 7sarus/PGRazor commits e897afeb4f e 69e2f62c3d, branch feature/pokemon-dump. Implementação nova sem copiar binários ou alterar transportes.
+- Referências: PGBR PR #22 e #251, PGBR PR #170 (prévia cancelável), 7sarus (fork de referência), commits e897afeb4f e 69e2f62c3d, branch feature/pokemon-dump. Implementação nova sem copiar binários ou alterar transportes.
 - Teste do núcleo: `node pgs/test/pgs-collection-offline-test.cjs` (a suíte existente tools/check.py descobre automaticamente os arquivos -test.cjs).
 - Validar a página em navegador e Android, arquivo autorizado de grande coleção, compatibilidade com a importação real PvPoke e integração de dados nativos separadamente. Nenhum APK, release ou configuração de usuário alterado.

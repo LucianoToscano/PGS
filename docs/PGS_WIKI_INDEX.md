@@ -29,6 +29,32 @@ Primeira etapa da tarefa Central #490. / Initial stage of Central task #490.
 - [Ovos e incubação](https://lucianotoscano.github.io/PGS/?guide=egg-incubation&lang=pt-BR)
 - [Bateria e horário local](https://lucianotoscano.github.io/PGS/?guide=battery-local-time&lang=pt-BR)
 
+### Outros guias do catálogo
+- [Localização e joystick](https://lucianotoscano.github.io/PGS/?guide=location-joystick&lang=pt-BR)
+- [Locais populares e favoritos](https://lucianotoscano.github.io/PGS/?guide=hotspots-favorites&lang=pt-BR)
+- [Rotas do jogo](https://lucianotoscano.github.io/PGS/?guide=in-game-routes&lang=pt-BR)
+- [Troca de presentes com Mateo](https://lucianotoscano.github.io/PGS/?guide=mateo-gift-exchange&lang=pt-BR)
+- [Estimativa de tempo de espera](https://lucianotoscano.github.io/PGS/?guide=cooldown&lang=pt-BR)
+- [Arremesso automático e captura no mapa](https://lucianotoscano.github.io/PGS/?guide=auto-throw&lang=pt-BR)
+- [Transferência e regras de preservação](https://lucianotoscano.github.io/PGS/?guide=transfer-rules&lang=pt-BR)
+- [VGP+](https://lucianotoscano.github.io/PGS/?guide=vgp-plus&lang=pt-BR)
+- [Colocação e alimentação de ginásios](https://lucianotoscano.github.io/PGS/?guide=gym-slotter&lang=pt-BR)
+- [Sessão de incenso diário](https://lucianotoscano.github.io/PGS/?guide=daily-incense-session&lang=pt-BR)
+- [Alimentação remota de ginásios](https://lucianotoscano.github.io/PGS/?guide=remote-gym-feeding&lang=pt-BR)
+- [Enviar e abrir presentes](https://lucianotoscano.github.io/PGS/?guide=gift-batch&lang=pt-BR)
+- [Evolução em massa](https://lucianotoscano.github.io/PGS/?guide=batch-evolution&lang=pt-BR)
+- [Caçador de shundo (experimental)](https://lucianotoscano.github.io/PGS/?guide=shundo-sniper&lang=pt-BR)
+- [Go Wild: Safari Balls (novembro de 2026)](https://lucianotoscano.github.io/PGS/?guide=go-wild-safari&lang=pt-BR)
+- [Caixas de evento (Halloween 2026)](https://lucianotoscano.github.io/PGS/?guide=event-boxes&lang=pt-BR)
+- [Presentes de amigos](https://lucianotoscano.github.io/PGS/?guide=friend-gifts&lang=pt-BR)
+- [Reide automática](https://lucianotoscano.github.io/PGS/?guide=auto-raid&lang=pt-BR)
+- [Batalha inteligente](https://lucianotoscano.github.io/PGS/?guide=smart-battling&lang=pt-BR)
+- [Cura inteligente](https://lucianotoscano.github.io/PGS/?guide=smart-healing&lang=pt-BR)
+- [Pular animações](https://lucianotoscano.github.io/PGS/?guide=skip-cutscenes&lang=pt-BR)
+- [Ocultar painel](https://lucianotoscano.github.io/PGS/?guide=hide-overlay&lang=pt-BR)
+- [Feeds: LivePokeMap e PoGoCoordinates](https://lucianotoscano.github.io/PGS/?guide=livepokemap-feeds&lang=pt-BR)
+- [PGS Root (não lançado)](https://lucianotoscano.github.io/PGS/?guide=pgs-root&lang=pt-BR)
+
 Os guias descrevem os controles documentados; disponibilidade e aceite dependem da versão instalada.
 
 ### Configuração e manutenção
@@ -68,6 +94,32 @@ Exporte apenas dados autorizados, mantenha o backup em local privado e nunca com
 - [Eggs and incubation](https://lucianotoscano.github.io/PGS/?guide=egg-incubation&lang=en)
 - [Battery and local time](https://lucianotoscano.github.io/PGS/?guide=battery-local-time&lang=en)
 
+### Other catalog guides
+- [Location & joystick](https://lucianotoscano.github.io/PGS/?guide=location-joystick&lang=en)
+- [Hotspots & favorites](https://lucianotoscano.github.io/PGS/?guide=hotspots-favorites&lang=en)
+- [In-game Routes](https://lucianotoscano.github.io/PGS/?guide=in-game-routes&lang=en)
+- [Exchange gifts with Mateo](https://lucianotoscano.github.io/PGS/?guide=mateo-gift-exchange&lang=en)
+- [Cooldown estimate](https://lucianotoscano.github.io/PGS/?guide=cooldown&lang=en)
+- [Auto throw & catch on map](https://lucianotoscano.github.io/PGS/?guide=auto-throw&lang=en)
+- [Transfer & keep rules](https://lucianotoscano.github.io/PGS/?guide=transfer-rules&lang=en)
+- [VGP+](https://lucianotoscano.github.io/PGS/?guide=vgp-plus&lang=en)
+- [Gym Slotter & Berry Feeder](https://lucianotoscano.github.io/PGS/?guide=gym-slotter&lang=en)
+- [Daily Incense Session](https://lucianotoscano.github.io/PGS/?guide=daily-incense-session&lang=en)
+- [Remote Gym Feeding](https://lucianotoscano.github.io/PGS/?guide=remote-gym-feeding&lang=en)
+- [Send & Open Gifts](https://lucianotoscano.github.io/PGS/?guide=gift-batch&lang=en)
+- [Mass Evolve (batch evolution)](https://lucianotoscano.github.io/PGS/?guide=batch-evolution&lang=en)
+- [Shundo Sniper (experimental)](https://lucianotoscano.github.io/PGS/?guide=shundo-sniper&lang=en)
+- [Go Wild: Safari Balls (November 2026)](https://lucianotoscano.github.io/PGS/?guide=go-wild-safari&lang=en)
+- [Event boxes (Halloween 2026)](https://lucianotoscano.github.io/PGS/?guide=event-boxes&lang=en)
+- [Friend gifts](https://lucianotoscano.github.io/PGS/?guide=friend-gifts&lang=en)
+- [Auto-Raid](https://lucianotoscano.github.io/PGS/?guide=auto-raid&lang=en)
+- [Smart battling](https://lucianotoscano.github.io/PGS/?guide=smart-battling&lang=en)
+- [Smart healing](https://lucianotoscano.github.io/PGS/?guide=smart-healing&lang=en)
+- [Skip cutscenes](https://lucianotoscano.github.io/PGS/?guide=skip-cutscenes&lang=en)
+- [Hide overlay](https://lucianotoscano.github.io/PGS/?guide=hide-overlay&lang=en)
+- [Feeds: LivePokeMap & PoGoCoordinates](https://lucianotoscano.github.io/PGS/?guide=livepokemap-feeds&lang=en)
+- [PGS Root (not released)](https://lucianotoscano.github.io/PGS/?guide=pgs-root&lang=en)
+
 The guides describe documented controls; availability and acceptance depend on the installed release.
 
 ### Configuration and maintenance
@@ -84,6 +136,6 @@ Export only authorized data, store backups privately and never share credentials
 
 ## Status / Situação
 
-The existing GuideIndex.jsx already offers search, categories and accessible result announcements. This index reuses that route rather than creating another website. A navigation link and responsive keyboard test are included in the candidate branch. External destinations, actual deployment and remaining translated module pages still require verification.
+The existing GuideIndex.jsx already offers search, categories and accessible result announcements. This index reuses that route rather than creating another website. A navigation link and responsive keyboard test are included in the candidate branch. All canonical module routes are now indexed in both languages. External destinations and actual deployment still require verification.
 
-O índice existente GuideIndex.jsx já oferece busca, categorias e anúncio acessível de resultados. Este índice reaproveita essa rota. A candidata inclui ligação de navegação e teste móvel/teclado. Ainda é preciso verificar destinos externos, implantação e demais páginas traduzidas.
+O índice existente GuideIndex.jsx já oferece busca, categorias e anúncio acessível de resultados. Este índice reaproveita essa rota. A candidata inclui ligação de navegação e teste móvel/teclado. Todos os módulos canônicos estão indexados nos dois idiomas. Ainda é preciso verificar destinos externos e implantação.

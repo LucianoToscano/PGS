@@ -165,7 +165,7 @@ test('wiki module links cover matching canonical destinations in both languages'
   for (const lang of ['en', 'pt-BR']) {
     const ids = links.filter(link => link.searchParams.get('lang') === lang)
       .map(link => link.searchParams.get('guide'));
-    expect(ids.length).toBeGreaterThanOrEqual(14);
+    expect(ids.length).toBe(featureGuides.length + 1);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toContain('all');
     routes.set(lang, ids.filter(id => id !== 'all').sort());

@@ -15,6 +15,9 @@ public final class ControlSettingsReloadTest {
         if(Control.localTimeOverlay())throw new AssertionError("Local clock should default off");
         load.setAccessible(true); load.invoke(null,app);
         if(Control.trainerPrivacy().privateMode())throw new AssertionError("Privacy must start off on fresh installation");
+        if(!Control.setTrainerPrivacy(1,"LocalAlias",true,false))throw new AssertionError("Hidden privacy persistence failed");
+        if(!Control.trainerPrivacy().display("Real",0).isEmpty()||!Control.trainerPrivacyConfig().equals("P1|1|0|LocalAlias"))
+            throw new AssertionError("Hidden mode must display an empty name and retain the alias preference");
         if(!Control.setTrainerPrivacy(2,"LocalAlias",true,false))throw new AssertionError("Privacy persistence failed");
         if(!Control.trainerPrivacyConfig().equals("P1|2|0|LocalAlias"))throw new AssertionError("Privacy wire");
         Field privacyFile=Control.class.getDeclaredField("trainerPrivacyFile");privacyFile.setAccessible(true);privacyFile.set(null,null);

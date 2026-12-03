@@ -10,6 +10,7 @@
 #include <unistd.h>
 #include <vector>
 #include <utility>
+#include <optional>
 
 namespace {
 using namespace pgs_privacy;
@@ -109,7 +110,7 @@ std::u16string text(void *s,size_t limit){
     require(n==0||chars!=nullptr);return n?std::u16string(chars,size_t(n)):std::u16string{};
 }
 void *managed(const std::u16string &s){
-    void *v=fn<void*(*)(const char16_t*,int32_t)>(sym("string_new_utf16"))(s.data(),static_cast<int32_t>(s.size()));
+    void *v=fn<void*(*)(const char16_t*,int32_t)>(sym("string_new_utf16"))(s.c_str(),static_cast<int32_t>(s.size()));
     require(v);return v;
 }
 struct Identity{std::u16string id,name;};
@@ -166,7 +167,12 @@ bool editable_or_unknown(void *object){
 void write(void *object,void *setter,const std::u16string &value){
     Root string(managed(value));void *args[]={string.get()};invoke(setter,object,args);
 }
-std::u16string read(void *object,void *getter){Root string(invoke(getter,object));return text(string.get(),max_text);}
+std::optional<std::u16string> read(void *object,void *getter){
+    Root string(invoke(getter,object));
+    // A cleared/null field is not proof that our deliberately empty string is still present.
+    if(!string.get())return std::nullopt;
+    return text(string.get(),max_text);
+}
 // Reclaim destroyed or game-updated objects. Restore only if the current text is exactly our last write.
 bool maintain(void *alive_m,bool restore){
     bool complete=true;
@@ -176,7 +182,7 @@ bool maintain(void *alive_m,bool restore){
             void *target=fn<void*(*)(uintptr_t)>(boot.runtime.gchandle_get_target)(e.object);Root object(target);
             if(!alive(object.get(),alive_m)){erase(i);continue;}
             const auto current=read(object.get(),e.get);
-            if(!may_restore(current,e.masked,true)){erase(i);continue;}
+            if(!current||!may_restore(*current,e.masked,true)){erase(i);continue;}
             if(restore){
                 write(object.get(),e.set,e.original);
                 if(read(object.get(),e.get)==e.original){erase(i);continue;}
@@ -210,13 +216,13 @@ bool scan_family(const char *ns,const char *name,size_t family,const std::u16str
             if(!alive(obj.get(),alive_m)||!fn<bool(*)(void*,void*)>(boot.meta.class_is_assignable_from)(family_class,klass(obj.get()))||tracked(obj.get()))continue;
             void *getter=method(klass(obj.get()),"get_text","System.String",{});
             if(!getter)continue;
-            std::u16string original=read(obj.get(),getter),replacement;
-            if(!replace(original,real,config,replacement))continue;
+            auto original=read(obj.get(),getter);std::u16string replacement;
+            if(!original||!replace(*original,real,config,replacement))continue;
             if(editable_or_unknown(obj.get())){complete=false;continue;}
             if(ledger.size()>=ledger_cap){complete=false;continue;}
             void *setter=method(klass(obj.get()),"set_text","System.Void",{"System.String"});if(!setter){complete=false;continue;}
             uintptr_t weak=fn<uintptr_t(*)(void*,int)>(boot.runtime.gchandle_new_weakref)(obj.get(),0);if(!weak){complete=false;continue;}
-            try{ledger.push_back({weak,getter,setter,original,replacement});}
+            try{ledger.push_back({weak,getter,setter,*original,replacement});}
             catch(...){reinterpret_cast<void(*)(uintptr_t)>(boot.runtime.gchandle_free)(weak);throw;}
             // Retain the restoration entry even if the setter throws after mutating.
             write(obj.get(),setter,replacement);

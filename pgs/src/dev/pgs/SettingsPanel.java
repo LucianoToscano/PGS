@@ -919,7 +919,7 @@ final class SettingsPanel {
         int pad=MapTheme.dp(ui,16);form.setPadding(pad,0,pad,pad);
         TextView note=new TextView(ui);note.setText(privacyText("Visual privacy only. It never changes your real trainer name, account ID or sign-in. Account labels and coordinates are hidden in this app when enabled.",
             "Privacidade visual. Não altera seu nome real, ID da conta ou login. Nomes e coordenadas das contas ficam ocultos nos menus do aplicativo quando ativada."));form.addView(note);
-        RadioGroup modes=new RadioGroup(ui);String[] labels={privacyText("Original name","Nome original"),"*****",privacyText("Visual alias","Apelido visual")};
+        RadioGroup modes=new RadioGroup(ui);String[] labels={privacyText("Original name","Nome original"),privacyText("Hide name (blank)","Ocultar nome (vazio)"),privacyText("Visual alias","Apelido visual")};
         for(int i=0;i<labels.length;i++){RadioButton b=new RadioButton(ui);b.setId(100+i);b.setText(labels[i]);modes.addView(b);}
         modes.check(100+current.mode);form.addView(modes);
         EditText alias=new EditText(ui);alias.setSingleLine(true);alias.setText(current.alias);
@@ -929,7 +929,7 @@ final class SettingsPanel {
         random.setOnClickListener(v->{alias.setText(TrainerPrivacyPolicy.generate(new java.security.SecureRandom()));modes.check(102);});form.addView(random);
         CheckBox unity=new CheckBox(ui);unity.setText(privacyText("Experimental game text masking","Ocultação experimental dos textos do jogo"));
         unity.setChecked(current.game);form.addView(unity);
-        CheckBox phrases=new CheckBox(ui);phrases.setText(privacyText("Also mask name in whole words of phrases","Também ocultar o nome em palavras inteiras das frases"));
+        CheckBox phrases=new CheckBox(ui);phrases.setText(privacyText("Also hide the name in whole words of phrases","Também ocultar o nome em palavras inteiras das frases"));
         phrases.setChecked(current.phrases);form.addView(phrases);
         Runnable enabled=()->{int mode=modes.getCheckedRadioButtonId()-100;alias.setEnabled(mode==2);unity.setEnabled(mode!=0);phrases.setEnabled(mode!=0&&unity.isChecked());};
         modes.setOnCheckedChangeListener((g,i)->enabled.run());unity.setOnCheckedChangeListener((v,on)->enabled.run());enabled.run();

@@ -18,7 +18,12 @@ public class PrivacyFixture {
     static void check(boolean yes){if(!yes)throw new AssertionError("privacy policy");}
     public static void main(String[] args){
         check(!TrainerPrivacyPolicy.defaults().privateMode());
-        check(TrainerPrivacyPolicy.recover().display("RealName",1).equals("***** · 1"));
+        check(TrainerPrivacyPolicy.recover().display("RealName",0).isEmpty());
+        check(TrainerPrivacyPolicy.recover().display("RealName",1).equals("1"));
+        TrainerPrivacyPolicy.State hidden=new TrainerPrivacyPolicy.State(1,"Alias",true,true);
+        check(hidden.display("RealName",0).isEmpty()&&hidden.display("RealName",2).equals("2"));
+        check(hidden.config(true).equals("P1|1|1|Alias"));
+        check(TrainerPrivacyPolicy.read(hidden.properties()).display("RealName",0).isEmpty());
         for(String invalid:new String[]{""," ","abc|def","bad\\nname","bad  name"," trailing","trailing ","*****","é","1234567890123456789012345"})
             check(!TrainerPrivacyPolicy.validAlias(invalid));
         for(String valid:new String[]{"a","Alias-1","My name","PGS_Treinador1234","123456789012345678901234"})
@@ -59,7 +64,11 @@ public class PrivacyFixture {
         self.assertNotIn('pgs_hook(',source)
         self.assertIn('if(editable_or_unknown(obj.get()))',source)
         self.assertIn('gchandle_new_weakref',source)
-        self.assertIn('if(!may_restore(current,e.masked,true))',source)
+        self.assertIn('if(!current||!may_restore(*current,e.masked,true))',source)
+        self.assertIn('if(!string.get())return std::nullopt;',source)
+        self.assertIn('s.c_str(),static_cast<int32_t>(s.size())',source)
+        menu=(ROOT/"src/dev/pgs/SettingsPanel.java").read_text(encoding="utf-8")
+        self.assertIn('privacyText("Hide name (blank)","Ocultar nome (vazio)")',menu)
         self.assertIn('current.id!=identity)forget()',source)
         self.assertIn('PGS_TRANSPORT_TRAINER_PRIVACY_SLOT',source)
         self.assertNotIn('get_string(27',source)

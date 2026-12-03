@@ -17,7 +17,10 @@ final class TrainerPrivacyPolicy {
         boolean privateMode(){return mode!=ORIGINAL;}
         String display(String original,int ordinal){
             if(mode==ORIGINAL)return original==null?"":original;
-            return (mode==MASK?"*****":alias)+(ordinal>0?" · "+ordinal:"");
+            // No substitute name in hidden mode. A chooser may retain only its anonymous row number
+            // so the user can distinguish accounts before switching or deleting a saved profile.
+            if(mode==MASK)return ordinal>0?Integer.toString(ordinal):"";
+            return alias+(ordinal>0?" · "+ordinal:"");
         }
         String config(boolean verified){
             // 3 holds prior masks, without modifying or restoring text, during an unknown identity.

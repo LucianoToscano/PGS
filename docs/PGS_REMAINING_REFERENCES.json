@@ -3,7 +3,7 @@
   "tracked_files": 2373,
   "text_files": 1286,
   "remaining_files": 1191,
-  "remaining_occurrences": 34336,
+  "remaining_occurrences": 34337,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
@@ -12,7 +12,7 @@
     "native": 26364,
     "other": 3641,
     "release_history": 61,
-    "tests": 1390,
+    "tests": 1391,
     "workflows": 765
   },
   "tracked_name_matches": [],
@@ -5405,7 +5405,7 @@
     {
       "path": "pgs/test/test_trainer_privacy_java.py",
       "category": "tests",
-      "occurrences": 10
+      "occurrences": 11
     },
     {
       "path": "pgs/test/test_ui_viewport_policy_java.py",

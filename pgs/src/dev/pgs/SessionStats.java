@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import org.json.JSONObject;
 import java.io.IOException;
+import java.util.TimeZone;
 
 /**
  * Session stats: what the signed-in account gained in the last hour and the last 24 hours. The native side
@@ -16,7 +17,9 @@ public final class SessionStats {
     private static final Object LOCK = new Object();
     private static final long SAVE_MS = 5 * 60_000L;
     private static final SessionStatsHistory history = new SessionStatsHistory();
-    private static SharedPreferences store;
+    private static SharedPreferences store, monthStore;
+    private static final CalendarMonthWindow.Accumulator month = new CalendarMonthWindow.Accumulator();
+    private static boolean monthDirty, writableMonth;
     private static String account = "";
     private static long savedAt;
     private static boolean dirty, writableHistory;
@@ -31,6 +34,8 @@ public final class SessionStats {
             if (store != null) return;
             try { store = context.getApplicationContext().getSharedPreferences("pgs-session-stats", Context.MODE_PRIVATE); }
             catch (RuntimeException unavailable) { return; }
+            try { monthStore = context.getApplicationContext().getSharedPreferences("session-stats-calendar-month", Context.MODE_PRIVATE); }
+            catch (RuntimeException unavailable) { monthStore = null; }
             // Do not select or load a namespace until the game identity is verified.
         }
     }
@@ -49,6 +54,14 @@ public final class SessionStats {
             writableHistory = false;
         }
         history.load(stored, now);
+        String monthly = "";
+        writableMonth = monthStore != null;
+        if (writableMonth) {
+            try { monthly = monthStore.getString(current, ""); }
+            catch (RuntimeException incompatibleOrUnavailable) { writableMonth = false; }
+        }
+        month.load(monthly, now, TimeZone.getDefault());
+        monthDirty = false;
         account = current;
         dirty = false; savedAt = now;
         return AccountProfiles.statisticsAllowed() && current.equals(key());
@@ -73,6 +86,7 @@ public final class SessionStats {
             if (!follow(now)) return;
             if (!history.record(now, values)) return;
             dirty = writableHistory;
+            if (month.record(now, TimeZone.getDefault(), values)) monthDirty = writableMonth;
             if (now < savedAt || now - savedAt >= SAVE_MS) persist(now, false);
         }
     }
@@ -82,9 +96,34 @@ public final class SessionStats {
             return follow(System.currentTimeMillis()) ? history.change(windowMs) : null;
         }
     }
+    /** Month-to-date values for the verified account, with the actual endpoint coverage. */
+    static SessionStatsHistory.Change monthChange() {
+        synchronized (LOCK) {
+            long now = System.currentTimeMillis();
+            if (!follow(now)) return null;
+            TimeZone zone = TimeZone.getDefault();
+            double[] values = month.changes(now, zone);
+            return values == null ? null : new SessionStatsHistory.Change(values,
+                month.coveredMs(now, zone), month.updatedAt(), month.dustObserved());
+        }
+    }
     // Normal sampling uses asynchronous apply. Keep dirty until a durable account-transition save
     // succeeds; apply alone cannot report a disk write failure.
     private static boolean persist(long now, boolean durable) {
+        if (monthDirty) {
+            if (monthStore == null || !writableMonth || account.isEmpty()) return false;
+            try {
+                SharedPreferences.Editor monthly = monthStore.edit().putString(account, month.save());
+                if (durable) {
+                    if (!monthly.commit()) return false;
+                    monthDirty = false;
+                } else monthly.apply();
+                savedAt = now;
+            } catch (RuntimeException unavailable) {
+                // Do not allow a failed month write to suppress the existing rolling history.
+                if (durable) return false;
+            }
+        }
         if (!dirty) return true;
         if (store == null || !writableHistory || account.isEmpty()) return false;
         try {

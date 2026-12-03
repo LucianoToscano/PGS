@@ -78,7 +78,11 @@ public final class SessionStatsProfileTest {
     static final class Store extends Context implements SharedPreferences {
         final HashMap<String, Object> data = new HashMap<>();
         boolean fail, failRead;
+        final Store monthly;
+        Store() { this(true); }
+        Store(boolean root) { monthly = root ? new Store(false) : null; }
         public SharedPreferences getSharedPreferences(String name, int mode) {
+            if ("session-stats-calendar-month".equals(name) && monthly != null) return monthly;
             check("pgs-session-stats".equals(name), "legacy namespace unchanged");
             return this;
         }
@@ -102,6 +106,10 @@ public final class SessionStatsProfileTest {
         SessionStatsHistory.Change value = SessionStats.change(SessionStatsHistory.HOUR_MS);
         return value == null ? -1 : value.get(SessionStatsHistory.XP);
     }
+    private static double monthDelta() {
+        SessionStatsHistory.Change value = SessionStats.monthChange();
+        return value == null ? -1 : value.get(SessionStatsHistory.XP);
+    }
     public static void main(String[] args) throws Exception {
         Store store = new Store();
         store.data.put("unknown", "preserved");
@@ -118,6 +126,7 @@ public final class SessionStatsProfileTest {
         AccountProfiles.id = "a";
         reading(1000); reading(1300);
         check(delta() == 300, "first profile history");
+        check(monthDelta() == 300, "first profile monthly history");
         store.fail = true;
         SessionStats.flush();
         boolean failed = false;
@@ -125,6 +134,7 @@ public final class SessionStatsProfileTest {
         check(failed, "durable failure reported");
         AccountProfiles.id = "b";
         check(delta() == -1, "failed outgoing save blocks other profile");
+        check(monthDelta() == -1, "failed outgoing save hides monthly history");
         reading(9999);
         store.fail = false;
         AccountProfiles.id = "a";
@@ -134,12 +144,16 @@ public final class SessionStatsProfileTest {
         check(delta() == -1, "new profile starts empty");
         reading(9000); reading(9050);
         check(delta() == 50, "second profile independent");
+        check(monthDelta() == 50, "second profile monthly independent");
         SessionStats.flushAccountWrites();
         AccountProfiles.id = "a";
         check(delta() == 300, "return restores first history");
+        check(monthDelta() == 300, "return restores first monthly history");
+        check(store.monthly.data.containsKey("a") && store.monthly.data.containsKey("b"), "monthly store independent");
         AccountProfiles.verified = false;
         reading(2000);
         check(delta() == -1, "transition hides stats");
+        check(monthDelta() == -1, "transition hides monthly stats");
         AccountProfiles.verified = true;
         check(delta() == 300, "unverified event not recorded");
         SessionStats.publish(null);
@@ -162,7 +176,7 @@ public final class SessionStatsProfileTest {
 """,
         }
         with tempfile.TemporaryDirectory(prefix='pgs-session-profile-') as work:
-            sources = [ROOT / 'src/dev/pgs/SessionStatsHistory.java', ROOT / 'src/dev/pgs/SessionStats.java']
+            sources = [ROOT / 'src/dev/pgs/SessionStatsHistory.java', ROOT / 'src/dev/pgs/SessionStats.java', ROOT / 'src/dev/pgs/CalendarMonthWindow.java']
             for name, content in fixtures.items():
                 path = Path(work) / name
                 path.parent.mkdir(parents=True, exist_ok=True)

@@ -4,6 +4,24 @@ import java.util.Properties;
 
 /** Pure Java account configuration and native wire serialization for the Buddy Emotion Engine. */
 public final class BuddyEmotionPreferences {
+    /** One immutable account-bound UI event; never expose another account's metrics. */
+    static final class StatusSnapshot {
+        final String account, metric, message;
+        final int level;
+        StatusSnapshot(String account, String metric, String message, int level) {
+            this.account=account; this.metric=metric; this.message=message; this.level=level;
+        }
+        boolean visible(java.util.function.Predicate<String> matches) {
+            return account!=null&&!account.isEmpty()&&matches.test(account);
+        }
+        String text(java.util.function.Predicate<String> matches, String fallback) {
+            return visible(matches)?metric+"\n"+message:fallback;
+        }
+        int visibleLevel(java.util.function.Predicate<String> matches) {
+            return visible(matches)&&level>=0&&level<=100?level:-1;
+        }
+    }
+
     private boolean enabled, gifts;
     private boolean overlay=true;
     private int reserve=50;

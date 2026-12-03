@@ -30,9 +30,9 @@ PulseLease pulse_lease;
 uint64_t pulse_retry=0;
 HandoffLease handoff_lease;
 uint64_t handoff_retry=0;
-struct OutcomeIntent {uint64_t epoch=0,lease=0,serial=0,sample=0;std::vector<uint16_t> text;std::vector<RewardNotice> rewards;CaptureRewardTotals capture;};
+struct OutcomeIntent {uint64_t epoch=0,lease=0,serial=0,sample=0;std::vector<uint16_t> text;std::vector<RewardNotice> rewards;CaptureRewardTotals capture;SpecialSpinRewards special;};
 OutcomeIntent outcome_intent;
-struct OutcomeDetail {uint64_t epoch=0,lease=0,sample=0;int kind=0;bool success=false;int xp=-1;std::vector<uint16_t> name;std::vector<RewardNotice> rewards;CaptureRewardTotals capture;};
+struct OutcomeDetail {uint64_t epoch=0,lease=0,sample=0;int kind=0;bool success=false;int xp=-1;std::vector<uint16_t> name;std::vector<RewardNotice> rewards;CaptureRewardTotals capture;SpecialSpinRewards special;};
 OutcomeDetail outcome_detail;
 uint64_t outcome_seen=0;
 struct OutcomeLease {uintptr_t receipt=0;uint64_t until=0;};
@@ -912,7 +912,7 @@ bool basic_reward_item(const std::vector<int32_t>& ids,int32_t id){
     for(int32_t v:ids)if(v==id)return true;
     return false;
 }
-std::vector<RewardNotice> read_spin_rewards(void *result,uint64_t start){
+std::vector<RewardNotice> read_spin_rewards(void *result,uint64_t start,SpecialSpinRewards &special){
     check(exact(result,"Holoholo.Rpc","FortSearchOutProto"));
     auto ids=basic_reward_items();
     Root normal(reward_ref(result,"Loot","Holoholo.Rpc.LootProto"));
@@ -923,7 +923,8 @@ std::vector<RewardNotice> read_spin_rewards(void *result,uint64_t start){
           (!bonus.get()||bonus.get()!=team.get()));
     std::vector<RewardNotice> out;
     Root *loots[]={&normal,&bonus,&team};
-    int observed=0;
+    int observed=0;bool sticker_ok=true;
+    std::vector<StickerNotice> stickers;
     for(int category=0;category<3;category++){
         auto loot=loots[category]->get();if(!loot)continue;
         check(exact(loot,"Holoholo.Rpc","LootProto"));
@@ -937,7 +938,21 @@ std::vector<RewardNotice> read_spin_rewards(void *result,uint64_t start){
             auto now=now_ms();check(now>=start&&now-start<=120);
             void *args[]={&i};Root entry(invoke(element,rows.get(),args));
             check(exact(entry.get(),"Holoholo.Rpc","LootItemProto"));
-            if(!boolean(entry.get(),"get_HasItem"))continue;
+            if(!boolean(entry.get(),"get_HasItem")){
+                // The original ToastItems dispatches stickers separately,
+                // ignoring the inventory award category for this oneof case.
+                if(sticker_ok)try{
+                    if(boolean(entry.get(),"get_HasStickerId")){
+                        Root key(get(entry.get(),"get_StickerId","System.String"));
+                        check(exact(key.get(),"System","String"));
+                        auto n=fn<int32_t(*)(void*)>(symbol("string_length"))(key.get());
+                        auto chars=fn<const uint16_t*(*)(void*)>(symbol("string_chars"))(key.get());
+                        check(chars&&n>0&&n<=96);
+                        check(append_sticker(stickers,{std::vector<uint16_t>(chars,chars+n),outcome_int_field(entry.get(),"Count")}));
+                    }
+                }catch(...){sticker_ok=false;stickers.clear();}
+                continue;
+            }
             int32_t id=unbox<int32_t>(get(entry.get(),"get_Item","Holoholo.Rpc.Item"),"Holoholo.Rpc","Item");
             // Special rewards (eggs, stickers, raid tickets and other item
             // semantics) require their own exact native source path.
@@ -946,7 +961,29 @@ std::vector<RewardNotice> read_spin_rewards(void *result,uint64_t start){
             check(append_reward(out,{id,amount,category}));
         }
     }
+    if(sticker_ok)special.stickers=std::move(stickers);
     return out;
+}
+void read_spin_special_fields(void *result,SpecialSpinRewards& out){
+    // Only the separately populated FortSearchOutProto fields. Do not also
+    // translate a generic Loot item/egg into a second presentation.
+    try{
+        Root gift(reward_ref(result,"GiftBox","Holoholo.Rpc.GiftBoxProto"));
+        if(exact(gift.get(),"Holoholo.Rpc","GiftBoxProto")){
+            auto f=field(gift.get(),"GiftboxId");
+            check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="System.UInt64");
+            uint64_t id=0;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(gift.get(),f,&id);
+            out.gift=id!=0; // never retain the gift identifier or sender data
+        }
+    }catch(...){}
+    try{
+        Root egg(reward_ref(result,"EggPokemon","Holoholo.Rpc.PokemonProto"));
+        if(exact(egg.get(),"Holoholo.Rpc","PokemonProto")&&boolean(egg.get(),"get_IsEgg")){
+            double target=unbox<double>(get(egg.get(),"get_EggKmWalkedTarget","System.Double"),"System","Double");
+            double start=unbox<double>(get(egg.get(),"get_EggKmWalkedStart","System.Double"),"System","Double");
+            out.egg_km=reward_egg_distance(target,start);
+        }
+    }catch(...){}
 }
 bool reward_list_idle(void *service){
     Root list(reward_ref(service,"<cumy>k__BackingField","Niantic.Holoholo.UI.IRewardItemToastListGuiController"));
@@ -1045,33 +1082,88 @@ void present_capture_rewards(const HandoffIntent &intent,void *service,CaptureRe
         }
     }catch(...){/* Optional native presentation; never replay. */}
 }
-void present_spin_rewards(const HandoffIntent &intent,void *service,const std::vector<RewardNotice>& rows,uint64_t sampled){
-    if(!valid_reward_batch(rows))return;
+// Request ownership mirrors the original ToastItems path: the individual
+// sprite request is passed to the native renderer and released once afterward.
+struct OwnedRewardSprite {
+    Root root;
+    explicit OwnedRewardSprite(void *request):root(request){}
+    ~OwnedRewardSprite(){
+        try{if(root.get()&&!boolean(root.get(),"get_Released"))
+            invoke(method(klass(root.get()),"Release","System.Void",{}),root.get());}catch(...){}
+    }
+};
+void present_spin_rewards(const HandoffIntent &intent,void *toast,void *view,const PgsSharedMetadataOutput &md,
+                          const std::vector<RewardNotice>& rows,const SpecialSpinRewards& special,uint64_t sampled){
+    if(!valid_reward_batch(rows)&&!has_special_spin_rewards(special))return;
     try{
-        check(exact(service,"Niantic.Holoholo.UI","ToastService")&&reward_list_idle(service));
+        check(exact(toast,"Niantic.Holoholo.UI","ToastService")&&reward_list_idle(toast));
         auto iface=class_of("Niantic.Holoholo.UI","IToastService");
         auto award=class_of("Niantic.Holoholo.UI","AwardType");
         int32_t categories[]={reward_enum_literal(award,"Normal"),reward_enum_literal(award,"Bonus"),reward_enum_literal(award,"TeamBonus")};
         check(categories[0]!=categories[1]&&categories[0]!=categories[2]&&categories[1]!=categories[2]);
-        auto ids=basic_reward_items();
-        for(auto r:rows)check(basic_reward_item(ids,r.item));
-        auto m=method(iface,"RewardItem","System.Void",{"Holoholo.Rpc.Item","System.Int32","Niantic.Holoholo.UI.AwardType"});
-        check(m&&assignable(iface,service));
-        auto impl=fn<void*(*)(void*,void*)>(symbol("object_get_virtual_method"))(service,m);
-        check(impl!=nullptr);
-        // This is the native reward-list presentation, not an award or
-        // inventory mutation. Its own controller owns icon requests and
-        // dismissal. Never clear a shared list or replay a failed batch.
-        for(auto r:rows){
+        auto permitted=[&](){
             const uint64_t now=now_ms();
             {std::lock_guard<std::mutex> lock(mailbox);
              check(generation==intent.epoch&&handoff_intent.serial==intent.serial&&
                    now<handoff_intent.until&&fresh_outcome(now,sampled));}
             check(pgs_map_hud_visible&&pgs_map_hud_visible());
-            int32_t id=r.item,count=r.count,category=categories[r.category];
-            void *args[]={&id,&count,&category};invoke(impl,service,args);
-        }
-    }catch(...){/* One-shot optional visuals, never retry or affect gameplay. */}
+        };
+        auto item_toast=[&](int32_t id,int32_t count,int32_t category){
+            permitted();void *args[]={&id,&count,&category};
+            visual_interface_call(toast,iface,"RewardItem","System.Void",{"Holoholo.Rpc.Item","System.Int32","Niantic.Holoholo.UI.AwardType"},args);
+        };
+        // Do not require basic item enum resolution for a special-only receipt.
+        if(valid_reward_batch(rows))try{
+            auto ids=basic_reward_items();
+            for(auto r:rows)check(basic_reward_item(ids,r.item));
+            for(auto r:rows)item_toast(r.item,r.count,categories[r.category]);
+        }catch(...){}
+        if(valid_stickers(special.stickers))try{
+            for(const auto &r:special.stickers){
+                permitted();
+                Root id(fn<void*(*)(const uint16_t*,int32_t)>(symbol("string_new_utf16"))(r.id.data(),int32_t(r.id.size())));
+                check(exact(id.get(),"System","String"));
+                int32_t count=r.count;void *args[]={id.get(),&count};
+                visual_interface_call(toast,iface,"RewardSticker","System.Void",{"System.String","System.Int32"},args);
+            }
+        }catch(...){}
+        if(special.gift)try{
+            // The exact 0.439.0 GatherBubbleData branch requests item 1405
+            // (FriendGiftBox) once, independently of the Loot collections.
+            int32_t gift=reward_enum_literal(class_of("Holoholo.Rpc","Item"),"FriendGiftBox");
+            check(gift>0&&gift<=100000);
+            item_toast(gift,1,categories[0]);
+        }catch(...){}
+        if(std::isfinite(special.egg_km)&&special.egg_km>=.5f&&special.egg_km<=50.f)try{
+            permitted();
+            Root i18n(handoff_ref(view,klass(view),"dzxn","Niantic.Holoholo.Internationalization.II18n"));
+            Root key(fn<void*(*)(const char*)>(boot.runtime.string_new)("inventory_egg"));
+            check(exact(key.get(),"System","String"));
+            void *text_args[]={key.get()};
+            Root name(visual_interface_call(i18n.get(),class_of("Niantic.Titan.Core.I18n","ITitanI18n"),"Text","System.String",{"System.String"},text_args));
+            check(exact(name.get(),"System","String"));
+            auto n=fn<int32_t(*)(void*)>(symbol("string_length"))(name.get());
+            auto chars=fn<const uint16_t*(*)(void*)>(symbol("string_chars"))(name.get());
+            check(chars&&n>0&&n<=40);
+            std::vector<uint16_t> label(chars,chars+n);
+            check(valid_outcome_name(label));
+            const std::vector<uint16_t> untranslated={'i','n','v','e','n','t','o','r','y','_','e','g','g'};
+            check(label!=untranslated);
+            Root eggs(service(md,"Niantic.Holoholo.Eggs","IEggAssetLookup"));
+            auto egg_iface=class_of("Niantic.Holoholo.Eggs","IEggAssetLookup");
+            constexpr const char *request_type="Niantic.Holoholo.AssetRequests.IAssetRequest`1<UnityEngine.Sprite>";
+            check(method(iface,"RewardItem","System.Void",{"UnityEngine.Sprite",request_type,"System.String","System.Int32","Niantic.Holoholo.UI.AwardType"}));
+            float km=special.egg_km;void *egg_args[]={&km};
+            OwnedRewardSprite request(visual_interface_call(eggs.get(),egg_iface,"GetEggSprite",request_type,{"System.Single"},egg_args));
+            check(request.root.get()&&!boolean(request.root.get(),"get_Released")&&method(klass(request.root.get()),"Release","System.Void",{}));
+            permitted();int32_t count=1,category=categories[0];
+            // Same request-backed presentation as the original; never pass
+            // another reward's cached pixels or fabricate an egg sprite.
+            void *args[]={nullptr,request.root.get(),name.get(),&count,&category};
+            visual_interface_call(toast,iface,"RewardItem","System.Void",
+                                  {"UnityEngine.Sprite",request_type,"System.String","System.Int32","Niantic.Holoholo.UI.AwardType"},args);
+        }catch(...){}
+    }catch(...){/* One-shot optional visuals; no retry or shared list mutation. */}
 }
 void toast_duration(void *obj,void *base,float duration){
     // Nullable<Single> layout is verified from the running metadata; no
@@ -1109,7 +1201,7 @@ void release_outcome(){
     }catch(...){}
     reinterpret_cast<void(*)(uintptr_t)>(boot.runtime.gchandle_free)(old.receipt);
 }
-void tick_outcome(const HandoffIntent &intent,void *view,uint64_t now){
+void tick_outcome(const HandoffIntent &intent,void *view,uint64_t now,const PgsSharedMetadataOutput &md){
     if(outcome_lease.receipt&&now>=outcome_lease.until)release_outcome();
     OutcomeIntent item;
     {std::lock_guard<std::mutex> lock(mailbox);
@@ -1171,7 +1263,7 @@ void tick_outcome(const HandoffIntent &intent,void *view,uint64_t now){
         outcome_lease={receipt.detach(),now+uint64_t(duration*1000.f)+250};
         // The existing anchored notice/XP remains intact. The separate native
         // item-toast list is optional and must have been idle.
-        present_spin_rewards(intent,service.get(),item.rewards,item.sample);
+        present_spin_rewards(intent,service.get(),view,md,item.rewards,item.special,item.sample);
         present_capture_rewards(intent,service.get(),item.capture,item.sample);
     }catch(...){/* Optional native notice; existing status/notification stays. */}
 }
@@ -1240,7 +1332,7 @@ void acquire_handoff(const HandoffIntent &intent,uint64_t now){
     handoff_lease.writes|=WRITE_ALPHA;group_alpha(g,0.f);
     check(suppressed_group(group_state(g)));
 }
-void tick_handoff(uint64_t current,uint64_t now){
+void tick_handoff(uint64_t current,uint64_t now,const PgsSharedMetadataOutput &md){
     HandoffIntent intent;
     {std::lock_guard<std::mutex> lock(mailbox);intent=handoff_intent;}
     const bool requested=current&&intent.epoch==current&&intent.serial&&now&&now<intent.until;
@@ -1264,7 +1356,7 @@ void tick_handoff(uint64_t current,uint64_t now){
         {std::lock_guard<std::mutex> lock(mailbox);
          current_intent=generation==current&&handoff_intent.serial==intent.serial&&now<handoff_intent.until;
          if(current_intent){handoff_ack=intent.serial;handoff_ack_until=now+350;}}
-        if(!current_intent)release_handoff();else{tick_pulse(intent,p,now);tick_outcome(intent,v,now);}
+        if(!current_intent)release_handoff();else{tick_pulse(intent,p,now);tick_outcome(intent,v,now,md);}
     }catch(...){release_handoff();handoff_retry=now+1000;}
 }
 constexpr const char *kRequest="Niantic.Holoholo.AssetRequests.IAssetRequest`1<UnityEngine.Sprite>";
@@ -1429,7 +1521,9 @@ bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std:
     if(matched&&kind==2&&success&&valid_reward_batch(detail.rewards))rewards=std::move(detail.rewards);
     CaptureRewardTotals capture;
     if(matched&&kind==1&&success)capture=detail.capture;
-    outcome_seen=serial;outcome_intent={epoch,handoff_intent.serial,serial,sampled,std::move(message),std::move(rewards),capture};return true;
+    SpecialSpinRewards special;
+    if(matched&&kind==2&&success&&has_special_spin_rewards(detail.special))special=std::move(detail.special);
+    outcome_seen=serial;outcome_intent={epoch,handoff_intent.serial,serial,sampled,std::move(message),std::move(rewards),capture,std::move(special)};return true;
 }
 }
 bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTargetProjection *out){
@@ -1467,7 +1561,8 @@ void pgs_native_explorer_outcome_detail(void *response,void *target,void *bag,bo
             if(success){
                 int xp=outcome_int_field(result.get(),"XpAwarded");
                 if(valid_reward_xp(xp))detail.xp=xp;
-                try{detail.rewards=read_spin_rewards(result.get(),start);}catch(...){detail.rewards.clear();}
+                try{detail.rewards=read_spin_rewards(result.get(),start,detail.special);}catch(...){detail.rewards.clear();detail.special.stickers.clear();}
+                read_spin_special_fields(result.get(),detail.special);
             }
         }else{
             check(exact(result.get(),"Holoholo.Rpc","CatchPokemonOutProto"));
@@ -1481,7 +1576,7 @@ void pgs_native_explorer_outcome_detail(void *response,void *target,void *bag,bo
             try{detail.name=localized_outcome_species(view,id);}catch(...){}
             if(success)try{detail.capture=read_capture_rewards(view,result.get(),bag,start);detail.xp=detail.capture.xp;}catch(...){}
         }
-        if(detail.name.empty()&&detail.xp<0&&detail.rewards.empty()&&!has_capture_rewards(detail.capture))return;
+        if(detail.name.empty()&&detail.xp<0&&detail.rewards.empty()&&!has_capture_rewards(detail.capture)&&!has_special_spin_rewards(detail.special))return;
         detail.sample=now_ms();
         std::lock_guard<std::mutex> lock(mailbox);
         if(generation==detail.epoch&&handoff_intent.serial==detail.lease&&detail.sample>=start&&
@@ -1502,7 +1597,7 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
         // Release even when the artwork epoch is revoked or no art is queued.
         if(!current){release_handoff();return;}
         if(!now||now<next_tick)return;next_tick=now+100;
-        tick_handoff(current,now);
+        tick_handoff(current,now,*static_cast<const PgsSharedMetadataOutput*>(metadata));
         if(!work.epoch){
             std::lock_guard<std::mutex> lock(mailbox);
             if(!pending||running||generation!=current)return;

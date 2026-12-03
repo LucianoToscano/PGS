@@ -101,6 +101,43 @@ inline bool append_reward(std::vector<RewardNotice>& rows,RewardNotice next){
     if(!valid_reward_batch(candidate))return false;
     rows.swap(candidate);return true;
 }
+// Sticker ids are opaque asset identifiers, never display strings or URLs.
+struct StickerNotice {std::vector<uint16_t> id;int count=0;};
+struct SpecialSpinRewards {std::vector<StickerNotice> stickers;bool gift=false;float egg_km=0;};
+inline bool valid_sticker_id(const std::vector<uint16_t>& id){
+    if(id.empty()||id.size()>96)return false;
+    for(auto c:id)if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'||c=='.'))return false;
+    return true;
+}
+inline bool valid_stickers(const std::vector<StickerNotice>& rows){
+    if(rows.size()>4)return false;
+    int total=0;
+    for(size_t i=0;i<rows.size();i++){
+        if(!valid_sticker_id(rows[i].id)||rows[i].count<1||rows[i].count>20)return false;
+        total+=rows[i].count;if(total>20)return false;
+        for(size_t j=0;j<i;j++)if(rows[j].id==rows[i].id)return false;
+    }
+    return true;
+}
+inline bool append_sticker(std::vector<StickerNotice>& rows,const StickerNotice& next){
+    if(!valid_sticker_id(next.id)||next.count<1||next.count>20)return false;
+    auto copy=rows;bool merged=false;
+    for(auto &r:copy)if(r.id==next.id){r.count+=next.count;merged=true;break;}
+    if(!merged)copy.push_back(next);
+    if(!valid_stickers(copy))return false;
+    rows.swap(copy);return true;
+}
+inline float reward_egg_distance(double target,double start){
+    if(!std::isfinite(target)||!std::isfinite(start)||start<0||target<=start||
+       target>1000000||start>1000000)return 0;
+    // Original GatherBubbleData casts both fields to Single before subtraction.
+    float km=float(target)-float(start);
+    return std::isfinite(km)&&km>=.5f&&km<=50.f?km:0;
+}
+inline bool has_special_spin_rewards(const SpecialSpinRewards& r){
+    return r.gift||(std::isfinite(r.egg_km)&&r.egg_km>=.5f&&r.egg_km<=50.f)||
+           (!r.stickers.empty()&&valid_stickers(r.stickers));
+}
 inline bool valid_outcome_name(const std::vector<uint16_t> &name){
     if(name.empty()||name.size()>40||!valid_outcome_text(name))return false;
     for(uint16_t c:name)if(c==0x2028||c==0x2029||(c>=0x202a&&c<=0x202e)||(c>=0x2066&&c<=0x2069))return false;

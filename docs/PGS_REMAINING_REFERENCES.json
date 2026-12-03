@@ -3,13 +3,13 @@
   "tracked_files": 2406,
   "text_files": 1319,
   "remaining_files": 1214,
-  "remaining_occurrences": 34597,
+  "remaining_occurrences": 34601,
   "remaining_by_category": {
     "documentation": 1958,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26420,
+    "native": 26424,
     "other": 3707,
     "release_history": 61,
     "tests": 1522,
@@ -1960,7 +1960,7 @@
     {
       "path": "pgs/native/native_artwork.cpp",
       "category": "native",
-      "occurrences": 36
+      "occurrences": 40
     },
     {
       "path": "pgs/native/native_artwork.h",
@@ -6090,12 +6090,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 6038,
+      "camelcase": 6042,
       "lowercase": 4296,
       "uppercase": 16542
     },
     "remaining_files": 634,
-    "remaining_occurrences": 26876,
+    "remaining_occurrences": 26880,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -8478,9 +8478,9 @@
       },
       {
         "path": "pgs/native/native_artwork.cpp",
-        "occurrences": 33,
+        "occurrences": 37,
         "by_form": {
-          "camelcase": 8,
+          "camelcase": 12,
           "lowercase": 24,
           "uppercase": 1
         }

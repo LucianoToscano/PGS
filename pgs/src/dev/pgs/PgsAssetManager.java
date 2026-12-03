@@ -41,6 +41,8 @@ final class PgsAssetManager {
     private static final String NATIVE_PREFIX = "native:";
     private static final int MAX_NATIVE_EDGE = 512;
     private static final int MAX_NATIVE_BYTES = 1024 * 1024;
+    private static final int NATIVE_HEADER = 28, MAX_NATIVE_NAME = 96;
+    static final long ART_REFRESH_NS = 1_000_000_000L;
 
     // The transport daemon is the only JNI mailbox client. UI lookups merely
     // offer bounded identity keys and immediately use the existing fallback.
@@ -94,7 +96,11 @@ final class PgsAssetManager {
                 }
                 case EFFECT_FRAME:kind=12;id=Integer.parseInt(identity);
                     if(id<1||id>100000||!identity.equals(Integer.toString(id)))return null;break;
-                // No guessed identities for form, team, raid, map or 3D thumbnails.
+                case RAID:
+                    if(!identity.startsWith("egg-"))return null;
+                    kind=13;id=Integer.parseInt(identity.substring(4));
+                    if(id<1||id>100000||!identity.equals("egg-"+id))return null;break;
+                // No guessed identities for form, team, map or 3D thumbnails.
                 default:return null;
             }
             return new ArtRequest(art,identity,kind,id,flags,name);
@@ -188,10 +194,12 @@ final class PgsAssetManager {
         }
     }
     private static boolean acceptPacket(NativeSession session,ArtRequest req,byte[] packet){
-        if(packet.length<24||packet.length>MAX_NATIVE_BYTES+24)return false;
+        if(packet.length<NATIVE_HEADER||packet.length>MAX_NATIVE_BYTES+NATIVE_HEADER+MAX_NATIVE_NAME)return false;
         ByteBuffer b=ByteBuffer.wrap(packet).order(ByteOrder.LITTLE_ENDIAN);
-        if(b.getInt()!=0x54524150||b.getInt()!=req.kind||b.getInt()!=req.id||b.getInt()!=req.flags)return false;
-        int w=b.getInt(),h=b.getInt();
+        if(b.getInt()!=0x32524150||b.getInt()!=req.kind||b.getInt()!=req.id||b.getInt()!=req.flags)return false;
+        int w=b.getInt(),h=b.getInt(),nameSize=b.getInt();
+        if(nameSize<0||nameSize>MAX_NATIVE_NAME||nameSize!=req.name.length()||b.remaining()<nameSize)return false;
+        for(int i=0;i<nameSize;i++)if((b.get()&255)!=req.name.charAt(i))return false;
         if(w<1||h<1||w>MAX_NATIVE_EDGE||h>MAX_NATIVE_EDGE||b.remaining()!=w*h*4)return false;
         byte[] rgba=new byte[b.remaining()];b.get(rgba);
         return publishNativePixels(session,req.art,req.identity,w,h,true,rgba);
@@ -347,6 +355,13 @@ final class PgsAssetManager {
     static Bitmap medal(String key,int rank){return key==null?null:nativeArt(GameArt.MEDAL,rank+"-"+key);}
     static Bitmap questIcon(String key){return nativeArt(GameArt.REWARD,key);}
     static Bitmap effectBanner(int move){return nativeArt(GameArt.EFFECT_FRAME,Integer.toString(move));}
+    /** Raw RaidLevel from the verified local game snapshot, never a feed star count. */
+    static Bitmap raidEgg(int raidLevel){return raidLevel<=0?null:nativeArt(GameArt.RAID,"egg-"+raidLevel);}
+
+    /** Even if no artwork ever arrives, visible controls can retry after queue pressure/cooldown. */
+    static boolean refreshDue(long previousRevision,long currentRevision,long nextRefresh,long now){
+        return previousRevision!=currentRevision||now-nextRefresh>=0;
+    }
 
     /** Only existing game-art identities, never arbitrary PGS/custom filenames. */
     static Bitmap gameMapIcon(Context context, String name) {

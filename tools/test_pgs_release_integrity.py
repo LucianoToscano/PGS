@@ -44,7 +44,7 @@ class ReleaseIntegrity(unittest.TestCase):
     def test_duplicate_receipt_key(self):
         path = self.root / 'build-info.json'
         path.write_text(path.read_text().replace('{', '{"game_version":"wrong",', 1))
-        with self.assertRaisesRegex(ValueError, 'Duplicate JSON key'):
+        with self.assertRaisesRegex(ValueError, 'Duplicate metadata key'):
             v.verify(self.root, self.tag)
 
     def test_duplicate_archive_entry(self):
@@ -66,15 +66,21 @@ class ReleaseIntegrity(unittest.TestCase):
             v.verify(self.root, self.tag)
 
     def test_metadata_limit(self):
-        (self.root / 'build-info.json').write_bytes(b'x' * (v.MAX_RECEIPT + 1))
-        with self.assertRaisesRegex(ValueError, 'size limit'):
+        (self.root / 'build-info.json').write_bytes(b'x' * (v.MAX_RECEIPT_BYTES + 1))
+        with self.assertRaisesRegex(ValueError, 'Metadata too large'):
             v.verify(self.root, self.tag)
 
     def test_duplicate_module_property(self):
         self.archive(self.module, [('module.prop', 'id=other\nid=pgs\nversion=' + self.tag)])
         self.archive(self.installer, [('assets/module.zip', self.module.read_bytes())])
         self.refresh()
-        with self.assertRaisesRegex(ValueError, 'Duplicate JSON key'):
+        with self.assertRaisesRegex(ValueError, 'Duplicate metadata key'):
+            v.verify(self.root, self.tag)
+
+    def test_nonfinite_metadata(self):
+        p = self.root / 'build-info.json'
+        p.write_text(p.read_text().replace('{', '{"extra":1e999,', 1))
+        with self.assertRaisesRegex(ValueError, 'Non-finite metadata number'):
             v.verify(self.root, self.tag)
 
     def test_bool_version_code(self):

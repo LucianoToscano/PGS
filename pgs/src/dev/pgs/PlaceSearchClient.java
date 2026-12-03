@@ -6,6 +6,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -90,15 +91,21 @@ public final class PlaceSearchClient {
         }
     }
     static byte[] readBounded(InputStream input) throws IOException {
-        ByteArrayOutputStream out=new ByteArrayOutputStream(); byte[] buffer=new byte[4096]; int count;
+        ByteArrayOutputStream out=new ByteArrayOutputStream(); byte[] buffer=new byte[4096];
         long started=System.nanoTime();
-        while((count=input.read(buffer))!=-1) {
-            if(Thread.currentThread().isInterrupted()) throw new IOException("Search cancelled.");
-            if(System.nanoTime()-started>20_000_000_000L) throw new IOException("Search timed out.");
+        while(true) {
+            checkRead(started);
+            int count=input.read(buffer);
+            checkRead(started); // Cancellation and the deadline also apply at EOF.
+            if(count==-1) break;
             if(out.size()+count>MAX_BYTES) throw new IOException("Search response is too large.");
             out.write(buffer,0,count);
         }
         return out.toByteArray();
+    }
+    private static void checkRead(long started) throws IOException {
+        if(Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Search cancelled.");
+        if(System.nanoTime()-started>20_000_000_000L) throw new IOException("Search timed out.");
     }
     private static String text(JSONObject props,String key) {
         Object value=props.opt(key); if(!(value instanceof String)) return "";

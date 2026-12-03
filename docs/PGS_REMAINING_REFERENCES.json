@@ -1,7 +1,7 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2390,
-  "text_files": 1303,
+  "tracked_files": 2393,
+  "text_files": 1306,
   "remaining_files": 1207,
   "remaining_occurrences": 34427,
   "remaining_by_category": {

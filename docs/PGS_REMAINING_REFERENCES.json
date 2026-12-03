@@ -3,9 +3,9 @@
   "tracked_files": 2385,
   "text_files": 1298,
   "remaining_files": 1203,
-  "remaining_occurrences": 34419,
+  "remaining_occurrences": 34425,
   "remaining_by_category": {
-    "documentation": 1968,
+    "documentation": 1974,
     "java": 145,
     "javascript": 9,
     "legal": 6,
@@ -385,7 +385,7 @@
     {
       "path": "docs/PGS_WIKI_INDEX.md",
       "category": "documentation",
-      "occurrences": 13
+      "occurrences": 19
     },
     {
       "path": "docs/ROOTED.md",

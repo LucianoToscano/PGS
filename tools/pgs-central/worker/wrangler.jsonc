@@ -1,0 +1,30 @@
+{
+  "name": "pgs-central",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pgs-central",
+      "database_id": "35ad39e8-be16-4df6-985c-6cbf89beffa9"
+    }
+  ],
+  "services": [
+    {
+      "binding": "HUNDO",
+      "service": "pgs-hundo-feed",
+      "environment": "production"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "HUNDO_PUBLISHER",
+        "class_name": "FeedPublisher",
+        "script_name": "pgs-hundo-feed"
+      }
+    ]
+  }
+}

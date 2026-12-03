@@ -19,3 +19,10 @@ Melhorar, corrigir, aprimorar e enriquecer cada projeto a cada entrega. Preserva
 - Trabalho comprovadamente iniciado permanece em Andamento enquanto houver integração ou teste pendente. Prontas identifica código pronto para inclusão. Validar exige prova de entrega individual. Concluídas exige o aceite aplicável.
 - Cada retorno para etapa anterior deve ter ID, etapa anterior e nova, motivo concreto, evidência e próximo passo. Registrar a decisão técnica ou a linha “Motivo do retorno — …” nas notas. Preservar o progresso demonstrado e os aceites no histórico.
 - Mostrar mudanças no histórico em linguagem simples e com data e hora. Conferir os totais com as transições reais antes de anunciar progresso.
+
+## Endereços oficiais da Central PGS (03/12/2026)
+
+- Interface principal: https://pgs-central.appwrite.network/
+- Prévia visual de efeitos: https://pgs-central.appwrite.network/efeitos-preview
+- Decisão autorizada pelo responsável em 03/12/2026: usar os novos links nas referências, registros e automações. O endereço anterior no Cloudflare é legado/contingência, não a interface oficial. Preservar URLs históricas de evidência e contratos de API até verificar a equivalência; não fazer substituição global cega.
+- Antes de gravar pelo conector ou desligar a infraestrutura antiga, comparar revisão, IDs, estados, selos, aceites, histórico, arquivos, backups, gates e operações de escrita/releitura nos dois ambientes. Não gravar em bancos divergentes, não perder dados, não desativar fallback sem evidência, e registrar divergências e correções. As seis rotinas horárias receberam os novos endereços com essa proteção. A migração do backend ainda precisa de homologação; a interface principal retornou HTML, mas a prévia e a sincronização de dados não foram confirmadas nesta auditoria. Nenhuma versão do aplicativo é alterada apenas por esta decisão documental.

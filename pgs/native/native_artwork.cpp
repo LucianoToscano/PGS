@@ -771,6 +771,10 @@ void check_pulse_modules(void *ps){
     check(pulse_budget(duration,max,count));
 }
 void acquire_pulse(void *source,uint64_t serial){
+    // Reject before reading boxed ParticleSystem modules or instantiating.
+    // The stripped metadata receipt does not establish collision/trigger
+    // settings or the value-type invocation ABI on the physical device.
+    check(kPulsePrefabRuntimeValidated);
     check(exact(source,"UnityEngine","ParticleSystem")&&unity_alive(source));
     Root source_obj(get(source,"get_gameObject","UnityEngine.GameObject"));
     check(exact(source_obj.get(),"UnityEngine","GameObject")&&unity_alive(source_obj.get())&&
@@ -818,11 +822,11 @@ void acquire_pulse(void *source,uint64_t serial){
 void tick_pulse(const HandoffIntent &intent,void *source,uint64_t now){
     // This optional effect never changes whether the handoff is acknowledged.
     // A missing prefab/signature/isolated leaf leaves only the existing icon.
-    if(!intent.pulse){release_pulse();return;}
+    if(!intent.pulse||!kPulsePrefabRuntimeValidated){release_pulse();return;}
     try{
         Root obj(get(source,"get_gameObject","UnityEngine.GameObject"));
         bool inactive=exact(obj.get(),"UnityEngine","GameObject")&&unity_alive(obj.get())&&!boolean(obj.get(),"get_activeSelf");
-        if(!pulse_allowed(intent.pulse,true,inactive,boolean(source,"get_isPlaying"))){release_pulse();return;}
+        if(!pulse_allowed(intent.pulse,true,inactive,boolean(source,"get_isPlaying"),kPulsePrefabRuntimeValidated)){release_pulse();return;}
         if(pulse_lease.object&&pulse_lease.serial!=intent.serial)release_pulse();
         if(pulse_lease.object){
             auto copy=handoff_target(pulse_lease.object);
@@ -902,9 +906,15 @@ int32_t reward_enum_literal(void *k,const char *name){
 std::vector<int32_t> basic_reward_items(){
     auto k=class_of("Holoholo.Rpc","Item");
     std::vector<int32_t> ids;
+    // Only confirmed ordinary inventory items with an exact runtime enum
+    // literal. RareCandy/XlRareCandy are already checked by event_collector;
+    // the three raid-ticket names are already resolved by the raid module.
+    // The renderer is presentation only, never a ticket or candy action.
     for(const char *name:{"PokeBall","GreatBall","UltraBall","Potion","SuperPotion","HyperPotion","MaxPotion",
-                         "Revive","MaxRevive","RazzBerry","NanabBerry","PinapBerry","GoldenRazzBerry","GoldenPinapBerry"}){
-        int32_t id=reward_enum_literal(k,name);check(id>0&&id<=100000);ids.push_back(id);
+                         "Revive","MaxRevive","RazzBerry","NanabBerry","PinapBerry","GoldenRazzBerry",
+                         "GoldenPinapBerry","SilverPinapBerry","RareCandy","XlRareCandy",
+                         "FreeRaidTicket","PaidRaidTicket","RemoteRaidTicket"}){
+        try{add_reward_item_id(ids,reward_enum_literal(k,name));}catch(...){/* optional missing literal */}
     }
     return ids;
 }
@@ -914,22 +924,29 @@ bool basic_reward_item(const std::vector<int32_t>& ids,int32_t id){
 }
 std::vector<RewardNotice> read_spin_rewards(void *result,uint64_t start,SpecialSpinRewards &special){
     check(exact(result,"Holoholo.Rpc","FortSearchOutProto"));
-    auto ids=basic_reward_items();
+    std::vector<int32_t> ids;
+    try{ids=basic_reward_items();}catch(...){/* sticker-only data may still be usable */}
     Root normal(reward_ref(result,"Loot","Holoholo.Rpc.LootProto"));
     Root bonus(reward_ref(result,"BonusLoot","Holoholo.Rpc.LootProto"));
     Root team(reward_ref(result,"TeamBonusLoot","Holoholo.Rpc.LootProto"));
-    // Aliased collections cannot safely be considered independent awards.
-    check((!normal.get()||normal.get()!=bonus.get())&&(!normal.get()||normal.get()!=team.get())&&
-          (!bonus.get()||bonus.get()!=team.get()));
+    // Verify both container identity and the repeated-field identity.
+    // Different LootProto wrappers may refer to the same collection.
+    check(distinct_reward_sources(normal.get(),bonus.get(),team.get()));
+    auto collection=[&](void *loot)->void*{
+        if(!loot)return nullptr;
+        check(exact(loot,"Holoholo.Rpc","LootProto"));
+        auto rows=reward_ref(loot,"LootItem","Niantic.Protobuf.Collections.RepeatedField`1<Holoholo.Rpc.LootItemProto>");
+        check(rows!=nullptr);return rows;
+    };
+    Root normal_rows(collection(normal.get())),bonus_rows(collection(bonus.get())),team_rows(collection(team.get()));
+    check(distinct_reward_sources(normal_rows.get(),bonus_rows.get(),team_rows.get()));
     std::vector<RewardNotice> out;
-    Root *loots[]={&normal,&bonus,&team};
-    int observed=0;bool sticker_ok=true;
+    Root *collections[]={&normal_rows,&bonus_rows,&team_rows};
+    int observed=0;bool sticker_ok=true,item_ok=true;
     std::vector<StickerNotice> stickers;
     for(int category=0;category<3;category++){
-        auto loot=loots[category]->get();if(!loot)continue;
-        check(exact(loot,"Holoholo.Rpc","LootProto"));
-        Root rows(reward_ref(loot,"LootItem","Niantic.Protobuf.Collections.RepeatedField`1<Holoholo.Rpc.LootItemProto>"));
-        check(rows.get());
+        Root &rows=*collections[category];
+        if(!rows.get())continue;
         auto count=unbox<int32_t>(get(rows.get(),"get_Count","System.Int32"),"System","Int32");
         check(count>=0&&count<=24&&observed+count<=24);observed+=count;
         auto element=method(klass(rows.get()),"get_Item","Holoholo.Rpc.LootItemProto",{"System.Int32"});
@@ -953,13 +970,16 @@ std::vector<RewardNotice> read_spin_rewards(void *result,uint64_t start,SpecialS
                 }catch(...){sticker_ok=false;stickers.clear();}
                 continue;
             }
-            int32_t id=unbox<int32_t>(get(entry.get(),"get_Item","Holoholo.Rpc.Item"),"Holoholo.Rpc","Item");
-            // Special rewards (eggs, stickers, raid tickets and other item
-            // semantics) require their own exact native source path.
-            if(!basic_reward_item(ids,id))continue;
-            int32_t amount=outcome_int_field(entry.get(),"Count");
-            check(append_reward(out,{id,amount,category}));
+            // A malformed or oversize ordinary batch must not discard the
+            // separately validated stickers from these same source rows.
+            if(item_ok)try{
+                int32_t id=unbox<int32_t>(get(entry.get(),"get_Item","Holoholo.Rpc.Item"),"Holoholo.Rpc","Item");
+                if(!basic_reward_item(ids,id))continue;
+                int32_t amount=outcome_int_field(entry.get(),"Count");
+                check(append_reward(out,{id,amount,category}));
+            }catch(...){item_ok=false;out.clear();}
         }
+        check(unbox<int32_t>(get(rows.get(),"get_Count","System.Int32"),"System","Int32")==count);
     }
     if(sticker_ok)special.stickers=std::move(stickers);
     return out;

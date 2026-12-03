@@ -75,6 +75,16 @@ inline bool has_capture_rewards(CaptureRewardTotals r){
 struct RewardNotice {int item=0,count=0,category=0;};
 constexpr size_t kRewardRows=8;
 constexpr int kRewardTotal=40;
+// Resolve each optional literal independently. One missing enum member
+// must not invalidate the other supported inventory items or stickers.
+inline bool add_reward_item_id(std::vector<int32_t>& ids,int32_t id){
+    if(id<=0||id>100000)return false;
+    for(auto existing:ids)if(existing==id)return true;
+    ids.push_back(id);return true;
+}
+inline bool distinct_reward_sources(const void *normal,const void *bonus,const void *team){
+    return (!normal||normal!=bonus)&&(!normal||normal!=team)&&(!bonus||bonus!=team);
+}
 inline bool valid_reward_row(RewardNotice r){
     return r.item>0&&r.item<=100000&&r.count>0&&r.count<=20&&r.category>=0&&r.category<=2;
 }
@@ -176,8 +186,13 @@ inline unsigned restore_group(unsigned written,GroupPresentation current,bool vi
     return written&((current.alpha==0.f?WRITE_ALPHA:0u)|
         (!current.interactable?WRITE_INTERACTABLE:0u)|(!current.raycasts?WRITE_RAYCASTS:0u));
 }
-inline bool pulse_allowed(bool wanted,bool owner_ack,bool source_inactive,bool original_playing){
-    return wanted&&owner_ack&&source_inactive&&!original_playing;
+// A successful host fixture or readable sprite is NOT evidence that the
+// original prefab's physics, callbacks, renderer and lifetime are isolated.
+// Keep the candidate compiled but do not activate a clone until that device
+// evidence has been reviewed for the exact supported original prefab.
+constexpr bool kPulsePrefabRuntimeValidated=false;
+inline bool pulse_allowed(bool wanted,bool owner_ack,bool source_inactive,bool original_playing,bool prefab_validated){
+    return wanted&&owner_ack&&source_inactive&&!original_playing&&prefab_validated;
 }
 inline bool pulse_budget(float duration,int max_particles,int sub_emitters){
     return std::isfinite(duration)&&duration>0&&duration<=60&&max_particles>0&&max_particles<=4096&&sub_emitters==0;

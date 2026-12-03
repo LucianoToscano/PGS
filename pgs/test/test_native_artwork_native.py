@@ -80,6 +80,18 @@ int main(){
     CaptureRewardTotals capture_totals;
     assert(!has_capture_rewards(capture_totals));capture_totals.candy=3;assert(!has_capture_rewards(capture_totals));
     capture_totals.family=25;assert(has_capture_rewards(capture_totals));capture_totals.family=0;capture_totals.dust=100;assert(has_capture_rewards(capture_totals));
+    std::vector<int32_t> available_items;
+    assert(!add_reward_item_id(available_items,0)&&!add_reward_item_id(available_items,-1));
+    assert(add_reward_item_id(available_items,1)&&add_reward_item_id(available_items,1301));
+    assert(!add_reward_item_id(available_items,100001));
+    assert(add_reward_item_id(available_items,1301)&&available_items.size()==2);
+    assert(add_reward_item_id(available_items,1302)&&available_items.size()==3);
+    int loot_a=1,loot_b=2,loot_c=3;
+    assert(distinct_reward_sources(&loot_a,&loot_b,&loot_c));
+    assert(distinct_reward_sources(nullptr,&loot_b,nullptr));
+    assert(!distinct_reward_sources(&loot_a,&loot_a,&loot_c));
+    assert(!distinct_reward_sources(&loot_a,&loot_b,&loot_a));
+    assert(!distinct_reward_sources(nullptr,&loot_b,&loot_b));
     std::vector<RewardNotice> reward_rows;
     assert(!valid_reward_batch(reward_rows));
     assert(append_reward(reward_rows,{1,2,0}));
@@ -161,9 +173,12 @@ int main(){
     assert(restore_group(7,{0.f,false,false},false)==0);
     assert(restore_group(7,{.5f,false,true},true)==WRITE_INTERACTABLE);
     assert(restore_group(7,{0.f,false,false},true)==7);
-    assert(pulse_allowed(true,true,true,false));
-    assert(!pulse_allowed(true,false,true,false)&&!pulse_allowed(true,true,false,false)&&
-           !pulse_allowed(true,true,true,true)&&!pulse_allowed(false,true,true,false));
+    assert(!kPulsePrefabRuntimeValidated);
+    assert(!pulse_allowed(true,true,true,false,kPulsePrefabRuntimeValidated));
+    assert(pulse_allowed(true,true,true,false,true));
+    assert(!pulse_allowed(true,false,true,false,true)&&!pulse_allowed(true,true,false,false,true)&&
+           !pulse_allowed(true,true,true,true,true)&&!pulse_allowed(false,true,true,false,true)&&
+           !pulse_allowed(true,true,true,false,false));
     assert(pulse_budget(2.f,128,0)&&!pulse_budget(2.f,128,1)&&!pulse_budget(2.f,4097,0));
     assert(!pulse_budget(std::numeric_limits<float>::quiet_NaN(),128,0));
     assert(!valid_explorer_layout(layout,700,1536));

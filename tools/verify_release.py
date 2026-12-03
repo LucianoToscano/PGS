@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import zipfile
@@ -32,8 +33,19 @@ def unique_pairs(pairs):
     return result
 
 
+def reject_constant(value):
+    raise ValueError('Non-finite metadata number')
+
+
+def finite_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError('Non-finite metadata number')
+    return number
+
+
 def json_object(raw, label):
-    value = json.loads(raw, object_pairs_hook=unique_pairs)
+    value = json.loads(raw, object_pairs_hook=unique_pairs, parse_constant=reject_constant, parse_float=finite_float)
     if not isinstance(value, dict):
         raise ValueError("Invalid metadata object: " + label)
     return value
@@ -89,7 +101,9 @@ def verify(folder, tag):
             root['installer_sha256'] != actual[names[1]] or
             root['module_sha256'] != actual[names[2]]):
         raise ValueError('Build receipts do not match the downloads')
-    if not isinstance(root.get('target'), dict) or not isinstance(normal.get('game_version'), str) or not normal['game_version'].strip():
+    if (not isinstance(root.get('target'), dict) or not isinstance(normal.get('game_version'), str)
+            or not normal['game_version'].strip() or type(normal.get('game_version_code')) is not int
+            or normal['game_version_code'] <= 0 or type(root['target'].get('versionCode')) is not int):
         raise ValueError('Invalid game target receipt')
     if (normal['game_version'] != root['target']['versionName'] or
             normal['game_version_code'] != root['target']['versionCode']):
@@ -112,6 +126,8 @@ def verify(folder, tag):
         embedded = [name for name in installer.namelist() if name.startswith('assets/') and name.endswith('.zip')]
         if len(embedded) != 1:
             raise ValueError('Installer must contain exactly one module ZIP')
+        if installer.getinfo(embedded[0]).file_size != (folder / names[2]).stat().st_size:
+            raise ValueError('Installer embeds a different module from the published ZIP')
         with installer.open(embedded[0]) as stream:
             if hashlib.file_digest(stream, 'sha256').hexdigest() != actual[names[2]]:
                 raise ValueError('Installer embeds a different module from the published ZIP')

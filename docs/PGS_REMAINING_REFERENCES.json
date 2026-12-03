@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2394,
-  "text_files": 1307,
-  "remaining_files": 1208,
-  "remaining_occurrences": 34447,
+  "tracked_files": 2397,
+  "text_files": 1310,
+  "remaining_files": 1211,
+  "remaining_occurrences": 34463,
   "remaining_by_category": {
     "documentation": 1957,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26366,
-    "other": 3660,
+    "other": 3676,
     "release_history": 61,
     "tests": 1474,
     "workflows": 769
@@ -5783,6 +5783,11 @@
       "occurrences": 3
     },
     {
+      "path": "tools/pgs_offline_qa.py",
+      "category": "other",
+      "occurrences": 7
+    },
+    {
       "path": "tools/pgs_reference_inventory.py",
       "category": "other",
       "occurrences": 9
@@ -5906,6 +5911,16 @@
       "path": "tools/test_pgs_fork_watch.py",
       "category": "other",
       "occurrences": 1
+    },
+    {
+      "path": "tools/test_pgs_offline_qa.py",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
+      "path": "tools/test_pgs_release_integrity.py",
+      "category": "other",
+      "occurrences": 7
     },
     {
       "path": "tools/test_pgs_release_notes.py",
@@ -6061,11 +6076,11 @@
   "abbreviations": {
     "by_form": {
       "camelcase": 5949,
-      "lowercase": 4263,
+      "lowercase": 4264,
       "uppercase": 16533
     },
-    "remaining_files": 633,
-    "remaining_occurrences": 26745,
+    "remaining_files": 634,
+    "remaining_occurrences": 26746,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -6110,6 +6125,7 @@
       "tools/pgs_build_request.py",
       "tools/pgs_candidate_draft.py",
       "tools/pgs_fork_watch.py",
+      "tools/pgs_offline_qa.py",
       "tools/pgs_reference_inventory.py",
       "tools/pgs_release_notes.py",
       "tools/pgs_upstream_monitor.py",
@@ -11235,6 +11251,13 @@
         },
         "occurrences": 1,
         "path": "tools/test_pgs_fork_watch.py"
+      },
+      {
+        "by_form": {
+          "lowercase": 1
+        },
+        "occurrences": 1,
+        "path": "tools/test_pgs_offline_qa.py"
       },
       {
         "by_form": {

@@ -52,6 +52,18 @@ class BuildRequestTests(unittest.TestCase):
                 self.parse(dict(self.data, supersede_draft=invalid))
         with self.assertRaises(ValueError):
             self.parse(dict(self.data, supersede_draft=old, retain_authorized_candidate=False))
+        # Explicit receipt-bound resolution retains every anti-downgrade
+        # constraint and does not turn a replacement into a fresh allocation.
+        resolved = self.parse(dict(self.data, supersede_draft=dict(old, release_id="from-verified-receipt")))
+        self.assertTrue(resolved.resolve_superseded_id)
+        self.assertEqual(resolved.superseded_id, 0)
+        self.assertEqual(resolved.superseded_source, old["source"])
+        self.assertEqual(resolved.superseded_digest, old["sha256"])
+        self.assertEqual(resolved.build_floor, request.build_floor)
+        self.assertEqual(resolved.expected_code, request.expected_code)
+        for invalid in (None, 0, -1, True, "123", "auto"):
+            with self.subTest(release_id=invalid), self.assertRaises(ValueError):
+                self.parse(dict(self.data, supersede_draft=dict(old, release_id=invalid)))
 
     def test_invalid_requests_fail_closed(self):
         for override in ({"enabled": False}, {"schema": True}, {"authorized_input": False},

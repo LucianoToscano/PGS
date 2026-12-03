@@ -29,6 +29,7 @@ class BuildRequest:
     superseded_source: str = ""
     superseded_digest: str = ""
     superseded_code: int = 0
+    resolve_superseded_id: bool = False
 
     @property
     def build_floor(self):
@@ -86,23 +87,25 @@ def parse_request(data, previous_version, ledger, profile):
     digest = data["previous_apk_sha256"]
     if not isinstance(digest, str) or not SHA256.fullmatch(digest):
         raise ValueError("Previous verified APK digest is required")
-    old_id, old_source, old_digest, old_code = 0, "", "", 0
+    old_id, old_source, old_digest, old_code, resolve_id = 0, "", "", 0, False
     if "supersede_draft" in data:
         old = data["supersede_draft"]
         if (not isinstance(old, dict) or set(old) != {"release_id", "source", "sha256", "version_code"}
-                or type(old["release_id"]) is not int or old["release_id"] <= 0
+                or not ((type(old["release_id"]) is int and old["release_id"] > 0)
+                        or old["release_id"] == "from-verified-receipt")
                 or not isinstance(old["source"], str) or not re.fullmatch(r"[0-9a-f]{40}", old["source"])
                 or not isinstance(old["sha256"], str) or not SHA256.fullmatch(old["sha256"])
                 or type(old["version_code"]) is not int or not code < old["version_code"] < MAX_CODE
                 or data["retain_authorized_candidate"] is not True):
             raise ValueError("Supersession requires an exact retained draft identity")
-        old_id, old_source, old_digest, old_code = (old["release_id"], old["source"],
-                                                   old["sha256"], old["version_code"])
+        resolve_id = old["release_id"] == "from-verified-receipt"
+        old_id, old_source, old_digest, old_code = (0 if resolve_id else old["release_id"],
+                                                   old["source"], old["sha256"], old["version_code"])
     expected = max(code + 1, old_code + 1, game_code)
     if expected >= MAX_CODE:
         raise ValueError("Android versionCode limit reached")
     return BuildRequest(target, previous_tag, code, expected, digest,
-                        data["retain_authorized_candidate"], old_id, old_source, old_digest, old_code)
+                        data["retain_authorized_candidate"], old_id, old_source, old_digest, old_code, resolve_id)
 
 
 def load_request(root=ROOT):

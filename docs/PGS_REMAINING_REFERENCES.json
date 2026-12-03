@@ -3,14 +3,14 @@
   "tracked_files": 2406,
   "text_files": 1319,
   "remaining_files": 1214,
-  "remaining_occurrences": 34601,
+  "remaining_occurrences": 34605,
   "remaining_by_category": {
     "documentation": 1958,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26424,
-    "other": 3707,
+    "other": 3711,
     "release_history": 61,
     "tests": 1522,
     "workflows": 769
@@ -5790,7 +5790,7 @@
     {
       "path": "tools/pgs_candidate_draft.py",
       "category": "other",
-      "occurrences": 31
+      "occurrences": 32
     },
     {
       "path": "tools/pgs_fork_watch.py",
@@ -5920,7 +5920,7 @@
     {
       "path": "tools/test_pgs_candidate_draft.py",
       "category": "other",
-      "occurrences": 18
+      "occurrences": 21
     },
     {
       "path": "tools/test_pgs_fork_watch.py",
@@ -6092,10 +6092,10 @@
     "by_form": {
       "camelcase": 6042,
       "lowercase": 4296,
-      "uppercase": 16542
+      "uppercase": 16546
     },
     "remaining_files": 634,
-    "remaining_occurrences": 26880,
+    "remaining_occurrences": 26884,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -6480,11 +6480,11 @@
         "path": "docs/PGS_AUTO_BACKUP.md"
       },
       {
+        "path": "docs/PGS_AUTO_BUILD.md",
+        "occurrences": 3,
         "by_form": {
           "lowercase": 3
-        },
-        "occurrences": 3,
-        "path": "docs/PGS_AUTO_BUILD.md"
+        }
       },
       {
         "by_form": {
@@ -11094,19 +11094,19 @@
         "path": "tools/pgs_branding_audit.py"
       },
       {
+        "path": "tools/pgs_build_request.py",
+        "occurrences": 3,
         "by_form": {
           "uppercase": 3
-        },
-        "occurrences": 3,
-        "path": "tools/pgs_build_request.py"
+        }
       },
       {
+        "path": "tools/pgs_candidate_draft.py",
+        "occurrences": 11,
         "by_form": {
           "lowercase": 7,
-          "uppercase": 3
-        },
-        "occurrences": 10,
-        "path": "tools/pgs_candidate_draft.py"
+          "uppercase": 4
+        }
       },
       {
         "by_form": {
@@ -11248,20 +11248,20 @@
         "path": "tools/pvp_data.py"
       },
       {
+        "path": "tools/test_pgs_build_request.py",
+        "occurrences": 4,
         "by_form": {
           "lowercase": 1,
           "uppercase": 3
-        },
-        "occurrences": 4,
-        "path": "tools/test_pgs_build_request.py"
+        }
       },
       {
+        "path": "tools/test_pgs_candidate_draft.py",
+        "occurrences": 13,
         "by_form": {
           "lowercase": 4,
-          "uppercase": 6
-        },
-        "occurrences": 10,
-        "path": "tools/test_pgs_candidate_draft.py"
+          "uppercase": 9
+        }
       },
       {
         "by_form": {

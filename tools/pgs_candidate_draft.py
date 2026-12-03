@@ -4,6 +4,7 @@ The default validation workflow remains receipt-only. No source input, signing
 material, unverified APK, or public workflow artifact is retained by this tool.
 """
 import argparse
+from dataclasses import replace
 import hashlib
 import json
 import os
@@ -143,7 +144,54 @@ def superseded_draft(cli, env, request):
     return row, assets
 
 
+def bind_superseded_id(cli, env, request, *, preflight):
+    """Opt-in: resolve a unique draft ID from an explicitly pinned receipt.
+
+    The normal numeric-ID request remains unchanged. Only the existing
+    authorized candidate job can read the private release metadata. Verify
+    the complete original signed receipt and all existing supersession gates
+    BEFORE recording the resolved ID, and require the same ID and source
+    commit in the later retention step. No archive or write occurs here.
+    """
+    if not request.resolve_superseded_id:
+        return request
+    if request.superseded_id or not request.retain or not request.superseded_code:
+        raise ValueError("Invalid unresolved supersession")
+    commit = env.get("GITHUB_SHA", "")
+    if (env.get("GITHUB_REPOSITORY") != REPOSITORY or env.get("GITHUB_REF") != "refs/heads/main"
+            or not re.fullmatch(r"[0-9a-f]{40}", commit)):
+        raise ValueError("Resolution requires the authorized canonical build")
+    key = "PGS_VERIFIED_SUPERSEDED_ID"
+    if preflight:
+        if env.get(key):
+            raise ValueError("Unexpected pre-existing draft pin")
+        matches = [r for r in releases(cli, env)
+                   if r.get("tag_name") in (request.tag, request.archive_tag)]
+        if len(matches) != 1:
+            raise ValueError("Draft identity is missing or ambiguous")
+        release_id = matches[0].get("id")
+        if type(release_id) is not int or release_id <= 0:
+            raise ValueError("Invalid candidate release identity")
+    else:
+        pin = env.get(key, "")
+        match = re.fullmatch(r"([1-9][0-9]*):([0-9a-f]{40})", pin)
+        if not match or match.group(2) != commit:
+            raise ValueError("Missing commit-bound preflight draft identity")
+        release_id = int(match.group(1))
+    pinned = replace(request, superseded_id=release_id, resolve_superseded_id=False)
+    # Uses the existing strict numeric-ID, unpublished state, source, APK
+    # digest, version code, certificate, exact assets and no-real-tag checks.
+    superseded_draft(cli, env, pinned)
+    if preflight:
+        with Path(env["GITHUB_ENV"]).open("a", encoding="utf-8") as out:
+            print(f"{key}={release_id}:{commit}", file=out)
+        print("Verified existing signed draft and pinned its release ID:", release_id)
+    return pinned
+
+
 def check_build_target(cli, env, request):
+    if request.resolve_superseded_id:
+        raise ValueError("Resolve and verify the exact draft ID before proceeding")
     if request.superseded_id:
         superseded_draft(cli, env, request)
     else:
@@ -361,9 +409,11 @@ def main():
         cli, env = github_env()
         if args.preflight:
             require_previous_candidate(cli, env, request)
+            request = bind_superseded_id(cli, env, request, preflight=True)
             check_build_target(cli, env, request)
             print("Previous signed candidate verified; build target validated")
             return
+        request = bind_superseded_id(cli, env, request, preflight=False)
         profile = current_profile()
         sys.path.insert(0, str(ROOT / "pgs"))
         import pgs_candidate

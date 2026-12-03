@@ -1,4 +1,18 @@
 {
   "schema": 1,
-  "enabled": false
+  "enabled": true,
+  "version": "v0.0.20",
+  "previous_version_code": 2026111626,
+  "previous_apk_sha256": "d75f851d35e1a1e3446e3f58cd1de27fa4fad01dde6d034c4e8e5f442a94556a",
+  "game_version": "0.439.0",
+  "game_version_code": 2026111602,
+  "input_sha256": "c6d3c04c38ca2f2446957633b4fee8c93dcc9cebdbbaddc9cb9651722ef8f54f",
+  "authorized_input": true,
+  "retain_authorized_candidate": true,
+  "supersede_draft": {
+    "release_id": "from-verified-receipt",
+    "source": "c88a81cee924d30fdc108d313ef5e7bb46fd413e",
+    "sha256": "70085a64a7836b92ed035dbf3e028a49ee062e18bf3bf5d5f7fbb0fe3bfc8d71",
+    "version_code": 2026111628
+  }
 }

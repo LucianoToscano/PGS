@@ -190,6 +190,44 @@ class CandidateDraftTests(unittest.TestCase):
                 draft.archive_superseded_draft("gh", {"GITHUB_SHA": self.commit}, request)
             gh.assert_not_called()
 
+    def test_receipt_resolution_pins_id_to_same_authorized_build(self):
+        from dataclasses import replace
+        request = replace(self.request, expected_code=self.request.expected_code + 1,
+                          superseded_source="e" * 40, superseded_digest="f" * 64,
+                          superseded_code=self.request.expected_code, resolve_superseded_id=True)
+        row = {"id": 12, "tag_name": request.tag}
+        pinned = replace(request, superseded_id=12, resolve_superseded_id=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "env"
+            env = {"GITHUB_REPOSITORY": draft.REPOSITORY, "GITHUB_REF": "refs/heads/main",
+                   "GITHUB_SHA": self.commit, "GITHUB_ENV": str(output)}
+            with patch.object(draft, "releases", return_value=[row]), patch.object(
+                    draft, "superseded_draft") as verify:
+                self.assertEqual(draft.bind_superseded_id("gh", env, request, preflight=True), pinned)
+                verify.assert_called_once_with("gh", env, pinned)
+                self.assertEqual(output.read_text(), "PGS_VERIFIED_SUPERSEDED_ID=12:" + self.commit + "\n")
+            bound = dict(env, PGS_VERIFIED_SUPERSEDED_ID="12:" + self.commit)
+            with patch.object(draft, "superseded_draft") as verify:
+                self.assertEqual(draft.bind_superseded_id("gh", bound, request, preflight=False), pinned)
+                verify.assert_called_once_with("gh", bound, pinned)
+            for wrong in (env, dict(bound, GITHUB_SHA="b" * 40),
+                          dict(bound, GITHUB_REF="refs/heads/dev"),
+                          dict(bound, PGS_VERIFIED_SUPERSEDED_ID="0:" + self.commit)):
+                with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                    draft.bind_superseded_id("gh", wrong, request, preflight=False)
+            for rows in ([], [row, dict(row, id=13)], [dict(row, id=0)], [dict(row, id=True)]):
+                with self.subTest(rows=rows), patch.object(draft, "releases", return_value=rows):
+                    with self.assertRaises(ValueError):
+                        draft.bind_superseded_id("gh", env, request, preflight=True)
+            before = output.read_text()
+            with patch.object(draft, "releases", return_value=[row]), patch.object(
+                    draft, "superseded_draft", side_effect=ValueError("receipt mismatch")):
+                with self.assertRaises(ValueError):
+                    draft.bind_superseded_id("gh", env, request, preflight=True)
+                self.assertEqual(output.read_text(), before)
+            with self.assertRaises(ValueError):
+                draft.check_build_target("gh", env, request)
+
     def test_failed_rebuild_does_not_archive(self):
         from dataclasses import replace
         request = replace(self.request, superseded_id=12)

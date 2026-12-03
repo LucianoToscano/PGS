@@ -36,6 +36,7 @@ class WorldMapFilterPanelTest(unittest.TestCase):
         self.assertIn("advanced.getVisibility() != View.VISIBLE", action)
         self.assertIn("advanced.setVisibility(open ? View.VISIBLE : View.GONE);", action)
         self.assertIn('I18n.t(open ? "Close" : "Filters")', action)
+        self.assertIn('filters.setContentDescription(I18n.t("Filters") + (open ? " — " + I18n.t("Close") : ""));', action)
         self.assertIn("filters.setSelected(open);", action)
         # Opening/collapsing must not alter layer selections, refresh, or move.
         for forbidden in ("setChecked", "setPoiLayer", "refreshPois", "preferences.edit",

@@ -5,7 +5,7 @@ import java.util.Set;
 import java.util.Objects;
 import java.util.HashMap;
 
-/** Read-only counts for a selected backup group. No values or keys are returned.
+/** Counts and internal write planning for a selected backup group. Counts expose no values or keys.
  * The caller must validate the backup schema and choose the destination profile first.
  * A missing incoming key never requests deletion. Conflicts require explicit consent.
  */
@@ -36,6 +36,30 @@ final class BackupPreviewCounts {
      */
     static BackupPreviewCounts comparePreferenceGroup(Map<String, ?> current,
             Map<String, ?> incoming, Set<String> allowed, boolean overlayFractions) {
+        return compare(current, normalizePreferenceGroup(incoming, overlayFractions), allowed);
+    }
+    /** Internal write plan, not a preview payload. Missing and unchanged keys are never written.
+     * Caller must validate schema, freeze profile and recheck the confirmed snapshot before writing.
+     */
+    static Map<String,Object> planPreferenceWrites(Map<String, ?> current,
+            Map<String, ?> incoming, Set<String> allowed, boolean overlayFractions,
+            boolean overwriteConflicts) {
+        Map<String,?> snapshot=new HashMap<>(Objects.requireNonNull(current));
+        Map<String,Object> normalized=normalizePreferenceGroup(incoming, overlayFractions);
+        Set<String> keys=new java.util.HashSet<>(Objects.requireNonNull(allowed));
+        if (compare(snapshot,normalized,keys).invalid!=0)
+            throw new IllegalArgumentException("Invalid preference group");
+        Map<String,Object> writes=new HashMap<>();
+        for (Map.Entry<String,Object> entry : normalized.entrySet()) {
+            String key=entry.getKey();
+            Object value=entry.getValue();
+            if (!snapshot.containsKey(key) || (overwriteConflicts && !value.equals(snapshot.get(key))))
+                writes.put(key,value);
+        }
+        return java.util.Collections.unmodifiableMap(writes);
+    }
+    private static Map<String,Object> normalizePreferenceGroup(Map<String, ?> incoming,
+            boolean overlayFractions) {
         Objects.requireNonNull(incoming);
         Map<String,Object> normalized=new HashMap<>();
         for (Map.Entry<String,?> entry : incoming.entrySet()) {
@@ -51,7 +75,7 @@ final class BackupPreviewCounts {
             }
             normalized.put(entry.getKey(),value);
         }
-        return compare(current,normalized,allowed);
+        return normalized;
     }
     private static boolean scalar(Object value) {
         if (value instanceof Float) return Float.isFinite((Float)value);

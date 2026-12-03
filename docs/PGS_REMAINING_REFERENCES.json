@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2397,
-  "text_files": 1310,
-  "remaining_files": 1211,
-  "remaining_occurrences": 34463,
+  "tracked_files": 2402,
+  "text_files": 1315,
+  "remaining_files": 1212,
+  "remaining_occurrences": 34465,
   "remaining_by_category": {
     "documentation": 1957,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26366,
-    "other": 3676,
+    "other": 3678,
     "release_history": 61,
     "tests": 1474,
     "workflows": 769
@@ -5556,6 +5556,11 @@
       "path": "tools/central/gate-r715.test.mjs",
       "category": "other",
       "occurrences": 4
+    },
+    {
+      "path": "tools/central/install-progress-activity.mjs",
+      "category": "other",
+      "occurrences": 2
     },
     {
       "path": "tools/check.py",

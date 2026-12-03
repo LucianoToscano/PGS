@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2370,
-  "text_files": 1283,
-  "remaining_files": 1188,
-  "remaining_occurrences": 34295,
+  "tracked_files": 2373,
+  "text_files": 1286,
+  "remaining_files": 1191,
+  "remaining_occurrences": 34333,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26328,
+    "native": 26363,
     "other": 3641,
     "release_history": 61,
-    "tests": 1385,
+    "tests": 1388,
     "workflows": 765
   },
   "tracked_name_matches": [],
@@ -1545,7 +1545,7 @@
     {
       "path": "pgs/native/encounter_host.cpp",
       "category": "native",
-      "occurrences": 532
+      "occurrences": 537
     },
     {
       "path": "pgs/native/encounter_host.h",
@@ -2495,7 +2495,7 @@
     {
       "path": "pgs/native/runtime_transport.h",
       "category": "native",
-      "occurrences": 86
+      "occurrences": 88
     },
     {
       "path": "pgs/native/runtime_transport_jni.cpp",
@@ -2510,7 +2510,7 @@
     {
       "path": "pgs/native/runtime_transport_test.cpp",
       "category": "native",
-      "occurrences": 143
+      "occurrences": 149
     },
     {
       "path": "pgs/native/safari_always_hit_test.cpp",
@@ -2861,6 +2861,21 @@
       "path": "pgs/native/throws_test.cpp",
       "category": "native",
       "occurrences": 15
+    },
+    {
+      "path": "pgs/native/trainer_privacy.cpp",
+      "category": "native",
+      "occurrences": 20
+    },
+    {
+      "path": "pgs/native/trainer_privacy_policy.h",
+      "category": "native",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/native/trainer_privacy_policy_test.cpp",
+      "category": "native",
+      "occurrences": 1
     },
     {
       "path": "pgs/native/transfer_execution.cpp",
@@ -4900,7 +4915,7 @@
     {
       "path": "pgs/test/test_account_restart_lifecycle.py",
       "category": "tests",
-      "occurrences": 14
+      "occurrences": 17
     },
     {
       "path": "pgs/test/test_account_restart_manifest.py",
@@ -5959,12 +5974,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 629,
-    "remaining_occurrences": 26692,
+    "remaining_files": 632,
+    "remaining_occurrences": 26723,
     "by_form": {
-      "camelcase": 5923,
-      "lowercase": 4247,
-      "uppercase": 16522
+      "camelcase": 5931,
+      "lowercase": 4260,
+      "uppercase": 16532
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -7674,10 +7689,10 @@
       },
       {
         "path": "pgs/native/encounter_host.cpp",
-        "occurrences": 514,
+        "occurrences": 519,
         "by_form": {
-          "camelcase": 108,
-          "lowercase": 140,
+          "camelcase": 109,
+          "lowercase": 144,
           "uppercase": 266
         }
       },
@@ -9263,11 +9278,11 @@
       },
       {
         "path": "pgs/native/runtime_transport.h",
-        "occurrences": 82,
+        "occurrences": 84,
         "by_form": {
           "camelcase": 14,
           "lowercase": 2,
-          "uppercase": 66
+          "uppercase": 68
         }
       },
       {
@@ -9288,11 +9303,11 @@
       },
       {
         "path": "pgs/native/runtime_transport_test.cpp",
-        "occurrences": 137,
+        "occurrences": 143,
         "by_form": {
           "camelcase": 14,
           "lowercase": 4,
-          "uppercase": 119
+          "uppercase": 125
         }
       },
       {
@@ -9872,6 +9887,29 @@
         "by_form": {
           "camelcase": 7,
           "lowercase": 6
+        }
+      },
+      {
+        "path": "pgs/native/trainer_privacy.cpp",
+        "occurrences": 16,
+        "by_form": {
+          "camelcase": 7,
+          "lowercase": 7,
+          "uppercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/trainer_privacy_policy.h",
+        "occurrences": 1,
+        "by_form": {
+          "lowercase": 1
+        }
+      },
+      {
+        "path": "pgs/native/trainer_privacy_policy_test.cpp",
+        "occurrences": 1,
+        "by_form": {
+          "lowercase": 1
         }
       },
       {

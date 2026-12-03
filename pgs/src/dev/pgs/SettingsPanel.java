@@ -6,6 +6,7 @@ import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.text.InputType;
+import android.text.InputFilter;
 import android.view.*;
 import android.widget.*;
 import java.util.Locale;

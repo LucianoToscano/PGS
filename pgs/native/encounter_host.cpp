@@ -51,6 +51,8 @@
 #include "shundo.h"
 #include "shiny_scan.h"
 #include "battery.h"
+void pgs_trainer_privacy_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata);
+void pgs_trainer_privacy_stop(uint64_t tid);
 #include "remote_gym.h"
 #include "gift_batch.h"
 #include "dailies.h"
@@ -2628,6 +2630,7 @@ static int api_tick(uint64_t proven_tid) {
     pgs_shiny_scan_tick(os_tid, &g_md);
   }
   pgs_battery_tick(os_tid, &g_md);
+  pgs_trainer_privacy_tick(os_tid,&g_md);
   if(!raid_block)pgs_buddy_emotion_tick(os_tid, &g_md);
 
 
@@ -2647,6 +2650,7 @@ static int api_stop(uint64_t proven_tid) {
   if (!tid || (proven_tid && proven_tid != tid)) return PGS_EH_RETRY;
   g_stopped = true;
   if (tid != 0) {
+    pgs_trainer_privacy_stop(tid);
     pgs_auto_raid_stop(tid);
     pgs_auto_rocket_stop(tid);
     pgs_auto_max_stop(tid);

@@ -307,7 +307,13 @@ final class PgsAssetManager {
         String key = nativeKey(kind, identity);
         if (key == null) return null;
         Bitmap bitmap = CACHE.get(key);
-        if(bitmap==null||bitmap.isRecycled()){offer(kind,identity);return null;}
+        // A recycled entry must be removed, otherwise the mailbox worker sees a cache
+        // hit and never retries the exact native identity.
+        if (bitmap != null && bitmap.isRecycled()) {
+            CACHE.remove(key);
+            bitmap = null;
+        }
+        if(bitmap==null){offer(kind,identity);return null;}
         return bitmap;
     }
 
@@ -398,17 +404,32 @@ final class PgsAssetManager {
         final String source = PgAssets.rooted() ? "root:" : "apk:";
         final String key = source + sample + ":" + path;
         Bitmap cached = CACHE.get(key);
-        if (cached != null) return cached == MISSING ? null : cached;
+        if (cached == MISSING) return null;
+        if (cached != null) {
+            if (!cached.isRecycled()) return cached;
+            CACHE.remove(key);
+        }
         Bitmap bitmap = null;
         try (InputStream in = PgAssets.open(context, path)) {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inPreferredConfig = Bitmap.Config.ARGB_8888;
             options.inSampleSize = sample;
             bitmap = BitmapFactory.decodeStream(in, null, options);
+        } catch (OutOfMemoryError unavailable) {
+            // Transient memory pressure is not proof that the file is missing.
+            // Do not poison the negative cache; the next request may succeed.
+            return null;
         } catch (Exception ignored) {
             // An unavailable resource must not change any menu or gameplay action.
         }
-        CACHE.put(key, bitmap != null ? bitmap : MISSING);
+        if (bitmap == null || bitmap.isRecycled()) {
+            CACHE.put(key, MISSING);
+            return null;
+        }
+        // An oversized individual image would evict the entire 6 MiB LRU before
+        // immediately being evicted itself. Render it uncached with the existing
+        // requested sampling, preserving all the small sprites already loaded.
+        if (bitmap.getAllocationByteCount() <= CACHE_BYTES) CACHE.put(key, bitmap);
         return bitmap;
     }
 }

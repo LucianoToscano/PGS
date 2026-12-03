@@ -300,6 +300,11 @@ final class PokemonSpeciesDialog {
                     icon=new android.graphics.drawable.BitmapDrawable(ui.getResources(),art);
                     float scale=Math.min((float)dp(36)/art.getWidth(),(float)dp(36)/art.getHeight());
                     icon.setBounds(0,0,Math.max(1,Math.round(art.getWidth()*scale)),Math.max(1,Math.round(art.getHeight()*scale)));
+                } else {
+                    // Keep the row aligned and show an unmistakably generic placeholder.
+                    // Never substitute a different Pokémon or a guessed form.
+                    icon=ui.getDrawable(android.R.drawable.ic_menu_help);
+                    if(icon!=null)icon.setBounds(0,0,dp(36),dp(36));
                 }
                 cb.setCompoundDrawablePadding(dp(8));
                 cb.setCompoundDrawablesRelative(null,null,icon,null);

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'none'">
+<title>PGS · Coleção offline</title>
+<style>
+:root{color-scheme:light dark;--accent:#176dba;--border:#8994a1;--muted:#697582;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:auto;max-width:1040px;padding:20px;line-height:1.5}header{border-bottom:1px solid var(--border);margin-bottom:16px}
+h1{font-size:1.6rem;margin:0}h2{font-size:1.1rem;margin:0 0 12px}p{margin:8px 0}section{border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0}
+label{display:block;font-weight:600}input,select,button,textarea{font:inherit;min-height:44px;color:inherit}input[type=checkbox]{min-height:auto;width:18px;height:18px;vertical-align:middle}input:not([type=checkbox]),select,textarea{max-width:100%;width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;background:Canvas}button{border:1px solid var(--border);border-radius:8px;padding:8px 14px;background:Canvas;cursor:pointer}button.primary{background:var(--accent);color:white;border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #e89523;outline-offset:2px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.checks{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}.checks label{font-weight:400}small{color:var(--muted)}@media(prefers-color-scheme:dark){:root{--muted:#aebac8}}.table{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}td,th{border-bottom:1px solid var(--border);padding:8px;overflow-wrap:anywhere}thead th{font-size:.85rem}#status{overflow-wrap:anywhere}#status[data-error=true]{font-weight:700}progress{width:100%;height:12px}textarea{resize:vertical}footer{font-size:.85rem}
+</style>
+<script defer src="collection.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><h1>PGS · Coleção offline</h1><p>Busca, prévia e exportação de dados escolhidos por você. Sem conexão com o jogo, conta ou servidor.</p></header>
+<main>
+<section aria-labelledby="sourceTitle"><h2 id="sourceTitle">1. Dados locais</h2><label for="source">Arquivo JSON de coleção (até 8 MiB / 20.000 registros)</label><input id="source" type="file" accept=".json,application/json">
+<div class="actions"><button id="demo">Carregar exemplo fictício</button><button id="clear">Limpar coleção</button><button id="cancel" disabled>Cancelar operação</button></div>
+<p id="status" role="status" aria-live="polite">Nenhuma coleção carregada.</p><progress id="progress" aria-label="Progresso da operação" value="0" max="1"></progress>
+</section>
+<section aria-labelledby="searchTitle"><h2 id="searchTitle">2. Filtros e gerador de busca</h2>
+<div class="grid"><div><label for="query">Busca local</label><input id="query" maxlength="256" placeholder="Nome, espécie, ataque, Dex"></div><div><label for="iv">Avaliação IV</label><select id="iv"><option value="any">Qualquer</option><option value="hundo">100% · Hundo</option><option value="nundo">0/0/0 · Nundo</option><option value="pvp">0/15/15 · Candidato PvP</option><option value="three">3 estrelas</option></select></div><div><label for="size">Tamanho</label><select id="size"><option value="any">Qualquer</option><option value="xxl">XXL</option><option value="xxs">XXS</option></select></div><div><label for="dex">Dex (gerador do jogo)</label><input id="dex" inputmode="numeric" maxlength="16" placeholder="Ex.: 25"></div></div>
+<div class="checks"><label><input type="checkbox" id="shiny"> Shiny</label><label><input type="checkbox" id="shadow"> Sombrio</label><label><input type="checkbox" id="background"> Fundo especial</label><label><input type="checkbox" id="specialMove"> Ataque especial</label></div>
+<div class="actions"><button class="primary" id="preview">Filtrar coleção</button><button id="generate">Gerar busca do jogo</button><button id="reset">Limpar filtros</button></div>
+<label for="expression">Busca para copiar manualmente</label><textarea id="expression" rows="2" readonly></textarea><p id="expressionNote"><small>Termos do jogo em inglês; traduza conforme o idioma configurado. O campo de busca textual filtra apenas o arquivo local. 0/15/15 não garante Rank 1.</small></p>
+</section>
+<section aria-labelledby="resultsTitle"><h2 id="resultsTitle">3. Prévia</h2><p id="count" aria-live="polite">Nenhum resultado.</p><div class="table"><table><thead><tr><th scope="col">Dex</th><th scope="col">Espécie</th><th scope="col">PC</th><th scope="col">Nível</th><th scope="col">IV (A/D/S)</th><th scope="col">Tamanho</th><th scope="col">Ataques</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section aria-labelledby="exportTitle"><h2 id="exportTitle">4. Exportação</h2><div class="grid"><div><label for="format">Formato</label><select id="format"><option value="csv">CSV de coleção</option><option value="json">JSON de coleção</option><option value="pvpoke">CSV PvPoke (sem cabeçalho)</option></select></div><div><label for="scope">Abrangência</label><select id="scope"><option value="all">Coleção inteira</option><option value="filtered">Filtros atuais</option></select></div></div><div class="actions"><button class="primary" id="export">Preparar arquivo</button><a id="download" hidden download>Baixar arquivo pronto</a></div><p><small>PvPoke exige ID de espécie/forma explícito, nível e ataques válidos; registros incompletos são separados da exportação. Apelidos, tokens e IDs de conta não são exportados. CSV de coleção neutraliza fórmulas em células de texto.</small></p></section>
+</main><footer>Ferramenta independente de homologação; não lê inventário ao vivo e não modifica o jogo. Nenhum dado é salvo automaticamente.</footer>
+</body></html>

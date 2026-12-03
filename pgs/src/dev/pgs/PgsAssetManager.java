@@ -20,11 +20,20 @@ final class PgsAssetManager {
     private static final int CACHE_BYTES = 6 * 1024 * 1024;
     // Charge negative and small entries at least 4 KiB so both bytes and entry count are bounded.
     private static final int MIN_ENTRY_BYTES = 4096;
-    private static final Bitmap MISSING = Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8);
-    private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(CACHE_BYTES) {
-        @Override protected int sizeOf(String key, Bitmap value) {
-            return value == MISSING ? MIN_ENTRY_BYTES : Math.max(MIN_ENTRY_BYTES, value.getAllocationByteCount());
+    // Freeze each entry's weight at insertion: a caller recycling a bitmap
+    // must not make LruCache's later subtraction use a different allocation size.
+    private static final class CacheEntry {
+        final Bitmap bitmap;
+        final int bytes;
+        CacheEntry(Bitmap bitmap) {
+            this.bitmap = bitmap;
+            this.bytes = bitmap == null ? MIN_ENTRY_BYTES :
+                Math.max(MIN_ENTRY_BYTES, bitmap.getAllocationByteCount());
         }
+    }
+    private static final CacheEntry MISSING = new CacheEntry(null);
+    private static final LruCache<String, CacheEntry> CACHE = new LruCache<String, CacheEntry>(CACHE_BYTES) {
+        @Override protected int sizeOf(String key, CacheEntry value) { return value.bytes; }
     };
 
     // The bridge opens a session; the native worker checks metadata and ownership
@@ -257,9 +266,9 @@ final class PgsAssetManager {
             bitmap.getWidth() < 1 || bitmap.getHeight() < 1 ||
             bitmap.getWidth() > MAX_NATIVE_EDGE || bitmap.getHeight() > MAX_NATIVE_EDGE ||
             bitmap.getAllocationByteCount() > MAX_NATIVE_BYTES) return false;
-        Bitmap previous = CACHE.get(key);
-        if (previous != bitmap) {
-            CACHE.put(key, bitmap);
+        CacheEntry previous = CACHE.get(key);
+        if (previous == null || previous.bitmap != bitmap) {
+            CACHE.put(key, new CacheEntry(bitmap));
             nativeRevision++;
         }
         return true;
@@ -306,8 +315,15 @@ final class PgsAssetManager {
         if (nativeSession == null) return null;
         String key = nativeKey(kind, identity);
         if (key == null) return null;
-        Bitmap bitmap = CACHE.get(key);
-        if(bitmap==null||bitmap.isRecycled()){offer(kind,identity);return null;}
+        CacheEntry entry = CACHE.get(key);
+        Bitmap bitmap = entry == null ? null : entry.bitmap;
+        // A recycled entry must be removed, otherwise the mailbox worker sees a cache
+        // hit and never retries the exact native identity.
+        if (bitmap != null && bitmap.isRecycled()) {
+            CACHE.remove(key);
+            bitmap = null;
+        }
+        if(bitmap==null){offer(kind,identity);return null;}
         return bitmap;
     }
 
@@ -397,18 +413,33 @@ final class PgsAssetManager {
         // The process may initialize its Root payload after an earlier APK asset lookup.
         final String source = PgAssets.rooted() ? "root:" : "apk:";
         final String key = source + sample + ":" + path;
-        Bitmap cached = CACHE.get(key);
-        if (cached != null) return cached == MISSING ? null : cached;
+        CacheEntry cached = CACHE.get(key);
+        if (cached == MISSING) return null;
+        if (cached != null) {
+            if (!cached.bitmap.isRecycled()) return cached.bitmap;
+            CACHE.remove(key);
+        }
         Bitmap bitmap = null;
         try (InputStream in = PgAssets.open(context, path)) {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inPreferredConfig = Bitmap.Config.ARGB_8888;
             options.inSampleSize = sample;
             bitmap = BitmapFactory.decodeStream(in, null, options);
+        } catch (OutOfMemoryError unavailable) {
+            // Transient memory pressure is not proof that the file is missing.
+            // Do not poison the negative cache; the next request may succeed.
+            return null;
         } catch (Exception ignored) {
             // An unavailable resource must not change any menu or gameplay action.
         }
-        CACHE.put(key, bitmap != null ? bitmap : MISSING);
+        if (bitmap == null || bitmap.isRecycled()) {
+            CACHE.put(key, MISSING);
+            return null;
+        }
+        // An oversized individual image would evict the entire 6 MiB LRU before
+        // immediately being evicted itself. Render it uncached with the existing
+        // requested sampling, preserving all the small sprites already loaded.
+        if (bitmap.getAllocationByteCount() <= CACHE_BYTES) CACHE.put(key, new CacheEntry(bitmap));
         return bitmap;
     }
 }

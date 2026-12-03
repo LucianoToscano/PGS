@@ -30,9 +30,9 @@ PulseLease pulse_lease;
 uint64_t pulse_retry=0;
 HandoffLease handoff_lease;
 uint64_t handoff_retry=0;
-struct OutcomeIntent {uint64_t epoch=0,lease=0,serial=0,sample=0;std::vector<uint16_t> text;};
+struct OutcomeIntent {uint64_t epoch=0,lease=0,serial=0,sample=0;std::vector<uint16_t> text;std::vector<RewardNotice> rewards;};
 OutcomeIntent outcome_intent;
-struct OutcomeDetail {uint64_t epoch=0,lease=0,sample=0;int kind=0;bool success=false;int xp=-1;std::vector<uint16_t> name;};
+struct OutcomeDetail {uint64_t epoch=0,lease=0,sample=0;int kind=0;bool success=false;int xp=-1;std::vector<uint16_t> name;std::vector<RewardNotice> rewards;};
 OutcomeDetail outcome_detail;
 uint64_t outcome_seen=0;
 struct OutcomeLease {uintptr_t receipt=0;uint64_t until=0;};
@@ -881,6 +881,109 @@ void toast_ref(void *obj,void *declaring,const char *name,const char *type,void 
     check(k&&!fn<bool(*)(void*)>(boot.meta.class_is_valuetype)(k)&&(!value||assignable(k,value)));
     fn<void(*)(void*,void*,void*)>(symbol("field_set_value_object"))(obj,f,value);
 }
+// Read only the same three LootProto fields used by the original foreground
+// Explorer Gadget's GatherBubbleData(FortSearchOutProto). Items, egg, gift and
+// other response fields are not a second source of inventory item counts.
+void *reward_ref(void *obj,const char *name,const char *type){
+    auto f=toast_field(obj,klass(obj),name,type);
+    auto t=fn<const void*(*)(void*)>(boot.meta.field_get_type)(f);
+    auto k=fn<void*(*)(const void*)>(boot.meta.class_from_type)(t);
+    check(k&&!fn<bool(*)(void*)>(boot.meta.class_is_valuetype)(k));
+    void *value=nullptr;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(obj,f,&value);
+    check(!value||assignable(k,value));return value;
+}
+int32_t reward_enum_literal(void *k,const char *name){
+    check(fn<bool(*)(void*)>(boot.meta.class_is_enum)(k)&&
+          name_of(fn<const void*(*)(void*)>(boot.meta.class_enum_basetype)(k))=="System.Int32");
+    auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(k,name);
+    check(f&&(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&0x8050)==0x8050);
+    int32_t value=0;fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(f,&value);return value;
+}
+std::vector<int32_t> basic_reward_items(){
+    auto k=class_of("Holoholo.Rpc","Item");
+    std::vector<int32_t> ids;
+    for(const char *name:{"PokeBall","GreatBall","UltraBall","Potion","SuperPotion","HyperPotion","MaxPotion",
+                         "Revive","MaxRevive","RazzBerry","NanabBerry","PinapBerry","GoldenRazzBerry","GoldenPinapBerry"}){
+        int32_t id=reward_enum_literal(k,name);check(id>0&&id<=100000);ids.push_back(id);
+    }
+    return ids;
+}
+bool basic_reward_item(const std::vector<int32_t>& ids,int32_t id){
+    for(int32_t v:ids)if(v==id)return true;
+    return false;
+}
+std::vector<RewardNotice> read_spin_rewards(void *result,uint64_t start){
+    check(exact(result,"Holoholo.Rpc","FortSearchOutProto"));
+    auto ids=basic_reward_items();
+    Root normal(reward_ref(result,"Loot","Holoholo.Rpc.LootProto"));
+    Root bonus(reward_ref(result,"BonusLoot","Holoholo.Rpc.LootProto"));
+    Root team(reward_ref(result,"TeamBonusLoot","Holoholo.Rpc.LootProto"));
+    // Aliased collections cannot safely be considered independent awards.
+    check((!normal.get()||normal.get()!=bonus.get())&&(!normal.get()||normal.get()!=team.get())&&
+          (!bonus.get()||bonus.get()!=team.get()));
+    std::vector<RewardNotice> out;
+    Root *loots[]={&normal,&bonus,&team};
+    int observed=0;
+    for(int category=0;category<3;category++){
+        auto loot=loots[category]->get();if(!loot)continue;
+        check(exact(loot,"Holoholo.Rpc","LootProto"));
+        Root rows(reward_ref(loot,"LootItem","Niantic.Protobuf.Collections.RepeatedField`1<Holoholo.Rpc.LootItemProto>"));
+        check(rows.get());
+        auto count=unbox<int32_t>(get(rows.get(),"get_Count","System.Int32"),"System","Int32");
+        check(count>=0&&count<=24&&observed+count<=24);observed+=count;
+        auto element=method(klass(rows.get()),"get_Item","Holoholo.Rpc.LootItemProto",{"System.Int32"});
+        check(element!=nullptr);
+        for(int32_t i=0;i<count;i++){
+            auto now=now_ms();check(now>=start&&now-start<=120);
+            void *args[]={&i};Root entry(invoke(element,rows.get(),args));
+            check(exact(entry.get(),"Holoholo.Rpc","LootItemProto"));
+            if(!boolean(entry.get(),"get_HasItem"))continue;
+            int32_t id=unbox<int32_t>(get(entry.get(),"get_Item","Holoholo.Rpc.Item"),"Holoholo.Rpc","Item");
+            // Special rewards (eggs, stickers, raid tickets and other item
+            // semantics) require their own exact native source path.
+            if(!basic_reward_item(ids,id))continue;
+            int32_t amount=outcome_int_field(entry.get(),"Count");
+            check(append_reward(out,{id,amount,category}));
+        }
+    }
+    return out;
+}
+bool reward_list_idle(void *service){
+    Root list(reward_ref(service,"<cumy>k__BackingField","Niantic.Holoholo.UI.IRewardItemToastListGuiController"));
+    if(!list.get())return true;
+    check(exact(list.get(),"Niantic.Holoholo.UI","RewardItemToastListGuiController")&&unity_alive(list.get()));
+    if(boolean(list.get(),"get_IsVisible"))return false;
+    Root entries(reward_ref(list.get(),"ecme","System.Collections.Generic.List`1<Niantic.Holoholo.UI.RewardItemToastItem>"));
+    return entries.get()&&unbox<int32_t>(get(entries.get(),"get_Count","System.Int32"),"System","Int32")==0;
+}
+void present_spin_rewards(const HandoffIntent &intent,void *service,const std::vector<RewardNotice>& rows,uint64_t sampled){
+    if(!valid_reward_batch(rows))return;
+    try{
+        check(exact(service,"Niantic.Holoholo.UI","ToastService")&&reward_list_idle(service));
+        auto iface=class_of("Niantic.Holoholo.UI","IToastService");
+        auto award=class_of("Niantic.Holoholo.UI","AwardType");
+        int32_t categories[]={reward_enum_literal(award,"Normal"),reward_enum_literal(award,"Bonus"),reward_enum_literal(award,"TeamBonus")};
+        check(categories[0]!=categories[1]&&categories[0]!=categories[2]&&categories[1]!=categories[2]);
+        auto ids=basic_reward_items();
+        for(auto r:rows)check(basic_reward_item(ids,r.item));
+        auto m=method(iface,"RewardItem","System.Void",{"Holoholo.Rpc.Item","System.Int32","Niantic.Holoholo.UI.AwardType"});
+        check(m&&assignable(iface,service));
+        auto impl=fn<void*(*)(void*,void*)>(symbol("object_get_virtual_method"))(service,m);
+        check(impl!=nullptr);
+        // This is the native reward-list presentation, not an award or
+        // inventory mutation. Its own controller owns icon requests and
+        // dismissal. Never clear a shared list or replay a failed batch.
+        for(auto r:rows){
+            const uint64_t now=now_ms();
+            {std::lock_guard<std::mutex> lock(mailbox);
+             check(generation==intent.epoch&&handoff_intent.serial==intent.serial&&
+                   now<handoff_intent.until&&fresh_outcome(now,sampled));}
+            check(pgs_map_hud_visible&&pgs_map_hud_visible());
+            int32_t id=r.item,count=r.count,category=categories[r.category];
+            void *args[]={&id,&count,&category};invoke(impl,service,args);
+        }
+    }catch(...){/* One-shot optional visuals, never retry or affect gameplay. */}
+}
 void toast_duration(void *obj,void *base,float duration){
     // Nullable<Single> layout is verified from the running metadata; no
     // assumed managed object offset or raw write to the original device.
@@ -977,6 +1080,9 @@ void tick_outcome(const HandoffIntent &intent,void *view,uint64_t now){
             {"System.String","Niantic.Holoholo.UI.AnchoredPgoToastParams"},args));
         check(receipt.get()&&assignable(receipt_class,receipt.get()));
         outcome_lease={receipt.detach(),now+uint64_t(duration*1000.f)+250};
+        // The existing anchored notice/XP remains intact. The separate native
+        // item-toast list is optional and must have been idle.
+        present_spin_rewards(intent,service.get(),item.rewards,item.sample);
     }catch(...){/* Optional native notice; existing status/notification stays. */}
 }
 void clear_handoff_ack(){
@@ -1229,7 +1335,9 @@ bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std:
     const bool matched=detail.epoch==epoch&&detail.lease==handoff_intent.serial&&
         fresh_outcome(now,detail.sample)&&outcome_detail_matches(detail.sample,sampled,detail.kind,kind,detail.success,success);
     auto message=matched?outcome_text(text,detail.name,detail.xp,success):text;
-    outcome_seen=serial;outcome_intent={epoch,handoff_intent.serial,serial,sampled,std::move(message)};return true;
+    std::vector<RewardNotice> rewards;
+    if(matched&&kind==2&&success&&valid_reward_batch(detail.rewards))rewards=std::move(detail.rewards);
+    outcome_seen=serial;outcome_intent={epoch,handoff_intent.serial,serial,sampled,std::move(message),std::move(rewards)};return true;
 }
 }
 bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTargetProjection *out){
@@ -1267,6 +1375,7 @@ void pgs_native_explorer_outcome_detail(void *response,void *target,bool spin,bo
             if(success){
                 int xp=outcome_int_field(result.get(),"XpAwarded");
                 if(valid_reward_xp(xp))detail.xp=xp;
+                try{detail.rewards=read_spin_rewards(result.get(),start);}catch(...){detail.rewards.clear();}
             }
         }else{
             check(exact(result.get(),"Holoholo.Rpc","CatchPokemonOutProto"));
@@ -1279,7 +1388,7 @@ void pgs_native_explorer_outcome_detail(void *response,void *target,bool spin,bo
             }
             detail.name=localized_outcome_species(view,id);
         }
-        if(detail.name.empty()&&detail.xp<0)return;
+        if(detail.name.empty()&&detail.xp<0&&detail.rewards.empty())return;
         detail.sample=now_ms();
         std::lock_guard<std::mutex> lock(mailbox);
         if(generation==detail.epoch&&handoff_intent.serial==detail.lease&&detail.sample>=start&&

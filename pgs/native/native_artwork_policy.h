@@ -39,6 +39,37 @@ inline bool outcome_detail_matches(uint64_t native_sample,uint64_t java_sample,i
            (native_kind==1||native_kind==2)&&native_kind==java_kind&&native_success==java_success;
 }
 inline bool valid_reward_xp(int xp){return xp>=0&&xp<=10000000;}
+// Basic inventory rewards, not a total of the entire server loot response.
+// Categories are local receipt indices, translated to the runtime enum names.
+struct RewardNotice {int item=0,count=0,category=0;};
+constexpr size_t kRewardRows=8;
+constexpr int kRewardTotal=40;
+inline bool valid_reward_row(RewardNotice r){
+    return r.item>0&&r.item<=100000&&r.count>0&&r.count<=20&&r.category>=0&&r.category<=2;
+}
+inline bool valid_reward_batch(const std::vector<RewardNotice>& rows){
+    if(rows.empty()||rows.size()>kRewardRows)return false;
+    int total=0;
+    for(size_t i=0;i<rows.size();i++){
+        const auto r=rows[i];
+        if(!valid_reward_row(r))return false;
+        total+=r.count;
+        if(total>kRewardTotal)return false;
+        for(size_t j=0;j<i;j++)if(rows[j].item==r.item&&rows[j].category==r.category)return false;
+    }
+    return true;
+}
+inline bool append_reward(std::vector<RewardNotice>& rows,RewardNotice next){
+    if(!valid_reward_row(next))return false;
+    auto candidate=rows;
+    bool merged=false;
+    for(auto &r:candidate)if(r.item==next.item&&r.category==next.category){
+        r.count+=next.count;merged=true;break;
+    }
+    if(!merged)candidate.push_back(next);
+    if(!valid_reward_batch(candidate))return false;
+    rows.swap(candidate);return true;
+}
 inline bool valid_outcome_name(const std::vector<uint16_t> &name){
     if(name.empty()||name.size()>40||!valid_outcome_text(name))return false;
     for(uint16_t c:name)if(c==0x2028||c==0x2029||(c>=0x202a&&c<=0x202e)||(c>=0x2066&&c<=0x2069))return false;

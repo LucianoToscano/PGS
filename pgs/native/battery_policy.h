@@ -1,5 +1,5 @@
 #pragma once
-// Conditional restoration: do not overwrite a newer value selected by the game.
+// PGS graphics ownership policy: conditional restoration must not overwrite a newer value selected by the game.
 namespace battery_policy {
 template<class T>struct Knob {
  bool applied=false;T original{},ours{};

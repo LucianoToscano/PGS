@@ -31,13 +31,15 @@ final class PgsAssetManager {
     // before touching a game resource. Unavailable artwork always falls back.
     enum GameArt {
         ITEM, SPECIES_BASE, SPECIES_VARIANT, EGG, INCUBATOR, MEDAL, TYPE,
-        BUDDY, REWARD, TEAM, GYM, MAP_OBJECT, RAID, EFFECT_FRAME, MODEL_THUMBNAIL, EXPLORER_DEVICE, EXPLORER_BACKGROUND
+        BUDDY, REWARD, TEAM, GYM, MAP_OBJECT, RAID, EFFECT_FRAME, MODEL_THUMBNAIL, EXPLORER_DEVICE, EXPLORER_BACKGROUND, EXPLORER_LAYOUT
     }
     static final class NativeSession {
         private NativeSession() {}
     }
     private static NativeSession nativeSession;
     private static long nativeRevision;
+    private static ExplorerLayout explorerLayout;
+    private static final long LAYOUT_TTL_NS=8_000_000_000L,LAYOUT_REFRESH_NS=2_000_000_000L;
     private static final String NATIVE_PREFIX = "native:";
     private static final int MAX_NATIVE_EDGE = 512;
     private static final int MAX_NATIVE_BYTES = 1024 * 1024;
@@ -61,6 +63,28 @@ final class PgsAssetManager {
             this.art=art;this.identity=identity;this.key=nativeKey(art,identity);
             this.kind=kind;this.id=id;this.flags=flags;this.name=name;
         }
+    }
+
+    // Screen-space rectangles only, never Unity pointers or disguised Bitmap data.
+    static final class ExplorerLayout {
+        final int width,height;
+        final float left,top,right,bottom,iconLeft,iconTop,iconRight,iconBottom;
+        final long received;
+        private ExplorerLayout(int w,int h,float[] r,long now){
+            width=w;height=h;left=r[0];top=r[1];right=r[2];bottom=r[3];
+            iconLeft=r[4];iconTop=r[5];iconRight=r[6];iconBottom=r[7];received=now;
+        }
+        static ExplorerLayout decode(int w,int h,ByteBuffer b,long now){
+            if(w<1||h<1||w>16384||h>16384||b.remaining()!=32)return null;
+            float[] r=new float[8];
+            for(int i=0;i<8;i++){r[i]=b.getFloat();if(!Float.isFinite(r[i]))return null;}
+            for(int i=0;i<8;i+=4)if(r[i]<0||r[i+1]<0||r[i+2]>w||r[i+3]>h||r[i+2]-r[i]<1||r[i+3]-r[i+1]<1)return null;
+            if(r[2]-r[0]>w*.4f||r[3]-r[1]>h*.4f||r[4]<r[0]||r[5]<r[1]||r[6]>r[2]||r[7]>r[3])return null;
+            return new ExplorerLayout(w,h,r,now);
+        }
+        float boxWidth(){return right-left;}
+        float boxHeight(){return bottom-top;}
+        boolean fresh(int w,int h,long now){long age=now-received;return w==width&&h==height&&age>=0&&age<LAYOUT_TTL_NS;}
     }
 
     private PgsAssetManager() {}
@@ -104,6 +128,7 @@ final class PgsAssetManager {
                 case EXPLORER_BACKGROUND:
                     if(!identity.equals("map-on")&&!identity.equals("map-off"))return null;
                     kind=15;flags=identity.equals("map-on")?1:0;break;
+                case EXPLORER_LAYOUT:if(!identity.equals("map-layout"))return null;kind=16;break;
                 // No guessed identities for form, team, map or 3D thumbnails.
                 default:return null;
             }
@@ -174,7 +199,7 @@ final class PgsAssetManager {
                 }
                 boolean ok=acceptPacket(session,flight,packet);
                 synchronized(PgsAssetManager.class){
-                    if(bridgeEpoch==epoch&&bridgeEnabled)cooldown(flight,ok?2_000_000_000L:RETRY_NS);
+                    if(bridgeEpoch==epoch&&bridgeEnabled)cooldown(flight,ok?2_000_000_000L:flight.art==GameArt.EXPLORER_LAYOUT?5_000_000_000L:RETRY_NS);
                 }
                 return;
             }
@@ -204,6 +229,13 @@ final class PgsAssetManager {
         int w=b.getInt(),h=b.getInt(),nameSize=b.getInt();
         if(nameSize<0||nameSize>MAX_NATIVE_NAME||nameSize!=req.name.length()||b.remaining()<nameSize)return false;
         for(int i=0;i<nameSize;i++)if((b.get()&255)!=req.name.charAt(i))return false;
+        if(req.art==GameArt.EXPLORER_LAYOUT){
+            ExplorerLayout layout=ExplorerLayout.decode(w,h,b,System.nanoTime());
+            synchronized(PgsAssetManager.class){
+                if(session==null||session!=nativeSession||layout==null)return false;
+                explorerLayout=layout;return true;
+            }
+        }
         if(w<1||h<1||w>MAX_NATIVE_EDGE||h>MAX_NATIVE_EDGE||b.remaining()!=w*h*4)return false;
         byte[] rgba=new byte[b.remaining()];b.get(rgba);
         return publishNativePixels(session,req.art,req.identity,w,h,true,rgba);
@@ -229,6 +261,7 @@ final class PgsAssetManager {
     }
 
     private static void clearNative() {
+        explorerLayout=null;
         for (String key : CACHE.snapshot().keySet())
             if (key.startsWith(NATIVE_PREFIX)) CACHE.remove(key);
     }
@@ -239,6 +272,7 @@ final class PgsAssetManager {
         if (kind == null || identity == null || identity.length() > 128 ||
             !identity.matches("[A-Za-z0-9_-]+")) return null;
         if (kind == GameArt.EXPLORER_DEVICE && !"map-device".equals(identity)) return null;
+        if (kind == GameArt.EXPLORER_LAYOUT && !"map-layout".equals(identity)) return null;
         if (kind == GameArt.EXPLORER_BACKGROUND && !"map-on".equals(identity) && !"map-off".equals(identity)) return null;
         if (kind == GameArt.ITEM || kind == GameArt.SPECIES_BASE) {
             try {
@@ -258,7 +292,7 @@ final class PgsAssetManager {
     static synchronized boolean publishNativeArt(NativeSession session, GameArt kind,
                                                  String identity, Bitmap bitmap) {
         String key = nativeKey(kind, identity);
-        if (session == null || session != nativeSession || key == null || bitmap == null ||
+        if (session == null || session != nativeSession || kind==GameArt.EXPLORER_LAYOUT || key == null || bitmap == null ||
             bitmap.isRecycled() || bitmap.isMutable() || bitmap.getConfig() != Bitmap.Config.ARGB_8888 ||
             bitmap.getWidth() < 1 || bitmap.getHeight() < 1 ||
             bitmap.getWidth() > MAX_NATIVE_EDGE || bitmap.getHeight() > MAX_NATIVE_EDGE ||
@@ -309,7 +343,7 @@ final class PgsAssetManager {
 
     /** Never blocks on Unity, downloads, reflection or a game RPC. */
     static synchronized Bitmap nativeArt(GameArt kind, String identity) {
-        if (nativeSession == null) return null;
+        if (nativeSession == null || kind==GameArt.EXPLORER_LAYOUT) return null;
         String key = nativeKey(kind, identity);
         if (key == null) return null;
         Bitmap bitmap = CACHE.get(key);
@@ -367,6 +401,12 @@ final class PgsAssetManager {
     /** Borrowed, exact native Explorer Gadget map sprite only; not a gameplay state. */
     static Bitmap explorerMapDevice(){return nativeArt(GameArt.EXPLORER_DEVICE,"map-device");}
     static Bitmap explorerMapBackground(boolean on){return nativeArt(GameArt.EXPLORER_BACKGROUND,on?"map-on":"map-off");}
+    static synchronized ExplorerLayout explorerMapLayout(int width,int height){
+        if(nativeSession==null||width<1||height<1)return null;
+        long now=System.nanoTime();ExplorerLayout v=explorerLayout;
+        if(v==null||!v.fresh(width,height,now)||now-v.received>=LAYOUT_REFRESH_NS)offer(GameArt.EXPLORER_LAYOUT,"map-layout");
+        return v!=null&&v.fresh(width,height,now)?v:null;
+    }
 
     /** Even if no artwork ever arrives, visible controls can retry after queue pressure/cooldown. */
     static boolean refreshDue(long previousRevision,long currentRevision,long nextRefresh,long now){

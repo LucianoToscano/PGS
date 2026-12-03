@@ -15,6 +15,18 @@ constexpr size_t kFrameMax = kHeader+kNameMax+kBytes;
 struct Rect { float x,y,w,h; };
 struct Crop { int32_t x,y,w,h; };
 struct Color { float r,g,b,a; };
+struct Bounds { float l,t,r,b; };
+struct ExplorerLayout { Bounds background,icon; };
+static_assert(sizeof(ExplorerLayout)==32,"Layout wire format");
+inline bool valid_bounds(Bounds b,int w,int h){
+    return std::isfinite(b.l)&&std::isfinite(b.t)&&std::isfinite(b.r)&&std::isfinite(b.b)&&
+        b.l>=0&&b.t>=0&&b.r<=w&&b.b<=h&&b.r-b.l>=1&&b.b-b.t>=1;
+}
+inline bool valid_explorer_layout(ExplorerLayout v,int w,int h){
+    if(w<1||h<1||w>16384||h>16384||!valid_bounds(v.background,w,h)||!valid_bounds(v.icon,w,h))return false;
+    const auto a=v.background,b=v.icon;
+    return a.r-a.l<=w*.4f&&a.b-a.t<=h*.4f&&b.l>=a.l&&b.t>=a.t&&b.r<=a.r&&b.b<=a.b;
+}
 static_assert(sizeof(Color)==16 && sizeof(Rect)==16, "Unity value ABI");
 inline bool integer(float f){return std::isfinite(f)&&std::floor(f)==f;}
 inline bool crop(Rect texture,Rect logical,int tw,int th,Crop &out){
@@ -75,7 +87,7 @@ inline bool valid_key(const Key &k){
         case TYPE:return k.id>0&&k.id<=18&&k.flags>=0&&k.flags<=3&&k.name.empty();
         case EGG:case EGG_IN_INCUBATOR:return k.id>0&&k.id<=100&&k.flags==0&&k.name.empty();
         case BUDDY_EMOTION:return k.id>=0&&k.id<=100&&k.flags==0&&k.name.empty();
-        case BEST_BUDDY:case EXPLORER_MAP_DEVICE:return k.id==0&&k.flags==0&&k.name.empty();
+        case BEST_BUDDY:case EXPLORER_MAP_DEVICE:case EXPLORER_MAP_LAYOUT:return k.id==0&&k.flags==0&&k.name.empty();
         case EXPLORER_MAP_BACKGROUND:return k.id==0&&(k.flags==0||k.flags==1)&&k.name.empty();
         case GYM_BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&k.name.empty();
         case QUEST_ICON:return k.id==0&&k.flags==0&&!k.name.empty();

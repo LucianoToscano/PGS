@@ -45,6 +45,16 @@ int main(){
     assert(valid({RAID_EGG,5,0,""})&&!valid({RAID_EGG,0,0,""}));
     assert(!valid({RAID_EGG,5,1,""})&&!valid({RAID_EGG,5,0,"guess"}));
     assert(valid({EXPLORER_MAP_DEVICE,0,0,""}));
+    assert(valid({EXPLORER_MAP_LAYOUT,0,0,""}));
+    assert(!valid({EXPLORER_MAP_LAYOUT,1,0,""})&&!valid({EXPLORER_MAP_LAYOUT,0,1,""})&&!valid({EXPLORER_MAP_LAYOUT,0,0,"guess"}));
+    ExplorerLayout layout{{640,120,712,192},{649,127,703,184}};
+    assert(valid_explorer_layout(layout,740,1536));
+    assert(!valid_explorer_layout(layout,700,1536));
+    assert(!valid_explorer_layout(layout,740,0));
+    auto wrong=layout;wrong.icon.l=630;assert(!valid_explorer_layout(wrong,740,1536));
+    wrong=layout;wrong.icon.r=wrong.icon.l;assert(!valid_explorer_layout(wrong,740,1536));
+    wrong=layout;wrong.background.l=0;assert(!valid_explorer_layout(wrong,740,1536));
+    wrong=layout;wrong.icon.t=std::numeric_limits<float>::quiet_NaN();assert(!valid_explorer_layout(wrong,740,1536));
     assert(valid({EXPLORER_MAP_BACKGROUND,0,0,""})&&valid({EXPLORER_MAP_BACKGROUND,0,1,""}));
     assert(!valid({EXPLORER_MAP_BACKGROUND,1,0,""})&&!valid({EXPLORER_MAP_BACKGROUND,0,2,""})&&!valid({EXPLORER_MAP_BACKGROUND,0,0,"guess"}));
     Color active{1.f,1.f,1.f,.8f},inactive{.2f,.2f,.2f,.6f};

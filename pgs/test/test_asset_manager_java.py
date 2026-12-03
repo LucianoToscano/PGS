@@ -175,7 +175,24 @@ public class AssetManagerTest {
     check(PgsAssetManager.refreshDue(3,4,1000,0),"Immediate revision refresh");
     check(!PgsAssetManager.refreshDue(3,3,1000,999),"Throttle repeated artwork requests");
     check(PgsAssetManager.refreshDue(3,3,1000,1000),"Retry even without successful publication");
+    Object geometry=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"map-layout");
+    check(geometry!=null&&request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"guess")==null,"Exact native layout route");
+    byte[] layoutPacket=java.nio.ByteBuffer.allocate(60).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(16).putInt(0).putInt(0).putInt(740).putInt(1536).putInt(0)
+        .putFloat(640).putFloat(120).putFloat(712).putFloat(192)
+        .putFloat(649).putFloat(127).putFloat(703).putFloat(184).array();
+    check(!((Boolean)accept.invoke(null,session,geometry,layoutPacket)),"Reject stale layout session");
+    check((Boolean)accept.invoke(null,next,geometry,layoutPacket),"Decode typed geometry");
+    PgsAssetManager.ExplorerLayout layout=PgsAssetManager.explorerMapLayout(740,1536);
+    check(layout!=null&&layout.boxWidth()==72&&layout.iconLeft-layout.left==9,"Native proportions");
+    check(PgsAssetManager.explorerMapLayout(1536,740)==null,"Reject changed viewport");
+    check(!layout.fresh(740,1536,layout.received+8_000_000_000L),"Reject expired geometry");
+    check(!(Boolean)accept.invoke(null,next,geometry,java.util.Arrays.copyOf(layoutPacket,59)),"Reject truncated geometry");
+    java.nio.ByteBuffer.wrap(layoutPacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(44,Float.NaN);
+    check(!(Boolean)accept.invoke(null,next,geometry,layoutPacket),"Reject NaN geometry");
+    check(!PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"map-layout",real),"Geometry is never artwork");
     PgsAssetManager.endNativeSession(next);
+    check(PgsAssetManager.explorerMapLayout(740,1536)==null,"Clear geometry on session end");
     check(PgsAssetManager.berry(c,701)==stock,"Fallback on native shutdown");
   }
 }""",

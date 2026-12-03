@@ -158,7 +158,7 @@ bool enum_value(const void *t,int32_t value){
     }
     return false;
 }
-// Both routes borrow artwork from the unique existing, visible native button.
+// Explorer routes read the unique existing, visible native button.
 // No service resolution/instantiation, activation, UI mutation or asset release.
 bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes,const Color *tint=nullptr);
 bool unity_alive(void *o){
@@ -173,6 +173,86 @@ Color explorer_color_field(void *view,const char *name){
     Color c{};
     fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(view,f,&c);
     check(color_unit(c));return c;
+}
+struct Vec2{float x,y;};
+struct Vec3{float x,y,z;};
+void validate_vector(void *k,std::initializer_list<const char*> fields){
+    size_t first=0,i=0;
+    for(auto n:fields){
+        auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(k,n);
+        check(f&&!(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&16)&&
+              name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="System.Single");
+        auto offset=fn<size_t(*)(void*)>(boot.meta.field_get_offset)(f);
+        if(!i){first=offset;check(first==0||first==16);}
+        check(offset==first+4*i++);
+    }
+    int alignment=0;check(fn<int(*)(void*,int*)>(boot.meta.class_value_size)(k,&alignment)==int(4*fields.size()));
+}
+bool simple_image(void *image){
+    Root type_value(get(image,"get_type","UnityEngine.UI.Image.Type"));
+    check(type_value.get()!=nullptr);
+    auto type_class=klass(type_value.get());
+    check(fn<bool(*)(void*)>(boot.meta.class_is_enum)(type_class)&&
+          name_of(fn<const void*(*)(void*)>(boot.meta.class_enum_basetype)(type_class))=="System.Int32");
+    auto simple=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(type_class,"Simple");
+    check(simple&&(fn<int(*)(void*)>(boot.meta.field_get_flags)(simple)&0x8050)==0x8050);
+    int32_t simple_value=0,current_type=0;
+    fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(simple,&simple_value);
+    int alignment=0;check(fn<int(*)(void*,int*)>(boot.meta.class_value_size)(type_class,&alignment)==sizeof(int32_t));
+    auto raw=fn<void*(*)(void*)>(boot.runtime.object_unbox)(type_value.get());
+    check(raw!=nullptr);memcpy(&current_type,raw,sizeof(current_type));
+    return current_type==simple_value&&!boolean(image,"get_useSpriteMesh");
+}
+void *explorer_image(void *view,const char *name){
+    auto f=field(view,name);
+    check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="UnityEngine.UI.Image");
+    return ref_field(view,name);
+}
+Bounds explorer_bounds(void *image,int h,void *expected_sprite=nullptr){
+    check(exact(image,"UnityEngine.UI","Image")&&unity_alive(image)&&simple_image(image));
+    Root canvas(get(image,"get_canvas","UnityEngine.Canvas"));
+    check(exact(canvas.get(),"UnityEngine","Canvas")&&unity_alive(canvas.get()));
+    Root root_canvas(get(canvas.get(),"get_rootCanvas","UnityEngine.Canvas"));
+    check(exact(root_canvas.get(),"UnityEngine","Canvas")&&unity_alive(root_canvas.get()));
+    Root mode(get(root_canvas.get(),"get_renderMode","UnityEngine.RenderMode"));
+    check(enum_literal(mode.get(),"UnityEngine","RenderMode","ScreenSpaceOverlay"));
+    Root rt(get(image,"get_rectTransform","UnityEngine.RectTransform"));
+    check(exact(rt.get(),"UnityEngine","RectTransform")&&unity_alive(rt.get()));
+    Root sprite(get(image,"get_overrideSprite","UnityEngine.Sprite"));
+    check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get())&&
+          (!expected_sprite||sprite.get()==expected_sprite));
+    validate_four_floats(class_of("UnityEngine","Rect"),"m_XMin","m_YMin","m_Width","m_Height");
+    Root pixel_rect(get(image,"GetPixelAdjustedRect","UnityEngine.Rect"));
+    Rect r=unbox<Rect>(pixel_rect.get(),"UnityEngine","Rect");
+    check(std::isfinite(r.x)&&std::isfinite(r.y)&&std::isfinite(r.w)&&std::isfinite(r.h)&&r.w>0&&r.h>0);
+    if(boolean(image,"get_preserveAspect")){
+        Root sprite_rect(get(sprite.get(),"get_rect","UnityEngine.Rect"));
+        Rect s=unbox<Rect>(sprite_rect.get(),"UnityEngine","Rect");
+        check(std::isfinite(s.w)&&std::isfinite(s.h)&&s.w>0&&s.h>0&&
+              std::fabs((r.w/r.h)/(s.w/s.h)-1.f)<.001f);
+    }
+    validate_vector(class_of("UnityEngine","Vector3"),{"x","y","z"});
+    validate_vector(class_of("UnityEngine","Vector2"),{"x","y"});
+    auto transform=method(klass(rt.get()),"TransformPoint","UnityEngine.Vector3",{"UnityEngine.Vector3"});
+    auto project=method(class_of("UnityEngine","RectTransformUtility"),"WorldToScreenPoint","UnityEngine.Vector2",
+                        {"UnityEngine.Camera","UnityEngine.Vector3"},true);
+    Vec3 local[4]={{r.x,r.y,0},{r.x,r.y+r.h,0},{r.x+r.w,r.y+r.h,0},{r.x+r.w,r.y,0}};
+    Vec2 p[4]{};
+    for(int i=0;i<4;i++){
+        void *args[]={&local[i]};
+        Root world(invoke(transform,rt.get(),args));
+        Vec3 v=unbox<Vec3>(world.get(),"UnityEngine","Vector3");
+        check(std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z));
+        void *screen_args[]={nullptr,&v};
+        Root screen(invoke(project,nullptr,screen_args));
+        p[i]=unbox<Vec2>(screen.get(),"UnityEngine","Vector2");
+        check(std::isfinite(p[i].x)&&std::isfinite(p[i].y));
+    }
+    // Reject rotated, skewed or mirrored rectangles rather than inventing geometry.
+    check(std::fabs(p[0].x-p[1].x)<.25f&&std::fabs(p[2].x-p[3].x)<.25f&&
+          std::fabs(p[0].y-p[3].y)<.25f&&std::fabs(p[1].y-p[2].y)<.25f&&
+          p[2].x>p[0].x&&p[1].y>p[0].y);
+    return {p[0].x,float(h)-p[1].y,p[2].x,float(h)-p[0].y};
 }
 bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
     auto object=class_of("UnityEngine","Object");
@@ -195,28 +275,9 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
     check(view.get()&&klass(view.get())==button);
     check(unity_alive(view.get())&&boolean(view.get(),"get_IsVisible"));
     if(key.kind==EXPLORER_MAP_BACKGROUND){
-        // Exact serialized UI.Image field of SoftSfidaMapButton, not a guessed
-        // sprite name or a newly loaded resource. Verify the existing palette
-        // in the running scene before selecting a color from the VGP state.
-        auto f=field(view.get(),"background");
-        check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="UnityEngine.UI.Image");
-        Root image(ref_field(view.get(),"background"));
-        check(exact(image.get(),"UnityEngine.UI","Image")&&unity_alive(image.get()));
-        // Only simple, rectangular, non-mesh Image presentation is supported
-        // by this snapshot path; reject layouts requiring slicing or tiling.
-        Root type_value(get(image.get(),"get_type","UnityEngine.UI.Image.Type"));
-        check(type_value.get()!=nullptr);
-        auto type_class=klass(type_value.get());
-        check(fn<bool(*)(void*)>(boot.meta.class_is_enum)(type_class)&&
-              name_of(fn<const void*(*)(void*)>(boot.meta.class_enum_basetype)(type_class))=="System.Int32");
-        auto simple=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(type_class,"Simple");
-        check(simple&&(fn<int(*)(void*)>(boot.meta.field_get_flags)(simple)&0x8050)==0x8050);
-        int32_t simple_value=0;
-        fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(simple,&simple_value);
-        int alignment=0;check(fn<int(*)(void*,int*)>(boot.meta.class_value_size)(type_class,&alignment)==sizeof(int32_t));
-        auto raw=fn<void*(*)(void*)>(boot.runtime.object_unbox)(type_value.get());
-        check(raw!=nullptr);int32_t current_type=0;memcpy(&current_type,raw,sizeof(current_type));
-        check(current_type==simple_value&&!boolean(image.get(),"get_useSpriteMesh"));
+        // Exact serialized Image, not a guessed sprite name.
+        Root image(explorer_image(view.get(),"background"));
+        check(exact(image.get(),"UnityEngine.UI","Image")&&unity_alive(image.get())&&simple_image(image.get()));
         validate_four_floats(class_of("UnityEngine","Color"),"r","g","b","a");
         const Color active=explorer_color_field(view.get(),"dzxj");
         const Color inactive=explorer_color_field(view.get(),"dzxk");
@@ -227,7 +288,7 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
         check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
         return read_sprite(sprite.get(),crop,bytes,&tint);
     }
-    check(key.kind==EXPLORER_MAP_DEVICE);
+    check(key.kind==EXPLORER_MAP_DEVICE||key.kind==EXPLORER_MAP_LAYOUT);
     Root sprite(get(view.get(),"get_CurrentIconSprite","UnityEngine.Sprite"));
     check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
     Root name(get(sprite.get(),"get_name","System.String"),true);
@@ -235,6 +296,23 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
     const int32_t length=fn<int32_t(*)(void*)>(symbol("string_length"))(name.get());
     const uint16_t *chars=fn<const uint16_t*(*)(void*)>(symbol("string_chars"))(name.get());
     check(explorer_device_name(chars,length));
+    if(key.kind==EXPLORER_MAP_LAYOUT){
+        auto screen=class_of("UnityEngine","Screen");
+        Root width(invoke(method(screen,"get_width","System.Int32",{},true),nullptr));
+        Root height(invoke(method(screen,"get_height","System.Int32",{},true),nullptr));
+        int w=unbox<int32_t>(width.get(),"System","Int32"),h=unbox<int32_t>(height.get(),"System","Int32");
+        check(w>0&&h>0&&w<=16384&&h<=16384);
+        Root bg(explorer_image(view.get(),"background"));
+        Root icon(explorer_image(view.get(),"icon"));
+        ExplorerLayout v{explorer_bounds(bg.get(),h),explorer_bounds(icon.get(),h,sprite.get())};
+        check(valid_explorer_layout(v,w,h)&&unity_alive(view.get())&&boolean(view.get(),"get_IsVisible"));
+        // A layout packet is eight little-endian float32 values, not an image.
+        const float values[]={v.background.l,v.background.t,v.background.r,v.background.b,
+                              v.icon.l,v.icon.t,v.icon.r,v.icon.b};
+        bytes.resize(sizeof(values));
+        for(size_t i=0;i<8;i++){uint32_t bits=0;memcpy(&bits,&values[i],4);put32(bytes,i*4,bits);}
+        crop={0,0,w,h};return true;
+    }
     // Keep the borrowed object rooted until the bounded snapshot completes.
     return read_sprite(sprite.get(),crop,bytes);
 }
@@ -402,7 +480,7 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
         }
         check(fn<void*(*)()>(boot.runtime.thread_current)()!=nullptr);
         if(now>=work.deadline){finish({},{});return;}
-        if(work.key.kind==EXPLORER_MAP_DEVICE||work.key.kind==EXPLORER_MAP_BACKGROUND){
+        if(work.key.kind==EXPLORER_MAP_DEVICE||work.key.kind==EXPLORER_MAP_BACKGROUND||work.key.kind==EXPLORER_MAP_LAYOUT){
             Crop c{};std::vector<uint8_t> out;
             check(read_explorer(work.key,c,out));finish(c,out);return;
         }

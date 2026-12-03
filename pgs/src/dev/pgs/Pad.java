@@ -303,13 +303,39 @@ public final class Pad {
         private final RectF dst=new RectF();
         // Exact supplied PokeMiners Plus icons, decoded once with alpha intact; a null falls back to the vector glyph.
         private final Bitmap connected=decodeMapIcon("vgp-connected.png"),disconnected=decodeMapIcon("vgp-disconnected.png");
+        private PgsAssetManager.ExplorerLayout nativeLayout;
         VgpToggle(Context context){super(context);setFocusable(true);setClickable(true);}
+        // Read-only native measurements. Do not cover the real device's click
+        // target until the separate single-control ownership gate is proven.
+        void refreshNativeLayout(){
+            if(getWidth()<1||getHeight()<1||vgpDrag==null||vgpDrag.isDragging())return;
+            PgsAssetManager.ExplorerLayout v=getVisibility()==View.VISIBLE?PgsAssetManager.explorerMapLayout(parent.getWidth(),parent.getHeight()):null;
+            if(v!=null&&(PgsAssetManager.explorerMapDevice()==null||PgsAssetManager.explorerMapBackground(Control.vgpEnabled())==null))v=null;
+            Rect safe=UiViewport.bounds(parent);
+            if(v!=null&&(v.boxWidth()>safe.width()||v.boxHeight()>safe.height()))v=null;
+            nativeLayout=v;
+            float oldScale=UiViewportPolicy.fit(Control.uiScalePercent()/100f,getWidth(),getHeight(),safe.width(),safe.height());
+            float sx=v!=null?v.boxWidth()/getWidth():oldScale,sy=v!=null?v.boxHeight()/getHeight():oldScale;
+            if(sx>0&&sy>0&&(Math.abs(getScaleX()-sx)>.0001f||Math.abs(getScaleY()-sy)>.0001f)){
+                setPivotX(0);setPivotY(0);setScaleX(sx);setScaleY(sy);vgpDrag.refreshBounds();
+            }
+        }
         protected void onDraw(Canvas canvas){super.onDraw(canvas);boolean on=Control.vgpEnabled();canvas.save();canvas.scale(getWidth()/54f,getHeight()/54f);
             // Native-first: both palette variants have independent session-scoped keys.
             // Select by VGP state, never the official device's gameplay state.
             Bitmap original=PgsAssetManager.explorerMapDevice();
             Bitmap background=PgsAssetManager.explorerMapBackground(on);
             boolean nativeBackground=original!=null&&background!=null&&background.getWidth()>0&&background.getHeight()>0;
+            PgsAssetManager.ExplorerLayout v=nativeLayout;
+            if(nativeBackground&&v!=null&&v.fresh(parent.getWidth(),parent.getHeight(),System.nanoTime())){
+                dst.set(0,0,54,54);canvas.drawBitmap(background,null,dst,art);
+                float sx=54f/v.boxWidth(),sy=54f/v.boxHeight();
+                dst.set((v.iconLeft-v.left)*sx,(v.iconTop-v.top)*sy,(v.iconRight-v.left)*sx,(v.iconBottom-v.top)*sy);
+                canvas.drawBitmap(original,null,dst,art);
+                // The existing status pill and accessibility description still
+                // expose VGP state until the actual native badge is integrated.
+                canvas.restore();return;
+            }
             if(nativeBackground){
                 float ratio=Math.min(52f/background.getWidth(),52f/background.getHeight());
                 float w=background.getWidth()*ratio,h=background.getHeight()*ratio;
@@ -318,7 +344,7 @@ public final class Pad {
                 paint.setStyle(Paint.Style.FILL);paint.setColor(surface());canvas.drawRoundRect(1,1,53,53,13,13,paint);
                 paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.2f);paint.setColor(on?accent():SettingsUi.border());canvas.drawRoundRect(1,1,53,53,13,13,paint);
             }
-            // Geometry and text remain unchanged until their separate parity step.
+            // If native layout is unavailable retain the previous geometry and text.
             Bitmap icon=original!=null?original:(on?connected:disconnected);
             if(icon!=null&&icon.getWidth()>0&&icon.getHeight()>0){float box=30f,ratio=Math.min(box/icon.getWidth(),box/icon.getHeight()),w=icon.getWidth()*ratio,h=icon.getHeight()*ratio;dst.set(27-w/2f,20-h/2f,27+w/2f,20+h/2f);canvas.drawBitmap(icon,null,dst,art);}
             else{paint.setColor(on?SettingsUi.success():SettingsUi.faint());canvas.drawCircle(27,19,12,paint);paint.setColor(surface());paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.5f);canvas.drawArc(19,11,35,27,-55,290,false,paint);canvas.drawLine(27,7,27,19,paint);}
@@ -444,7 +470,7 @@ public final class Pad {
             if(!found.isEmpty()){setTextIfChanged(shinyBadge,found);shinyBadge.setContentDescription(I18n.format("%1$s. Tap for options.",found));if(shinyDrag!=null)shinyDrag.refreshBounds();}}
         if(shundoOverlay!=null){shundoOverlay.refresh(!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing()));if(shundoDrag!=null)shundoDrag.refreshBounds();}
         if(gymAutomationStatus!=null){gymAutomationStatus.setVisibility(gymFeedOverlay.getVisibility());setTextIfChanged(gymAutomationStatus,GymAutomationSettings.overlayStatus());gymFeedDrag.refreshBounds();}
-        if(vgpToggle!=null){vgpToggle.setVisibility(Control.vgpOverlayVisible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);vgpToggle.setContentDescription(I18n.format("Virtual Go Plus %1$s. %2$s",Control.vgpEnabled()?I18n.t("on; tap to turn off"):I18n.t("off; tap to turn on"),Control.vgpStatus()));vgpToggle.invalidate();}
+        if(vgpToggle!=null){vgpToggle.setVisibility(Control.vgpOverlayVisible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);vgpToggle.setContentDescription(I18n.format("Virtual Go Plus %1$s. %2$s",Control.vgpEnabled()?I18n.t("on; tap to turn off"):I18n.t("off; tap to turn on"),Control.vgpStatus()));vgpToggle.refreshNativeLayout();vgpToggle.invalidate();}
 
         // Pair the status line with the toggle so the cooldown shutoff reason is visible even when VGP is off.
         if(buddyEmotionStatus!=null){buddyEmotionStatus.setVisibility(BuddyEmotionSettings.overlayEnabled()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(buddyEmotionStatus,BuddyEmotionSettings.status());}

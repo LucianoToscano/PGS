@@ -18,7 +18,7 @@ STUBS = {
     "dev/pgs/StampRally.java": "package dev.pgs; public class StampRally {public static boolean running(){return false;}}",
     'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long now=1000; public static long elapsedRealtime(){return now;}}',
     'android/os/Looper.java': 'package android.os; public class Looper {public static Looper getMainLooper(){return new Looper();}}',
-    'android/os/Handler.java': 'package android.os; public class Handler {public Handler(Looper l){} public boolean post(Runnable r){r.run();return true;} public boolean postDelayed(Runnable r,long ms){r.run();return true;}}',
+    'android/os/Handler.java': 'package android.os; public class Handler {public static boolean defer; private static final java.util.ArrayDeque<Runnable> pending=new java.util.ArrayDeque<>(); public Handler(Looper l){} public boolean post(Runnable r){if(defer)pending.add(r);else r.run();return true;} public static void flush(){while(!pending.isEmpty())pending.remove().run();} public boolean postDelayed(Runnable r,long ms){r.run();return true;}}',
     'android/content/Context.java': 'package android.content; public class Context {public static final String VIBRATOR_SERVICE="vibrator"; public Object getSystemService(String s){return null;}}',
     'android/app/Activity.java': 'package android.app; public class Activity extends android.content.Context {public boolean isFinishing(){return false;}}',
     'android/widget/Toast.java': 'package android.widget; public class Toast {public static final int LENGTH_LONG=1; public static int count; public static Toast makeText(android.content.Context c,String t,int n){return new Toast();} public void show(){count++;}}',

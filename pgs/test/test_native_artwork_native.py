@@ -60,6 +60,13 @@ int main(){
     assert(!valid({EXPLORER_MAP_LAYOUT,1,0,""})&&!valid({EXPLORER_MAP_LAYOUT,0,1,""})&&!valid({EXPLORER_MAP_LAYOUT,0,0,"guess"}));
     ExplorerLayout layout{{640,120,712,192},{649,127,703,184}};
     assert(valid_explorer_layout(layout,740,1536));
+    assert(valid_handoff_slot(layout.background,740,1536));
+    assert(!valid_handoff_slot(layout.background,700,1536));
+    assert(!valid_handoff_slot({0,0,700,100},740,1536));
+    assert(same_handoff_slot(layout.background,{640.1f,120,712,192}));
+    assert(!same_handoff_slot(layout.background,{641,120,712,192}));
+    assert(available_group({1.f,true,true})&&!available_group({.5f,true,true}));
+    assert(suppressed_group({0.f,false,false})&&!suppressed_group({0.f,true,false}));
     assert(!valid_explorer_layout(layout,700,1536));
     assert(!valid_explorer_layout(layout,740,0));
     auto wrong=layout;wrong.icon.l=630;assert(!valid_explorer_layout(wrong,740,1536));
@@ -86,6 +93,9 @@ int main(){
     assert(!explorer_device_name(nullptr,identity.size())&&!explorer_device_name(identity.data(),identity.size()-1));
     identity[0]='S';assert(!explorer_device_name(identity.data(),identity.size()));
     assert(!start(0)&&start(1)&&start(1));
+    assert(!explorer_handoff(2,true,740,1536,640,120,712,192));
+    assert(!explorer_handoff(1,true,740,1536,640,120,712,192)); // no owner ack
+    assert(!explorer_handoff(1,false,0,0,0,0,0,0));
     assert(!submit(2,{ITEM,701,0,""}));
     assert(submit(1,{ITEM,701,0,""}));
     assert(!submit(1,{ITEM,1,0,""}));

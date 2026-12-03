@@ -22,6 +22,15 @@ inline bool valid_bounds(Bounds b,int w,int h){
     return std::isfinite(b.l)&&std::isfinite(b.t)&&std::isfinite(b.r)&&std::isfinite(b.b)&&
         b.l>=0&&b.t>=0&&b.r<=w&&b.b<=h&&b.r-b.l>=1&&b.b-b.t>=1;
 }
+inline bool valid_handoff_slot(Bounds b,int w,int h){
+    return w>0&&h>0&&w<=16384&&h<=16384&&valid_bounds(b,w,h)&&b.r-b.l<=w*.4f&&b.b-b.t<=h*.4f;
+}
+inline bool same_handoff_slot(Bounds a,Bounds b){
+    return std::fabs(a.l-b.l)<=.25f&&std::fabs(a.t-b.t)<=.25f&&std::fabs(a.r-b.r)<=.25f&&std::fabs(a.b-b.b)<=.25f;
+}
+struct GroupPresentation{float alpha;bool interactable,raycasts;};
+inline bool available_group(GroupPresentation s){return s.alpha==1.f&&s.interactable&&s.raycasts;}
+inline bool suppressed_group(GroupPresentation s){return s.alpha==0.f&&!s.interactable&&!s.raycasts;}
 inline bool valid_explorer_layout(ExplorerLayout v,int w,int h){
     if(w<1||h<1||w>16384||h>16384||!valid_bounds(v.background,w,h)||!valid_bounds(v.icon,w,h))return false;
     const auto a=v.background,b=v.icon;

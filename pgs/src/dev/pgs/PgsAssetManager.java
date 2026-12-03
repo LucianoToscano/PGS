@@ -287,6 +287,15 @@ final class PgsAssetManager {
     private static native boolean nativeArtworkSubmit(long epoch,int kind,int id,int flags,String name);
     private static native byte[] nativeArtworkPoll(long epoch);
     private static native void nativeArtworkReset(long epoch);
+    private static native boolean nativeExplorerHandoff(long epoch,boolean wanted,int w,int h,float l,float t,float r,float b);
+    // Only a tiny synchronized intent/ack exchange, never a Unity call from UI.
+    static synchronized boolean explorerHandoff(ExplorerLayout layout){
+        if(!bridgeEnabled||startedEpoch==0||startedEpoch!=bridgeEpoch)return false;
+        boolean wanted=layout!=null&&explorerHudVisible;
+        try{return nativeExplorerHandoff(startedEpoch,wanted,wanted?layout.width:0,wanted?layout.height:0,
+            wanted?layout.left:0,wanted?layout.top:0,wanted?layout.right:0,wanted?layout.bottom:0);}
+        catch(RuntimeException|LinkageError unavailable){return false;}
+    }
 
     /** The trusted adapter owns the token and must end it on version/session change. */
     static synchronized NativeSession beginNativeSession() {
@@ -446,6 +455,7 @@ final class PgsAssetManager {
     static Bitmap explorerMapDevice(){return nativeArt(GameArt.EXPLORER_DEVICE,"map-device");}
     static Bitmap explorerMapBackground(boolean on){return nativeArt(GameArt.EXPLORER_BACKGROUND,on?"map-on":"map-off");}
     static synchronized void setExplorerHudVisible(boolean visible){
+        if(!visible)explorerHandoff(null);
         if(explorerHudVisible==visible)return;
         explorerHudVisible=visible;explorerHudGeneration++;explorerLayout=null;
         java.util.Arrays.fill(explorerBadges,null);

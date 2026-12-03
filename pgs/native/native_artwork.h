@@ -18,6 +18,8 @@ bool start(uint64_t epoch);
 bool submit(uint64_t epoch, const Key&);
 bool take(uint64_t epoch, std::vector<uint8_t>&);
 void reset(uint64_t epoch);
+// Separate presentation-only lease; no game actions or pointers cross JNI.
+bool explorer_handoff(uint64_t epoch,bool wanted,int width,int height,float left,float top,float right,float bottom);
 }
 void pgs_native_artwork_tick(uint64_t tid, const void *metadata);
 void pgs_native_artwork_stop(uint64_t tid);

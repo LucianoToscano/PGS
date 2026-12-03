@@ -307,11 +307,12 @@ public final class Pad {
         private final Bitmap connected=decodeMapIcon("vgp-connected.png"),disconnected=decodeMapIcon("vgp-disconnected.png");
         private PgsAssetManager.ExplorerLayout nativeLayout;
         VgpToggle(Context context){super(context);setFocusable(true);setClickable(true);}
-        // Read-only native measurements. Do not cover the real device's click
-        // target until the separate single-control ownership gate is proven.
+        // Move into the measured native slot only after its presentation-only
+        // suppression has been acknowledged by the live Unity owner.
         void refreshNativeLayout(){
             if(getVisibility()!=View.VISIBLE)nativeLayout=null;
-            if(getWidth()<1||getHeight()<1||vgpDrag==null||vgpDrag.isDragging())return;
+            if(vgpDrag==null||getWidth()<1||getHeight()<1){PgsAssetManager.explorerHandoff(null);return;}
+            if(vgpDrag.isDragging()&&!vgpDrag.isPinned()){PgsAssetManager.explorerHandoff(null);return;}
             PgsAssetManager.ExplorerLayout v=getVisibility()==View.VISIBLE?PgsAssetManager.explorerMapLayout(parent.getWidth(),parent.getHeight()):null;
             if(v!=null&&(PgsAssetManager.explorerMapDevice()==null||PgsAssetManager.explorerMapBackground(Control.vgpVisualState()==VgpController.VISUAL_ON)==null))v=null;
             Rect safe=UiViewport.bounds(parent);
@@ -322,6 +323,14 @@ public final class Pad {
             if(sx>0&&sy>0&&(Math.abs(getScaleX()-sx)>.0001f||Math.abs(getScaleY()-sy)>.0001f)){
                 setPivotX(0);setPivotY(0);setScaleX(sx);setScaleY(sy);vgpDrag.refreshBounds();
             }
+            // Match a full-window Unity viewport. Do not infer an inset offset.
+            int[] origin=new int[2];overlays.getLocationOnScreen(origin);
+            boolean candidate=v!=null&&getVisibility()==View.VISIBLE&&Control.vgpEnabled()&&
+                overlays.getWidth()==v.width&&overlays.getHeight()==v.height&&origin[0]==0&&origin[1]==0&&
+                v.left>=safe.left&&v.top>=safe.top&&v.right<=safe.right&&v.bottom<=safe.bottom&&
+                Math.abs(OverlayDrag.visualWidth(this)-v.boxWidth())<=1&&Math.abs(OverlayDrag.visualHeight(this)-v.boxHeight())<=1;
+            boolean owned=PgsAssetManager.explorerHandoff(candidate?v:null);
+            if(candidate&&owned)vgpDrag.pin(v.left,v.top);else vgpDrag.unpin();
         }
         protected void onDraw(Canvas canvas){super.onDraw(canvas);boolean on=Control.vgpEnabled();canvas.save();canvas.scale(getWidth()/54f,getHeight()/54f);
             // Native-first: both palette variants have independent session-scoped keys.

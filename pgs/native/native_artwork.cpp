@@ -10,6 +10,8 @@
 #include <unistd.h>
 #include <utility>
 
+// Native HUD observer is optional in isolated source fixtures.
+bool pgs_map_hud_visible() __attribute__((weak));
 namespace {
 using namespace pgs_artwork;
 std::mutex mailbox;
@@ -17,6 +19,14 @@ uint64_t generation=0;
 bool pending=false, running=false;
 Key queued;
 std::vector<uint8_t> result;
+// Mailbox intent and acknowledgement are protected by the existing short lock.
+// Only the Unity owner thread can hold or mutate the presentation lease.
+struct HandoffIntent {uint64_t epoch=0,serial=0,until=0;int w=0,h=0;Bounds slot{};};
+HandoffIntent handoff_intent;
+uint64_t handoff_serial=0,handoff_ack=0,handoff_ack_until=0;
+struct HandoffLease {uint64_t epoch=0,serial=0;uintptr_t view=0,controller=0,group=0,particles=0;uint64_t next_geometry=0;};
+HandoffLease handoff_lease;
+uint64_t handoff_retry=0;
 struct Work { uint64_t epoch=0; Key key; uintptr_t request=0; uint64_t deadline=0; };
 Work work;
 PgsBootBinding boot{};
@@ -254,7 +264,8 @@ Bounds explorer_bounds(void *image,int h,void *expected_sprite=nullptr){
           p[2].x>p[0].x&&p[1].y>p[0].y);
     return {p[0].x,float(h)-p[1].y,p[2].x,float(h)-p[0].y};
 }
-bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
+// Resolve the unique live Explorer Gadget only; never search by a UI label.
+void *explorer_button(){
     auto object=class_of("UnityEngine","Object");
     auto button=class_of("Niantic.Holoholo.UI","SoftSfidaMapButton");
     Root type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(button)));
@@ -272,7 +283,11 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
     void *entry=nullptr;
     memcpy(&entry,static_cast<const uint8_t*>(arr.get())+offset,sizeof(entry));
     Root view(entry);
-    check(view.get()&&klass(view.get())==button);
+    check(view.get()&&klass(view.get())==button&&unity_alive(view.get()));
+    return view.get();
+}
+bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
+    Root view(explorer_button());
     check(unity_alive(view.get())&&boolean(view.get(),"get_IsVisible"));
     if(key.kind==EXPLORER_MAP_BACKGROUND){
         // Exact serialized Image, not a guessed sprite name.
@@ -351,6 +366,141 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
     }
     // Keep the borrowed object rooted until the bounded snapshot completes.
     return read_sprite(sprite.get(),crop,bytes);
+}
+// Exact metadata chain: BaseInteractiveMapButton.animIconVisibilityController
+// -> MapGridIconAnimVisibilityController.canvasGroup. This lease is distinct
+// from the read-only sprite routes and never calls the game's visibility or
+// activation setters, OnClick, SetActive, Dismiss or Bluetooth operations.
+void *handoff_ref(void *obj,void *declaring,const char *name,const char *type){
+    check(assignable(declaring,obj));
+    auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(declaring,name);
+    check(f&&!(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&16)&&
+          name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))==type);
+    void *v=nullptr;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(obj,f,&v);return v;
+}
+void *handoff_target(uintptr_t h){return h?fn<void*(*)(uintptr_t)>(boot.runtime.gchandle_get_target)(h):nullptr;}
+GroupPresentation group_state(void *g){
+    return {unbox<float>(get(g,"get_alpha","System.Single"),"System","Single"),
+            boolean(g,"get_interactable"),boolean(g,"get_blocksRaycasts")};
+}
+void group_alpha(void *g,float v){
+    void *a[]={&v};invoke(method(klass(g),"set_alpha","System.Void",{"System.Single"}),g,a);
+}
+void group_flag(void *g,const char *name,bool v){
+    uint8_t b=v?1:0;void *a[]={&b};invoke(method(klass(g),name,"System.Void",{"System.Boolean"}),g,a);
+}
+bool same_or_child(void *component,void *root_transform){
+    Root tr(get(component,"get_transform","UnityEngine.Transform"));
+    check(assignable(class_of("UnityEngine","Transform"),tr.get())&&unity_alive(tr.get()));
+    if(tr.get()==root_transform)return true;
+    void *a[]={root_transform};
+    return unbox<uint8_t>(invoke(method(klass(tr.get()),"IsChildOf","System.Boolean",{"UnityEngine.Transform"}),tr.get(),a),"System","Boolean")!=0;
+}
+bool single_component(void *root,void *wanted_class,void *expected){
+    Root type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(wanted_class)));
+    check(type.get()!=nullptr);
+    uint8_t inactive=1;void *a[]={type.get(),&inactive};
+    Root arr(invoke(method(klass(root),"GetComponentsInChildren","UnityEngine.Component[]",{"System.Type","System.Boolean"}),root,a),true);
+    check(arr.get()!=nullptr);
+    auto k=klass(arr.get());
+    if(fn<int(*)(void*)>(symbol("class_get_rank"))(k)!=1||
+       fn<void*(*)(void*)>(symbol("class_get_element_class"))(k)!=class_of("UnityEngine","Component")||
+       fn<uintptr_t(*)(void*)>(symbol("array_length"))(arr.get())!=1||
+       fn<uint32_t(*)(void*)>(symbol("array_get_byte_length"))(arr.get())!=sizeof(void*))return false;
+    auto offset=fn<uint32_t(*)()>(symbol("array_object_header_size"))();
+    check(offset>=16&&offset<=128&&offset%alignof(void*)==0);
+    void *v=nullptr;memcpy(&v,static_cast<const uint8_t*>(arr.get())+offset,sizeof(v));return v==expected;
+}
+bool same_native_slot(void *view,const HandoffIntent &intent){
+    auto screen=class_of("UnityEngine","Screen");
+    Root width(invoke(method(screen,"get_width","System.Int32",{},true),nullptr));
+    Root height(invoke(method(screen,"get_height","System.Int32",{},true),nullptr));
+    int w=unbox<int32_t>(width.get(),"System","Int32"),h=unbox<int32_t>(height.get(),"System","Int32");
+    if(w!=intent.w||h!=intent.h)return false;
+    Root bg(explorer_image(view,"background"));
+    Bounds b=explorer_bounds(bg.get(),h);
+    return valid_handoff_slot(b,w,h)&&same_handoff_slot(b,intent.slot);
+}
+void clear_handoff_ack(){
+    std::lock_guard<std::mutex> lock(mailbox);handoff_ack=handoff_ack_until=0;
+}
+void release_handoff(){
+    clear_handoff_ack();
+    if(!handoff_lease.group)return;
+    auto old=handoff_lease;handoff_lease=HandoffLease{};
+    // Restore only our own values on the same surviving native group. If its
+    // native controller has become logically hidden, it owns the transition;
+    // forcing alpha=1 there would reveal a button over the game's menus.
+    try{
+        auto g=handoff_target(old.group),v=handoff_target(old.view),c=handoff_target(old.controller);
+        if(unity_alive(g)&&unity_alive(v)&&unity_alive(c)&&bool_field(c,"isVisible")){
+            // Each independent write is best effort, including partial acquire.
+            try{if(group_state(g).alpha==0.f)group_alpha(g,1.f);}catch(...){}
+            try{if(!boolean(g,"get_interactable"))group_flag(g,"set_interactable",true);}catch(...){}
+            try{if(!boolean(g,"get_blocksRaycasts"))group_flag(g,"set_blocksRaycasts",true);}catch(...){}
+        }
+    }catch(...){}
+    for(auto h:{old.view,old.controller,old.group,old.particles})
+        if(h)reinterpret_cast<void(*)(uintptr_t)>(boot.runtime.gchandle_free)(h);
+}
+void acquire_handoff(const HandoffIntent &intent,uint64_t now){
+    Root view(explorer_button());
+    check(boolean(view.get(),"get_IsVisible")&&!boolean(view.get(),"get_IsActivated")&&same_native_slot(view.get(),intent));
+    auto base=class_of("Niantic.Holoholo.UI","BaseInteractiveMapButton");
+    auto controller_class=class_of("Niantic.Holoholo.UI","MapGridIconAnimVisibilityController");
+    auto group_class=class_of("UnityEngine","CanvasGroup");
+    Root controller(handoff_ref(view.get(),base,"animIconVisibilityController","Niantic.Holoholo.UI.MapGridIconAnimVisibilityController"));
+    check(controller.get()&&klass(controller.get())==controller_class&&unity_alive(controller.get())&&bool_field(controller.get(),"isVisible"));
+    Root group(handoff_ref(controller.get(),controller_class,"canvasGroup","UnityEngine.CanvasGroup"));
+    check(group.get()&&klass(group.get())==group_class&&unity_alive(group.get())&&available_group(group_state(group.get()))&&!boolean(group.get(),"get_ignoreParentGroups"));
+    // Require the CanvasGroup to be the exact button's own root, and prove
+    // there are no other interactive map buttons or nested CanvasGroups there.
+    Root root(get(view.get(),"get_gameObject","UnityEngine.GameObject"));
+    Root group_root(get(group.get(),"get_gameObject","UnityEngine.GameObject"));
+    check(exact(root.get(),"UnityEngine","GameObject")&&root.get()==group_root.get()&&unity_alive(root.get())&&
+          single_component(root.get(),base,view.get())&&single_component(root.get(),group_class,group.get()));
+    Root transform(get(root.get(),"get_transform","UnityEngine.Transform"));
+    check(assignable(class_of("UnityEngine","Transform"),transform.get())&&unity_alive(transform.get()));
+    for(const char *name:{"background","icon","badge"}){
+        Root image(explorer_image(view.get(),name));
+        check(exact(image.get(),"UnityEngine.UI","Image")&&unity_alive(image.get())&&same_or_child(image.get(),transform.get()));
+    }
+    auto particles_class=class_of("UnityEngine","ParticleSystem");
+    Root particles(handoff_ref(view.get(),klass(view.get()),"circlePulseParticles","UnityEngine.ParticleSystem"));
+    check(particles.get()&&klass(particles.get())==particles_class&&unity_alive(particles.get())&&
+          same_or_child(particles.get(),transform.get())&&!boolean(particles.get(),"get_isPlaying"));
+    // All roots transfer before any mutation; failed writes are rolled back.
+    handoff_lease={intent.epoch,intent.serial,view.detach(),controller.detach(),group.detach(),particles.detach(),now+500};
+    auto g=handoff_target(handoff_lease.group);
+    group_flag(g,"set_interactable",false);group_flag(g,"set_blocksRaycasts",false);group_alpha(g,0.f);
+    check(suppressed_group(group_state(g)));
+}
+void tick_handoff(uint64_t current,uint64_t now){
+    HandoffIntent intent;
+    {std::lock_guard<std::mutex> lock(mailbox);intent=handoff_intent;}
+    const bool requested=current&&intent.epoch==current&&intent.serial&&now&&now<intent.until;
+    if(!requested||!bound||!pgs_map_hud_visible){release_handoff();return;}
+    try{
+        check(fn<void*(*)()>(boot.runtime.thread_current)()!=nullptr&&pgs_map_hud_visible());
+        if(handoff_lease.group&&(handoff_lease.serial!=intent.serial||handoff_lease.epoch!=current))release_handoff();
+        if(!handoff_lease.group){
+            if(now<handoff_retry)return;
+            acquire_handoff(intent,now);
+        }
+        auto v=handoff_target(handoff_lease.view),c=handoff_target(handoff_lease.controller),
+             g=handoff_target(handoff_lease.group),p=handoff_target(handoff_lease.particles);
+        check(unity_alive(v)&&unity_alive(c)&&unity_alive(g)&&unity_alive(p)&&
+              bool_field(c,"isVisible")&&boolean(v,"get_IsVisible")&&!boolean(v,"get_IsActivated")&&
+              !boolean(p,"get_isPlaying")&&suppressed_group(group_state(g)));
+        if(now>=handoff_lease.next_geometry){
+            check(same_native_slot(v,intent));handoff_lease.next_geometry=now+500;
+        }
+        bool current_intent=false;
+        {std::lock_guard<std::mutex> lock(mailbox);
+         current_intent=generation==current&&handoff_intent.serial==intent.serial&&now<handoff_intent.until;
+         if(current_intent){handoff_ack=intent.serial;handoff_ack_until=now+350;}}
+        if(!current_intent)release_handoff();
+    }catch(...){release_handoff();handoff_retry=now+1000;}
 }
 constexpr const char *kRequest="Niantic.Holoholo.AssetRequests.IAssetRequest`1<UnityEngine.Sprite>";
 // Acquire individual requests, never GetCachedSprite or ReleaseCachedSprites.
@@ -473,7 +623,7 @@ bool valid(const Key &key){return valid_key(key);}
 bool start(uint64_t epoch){
     if(!epoch)return false;std::lock_guard<std::mutex> lock(mailbox);
     if(epoch==generation)return true;
-    generation=epoch;pending=running=false;queued=Key{};result.clear();return true;
+    generation=epoch;pending=running=false;queued=Key{};result.clear();handoff_intent={};handoff_ack=handoff_ack_until=0;return true;
 }
 bool submit(uint64_t epoch,const Key &key){
     if(!valid(key))return false;std::lock_guard<std::mutex> lock(mailbox);
@@ -488,7 +638,18 @@ bool take(uint64_t epoch,std::vector<uint8_t> &out){
 void reset(uint64_t epoch){
     std::lock_guard<std::mutex> lock(mailbox);
     if(generation!=epoch)return;
-    generation=0;pending=running=false;queued=Key{};result.clear();
+    generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};handoff_ack=handoff_ack_until=0;
+}
+bool explorer_handoff(uint64_t epoch,bool wanted,int w,int h,float l,float t,float r,float b){
+    uint64_t now=now_ms();Bounds slot{l,t,r,b};std::lock_guard<std::mutex> lock(mailbox);
+    if(!epoch||epoch!=generation)return false;
+    if(!wanted||!now||!valid_handoff_slot(slot,w,h)){handoff_intent={};handoff_ack=handoff_ack_until=0;return false;}
+    if(handoff_intent.epoch!=epoch||now>=handoff_intent.until||handoff_intent.w!=w||handoff_intent.h!=h||!same_handoff_slot(handoff_intent.slot,slot)){
+        if(++handoff_serial==0)++handoff_serial;
+        handoff_intent={epoch,handoff_serial,0,w,h,slot};handoff_ack=handoff_ack_until=0;
+    }
+    handoff_intent.until=now+900;
+    return handoff_ack==handoff_intent.serial&&now<handoff_ack_until;
 }
 }
 void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
@@ -501,8 +662,11 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
             if(work.request&&(!bound||!fn<void*(*)()>(boot.runtime.thread_current)()))return;
             cancel();
         }
-        if(!current)return;
-        uint64_t now=now_ms();if(!now||now<next_tick)return;next_tick=now+100;
+        uint64_t now=now_ms();
+        // Release even when the artwork epoch is revoked or no art is queued.
+        if(!current){release_handoff();return;}
+        if(!now||now<next_tick)return;next_tick=now+100;
+        tick_handoff(current,now);
         if(!work.epoch){
             std::lock_guard<std::mutex> lock(mailbox);
             if(!pending||running||generation!=current)return;
@@ -534,5 +698,5 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
 }
 void pgs_native_artwork_stop(uint64_t tid){
     if(!tid||tid!=uint64_t(gettid())||(owner&&owner!=tid)||inside)return;
-    cancel();std::lock_guard<std::mutex> lock(mailbox);generation=0;pending=running=false;queued=Key{};result.clear();
+    release_handoff();cancel();std::lock_guard<std::mutex> lock(mailbox);generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};handoff_ack=handoff_ack_until=0;
 }

@@ -15,6 +15,12 @@ public class SettingsBackupRulesTest {
     }
     public static void main(String[] args)throws Exception{
         SettingsBackupRules.validate(valid());
+        JSONObject egg=valid();egg.getJSONObject("settings").put("eggPreview","true");SettingsBackupRules.validate(egg);
+        egg.getJSONObject("settings").put("eggPreview","false");SettingsBackupRules.validate(egg);
+        egg.getJSONObject("settings").put("eggPreview","2");rejects(egg);
+        JSONObject pocket=valid();pocket.getJSONObject("settings").put("proximityPocketMode","true");SettingsBackupRules.validate(pocket);
+        pocket.getJSONObject("settings").put("proximityPocketMode","false");SettingsBackupRules.validate(pocket);
+        pocket.getJSONObject("settings").put("proximityPocketMode","2");rejects(pocket);
         SettingsBackupRules.validate(valid().put("format","PGS settings"));
         rejects(valid().put("format","unrecognized"));
         // Old exported backups continue to import without changing preferences or losing data.
@@ -79,6 +85,12 @@ public class SettingsBackupRulesTest {
         if(taps.doubleTap(40,-70,1000,1,300)||!taps.doubleTap(40.00001,-70,1200,1,300)||taps.doubleTap(40,-70,1300,1,300))throw new AssertionError("Tap pair/triple handling");
         if(taps.doubleTap(41,-70,1400,1,300)||taps.doubleTap(41,-70,1500,2,300)||taps.doubleTap(41,-70,1900,2,300))throw new AssertionError("Distant, expired, or old-generation tap paired");
         JSONObject tapSetting=valid();tapSetting.getJSONObject("settings").put("mapTap","3");SettingsBackupRules.validate(tapSetting);
+        JSONObject quickMenu=valid();quickMenu.getJSONObject("settings").put("quickMenuHidden","65535");SettingsBackupRules.validate(quickMenu);
+        quickMenu.getJSONObject("settings").put("quickMenuHidden","65536");rejects(quickMenu);
+        for(String order:new String[]{"","15,14,0,1","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15"}){JSONObject ordered=valid();ordered.getJSONObject("settings").put("quickMenuOrder",order);SettingsBackupRules.validate(ordered);}
+        for(String order:new String[]{"0,0","16","-1","1,","x","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,0"}){JSONObject ordered=valid();ordered.getJSONObject("settings").put("quickMenuOrder",order);rejects(ordered);}
+        JSONObject premium=valid();premium.getJSONObject("settings").put("smartCatchPremium","false").put("smartCatchPremiumIv","true");SettingsBackupRules.validate(premium);
+        premium.getJSONObject("settings").put("smartCatchPremiumIv","yes");rejects(premium);
         tapSetting.getJSONObject("settings").put("mapTap","4");rejects(tapSetting);
         for(int scale:new int[]{100,75,50,25}){JSONObject scaled=valid();scaled.getJSONObject("settings").put("uiScalePercent",String.valueOf(scale));SettingsBackupRules.validate(scaled);}
         for(String scale:new String[]{"0","24","101","50.5","bad"}){JSONObject scaled=valid();scaled.getJSONObject("settings").put("uiScalePercent",scale);rejects(scaled);}
@@ -105,7 +117,7 @@ public class SettingsBackupRulesTest {
         rejects(valid().put("version",1.5));rejects(valid().put("speedKmh",99));
         JSONObject v=valid();v.getJSONObject("settings").put("vgpEnabled","true");rejects(v);
         for(String mask:new String[]{"0","8191","8192","16383"}){v=valid();v.getJSONObject("settings").put("quickMenuHidden",mask);SettingsBackupRules.validate(v);}
-        for(String mask:new String[]{"-1","16384","8192.5"}){v=valid();v.getJSONObject("settings").put("quickMenuHidden",mask);rejects(v);}
+        for(String mask:new String[]{"-1","65536","8192.5"}){v=valid();v.getJSONObject("settings").put("quickMenuHidden",mask);rejects(v);}
         v=valid();v.getJSONObject("preferences").put("pgs-livefeed-session",new JSONObject().put("token","secret"));rejects(v);
         v=valid();v.getJSONObject("settings").put("itemRules","1:100001;");rejects(v);
         v=valid();v.getJSONObject("settings").put("idleWalking","true");SettingsBackupRules.validate(v);
@@ -152,6 +164,9 @@ public class SettingsBackupRulesTest {
         // Transfer keep list and Keep All / overlay settings.
         v=valid();v.getJSONObject("settings").put("transferKeepAll","true").put("transferOverlay","false").put("transferKeepSpecies","1,4,25,2000");SettingsBackupRules.validate(v);
         v=valid();v.getJSONObject("settings").put("transferKeepSpecies","");SettingsBackupRules.validate(v);
+        v=valid();v.getJSONObject("settings").put("shundoNotify","true");SettingsBackupRules.validate(v);
+        v=valid();v.getJSONObject("settings").put("shundoNotify","false");SettingsBackupRules.validate(v);
+        v=valid();v.getJSONObject("settings").put("shundoNotify","yes");rejects(v);
         v=valid();v.getJSONObject("settings").put("shundoSpecies","1,129,2000");SettingsBackupRules.validate(v);
         v=valid();v.getJSONObject("settings").put("shundoSpecies","");SettingsBackupRules.validate(v);
         v=valid();v.getJSONObject("settings").put("shundoSpecies","129,129");rejects(v);           // duplicate dex id
@@ -190,6 +205,12 @@ public class SettingsBackupRulesTest {
         String places="[{\"id\":\"a\",\"name\":\"Home\",\"latitude\":40,\"longitude\":-70}]";
         v=valid();v.getJSONObject("preferences").put("pgs-saved-places-v1",new JSONObject().put("places",places));SettingsBackupRules.validate(v);
         v.getJSONObject("preferences").getJSONObject("pgs-saved-places-v1").put("places",places.replace("40","400"));rejects(v);
+        JSONObject favoriteGroup=v.getJSONObject("preferences").getJSONObject("pgs-saved-places-v1");
+        favoriteGroup.put("places",places.replace("\"Home\"","123"));rejects(v);
+        favoriteGroup.put("places",places.replace("Home","\u200B"));rejects(v);
+        favoriteGroup.put("places",places.replace("Home","\u00A0"));rejects(v);
+        favoriteGroup.put("places",places.substring(0,places.length()-2)+",\"createdAtMs\":-1}]");rejects(v);
+        favoriteGroup.put("places",places.substring(0,places.length()-2)+",\"createdAtMs\":1796000000000}]");SettingsBackupRules.validate(v);
         System.out.println("PASS settings backup: valid settings/favorites, schema, credential and VGP exclusion, bounds, IV display booleans, transfer keep list/Keep All/overlay validation, evolve-before-transfer enable/mode/stages/species validation and preference types");
     }
 }

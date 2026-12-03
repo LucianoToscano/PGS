@@ -1,0 +1,47 @@
+name: LiveShare backend checks
+on:
+  pull_request:
+    paths:
+      - 'tools/liveshare/**'
+      - 'pgs/src/dev/pgs/PgsLiveShareCapture.java'
+      - 'pgs/src/dev/pgs/CoordinateInput.java'
+      - '.github/workflows/liveshare-ci.yml'
+  push:
+    paths:
+      - 'tools/liveshare/**'
+      - 'pgs/src/dev/pgs/PgsLiveShareCapture.java'
+      - 'pgs/src/dev/pgs/CoordinateInput.java'
+      - '.github/workflows/liveshare-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  liveshare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node --test tools/liveshare/cloudflare/worker.test.mjs tools/liveshare/cloudflare/radar-policy.test.mjs tools/liveshare/cloudflare/radar-adapters.test.mjs
+      - name: Check private capture and offline coordinate extraction
+        run: |
+          javac -d "$RUNNER_TEMP" pgs/src/dev/pgs/PgsLiveShareCapture.java tools/liveshare/android/PgsCaptureCheck.java pgs/src/dev/pgs/CoordinateInput.java tools/liveshare/android/CoordinateInputCheck.java
+          java -ea -cp "$RUNNER_TEMP" dev.pgs.PgsCaptureCheck
+          java -ea -cp "$RUNNER_TEMP" dev.pgs.CoordinateInputCheck
+  homolog-smoke:
+    # Explicitly test only the private integration branch or manual runs on it.
+    if: github.ref == 'refs/heads/feature/liveshare-private-backend' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node tools/liveshare/cloudflare/homolog-smoke.mjs

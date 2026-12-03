@@ -67,7 +67,8 @@ export const guidesD = {
     steps: [
       'Ative/desative Tema escuro em Exibição e desempenho > Interface ou toque no ícone de tema no topo da página para alternar entre claro e escuro.',
       'No mesmo grupo, ajuste Escala da interface para 100%, 75%, 50% ou 25%, incluindo inicializador, menu rápido, joystick, temporizador e painéis.',
-      'Em Exibição e desempenho > Entradas do menu rápido, mostre ou oculte qualquer uma das 13 opções. Isso só afeta a visibilidade, não ativa/desativa recursos; Configurações sempre fica disponível. A escolha é salva por conta e em backups.',
+      'Em Exibição e desempenho > Entradas do menu rápido, mostre ou oculte os itens. A candidata de integração v0.3.11 tem 16 opções personalizáveis, incluindo Enviar e abrir presentes e os novos controles de arremesso automático e toque no mapa do jogo. Arraste a alça para ordenar ou toque em Redefinir ordem. Configurações permanece no final; visibilidade e ordem são salvas.',
+      'Na candidata, Arremesso automático e Toque no mapa mostram o valor atual e podem ser alterados sem fechar o menu rápido.',
       'Arraste o temporizador de espera, relógio local, ícone VGP e botão Manter todos para reposicionar.',
       'Em Contas e backup > Exportar/importar configurações, salve um JSON e restaure em outro celular ou após reinstalação.',
     ],

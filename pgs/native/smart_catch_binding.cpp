@@ -365,15 +365,17 @@ int pgs_smart_ensure_bound(uint64_t owner) {
   b.f_map_response = map_encounter;
   b.f_response_wild = encounter_pokemon;
   b.f_wild_pokemon = f_wild_pokemon;
-
-  int rc=pgs_smart_bind(&b);
-  if(rc!=PGS_SMART_OK)return PGS_SMARTBIND_ERR_BIND;
+  b.f_encounter_status=encounter_status;
+  b.encounter_success=encounter_success;
 
   void *unity_object=nullptr,*find_loaded=nullptr;
   if(resolve_class(md,"UnityEngine","Object",&unity_object)||
      validate_method(md,unity_object,"FindObjectsOfType","UnityEngine.Object[]",2,"System.Type",1,&find_loaded,"System.Boolean"))
     return PGS_SMARTBIND_ERR_METHOD;
   pgs_vgp_discovery_loaded_method(find_loaded);
+
+  int rc=pgs_smart_bind(&b);
+  if(rc!=PGS_SMART_OK)return PGS_SMARTBIND_ERR_BIND;
 
   g_fresh.owner = owner;
   g_fresh.class_wildmap = b.class_wildmap;

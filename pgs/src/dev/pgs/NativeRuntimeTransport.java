@@ -33,7 +33,7 @@ public final class NativeRuntimeTransport {
     private static final int[] HEALTH_FIELDS={0,3,23,25,29,36,37,38,16};
 
     // Wire constants, compiled identically in runtime_transport.h.
-    private static final int MAGIC_SNAPSHOT = 0x53524750, MAGIC_EVENTS = 0x45524750, FRAME_VERSION = 24, FLAG_INERT = 1;
+    private static final int MAGIC_SNAPSHOT = 0x53524750, MAGIC_EVENTS = 0x45524750, FRAME_VERSION = 25, FLAG_INERT = 1;
     private static final int OFF_MAGIC = 0, OFF_VERSION = 4, OFF_FRAME_SIZE = 8, OFF_FLAGS = 12, OFF_SEQ = 16,
         OFF_WALL = 24, OFF_BOOLS = 32, OFF_INTS = 80, OFF_DOUBLES = 120, OFF_PULSES = 136, OFF_STRINGS = 160;
     private static final int EVENT_HEADER = 32, ACTION_COUNT = 60;
@@ -93,12 +93,14 @@ public final class NativeRuntimeTransport {
         int exchange(ByteBuffer snapshot, int length, ByteBuffer events) throws Exception;
         void stop();
         default long[] health(){return null;}
+        default void artworkTick(){}
+        default void artworkReset(){}
     }
 
     private final Exchange exchange;
     private final Method[] boolReaders, intReaders, doubleReaders, stringReaders, pulseReaders, actions;
     private final Class<?>[][] actionParams;
-    private final Method snapshotReader, smartCatchReader, gymAutomationReader, buddyEmotionReader, buddyEmotionHistoryReader, batchEvolutionReader, automationReader, researchReader, storageIvReader, catchChanceReader, pvpKeepReader, cutsceneSkipReader, healReader, shundoReader, shinyScanReader, batteryReader, smartBattleReader, evolveTransferReader, routeGiftReader, transferKeepIvReader, autoBoostReader, eventAction;
+    private final Method snapshotReader, smartCatchReader, gymAutomationReader, buddyEmotionReader, buddyEmotionHistoryReader, batchEvolutionReader, automationReader, researchReader, storageIvReader, catchChanceReader, pvpKeepReader, cutsceneSkipReader, healReader, shundoReader, shinyScanReader, batteryReader, smartBattleReader, evolveTransferReader, routeGiftReader, transferKeepIvReader, autoBoostReader, eggPreviewReader, eventAction;
     private final long[] pulseCounts = new long[PULSE_READERS.length];
     private ByteBuffer snapshotBuffer, eventBuffer;
     // The settings strings are sent 20 times a second but rarely change: each slot keeps its last text and
@@ -154,6 +156,7 @@ public final class NativeRuntimeTransport {
         routeGiftReader = reader("routeGiftConfig", String.class);
         transferKeepIvReader = reader("transferKeepIvConfig", String.class);
         autoBoostReader = reader("autoBoostConfig", String.class);
+        eggPreviewReader = reader("eggPreviewConfig", String.class);
         actions = new Method[ACTIONS.length];
         actionParams = new Class<?>[ACTIONS.length][];
         if (ACTIONS.length != ACTION_COUNT) throw invalid();
@@ -264,8 +267,13 @@ public final class NativeRuntimeTransport {
             // exception or host reentry abandons the remaining calls and can never replay a gameplay action.
             if(calls.length>0)lastNativeEventNanos=System.nanoTime();
             diagnosticStage="event-dispatch";
-            for (Call call : calls) { if (stopped) return; diagnosticMethod=call.method.getName();call.method.invoke(null, call.args); }
-            if(!stopped)reportHealth();
+            for (Call call : calls) {
+                if (stopped) return;
+                diagnosticMethod=call.method.getName();call.method.invoke(null, call.args);
+                if("accountSessionEnded".equals(diagnosticMethod)||"accountLogoutComplete".equals(diagnosticMethod)||
+                   "accountSignInResetComplete".equals(diagnosticMethod))exchange.artworkReset();
+            }
+            if(!stopped){exchange.artworkTick();reportHealth();}
         } catch (Throwable error) {
             // Throwable, not Exception: a LinkageError/UnsatisfiedLinkError from the native binding (or any
             // other Error) would otherwise escape the scheduled task, silently cancelling the daemon WITHOUT
@@ -386,6 +394,7 @@ public final class NativeRuntimeTransport {
         putString(buffer, readSnapshot(routeGiftReader)); // slot 24
         putString(buffer, readSnapshot(transferKeepIvReader)); // slot 25
         putString(buffer, readSnapshot(autoBoostReader)); // slot 26
+        putString(buffer, readSnapshot(eggPreviewReader)); // slot 27
         int frameSize = buffer.position();
         buffer.putInt(OFF_MAGIC, MAGIC_SNAPSHOT);
         buffer.putInt(OFF_VERSION, FRAME_VERSION);
@@ -526,6 +535,7 @@ public final class NativeRuntimeTransport {
     private static final class NativeExchange implements Exchange {
         private final int leaseMs, maxEvents, maxStringBytes, queueBudget;
         private long handle;
+        private boolean artworkStarted;
         NativeExchange(int leaseMs, int maxEvents, int maxStringBytes, int queueBudget) {
             this.leaseMs = leaseMs; this.maxEvents = maxEvents;
             this.maxStringBytes = maxStringBytes; this.queueBudget = queueBudget;
@@ -534,7 +544,14 @@ public final class NativeRuntimeTransport {
             if (handle == 0) handle = nativeInstall(leaseMs, maxEvents, maxStringBytes, queueBudget);
             return nativeExchange(handle, snapshot, length, events, events.capacity());
         }
-        public void stop() { if (handle != 0) nativeStop(handle); }
+        public void stop() { try{PgsAssetManager.stopNativeBridge();}catch(RuntimeException|LinkageError|OutOfMemoryError ignored){}if (handle != 0) nativeStop(handle); }
+        public void artworkTick(){
+            try {
+                if(!artworkStarted){artworkStarted=true;PgsAssetManager.startNativeBridge();}
+                PgsAssetManager.pumpNativeBridge();
+            } catch(RuntimeException|LinkageError|OutOfMemoryError unavailable) { /* Optional display only. */ }
+        }
+        public void artworkReset(){try{PgsAssetManager.resetNativeBridge();}catch(RuntimeException|LinkageError|OutOfMemoryError ignored){}}
         public long[] health(){return NativeCore.runtimeHealth();}
     }
 }

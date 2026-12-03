@@ -1,0 +1,13 @@
+name: ARCHIVED - PGS v0.0.10 authorized updater acceptance
+# Exact candidate published: run 46576602469, release 464279713.
+# Historical record only. Future releases require a new explicitly authorized procedure.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: ${{ false }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo 'Archived; never republish or replace the signed candidate.'

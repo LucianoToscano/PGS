@@ -10,9 +10,14 @@ public final class ControlSettingsTest {
         load.setAccessible(true); load.invoke(null,app);
         Control.configureQuickBall(true); Control.configureQuickSummary(true); Control.configureCameraSteering(true);
         if(args[0].equals("save")) {
+            if(Control.proximityPocketMode())throw new AssertionError("Pocket mode must default off");
+            Control.setProximityPocketMode(true);
             Control.setGiftOptions(7);
             Control.setQuickMenuVisible(8192, false);
-            Control.setQuickMenuVisible(16384, false); // Unknown future bits remain rejected.
+            Control.setQuickMenuVisible(16384, false); // Auto throw
+            Control.setQuickMenuVisible(32768, true); // Game map tap stays visible
+            Control.setQuickMenuVisible(65536, false); // Unknown future bits remain rejected.
+            Control.setQuickMenuOrder(new int[]{15,13,14,0});
             Control.setSpawnBooster(true);Control.setIdleWalking(true);
             Control.setAutoBerry(708); Control.setEncounterBerryEnabled(true); Control.setBuddyBerry(708);
             Control.setBattleOptions(111); Control.setBattleOptions(981); // Rapid change: the newest value must win after coalescing.
@@ -27,15 +32,17 @@ public final class ControlSettingsTest {
             Control.setEvolveTransferMode(5); Control.setEvolveTransferStages(9); Control.setEvolveTransferSpecies("1,abc"); // invalid: all ignored, prior choices kept
             if(Control.evolveTransferMode()!=1||Control.evolveTransferStages()!=2||!Control.evolveTransferSpecies().equals("1,4,25"))throw new AssertionError("Invalid evolve-transfer setter input was not ignored");
             Control.setQuickBallEnabled(true); Control.setQuickSummaryEnabled(true);
-            Control.setIvCatchEnabled(false); Control.setIvOwnedEnabled(true); Control.setStorageIvMode(3); Control.setStorageIvFormat(2); Control.setStorageIvEnabled(false); Control.setIvOwnedMode(3); Control.setIvCatchMode(1); Control.setIvCatchMode(0); Control.setCatchChanceShown(false); if(!Control.catchPreview())throw new AssertionError("Catch preview must default on"); Control.setCatchPreview(false); if(Control.autoLuckyEgg()||Control.autoStarPiece()||!Control.autoBoostConfig().equals("B1|0|0"))throw new AssertionError("Auto boosts must default off"); Control.setAutoLuckyEgg(true); Control.setAutoBall(true); Control.setAutoThrow(true); Control.setAutoThrowOnMap(true); Control.setAutoBallTarget(85); Control.setPvpKeep(0,false); Control.setPvpKeep(2,true); Control.setPvpRank(1,25);
+            Control.setIvCatchEnabled(false); Control.setIvOwnedEnabled(true); Control.setStorageIvMode(3); Control.setStorageIvFormat(2); Control.setStorageIvEnabled(false); Control.setIvOwnedMode(3); Control.setIvCatchMode(1); Control.setIvCatchMode(0); Control.setCatchChanceShown(false); if(!Control.catchPreview())throw new AssertionError("Catch preview must default on"); Control.setCatchPreview(false); if(Control.autoLuckyEgg()||Control.autoStarPiece()||!Control.autoBoostConfig().equals("B1|0|0"))throw new AssertionError("Auto boosts must default off"); Control.setAutoLuckyEgg(true); if(Control.eggPreview()||!Control.eggPreviewConfig().equals("E1|0"))throw new AssertionError("Egg Preview must default off"); Control.setEggPreview(true); Control.setAutoBall(true); Control.setAutoThrow(true); Control.setAutoThrowOnMap(true); Control.setAutoBallTarget(85); Control.setPvpKeep(0,false); Control.setPvpKeep(2,true); Control.setPvpRank(1,25);
             Control.setThrowGrade(3); Control.setThrowCurve(true); Control.setMapTapMode(2);
             Control.setQuickBallReady(false,"Loading"); Control.setQuickSummaryReady(false,"Loading");
         }
+        if(!Control.proximityPocketMode())throw new AssertionError("Pocket preference lost after restart");
         if(!Control.itemTransferEnabled()||!Control.itemRules().equals("1:100;101:0;")||!Control.itemLimits().equals("1:100;101:0;2:250;")||!Control.itemCatalog().contains("Poke Ball"))throw new AssertionError("Item limits not persisted");
         if(!Control.idleWalking()||Control.engine.idleWalkingActive())throw new AssertionError("Idle preference persistence without active motion");
         if(!Control.spawnBooster()||Control.spawnAllowed())throw new AssertionError("Spawn persistence/readiness");
         if(Control.giftOptions()!=7||Control.giftsAllowed())throw new AssertionError("Gift persistence/readiness");
-        if(Control.quickMenuHidden()!=8192||Control.quickMenuVisible(8192)||!Control.quickMenuVisible(1))throw new AssertionError("Gift shortcut visibility must persist independently of existing rows");
+        if(Control.quickMenuHidden()!=24576||Control.quickMenuVisible(8192)||Control.quickMenuVisible(16384)||!Control.quickMenuVisible(32768)||!Control.quickMenuVisible(1))throw new AssertionError("Gift shortcut visibility must persist independently of existing rows");
+        if(!java.util.Arrays.equals(Control.quickMenuOrder(),new int[]{15,13,14,0,1,2,3,4,5,6,7,8,9,10,11,12}))throw new AssertionError("Quick-menu order not persisted across restart");
         if(Control.buddyBerry()!=708||Control.buddyAllowed())throw new AssertionError("Buddy preference/readiness");
         if(!Control.encounterBerryEnabled()||!Control.berryPriority().equals("708")||Control.autoBerry()!=708)
             throw new AssertionError("Berry choice/overlay not persisted");
@@ -52,8 +59,12 @@ public final class ControlSettingsTest {
         if(!Control.evolveTransferEnabled()||Control.evolveTransferMode()!=1||Control.evolveTransferStages()!=2||!Control.evolveTransferSpecies().equals("1,4,25")||!Control.evolveTransferConfig().equals("1|1|1|2|1,4,25"))
             throw new AssertionError("Evolve-before-transfer settings lost across process restart");
         if(Control.ivCatchEnabled()||!Control.ivOwnedEnabled()||Control.ivCatchMode()!=0||Control.ivOwnedMode()!=3||Control.nextIvMode(0)!=4||Control.nextIvMode(4)!=3||Control.nextIvMode(1)!=0)throw new AssertionError("IV display preferences lost across process restart");
-        if(Control.storageIvEnabled()||Control.storageIvFormat()!=2||!Control.storageIvConfig().equals("S2|0|1|3"))throw new AssertionError("Storage IV setting lost across process restart");
+        if(Control.storageIvEnabled()||Control.storageIvFormat()!=2)throw new AssertionError("Storage IV setting lost across process restart");
+        if(!Control.storageIvConfig().equals("S2|0|1|3|0"))throw new AssertionError("English IV display configuration changed");
+        I18n.init("pt-BR",java.util.Locale.US);
+        if(!Control.storageIvConfig().equals("S2|0|1|3|4"))throw new AssertionError("Localized IV display configuration changed saved settings");
         if(!Control.autoLuckyEgg()||Control.autoStarPiece()||!Control.autoBoostConfig().equals("B1|1|0"))throw new AssertionError("Auto boost settings lost across process restart");
+        if(!Control.eggPreview()||!Control.eggPreviewConfig().equals("E1|1"))throw new AssertionError("Egg Preview setting lost across process restart");
         if(!Control.autoThrow()||!Control.autoThrowOnMap()||Control.catchChanceShown()||Control.catchPreview()||!Control.autoBall()||Control.autoBallTarget()!=85||!Control.catchChanceConfig().startsWith("C5|0|1|85|")&&!Control.catchChanceConfig().endsWith("|1"))throw new AssertionError("Catch chance settings lost across process restart");
         if(Control.pvpKeep(0)||!Control.pvpKeep(1)||Control.pvpRank(0)!=50||Control.pvpRank(1)!=25||!Control.pvpKeepConfig().equals("P2|0|25|10|150"))throw new AssertionError("PvP keep settings lost across process restart");
         // Pending off-thread writes must reach disk before this process exits, or the restart cannot see them.

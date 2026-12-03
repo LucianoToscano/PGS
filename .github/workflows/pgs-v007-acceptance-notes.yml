@@ -1,0 +1,56 @@
+name: PGS - v0.0.7 updater acceptance notes
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pgs-v007-acceptance-notes.yml', 'docs/releases/v0.0.7.md', 'docs/pt-BR/releases/v0.0.7.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pgs-v007-acceptance-notes
+  cancel-in-progress: false
+jobs:
+  notes:
+    if: github.repository == 'LucianoToscano/PGS' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify exact published release and synchronize body only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(cat pgs/VERSION)" = 0.0.7
+          test "$(cat pgs/PGS_LAST_VERSION_CODE)" = 2026111611
+          python -B -m unittest discover -s tools -p test_pgs_release_notes.py
+          python -B tools/pgs_release_notes.py v0.0.7 --output "$RUNNER_TEMP/notes.md"
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/before.json"
+          python -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          r = json.loads((Path(os.environ['RUNNER_TEMP'])/'before.json').read_text())
+          assert r['id'] == 463597891 and r['tag_name'] == 'v0.0.7'
+          assert r['target_commitish'] == '20828be28ed8b6b2854f67742aaa559001f0823c'
+          assert not r['draft'] and not r['prerelease']
+          assert len(r['assets']) == 7
+          assert all(a['state'] == 'uploaded' for a in r['assets'])
+          apk = next(a for a in r['assets'] if a['name'] == 'PGS.v0.0.7.apk')
+          assert (apk['id'], apk['size'], apk['digest']) == (813369274, 186581672, 'sha256:551b02f334cd000c5afddce3802f0104c90628e44d95f8bf31ae09fe3785f115')
+          PY
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/463597891" -F body=@"$RUNNER_TEMP/notes.md" > "$RUNNER_TEMP/after.json"
+          python -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ['RUNNER_TEMP'])
+          old, new = [json.loads((p/name).read_text()) for name in ('before.json', 'after.json')]
+          for key in ('id', 'tag_name', 'target_commitish', 'draft', 'prerelease'):
+              assert old[key] == new[key]
+          def assets(r):
+              return {a['name']: (a['id'], a['size'], a['digest']) for a in r['assets']}
+          assert assets(old) == assets(new)
+          assert new['body'].strip() == (p/'notes.md').read_text(encoding='utf-8').strip()
+          PY

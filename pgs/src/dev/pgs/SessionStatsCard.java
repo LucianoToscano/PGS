@@ -35,7 +35,7 @@ final class SessionStatsCard {
 
     private final Activity activity;
     private final LinearLayout root, body;
-    private final TextView title, summary;
+    private final TextView title, summary, copy;
     private final View chevron;
     private final FrameLayout pager;
     private final Page[] pages = new Page[2];
@@ -111,6 +111,12 @@ final class SessionStatsCard {
         }
         LinearLayout.LayoutParams dr = new LinearLayout.LayoutParams(-1, dp(22)); dr.topMargin = dp(8);
         body.addView(dotRow, dr);
+        copy = text(I18n.t("Copy"), 14, SettingsUi.accent());
+        copy.setGravity(Gravity.CENTER); copy.setMinHeight(dp(48));
+        copy.setBackground(SettingsUi.pressable(activity)); copy.setFocusable(true);
+        copy.setContentDescription(I18n.t("Copy") + " — " + I18n.t("Session stats"));
+        copy.setOnClickListener(v -> copyCurrentSummary());
+        body.addView(copy, new LinearLayout.LayoutParams(-1, -2));
         GestureDetector swipe = new GestureDetector(activity, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onSingleTapUp(MotionEvent e) { show(1 - page); return true; }
@@ -135,6 +141,30 @@ final class SessionStatsCard {
     View view() { return root; }
     private int dp(float x) { return SettingsUi.dp(activity, x); }
     private TextView text(String s, int size, int color) { return SettingsUi.text(activity, s, size, color); }
+
+    private void copyCurrentSummary() {
+        if (animating) return;
+        long window = WINDOWS[page];
+        // Read a fresh snapshot through the existing verified-account gate, not cached view text.
+        String report = SessionStatsHistory.exportSummary(SessionStats.change(window), window,
+            I18n.t("Session stats"), I18n.t(TITLES[page]), I18n.options(LABELS));
+        if (report == null) {
+            android.widget.Toast.makeText(activity, I18n.t("Waiting for the game"),
+                android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+            activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        if (clipboard == null) return;
+        android.content.ClipData clip = android.content.ClipData.newPlainText(I18n.t("Session stats"), report);
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            android.os.PersistableBundle extras = new android.os.PersistableBundle();
+            extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+            clip.getDescription().setExtras(extras);
+        }
+        try { clipboard.setPrimaryClip(clip); }
+        catch (RuntimeException unavailable) { return; }
+    }
 
     private void toggle() {
         if (animating) return;
@@ -223,6 +253,7 @@ final class SessionStatsCard {
     void applyTheme() {
         root.setBackground(SettingsUi.cardBackground(activity));
         title.setTextColor(SettingsUi.ink()); summary.setTextColor(SettingsUi.muted()); chevron.invalidate();
+        copy.setTextColor(SettingsUi.accent()); copy.setBackground(SettingsUi.pressable(activity));
         for (Page p : pages) {
             p.heading.setTextColor(SettingsUi.accent()); p.note.setTextColor(SettingsUi.faint());
             for (TextView v : p.values) v.setTextColor(SettingsUi.ink());

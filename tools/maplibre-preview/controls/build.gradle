@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+def fixtureAssets = layout.buildDirectory.dir('generated/previewAssets')
+android {
+    namespace 'dev.pgs'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'dev.pgs.vector.preview'
+        minSdk 28
+        targetSdk 34
+        versionCode 1
+        versionName '0.0.19-vector-controls-preview'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main.java.srcDir rootProject.file('../../pgs/src')
+        main.assets.srcDirs = [rootProject.file('src/main/assets'),fixtureAssets.get().asFile]
+    }
+    buildTypes { debug { minifyEnabled false } }
+}
+dependencies {
+    implementation 'org.maplibre.gl:android-sdk-opengl:13.7.1'
+}
+tasks.register('stagePreviewAssets', Sync) {
+    into fixtureAssets
+    from(rootProject.file('../../pgs/assets/map-icons')) {
+        include '*.png','pokemon-names.json'
+        into 'pgs/map-icons'
+    }
+    from(rootProject.file('../../pgs/assets/feed-icons/pokemon')) {
+        include '*.png'
+        into 'pgs/feed-icons/pokemon'
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'stagePreviewAssets' }

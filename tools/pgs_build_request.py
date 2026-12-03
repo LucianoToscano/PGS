@@ -25,6 +25,18 @@ class BuildRequest:
     expected_code: int
     previous_apk_sha256: str
     retain: bool
+    superseded_id: int = 0
+    superseded_source: str = ""
+    superseded_digest: str = ""
+    superseded_code: int = 0
+
+    @property
+    def build_floor(self):
+        return max(self.previous_code, self.superseded_code)
+
+    @property
+    def archive_tag(self):
+        return f"archive/{self.tag}-code-{self.superseded_code}"
 
     @property
     def asset(self):
@@ -48,6 +60,8 @@ def parse_request(data, previous_version, ledger, profile):
         if type(data["retry_attempt"]) is not int or not 1 <= data["retry_attempt"] <= 100:
             raise ValueError("Invalid explicit build retry attempt")
         keys.add("retry_attempt")
+    if "supersede_draft" in data:
+        keys.add("supersede_draft")
     if (set(data) != keys or data["enabled"] is not True
             or data["authorized_input"] is not True
             or type(data["retain_authorized_candidate"]) is not bool):
@@ -72,11 +86,23 @@ def parse_request(data, previous_version, ledger, profile):
     digest = data["previous_apk_sha256"]
     if not isinstance(digest, str) or not SHA256.fullmatch(digest):
         raise ValueError("Previous verified APK digest is required")
-    expected = max(code + 1, game_code)
+    old_id, old_source, old_digest, old_code = 0, "", "", 0
+    if "supersede_draft" in data:
+        old = data["supersede_draft"]
+        if (not isinstance(old, dict) or set(old) != {"release_id", "source", "sha256", "version_code"}
+                or type(old["release_id"]) is not int or old["release_id"] <= 0
+                or not isinstance(old["source"], str) or not re.fullmatch(r"[0-9a-f]{40}", old["source"])
+                or not isinstance(old["sha256"], str) or not SHA256.fullmatch(old["sha256"])
+                or type(old["version_code"]) is not int or not code < old["version_code"] < MAX_CODE
+                or data["retain_authorized_candidate"] is not True):
+            raise ValueError("Supersession requires an exact retained draft identity")
+        old_id, old_source, old_digest, old_code = (old["release_id"], old["source"],
+                                                   old["sha256"], old["version_code"])
+    expected = max(code + 1, old_code + 1, game_code)
     if expected >= MAX_CODE:
         raise ValueError("Android versionCode limit reached")
     return BuildRequest(target, previous_tag, code, expected, digest,
-                        data["retain_authorized_candidate"])
+                        data["retain_authorized_candidate"], old_id, old_source, old_digest, old_code)
 
 
 def load_request(root=ROOT):
@@ -122,7 +148,7 @@ def gate(env):
         retain = authorize(request, env)
         check_changed_request(env)
         values = {"enabled": "true", "version": request.tag,
-                  "previous_code": str(request.previous_code),
+                  "previous_code": str(request.build_floor),
                   "expected_code": str(request.expected_code),
                   "retain": str(retain).lower()}
     with Path(env["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as out:

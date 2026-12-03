@@ -34,6 +34,8 @@ public final class SmartCatchSettings {
     public static String normalizeSpecies(String value){return SmartCatchPreferences.normalizeSpecies(value);}
     static int speed(){return preferences.speed();}
     static boolean shinyOnly(){return preferences.shinyOnly();}
+    static boolean backgroundOnly(){return preferences.backgroundOnly();}
+    static boolean premiumIv(){return preferences.premiumIv();}
     static String candySpecies(){return preferences.candySpecies();}
     static void setCandySpecies(String value){set("CandySpecies",value);}
     static String catchSpecies(){return preferences.catchSpecies();}
@@ -54,7 +56,7 @@ public final class SmartCatchSettings {
         synchronized(TRIGGER_LOCK){
             boolean previous=held,before=key.equals(checkedKey)&&held;  // new settings start the off/on decision again
             if(!fresh){held=true;heldStatus="Auto off: waiting for the game's counts";}
-            else{held=triggers.holds(before,count);heldStatus=held?triggers.heldStatus(count):"";}
+            else{held=triggers.holds(before,count);heldStatus=held?localizedHeldStatus(count):"";}
             if(fresh&&held!=previous)logged=(held?"OFF: ":"ON: ")+triggers.describe(count)+" (off at "+triggers.off()+", on below "+triggers.on()+")";
             checkedKey=key;checkedAt=now;result=held;
         }
@@ -66,9 +68,18 @@ public final class SmartCatchSettings {
     private static String triggerNow(){
         SessionStatsHistory.Change change=SessionStats.change(triggers.windowMs());
         if(change==null)return I18n.t("Now: no Session stats reading yet.");
-        String now=I18n.format("Now: %1$s.",triggers.describe(Math.round(change.get(triggers.counter()))));
+        String now=I18n.format("Now: %1$s.",localizedCount(Math.round(change.get(triggers.counter())))+" · "+I18n.t(VgpTriggerPreferences.WINDOW_NAMES[triggers.window()]));
         if(change.coveredMs+120_000<triggers.windowMs())now+=" "+I18n.format("PGS has readings for only %1$s h of that, so the real figure may be higher.",Math.max(1,Math.round(change.coveredMs/3600_000.0)));
         return now;
+    }
+    private static String localizedCount(long count) {
+        return String.format(java.util.Locale.ROOT,"%,d",count)+" "+I18n.t(VgpTriggerPreferences.METRIC_NAMES[triggers.metric()]);
+    }
+    private static String localizedHeldStatus(long count) {
+        String value=localizedCount(count), window=I18n.t(VgpTriggerPreferences.WINDOW_NAMES[triggers.window()]);
+        int on=triggers.on();
+        return on>0?I18n.format("Auto off: %1$s · %2$s · on below %3$s",value,window,on)
+            :I18n.format("Auto off: %1$s · %2$s · stays off",value,window);
     }
     private static void setTrigger(String key,Object value){triggers.set(key,String.valueOf(value));synchronized(TRIGGER_LOCK){checkedKey="";}persist();}
     private static String count(String ids,String none){return ids.isEmpty()?I18n.t(none):I18n.format("%1$s selected",ids.split(",").length);}
@@ -89,8 +100,10 @@ public final class SmartCatchSettings {
             set("AutoBallTarget",next);autoTarget.setText(I18n.format("VGP+ auto ball target: %1$s%%", String.valueOf((Object)(next))));});
         int berryIndex=0;for(int i=0;i<BERRIES.length;i++)if(BERRIES[i]==preferences.berry())berryIndex=i;
         row(activity,options,I18n.t("Standard berry"),I18n.options(BERRY_NAMES),berryIndex,index->{set("Berry",BERRIES[index]);});
-        CheckBox special=new CheckBox(ui);special.setText(I18n.t("Shiny or IV ≥90%: Ultra Ball + Golden Razz"));special.setChecked(preferences.premium());options.addView(special);
+        CheckBox special=new CheckBox(ui);special.setText(I18n.t("Shiny: Ultra Ball + Golden Razz"));special.setChecked(preferences.premium());options.addView(special);
         special.setOnCheckedChangeListener((v,on)->{set("Premium",on);});
+        CheckBox highIv=new CheckBox(ui);highIv.setText(I18n.t("IV ≥90%: Ultra Ball + Golden Razz"));highIv.setChecked(preferences.premiumIv());options.addView(highIv);
+        highIv.setOnCheckedChangeListener((v,on)->{set("PremiumIv",on);});
         input(activity,options,I18n.t("High CP threshold (0–10000)"),String.valueOf(preferences.highCp()),value->{int n=bounded(value,10000);set("HighCp",n);},true);
         input(activity,options,I18n.t("High level threshold (0–50)"),String.valueOf(preferences.highLevel()),value->{int n=bounded(value,50);set("HighLevel",n);},true);
         TextView rating=row(activity,options,I18n.t("Throw rating"),new String[]{I18n.t("Default"),I18n.t("Nice"),I18n.t("Great"),I18n.t("Excellent")},preferences.grade(),index->{set("Grade",index);});
@@ -109,8 +122,11 @@ public final class SmartCatchSettings {
         CheckBox shinyOnly=new CheckBox(ui);shinyOnly.setText(I18n.t("Catch only shinies"));shinyOnly.setChecked(preferences.shinyOnly());options.addView(shinyOnly);
         TextView shinyOnlyHelp=new TextView(ui);shinyOnlyHelp.setText(I18n.t("VGP+ still opens every Pokémon to see whether it is shiny, but throws only at shinies and leaves the rest on the map. Each one it opens counts as an encounter."));options.addView(shinyOnlyHelp);
         shinyOnly.setOnCheckedChangeListener((v,on)->{if(on!=preferences.shinyOnly())set("ShinyOnly",on);});
+        CheckBox backgroundOnly=new CheckBox(ui);backgroundOnly.setText(I18n.t("Catch only backgrounds"));backgroundOnly.setChecked(preferences.backgroundOnly());options.addView(backgroundOnly);
+        TextView backgroundOnlyHelp=new TextView(ui);backgroundOnlyHelp.setText(I18n.t("Throws only at Pokémon with a location or special background. With both on, catches shinies and backgrounds."));options.addView(backgroundOnlyHelp);
+        backgroundOnly.setOnCheckedChangeListener((v,on)->{if(on!=preferences.backgroundOnly())set("BackgroundOnly",on);});
         TextView only=button(options,I18n.format("Catch only: %1$s", String.valueOf((Object)(count(preferences.catchSpecies(),"All species")))));
-        TextView onlyHelp=new TextView(ui);onlyHelp.setText(I18n.t("When species are selected, VGP+ catches only those and leaves every other Pokémon on the map, shiny or not. With \"Catch only shinies\" on as well, it catches only shinies of those species."));options.addView(onlyHelp);
+        TextView onlyHelp=new TextView(ui);onlyHelp.setText(I18n.t("When species are selected, VGP+ catches only those species. Shiny and background filters also apply to the selected species."));options.addView(onlyHelp);
         only.setOnClickListener(v->SmartCatchSpeciesDialog.showCatchOnly(activity,()->only.setText(I18n.format("Catch only: %1$s", String.valueOf((Object)(count(preferences.catchSpecies(),"All species")))))));
         CheckBox trigger=new CheckBox(ui);trigger.setText(I18n.t("Auto off/on triggers"));trigger.setChecked(triggers.enabled());options.addView(trigger);
         LinearLayout triggerOptions=new LinearLayout(ui);triggerOptions.setOrientation(LinearLayout.VERTICAL);options.addView(triggerOptions);

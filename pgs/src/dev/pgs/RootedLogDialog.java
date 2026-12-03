@@ -14,7 +14,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
 import java.io.IOException;
-import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -29,8 +28,6 @@ import java.nio.charset.StandardCharsets;
  * reported back; this needs no new storage permission.
  */
 final class RootedLogDialog {
-    private static final long MAX_TAIL = 65536;
-
     private RootedLogDialog() {}
 
     static void show(Activity activity) {
@@ -121,16 +118,13 @@ final class RootedLogDialog {
             text.setText(I18n.t("No log file is available yet. Android logcat may contain startup errors."));
             return;
         }
-        try (RandomAccessFile input = new RandomAccessFile(file, "r")) {
-            long start = Math.max(0, input.length() - MAX_TAIL);
-            input.seek(start);
-            byte[] bytes = new byte[(int) (input.length() - start)];
-            input.readFully(bytes);
-            hint.setText(I18n.format("%1$sSave exports the current log segment with retained startup diagnostics to this device. ZIP also includes a single-line settings.json; the settings snapshot excludes login tokens, account data and saved locations.", String.valueOf((Object)((start > 0 ? I18n.t("Showing the latest 64 KiB. ") : "")))));
-            text.setText(new String(bytes, StandardCharsets.UTF_8));
-        } catch (IOException error) {
+        try {
+            LogTail.Snapshot tail = LogTail.read(file);
+            hint.setText(I18n.format("%1$sSave exports the current log segment with retained startup diagnostics to this device. ZIP also includes a single-line settings.json; the settings snapshot excludes login tokens, account data and saved locations.", String.valueOf((Object)((tail.truncated ? I18n.t("Showing the latest 64 KiB. ") : "")))));
+            text.setText(new String(tail.bytes, StandardCharsets.UTF_8));
+        } catch (IOException | SecurityException error) {
             hint.setText("");
-            text.setText(I18n.format("Cannot read log: %1$s", String.valueOf((Object)(error.getMessage()))));
+            text.setText(I18n.t("No log file is available yet. Android logcat may contain startup errors."));
         }
     }
 }

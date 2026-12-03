@@ -37,6 +37,23 @@ public final class SessionStatsHistoryTest {
         near(18000, day.get(SessionStatsHistory.XP), "day XP since first reading");
         check(day.coveredMs == 180 * MIN, "day covers 3 h");
 
+        // Clipboard projection has only relative coverage and fixed aggregate fields.
+        String[] labels = {"XP", "dust", "caught", "seen", "stops", "km", "hatched"};
+        String exported = SessionStatsHistory.exportSummary(day, SessionStatsHistory.DAY_MS, "Stats", "24 h", labels);
+        check(exported.contains("180/1440 min"), "partial window is explicit");
+        check(!exported.contains(Long.toString(day.updatedAt)), "no absolute time");
+        check(exported.contains("dust: ≈18,000"), "dust marked as an estimate");
+        check(SessionStatsHistory.exportSummary(null, SessionStatsHistory.HOUR_MS, "Stats", "1 h", labels) == null, "no empty copy");
+        check(SessionStatsHistory.exportSummary(new SessionStatsHistory.Change(new double[8], 0, T0),
+            SessionStatsHistory.HOUR_MS, "Stats", "1 h", labels) == null, "no uncovered copy");
+        double[] source = new double[8]; source[0] = 5;
+        SessionStatsHistory.Change snapshot = new SessionStatsHistory.Change(source, MIN, T0);
+        source[0] = 10;
+        check(snapshot.get(SessionStatsHistory.XP) == 5, "snapshot independent of source array");
+        String missing = SessionStatsHistory.exportSummary(snapshot, SessionStatsHistory.HOUR_MS, "Stats", "1 h", labels);
+        check(missing.contains("dust: –"), "unknown dust not zero");
+        check(!missing.contains(Long.toString(T0)), "timestamp absent");
+
         // Spending 10,000 stardust on a power-up counts as spent, not as negative earnings; earning resumes.
         check(h.record(T0 + 181 * MIN, v(1_018_100, 5181, 8362, 3018, 1236.31, 700, 68_100 - 10_000)), "power-up");
         check(h.record(T0 + 182 * MIN, v(1_018_200, 5182, 8364, 3018, 1236.32, 701, 58_100 + 100)), "record 182");
@@ -67,6 +84,7 @@ public final class SessionStatsHistoryTest {
         near(1000, old.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.XP), "old format XP");
         check(old.record(T0 + 11 * MIN, v(2100, 2, 3, 3, 4.6, 6, 900)), "first balance after old format");
         near(0, old.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.DUST), "first balance earns nothing");
+        check(!old.change(SessionStatsHistory.HOUR_MS).dustObserved, "unknown legacy baseline remains unknown");
 
         // A counter going down (another account) starts the history again.
         check(r.record(T0 + 186 * MIN, v(50_000, 10, 20, 5, 3, 1, 100)), "other account reading");
@@ -84,6 +102,37 @@ public final class SessionStatsHistoryTest {
         check(d.size() <= 25 * 12 + 2, "pruned to about 25 hours: " + d.size());
         d.load("garbage|12:1;2|" + saved.substring(0, 20), T0);
         check(d.change(SessionStatsHistory.HOUR_MS) == null, "malformed storage is ignored");
+        // Persisted data integrity: malformed rows never wipe previously accepted samples.
+        SessionStatsHistory local = new SessionStatsHistory();
+        check(!local.record(T0, v(100,0,0,0,0,0,-0.5)), "fractional negative balance rejected");
+        check(!local.record(T0, v(100,0,0,0,Double.POSITIVE_INFINITY,0,0)), "non-finite reading rejected");
+        check(local.record(T0, v(100,0,0,0,0,0,10)), "valid reading");
+        check(!local.save().contains("|"), "identical newest sample serialized once");
+        check(local.record(T0, v(200,0,0,0,0,0,20)), "same timestamp may have newer counters");
+        String sameInstant = local.save();
+        check(sameInstant.contains("|"), "distinct same-time sample retained");
+        local.load(sameInstant, T0);
+        near(100, local.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.XP), "same-time change survives round trip");
+        check(sameInstant.equals(local.save()), "same-time round trip stable");
+        local.load(T0 + ":100;0;0;0;0;0;10;4;20|" +
+                (T0 + MIN) + ":200;0;0;0;0;0;9;4;25|" +
+                (T0 + 2 * MIN) + ":300;0;0;0;0;0;15;6;25", T0 + 2 * MIN);
+        near(5, local.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.DUST), "decreasing dust total skipped");
+        near(2, local.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.DUST_SPENT), "spent total preserved");
+        local.load(T0 + ":100;0;0;0;0;0;10;4;20|" +
+                (T0 + MIN) + ":200;0;0;0;0;0|" +
+                (T0 + 2 * MIN) + ":300;0;0;0;0;0;15;6;25", T0 + 2 * MIN);
+        near(5, local.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.DUST), "legacy row cannot erase modern dust");
+        local.load(T0 + ":100;0;0;0;0;0;0;0;10|" +
+                (T0 + MIN) + ":10;0;0;0;0;0;0;0;10|" +
+                (T0 + 2 * MIN) + ":300;0;0;0;0;0;0;0;10", T0 + 2 * MIN);
+        near(200, local.change(SessionStatsHistory.HOUR_MS).get(SessionStatsHistory.XP), "corrupt decreasing counter cannot reset stored history");
+        local.load(T0 + ":100;0;0;0;0;0;0;0;-0.5", T0);
+        check(local.change(SessionStatsHistory.HOUR_MS) == null, "invalid persisted balance rejected");
+        local.load(sameInstant, T0 + SessionStatsHistory.KEEP_MS + 2 * MIN);
+        check(local.change(SessionStatsHistory.HOUR_MS) == null, "expired history not displayed");
+        local.load("x".repeat(80_001), T0);
+        check(local.change(SessionStatsHistory.HOUR_MS) == null, "oversized history rejected");
         System.out.println("SessionStatsHistory: " + checks + " checks passed");
     }
 }

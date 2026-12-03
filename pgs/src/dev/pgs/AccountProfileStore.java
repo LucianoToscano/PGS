@@ -4,10 +4,12 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -100,15 +102,20 @@ public final class AccountProfileStore {
         this.filesDir = filesDir;
         this.baseDir = new File(filesDir, DIR);
         this.indexFile = new File(baseDir, INDEX_NAME);
-        if (indexFile.isFile()) {
+        Path indexPath = indexFile.toPath();
+        if (Files.exists(indexPath, LinkOption.NOFOLLOW_LINKS)) {
+            if (!Files.isRegularFile(indexPath, LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Account index is not a regular file.");
             load();
-        } else {
+        } else if (Files.notExists(indexPath, LinkOption.NOFOLLOW_LINKS)) {
             // First run (or a fresh install upgrading from the legacy single-account layout):
             // seed the in-place default profile and persist it so a later restart is stable.
             profiles.put(DEFAULT_ID, new Profile(DEFAULT_ID, "Default", null, System.currentTimeMillis()));
             selected = DEFAULT_ID;
             pending = "";
             persist(profiles, selected, pending);
+        } else {
+            throw new IOException("Account index availability could not be verified.");
         }
     }
 
@@ -481,12 +488,28 @@ public final class AccountProfileStore {
 
     /** Reads and strictly validates the on-disk index into the in-memory snapshot. */
     private void load() throws IOException {
-        if(Files.size(indexFile.toPath())>MAX_INDEX_BYTES)throw new IOException("Index exceeds size bound");
-        byte[] bytes = Files.readAllBytes(indexFile.toPath());
-        if (bytes.length > MAX_INDEX_BYTES) throw new IOException("Index exceeds the size bound; refusing to load.");
-
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        try (InputStream in = Files.newInputStream(indexFile.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            byte[] chunk = new byte[8192];
+            for (int n; (n = in.read(chunk)) != -1;) {
+                if (n == 0) {
+                    int one = in.read();
+                    if (one == -1) break;
+                    if (buffer.size() >= MAX_INDEX_BYTES) throw new IOException("Index exceeds size bound");
+                    buffer.write(one);
+                    continue;
+                }
+                if (n > MAX_INDEX_BYTES - buffer.size())
+                    throw new IOException("Index exceeds the size bound; refusing to load.");
+                buffer.write(chunk, 0, n);
+            }
+        }
         Properties props = new Properties();
-        props.load(new ByteArrayInputStream(bytes));
+        try {
+            props.load(new ByteArrayInputStream(buffer.toByteArray()));
+        } catch (IllegalArgumentException malformed) {
+            throw new IOException("Account index contains malformed properties.", malformed);
+        }
 
         String version = props.getProperty(KEY_VERSION);
         if (!INDEX_VERSION.equals(version)) throw new IOException("Unsupported index version: " + version);
@@ -509,7 +532,11 @@ public final class AccountProfileStore {
                 String lastUsedRaw = props.getProperty(PREFIX + id + ".lastUsed");
                 if (label == null || hash == null || lastUsedRaw == null)
                     throw new IOException("Index is missing fields for profile " + id + ".");
-                if (label.trim().isEmpty()) throw new IOException("Index holds a blank label.");
+                try {
+                    requireLabel(label);
+                } catch (IllegalArgumentException invalid) {
+                    throw new IOException("Index holds an invalid label.", invalid);
+                }
                 String identityHash;
                 if (hash.isEmpty()) {
                     identityHash = null;

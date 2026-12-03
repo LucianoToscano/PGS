@@ -12,9 +12,9 @@ PGS certificate SHA-256:
 
 This certificate must never change. Signing secrets belong in GitHub Actions and **not** in the source repository. Do not generate a new JKS for future PGS updates. The build fails if the final certificate does not match.
 
-## Current public baseline — v0.0.6
+## Current public baseline — v0.0.7
 
-[PGS v0.0.6](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.6) is published with base game 0.439.0 and signed non-root Android versionCode **2026111609**. The next full build must exceed this code (at least 2026111610), keep the existing package and certificate, and follow [PGS AUTO BUILD](../PGS_AUTO_BUILD.md). The in-app update from v0.0.5 was confirmed in owner screenshots; other first-audit items were accepted without separate detailed logs. Historical version-specific commands and codes below are archival, not instructions for a new candidate.
+[PGS v0.0.7](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7) is published with base game 0.439.0 and non-root Android code 2026111611. Next code must be at least 2026111612; retain package and signer. Owner screenshots and confirmation on 2026-11-30 demonstrate the in-app download from v0.0.6 and successful opening of PGS v0.0.7. Updater acceptance is complete. Separate login, individual gameplay features, native-language visual review and Root device tests are not independently verified. Original signed-build receipts remain unchanged.
 
 ## Android versions
 
@@ -26,6 +26,7 @@ This certificate must never change. Signing secrets belong in GitHub Actions and
 | **v0.0.2 (candidate)** | Pokémon GO 0.439.0 | **2026111605** |
 | v0.0.5 | Pokémon GO 0.439.0 | 2026111608 |
 | **v0.0.6** | Pokémon GO 0.439.0 | **2026111609** |
+| **v0.0.7** | Pokémon GO 0.439.0 | **2026111611** |
 
 The latest verified PGS code is tracked in [`pgs/PGS_LAST_VERSION_CODE`](../../pgs/PGS_LAST_VERSION_CODE). For each full release, `pgs/release_apk.py` uses `max(game_code, previous_pgs_code+1)` before signing the non-root APK. The original `game_version_code` is retained for Root-module compatibility checks. The actual signed code is recorded in `build-info.json` as `apk_version_code`.
 

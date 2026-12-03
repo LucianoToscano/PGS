@@ -14,9 +14,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
+    "dev/pgs/LiveShare.java": "package dev.pgs; final class LiveShare { static void tick(){} static void recordCatchJson(String json){} static void noteThrow(String encounterClass){} static boolean needsMapNotice(){return false;} }",
     "dev/pgs/AutoRaid.java": "package dev.pgs; public class AutoRaid { public static void travel(long s,long t,double a,double b){} public static void reset(){} public static void read(java.util.Properties p){} public static void write(java.util.Properties p){} public static String config(){return null;} public static void tick(boolean b){} public static boolean running(){return false;} public static void publish(String s){} }",
     "dev/pgs/AutoRocket.java": "package dev.pgs; public class AutoRocket { public static void travel(long s,long t,double a,double b){} public static void reset(){} public static void read(java.util.Properties p){} public static void write(java.util.Properties p){} public static String config(){return null;} public static void tick(boolean b){} public static boolean running(){return false;} public static boolean pausesVgp(){return false;} public static void publish(String s){} }",
     "dev/pgs/AutoMax.java": "package dev.pgs; public class AutoMax { public static final int BATTLE_OPTIONS=112; public static void travel(long s,long t,double a,double b){} public static void reset(){} public static void read(java.util.Properties p){} public static void write(java.util.Properties p){} public static String config(){return null;} public static void tick(boolean b){} public static boolean running(){return false;} public static boolean pausesVgp(){return false;} public static void publish(String s){} }",
+    "dev/pgs/EzDailies.java": "package dev.pgs; public class EzDailies { public static void reset(){} public static void accountChanged(){} public static void bindHistory(android.app.Application app){} public static void read(java.util.Properties p){} public static void write(java.util.Properties p){} public static String config(){return null;} public static void tick(boolean b){} public static boolean running(){return false;} public static boolean trainingRunning(){return false;} public static void publish(String s){} }",
     "dev/pgs/StampRally.java": "package dev.pgs; public class StampRally { public static void travel(long s,long t,double a,double b){} public static void reset(){} public static String config(){return null;} public static void tick(boolean manual){} public static boolean running(){return false;} public static boolean pausesVgp(){return false;} public static boolean catchesRewards(){return false;} public static boolean runsFromRewards(){return false;} public static void publish(String detail){} }",
     "dev/pgs/GiftBatchSettings.java": "package dev.pgs; public class GiftBatchSettings {public static void reset(){} public static String config(){return null;} public static void publish(String s){} public static boolean running(){return false;}}",
     'dev/pgs/events/EventSettings.java': 'package dev.pgs.events; public final class EventSettings {public static boolean vgpSafari, autoSafari; public static boolean wildVgpSafari(android.app.Application app){return vgpSafari;} public static boolean wildAutoBallSafari(android.app.Application app){return autoSafari;} public static boolean boxCollectorEnabled(android.app.Application app){return false;} public static void publishBoxCollectorCapability(boolean value){}}',
@@ -127,6 +129,7 @@ public class AccountProfiles {
  public static void sessionEnded(){}
  public static void logoutComplete(){}
  public static void logoutFailed(){} static void signInResetComplete(){} static void sessionSaved(){}
+ static String currentId(){return "";}
 }""",
     'dev/pgs/Pad.java': '''package dev.pgs;
 public class Pad {public final android.app.Activity activity; public Pad(android.app.Activity a){activity=a;} public void close(){} public void confirmStopRoute(){} public void confirmMapTeleport(double lat,double lon,int mode,int epoch){}}''',
@@ -162,12 +165,18 @@ public final class CatchChance {
     'dev/pgs/SessionStats.java': '''package dev.pgs;
 public final class SessionStats {
  public static void publish(String detail){}
+ public static void flushAccountWrites() throws java.io.IOException {}
 }''',
     'dev/pgs/ResearchSettings.java': '''package dev.pgs;
 public final class ResearchSettings {
  private static final ResearchPreferences prefs=new ResearchPreferences();
  public static String config(){return prefs.config();}
  public static void publish(String detail){}
+ // Control resets the read-only card preview when the account session ends or the app leaves the
+ // foreground; the preview itself is never exercised through this shell.
+ public static void resetPreview(){}
+ public static void publishPreview(String detail){}
+ public static void publishCardStatus(String detail){}
  public static void read(java.util.Properties p){prefs.read(p);}
  public static void write(java.util.Properties p){prefs.write(p);}
 }''',
@@ -195,6 +204,8 @@ public final class SmartCatchSettings {
  public static String config(){return prefs.config();}
  static int speed(){return prefs.speed();}
  static boolean shinyOnly(){return prefs.shinyOnly();}
+ static boolean backgroundOnly(){return prefs.backgroundOnly();}
+ static boolean premiumIv(){return prefs.premiumIv();}
  static boolean vgpHeld(){return false;}
  static String vgpHeldStatus(){return "";}
  public static void read(java.util.Properties p){prefs.read(p);}

@@ -54,13 +54,13 @@ public final class StampRally {
     }
     public static String status() {
         synchronized (LOCK) {
-            return message + (rally == null ? "" : " · " + rally.visited() + " of " + rally.size() + " visited" + (spinStops ? " · " + spunNow + " spun" : ""));
+            return I18n.t(message) + (rally == null ? "" : " · " + I18n.format("%1$s of %2$s visited",rally.visited(),rally.size()) + (spinStops ? " · " + I18n.format("%1$s spun",spunNow) : ""));
         }
     }
 
     public static void start(Context context, String id, boolean walking) {
         if (!Control.automationReady()) throw new IllegalStateException("Wait for the game and location to be ready.");
-        if (AutoRaid.running() || AutoRocket.running() || AutoMax.running() || OneShotAutomation.enabled() || GiftBatchSettings.running()
+        if (EzDailies.running() || AutoRaid.running() || AutoRocket.running() || AutoMax.running() || OneShotAutomation.enabled() || GiftBatchSettings.running()
             || BatchEvolutionSettings.enabled() || ShundoSniper.active() || GymAutomationSettings.running())
             throw new IllegalStateException("Stop the current automation before starting PokéStop Tour.");
         if (Control.engine.walking || Control.gameRoutesRunning() || Control.automationPlanning())
@@ -107,16 +107,16 @@ public final class StampRally {
                 case NEXT: next(now); break;
                 case TRAVEL: {
                     double d = StampRallyData.distanceM(Control.currentLatitude(), Control.currentLongitude(), targetLat, targetLon);
-                    if (d <= ARRIVE_M) { phase = Phase.ARRIVED; phaseAt = now; message = "Arriving at stop " + label(); break; }
+                    if (d <= ARRIVE_M) { phase = Phase.ARRIVED; phaseAt = now; message = I18n.format("Arriving at stop %1$s",label()); break; }
                     if (walk && Control.engine.activeRouteToken() == 0 && now - phaseAt > WALK_RETRY_MS) { phaseAt = now; requestTravel(); }
-                    else if (walk) message = "Walking to stop " + label() + " (" + distance(d) + ")";
+                    else if (walk) message = I18n.format("Walking to stop %1$s (%2$s)",label(),distance(d));
                     break;
                 }
                 case ARRIVED:
                     if (now - phaseAt < (walk ? WALK_SETTLE_MS : TELEPORT_SETTLE_MS)) break;
                     // The spin needs the cooldown over; the stamp (and a reward catch) waits with it.
-                    if (spinStops && cooldown > 0) { message = "Waiting for cooldown " + clock(cooldown) + " to spin stop " + label(); break; }
-                    job++; phase = Phase.JOB; phaseAt = lastEvent = now; message = (stampStops && spinStops ? "Stamping and spinning stop " : spinStops ? "Spinning stop " : "Stamping stop ") + label();
+                    if (spinStops && cooldown > 0) { message = I18n.format("Waiting for cooldown %1$s to spin stop %2$s",clock(cooldown),label()); break; }
+                    job++; phase = Phase.JOB; phaseAt = lastEvent = now; message = I18n.format(stampStops && spinStops ? "Stamping and spinning stop %1$s" : spinStops ? "Spinning stop %1$s" : "Stamping stop %1$s",label());
                     break;
                 case JOB:
                     if (now - lastEvent < JOB_TIMEOUT_MS) break;
@@ -149,9 +149,9 @@ public final class StampRally {
         targetLat = rally.latitude(i); targetLon = rally.longitude(i);
         double d = StampRallyData.distanceM(lat, lon, targetLat, targetLon);
         phaseAt = now;
-        if (d <= ARRIVE_M) { phase = Phase.ARRIVED; message = "Arriving at stop " + label(); return; }
+        if (d <= ARRIVE_M) { phase = Phase.ARRIVED; message = I18n.format("Arriving at stop %1$s",label()); return; }
         phase = Phase.TRAVEL;
-        message = (walk ? "Walking to stop " : "Teleporting to stop ") + label() + " (" + distance(d) + ")";
+        message = I18n.format(walk ? "Walking to stop %1$s (%2$s)" : "Teleporting to stop %1$s (%2$s)",label(),distance(d));
         requestTravel();
     }
 
@@ -194,7 +194,7 @@ public final class StampRally {
                 if ("stopped".equals(phaseName) || "error".equals(phaseName)) { end(event.optString("message", "Stopped")); return; }
                 if (phase != Phase.JOB || event.optLong("job", -1) != job) return;
                 lastEvent = SystemClock.elapsedRealtime();
-                if (!"result".equals(phaseName)) { message = event.optString("message", message) + " (stop " + label() + ")"; return; }
+                if (!"result".equals(phaseName)) { message = I18n.format("%1$s (stop %2$s)", I18n.t(event.optString("message", message)), label()); return; }
                 String result = event.optString("result", "");
                 boolean spun = "spun".equals(event.optString("spin", ""));
                 timeouts = 0;

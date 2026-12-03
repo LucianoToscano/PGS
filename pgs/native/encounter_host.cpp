@@ -46,11 +46,14 @@
 #include "evolve_transfer.h"
 #include "heal.h"
 #include "auto_boost.h"
+#include "egg_preview.h"
+#include "quest_card.h"
 #include "shundo.h"
 #include "shiny_scan.h"
 #include "battery.h"
 #include "remote_gym.h"
 #include "gift_batch.h"
+#include "dailies.h"
 #include "auto_raid.h"
 #include "auto_rocket.h"
 #include "auto_max.h"
@@ -58,6 +61,7 @@
 #include "auto_throw.h"
 #include "map_auto_throw.h"
 #include "research.h"
+#include "quest_preview.h"
 #include "session_stats.h"
 #include "route_gift.h"
 #include "storage_iv.h"
@@ -71,6 +75,9 @@
 #include "vgp_incense.h"
 #include "pvp_keep.h"
 #include "buddy_emotion.h"
+// Weak for the isolated host fixtures that intentionally omit optional artwork.
+void pgs_native_artwork_tick(uint64_t,const void*) __attribute__((weak));
+void pgs_native_artwork_stop(uint64_t) __attribute__((weak));
 
 namespace {
 
@@ -738,8 +745,13 @@ static void clear_active_vgp_transfer() {
   memset(&g_vgp_transfer, 0, sizeof(g_vgp_transfer));
 }
 
+// Live map catch record (auto_raid.cpp): takes the caught Pokemon before a transfer can release it.
+extern "C" void pgs_catch_record_pokemon(uint64_t caught_id, void *pokemon) __attribute__((weak));
+
 static void handle_vgp_transfer_ready(const PgsVgpControllerOut &out, uint64_t tid, uint64_t lease_ms, int keep_all = 0, bool honor_keep_all = false) {
   clear_active_vgp_transfer();
+  if (pgs_catch_record_pokemon && g_exp.gchandle_get_target && out.pokemon_handle)
+    pgs_catch_record_pokemon(out.caught_id, g_exp.gchandle_get_target(reinterpret_cast<void *>(static_cast<uintptr_t>(out.pokemon_handle))));
   g_vgp_transfer.response_handle = reinterpret_cast<void *>(static_cast<uintptr_t>(out.response_handle));
   g_vgp_transfer.bag_handle = reinterpret_cast<void *>(static_cast<uintptr_t>(out.bag_handle));
   g_vgp_transfer.pokemon_handle = reinterpret_cast<void *>(static_cast<uintptr_t>(out.pokemon_handle));
@@ -1074,7 +1086,7 @@ static void pump_berry_events_and_resume(uint64_t tid, int stopping) {
 // VGP Controller Tick & Event Mapping
 // ============================================================================
 static const char *vgp_status_string(uint32_t code) {
-  static const char *const kStatuses[32] = {
+  static const char *const kStatuses[33] = {
     "Off","Waiting for game readiness","Waiting for inventory","Out of red Poke Balls",
     "Pokemon storage full","Item bag full","Waiting for Pokemon retry / new targets",
     "Nearby Pokemon outside 40m catch range","Watching nearby Pokemon and PokeStops","Catching nearby Pokemon",
@@ -1083,8 +1095,9 @@ static const char *vgp_status_string(uint32_t code) {
     "Transferring caught Pokemon","Transferred","Transfer error","Kept: protected","Caught; transfer inventory update timed out",
     "Cleaning inventory","Waiting for recent targets to expire","Initializing encounter support",
     "Pokemon catching disabled","VGP native actions unavailable",
-    "Smart catch: waiting before throw","Smart catch: applying berry","Smart catch: no regular balls available"};
-  return code<32?kStatuses[code]:"Paused: invalid VGP status";
+    "Smart catch: waiting before throw","Smart catch: applying berry","Smart catch: no regular balls available",
+    "Pokemon storage and item bag full"};
+  return code<33?kStatuses[code]:"Paused: invalid VGP status";
 }
 
 static void tick_vgp_controller(uint64_t tid, uint64_t now_ms, uint64_t lease_ms) {
@@ -2581,11 +2594,18 @@ static int api_tick(uint64_t proven_tid) {
   tick_map_poi(os_tid, now, rem_lease);
   if(!raid_block&&!rocket_block&&!max_block){
     pgs_gift_batch_tick(os_tid, &g_md);
+    pgs_dailies_tick(os_tid, &g_md);
     pgs_research_tick(os_tid, &g_md);
+    // Read-only and independent of the automation above: it only publishes what the quest list holds.
+    pgs_quest_preview_tick(os_tid, &g_md);
     pgs_session_stats_tick(os_tid, &g_md);
     pgs_route_gift_tick(os_tid, &g_md);
   }
   pgs_storage_iv_tick(os_tid, &g_md);
+  pgs_egg_preview_tick(os_tid, &g_md);
+  if(pgs_native_artwork_tick)pgs_native_artwork_tick(os_tid,&g_md);
+  // Labels the game's own research card. Reads only what the preview already published.
+  pgs_quest_card_tick(os_tid, &g_md);
   pgs_cutscene_skip_tick(os_tid, &g_md);
   pgs_rocket_swap_tick(os_tid);
   pgs_smart_battle_tick(os_tid, &g_md);
@@ -2638,6 +2658,7 @@ static int api_stop(uint64_t proven_tid) {
     }
     if (g_vgc && (g_active_caps & PGS_EH_CAP_VGP)) {
       pgs_gift_batch_stop();
+      pgs_dailies_stop();
       pgs_research_stop();
       pgs_route_gift_stop();
       pgs_storage_iv_stop();
@@ -2651,7 +2672,9 @@ static int api_stop(uint64_t proven_tid) {
       pgs_gym_stop(tid);
       pgs_evolution_stop(tid);
       pgs_evolve_transfer_stop(tid);
-      pgs_heal_stop(tid);pgs_auto_boost_stop(tid);
+      pgs_heal_stop(tid);pgs_auto_boost_stop(tid);pgs_egg_preview_stop(tid);
+  pgs_quest_card_stop(tid);pgs_quest_preview_stop(tid);
+      if(pgs_native_artwork_stop)pgs_native_artwork_stop(tid);
       pgs_shundo_stop(tid);
       pgs_shiny_scan_stop(tid);
       pgs_battery_stop(tid);

@@ -21,7 +21,27 @@ class DialogInputTests(unittest.TestCase):
                     void onActivityCreated(Activity a,android.os.Bundle b);void onActivityStarted(Activity a);
                     void onActivityStopped(Activity a);void onActivitySaveInstanceState(Activity a,android.os.Bundle b);
                 }}''',
-            'android/app/Activity.java': '''package android.app; public class Activity {
+            'android/content/Context.java': '''package android.content; public class Context {
+                public static final String CLIPBOARD_SERVICE="clipboard";
+                public ClipboardManager clipboard=new ClipboardManager();
+                public Object getSystemService(String key){return clipboard;}}''',
+            'android/content/ClipDescription.java': '''package android.content; public class ClipDescription {
+                public static final String MIMETYPE_TEXT_PLAIN="text/plain",MIMETYPE_TEXT_HTML="text/html";
+                public String mime="text/plain";public boolean hasMimeType(String value){return mime.equals(value);}}''',
+            'android/content/ClipData.java': '''package android.content; public class ClipData {
+                public CharSequence text;public int count=1;
+                public static ClipData newPlainText(String label,CharSequence text){ClipData c=new ClipData();c.text=text;return c;}
+                public int getItemCount(){return count;}public ClipData getItemAt(int index){return this;}
+                public CharSequence getText(){return text;}}''',
+            'android/content/ClipboardManager.java': '''package android.content; public class ClipboardManager {
+                public ClipDescription description=new ClipDescription();public ClipData clip;public boolean denied;public int reads;
+                public ClipDescription getPrimaryClipDescription(){return description;}
+                public ClipData getPrimaryClip(){reads++;if(denied)throw new SecurityException();return clip;}
+                public void setPrimaryClip(ClipData value){clip=value;}}''',
+            'android/widget/Toast.java': '''package android.widget; public class Toast {
+                public static final int LENGTH_SHORT=0;
+                public static Toast makeText(android.content.Context c,String s,int duration){return new Toast();}public void show(){}}''',
+            'android/app/Activity.java': '''package android.app; public class Activity extends android.content.Context {
                 public final Application app=new Application();public Application getApplication(){return app;}}''',
             'android/app/Dialog.java': '''package android.app; public class Dialog {
                 public boolean showing=true;public interface Listener{void dismiss(Dialog d);}private Listener listener;
@@ -37,11 +57,50 @@ class DialogInputTests(unittest.TestCase):
                         }
                         double[] p=CoordinateInput.parse("-90,-180");check(p[0]==-90&&p[1]==-180);
                         double[] found=CoordinateInput.find("-33.8568 151.2153");check(found!=null&&found[0]==-33.8568&&found[1]==151.2153);
+                        double[] geo=CoordinateInput.parse("geo:-23.55052,-46.633308");check(geo[0]==-23.55052&&geo[1]==-46.633308);
+                        double[] geoQ=CoordinateInput.parse("geo:0,0?q=35.689487,139.691706(Shinjuku)");check(geoQ[0]==35.689487&&geoQ[1]==139.691706);
+                        double[] gPin=CoordinateInput.parse("https://www.google.com/maps/place/Spot/@35.680000,139.690000,15z/data=!3m1!4b1!4m5!3m4!1s0x0:0x0!8m2!3d35.689487!4d139.691706");
+                        check(gPin[0]==35.689487&&gPin[1]==139.691706);
+                        double[] chatUrl=CoordinateInput.parse("Raid starting now: https://www.google.com/maps?q=-23.587416,-46.657634.");
+                        check(chatUrl[0]==-23.587416&&chatUrl[1]==-46.657634);
+                        double[] osm=CoordinateInput.parse("https://www.openstreetmap.org/#map=17/48.858370/2.294481");
+                        check(osm[0]==48.858370&&osm[1]==2.294481);
+                        double[] apple=CoordinateInput.parse("https://maps.apple.com/?ll=40.785091,-73.968285&q=Central+Park");
+                        check(apple[0]==40.785091&&apple[1]==-73.968285);
+                        double[] waze=CoordinateInput.parse("https://waze.com/ul?ll=-5.794478,-35.211000&navigate=yes");
+                        check(waze[0]==-5.794478&&waze[1]==-35.211000);
+                        check("google_maps".equals(CoordinateInput.sourceKind("https://www.google.com/maps?q=10,20")));
+                        check("geo".equals(CoordinateInput.sourceKind("geo:10,20")));
+                        check("osm".equals(CoordinateInput.sourceKind("https://www.openstreetmap.org/?mlat=10&mlon=20")));
+                        check(CoordinateInput.shortLink("https://maps.app.goo.gl/AbCdEf12345"));
+                        check(CoordinateInput.find("https://maps.app.goo.gl/AbCdEf12345")==null);
+                        check(CoordinateInput.find("https://example.invalid/?q=10,20")==null);
+                        check(CoordinateInput.find("https://www.google.com.example.invalid/maps?q=10,20")==null);
+                        check(CoordinateInput.containsLink("https://example.invalid/?private=abc"));
                         for(String text:new String[]{"Central Park","1 Main Street","10 Downing Street, London","91 0","",null})check(CoordinateInput.find(text)==null);
                         for(String text:new String[]{"","1","1,2,3","1 2 3","1, 2 3","NaN,2","1,Infinity","91,0","0,-181","1,","0x1,2"}){
                             boolean rejected=false;try{CoordinateInput.parse(text);}catch(IllegalArgumentException e){rejected=true;}check(rejected);
                         }
                         Activity owner=new Activity();Dialog dialog=new Dialog();int[] calls={0,0,0};boolean[] login={true};
+                        android.content.ClipboardManager cbm=owner.clipboard;
+                        check(CoordinateClipboard.coordinates(owner).isEmpty());
+                        for(String text:new String[]{"42.647372,23.337947"," 42.647372   23.337947 ","0.0000001,-0.0000001","-90,-180","1\\n2"}){
+                            cbm.clip=android.content.ClipData.newPlainText("coordinates",text);
+                            String filled=CoordinateClipboard.coordinates(owner);
+                            double[] expected=CoordinateInput.parse(text),actual=CoordinateInput.parse(filled);
+                            check(actual[0]==expected[0]&&actual[1]==expected[1]&&!filled.contains("\\n"));
+                        }
+                        for(String text:new String[]{"Meet at 1,2","https://example.com/1,2","91,0","token",null,new String(new char[257])}){
+                            cbm.clip=android.content.ClipData.newPlainText("other",text);check(CoordinateClipboard.coordinates(owner).isEmpty());
+                        }
+                        cbm.clip=android.content.ClipData.newPlainText("coordinates","1,2");
+                        cbm.description.mime="image/png";int reads=cbm.reads;
+                        check(CoordinateClipboard.coordinates(owner).isEmpty()&&cbm.reads==reads);
+                        cbm.description.mime="text/html";check(CoordinateClipboard.coordinates(owner).equals("1.0, 2.0"));
+                        cbm.denied=true;check(CoordinateClipboard.coordinates(owner).isEmpty());cbm.denied=false;
+                        cbm.clip.count=0;check(CoordinateClipboard.coordinates(owner).isEmpty());
+                        cbm.description=null;check(CoordinateClipboard.coordinates(owner).isEmpty());
+                        owner.clipboard=null;check(CoordinateClipboard.coordinates(owner).isEmpty());
                         DialogLifecycle.bind(owner,dialog,()->calls[0]++,()->login[0],()->calls[1]++,()->calls[2]++);
                         Application.ActivityLifecycleCallbacks cb=owner.app.callback;
                         cb.onActivityPaused(new Activity());check(calls[1]==0);
@@ -63,7 +122,7 @@ class DialogInputTests(unittest.TestCase):
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(source, encoding='utf-8')
                 paths.append(p)
-            paths += [ROOT / 'src/dev/pgs/CoordinateInput.java', ROOT / 'src/dev/pgs/DialogLifecycle.java']
+            paths += [ROOT / 'src/dev/pgs/CoordinateInput.java', ROOT / 'src/dev/pgs/CoordinateClipboard.java', ROOT / 'src/dev/pgs/DialogLifecycle.java']
             result = subprocess.run([str(javac), '-d', str(work), *map(str, paths)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([str(java), '-cp', str(work), 'dev.pgs.DialogInputsTest'], capture_output=True, text=True)

@@ -21,6 +21,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Module interface shared by the standalone preview and an instrumented host. */
 public final class Control {
     private static Application hostApplication;
+    static Application application(){return hostApplication;}
+    static boolean liveShareReady(){return !preview && hostLive() && active();}
+    static boolean routeRunning(){return gameRoutes.running();}
     public static boolean eventBoxesAllowed() {
         Application app=hostApplication;
         return app!=null && hostLive() && active() && !catchScreenVisible()
@@ -37,20 +40,25 @@ public final class Control {
     public static void accountSignInResetComplete(){AccountProfiles.signInResetComplete();}
     public static void accountSessionSaved(){AccountProfiles.sessionSaved();}
     static Activity accountActivity(){return pad==null?null:pad.activity;}
+    /** The account the preview frame belongs to; empty when no identity is verified yet. */
+    static String accountId(){return AccountProfiles.currentId();}
     static void quiesceAccounts() throws IOException {
+        EzDailies.accountChanged();
+        ResearchSettings.resetPreview();
         OneShotAutomation.reset();
         AutoRaid.reset();
         AutoRocket.reset();
         AutoMax.reset();
         StampRally.reset();
         GiftBatchSettings.reset();
+        EzDailies.reset();
         gameRoutes.stop("Account switch"); gameRoutesPlanning=false; gameRoutes.setPlanning(false); autoWalkPlanning=false;
         vgp.suspend();
         mapTapEpoch++; invalidateQuickBallOutcome();
         engine.stop(); saveState();
         if(stateWriteFailed)throw new IOException("Location save did not finish");
     }
-    static void flushAccountWrites() throws IOException { flushSettings(2500); Cooldown.flush(); }
+    static void flushAccountWrites() throws IOException { flushSettings(2500); Cooldown.flush(); SessionStats.flushAccountWrites(); }
     public static boolean adventureSyncDismissAllowed() {
         Application app=hostApplication;
         // Spoofing owns this policy. Real Android location grants do not enable Adventure Sync.
@@ -266,7 +274,7 @@ public final class Control {
     public static void setBuddyStatus(String status){buddyStatus=status;}
     public static String buddyStatus(){return buddyStatus;}
     public static boolean buddyAvailable(){return buddyReady&&itemAccessAllowed();}
-    public static boolean buddySamplingRequested(){return (buddyBerry!=0||vgpEnabled||autoIncubate||healEnabled||ShundoSniper.active()||GymAutomationSettings.enabled()||BatchEvolutionSettings.enabled()||OneShotAutomation.enabled())&&hostLive();}
+    public static boolean buddySamplingRequested(){return (buddyBerry!=0||vgpEnabled||autoIncubate||healEnabled||ShundoSniper.active()||GymAutomationSettings.enabled()||BatchEvolutionSettings.enabled()||OneShotAutomation.enabled()||LiveShare.needsMapNotice())&&hostLive();}
     // Legacy wire slot remains for ABI compatibility; Buddy Emotion owns all feeding.
     public static boolean buddyAllowed(){return false;}
     private static volatile boolean encounterBerryActive,encounterBerryBusy;
@@ -277,19 +285,19 @@ public final class Control {
     // "Use Safari Balls in VGP+" flag (0/1). The flag applies only to Mighty Pokemon and is validated
     // independently by the native smart-catch owner, which falls back to the normal VGP+ ball rules
     // when a permitted Safari Ball is unavailable. Null host application => flag off. Then append the
-    // VGP+ catch speed (0 normal, 1 fast, 2 fastest), then the catch-only-shinies flag (0/1). Version 7 is
-    // always emitted.
+    // VGP+ catch speed (0 normal, 1 fast, 2 fastest), then the catch-only-shinies flag (0/1), then the
+    // catch-only-backgrounds flag (0/1), then independent high-IV premium catching. Version 9 is emitted.
     public static String smartCatchConfig(){
         String base=SmartCatchSettings.config();
-        if(base.startsWith("4;"))base="7;"+base.substring(2);
+        if(base.startsWith("4;"))base="9;"+base.substring(2);
         Application app=hostApplication;
-        return base+";"+(app!=null&&dev.pgs.events.EventSettings.wildVgpSafari(app)?1:0)+";"+SmartCatchSettings.speed()+";"+(SmartCatchSettings.shinyOnly()?1:0);
+        return base+";"+(app!=null&&dev.pgs.events.EventSettings.wildVgpSafari(app)?1:0)+";"+SmartCatchSettings.speed()+";"+(SmartCatchSettings.shinyOnly()?1:0)+";"+(SmartCatchSettings.backgroundOnly()?1:0)+";"+(SmartCatchSettings.premiumIv()?1:0);
     }
     public static String gymAutomationConfig(){return GymAutomationSettings.config();}
     public static String buddyEmotionConfig(){return BuddyEmotionSettings.config();}
     public static boolean automationReady(){return hostLive()&&active()&&itemAccessAllowed();}
     public static boolean automationPlanning(){return autoWalkPlanning||gameRoutesPlanning;}
-    public static String oneShotAutomationConfig(){String raid=AutoRaid.config();if(raid!=null)return raid;String rocket=AutoRocket.config();if(rocket!=null)return rocket;String max=AutoMax.config();if(max!=null)return max;String stamp=StampRally.config();if(stamp!=null)return stamp;String gift=GiftBatchSettings.config();return gift!=null?gift:OneShotAutomation.config();}
+    public static String oneShotAutomationConfig(){String raid=AutoRaid.config();if(raid!=null)return raid;String rocket=AutoRocket.config();if(rocket!=null)return rocket;String max=AutoMax.config();if(max!=null)return max;String stamp=StampRally.config();if(stamp!=null)return stamp;String dailies=EzDailies.config();if(dailies!=null)return dailies;String gift=GiftBatchSettings.config();return gift!=null?gift:OneShotAutomation.config();}
     public static String batchEvolutionConfig(){return BatchEvolutionSettings.config();}
     public static String researchConfig(){return ResearchSettings.config();}
     public static String shundoConfig(){return ShundoSniper.config();}
@@ -320,6 +328,7 @@ public final class Control {
     public static void setEncounterOverlay(boolean value){encounterOverlay=value;saveSettings();}
     public static void setCooldownEncounter(String value){cooldownEncounter=value==null?"":value.toLowerCase(java.util.Locale.US);}
     public static void cooldownAction(String action){
+        if(action.equals("Ball throw"))LiveShare.noteThrow(cooldownEncounter);  // names a hand-thrown catch's encounter
         if(!foreground||!backendReady||!connected())return;
         if(action.equals("Ball throw")||action.equals("Ball drop")||action.equals("Berry feeding")){
             // Wild catches, and raid boss and Team GO Rocket (incident) catches, so Auto-Raid and Auto Rocket
@@ -370,7 +379,9 @@ public final class Control {
     private static volatile boolean rocketReady;
     private static volatile String rocketStatus="Waiting for battle support";
     /** What the game uses: every Rocket attack while Auto Rocket runs, else the user's choice. */
-    public static int rocketOptions(){return AutoRocket.running()?7:rocketOptions;}
+    // Auto Rocket turns every Rocket battle option on; a Team Leader training step (EZ Button Dailies)
+    // turns on the charged-attack minigame help (bit 2) for its battle.
+    public static int rocketOptions(){return AutoRocket.running()?7:EzDailies.trainingRunning()?rocketOptions|2:rocketOptions;}
     /** The user's own Team Rocket choices, for the settings screen. */
     public static int rocketOptionsSetting(){return rocketOptions;}
     public static String rocketStatus(){return rocketStatus;}
@@ -640,10 +651,17 @@ public final class Control {
     public static void setIvOwnedMode(int mode){if(mode>=1&&mode<=4)ivOwnedFormat=mode;setIvOwnedEnabled(mode>=1&&mode<=4);}
     /** Off, then all three with PvP, all three, level and percent, level and attack/defense/stamina, back to off. */
     public static int nextIvMode(int mode){return (mode+4)%5;}
-    // "S2|<storage mode>|<encounter format>|<details format>"; whether the encounter and details
+    // "S2|<storage mode>|<encounter format>|<details format>|<display locale>"; whether the encounter and details
     // panels show at all travels separately as ivCatchEnabled/ivOwnedEnabled.
-    public static String storageIvConfig(){return "S2|"+(overlaysHidden?0:storageIvMode)+"|"+ivCatchFormat+"|"+ivOwnedFormat;}
+    public static String storageIvConfig(){return "S2|"+(overlaysHidden?0:storageIvMode)+"|"+ivCatchFormat+"|"+ivOwnedFormat+"|"+I18n.nativeDisplayLocale();}
     public static String storageIvStatus(){return storageIvMode==0?"":storageIvStatus;}
+    // Experimental egg display: default off, local-only, hidden with the other overlays.
+    private static volatile boolean eggPreview;
+    private static volatile String eggPreviewStatus="";
+    public static boolean eggPreview(){return eggPreview;}
+    public static void setEggPreview(boolean on){eggPreview=on;saveSettings();event("egg-preview-setting",on?"ON":"OFF");}
+    public static String eggPreviewConfig(){return "E1|"+(eggPreview&&!overlaysHidden?1:0);}
+    public static String eggPreviewStatus(){return eggPreview?eggPreviewStatus:"";}
     // Catch chance overlay (on by default) and auto ball (off by default) for manual encounters.
     // autoBallTarget is the chance the cheapest ball must reach, in percent.
     private static volatile boolean catchChanceShown=true, autoBall;
@@ -730,10 +748,12 @@ public final class Control {
     // Battery usage (each off by default): the native module draws the 3D view at a lower resolution, caps
     // the game at 20 fps, and turns off shadows, anti-aliasing and far detail, putting the game's own
     // values back when a setting is turned off.
-    private static volatile boolean batteryLowRes, batteryFps20, batteryLowQuality;
+    private static volatile boolean batteryLowRes, batteryFps20, batteryLowQuality, proximityPocketMode;
     public static boolean batteryLowRes(){return batteryLowRes;}
     public static boolean batteryFps20(){return batteryFps20;}
     public static boolean batteryLowQuality(){return batteryLowQuality;}
+    public static boolean proximityPocketMode(){return proximityPocketMode;}
+    public static void setProximityPocketMode(boolean on){proximityPocketMode=on;saveSettings();event("battery","proximity pocket mode "+(on?"ON":"OFF"));}
     public static void setBatteryLowRes(boolean on){batteryLowRes=on;saveSettings();event("battery","lower resolution "+(on?"ON":"OFF"));}
     public static void setBatteryFps20(boolean on){batteryFps20=on;saveSettings();event("battery","20 fps cap "+(on?"ON":"OFF"));}
     public static void setBatteryLowQuality(boolean on){batteryLowQuality=on;saveSettings();event("battery","low graphics quality "+(on?"ON":"OFF"));}
@@ -765,8 +785,9 @@ public final class Control {
     public static boolean smartBattle(){return smartBattle;}
     public static void setSmartBattle(boolean on){smartBattle=on;if(!on)smartBattleStatus="";saveSettings();event("smart-battle",on?"ON":"OFF");}
     public static String smartBattleStatus(){return smartBattle?smartBattleStatus:"";}
-    /** "F1|enabled" for native Smart battling (transport slot 21). */
-    public static String smartBattleConfig(){return "F1|"+(smartBattle?1:0);}
+    /** "F1|mode" for native Smart battling (transport slot 21): 0 off, 1 on, 2 Smart battling off
+     *  but Auto Rocket running, so only a short Rocket party is filled to three. */
+    public static String smartBattleConfig(){return "F1|"+(smartBattle?1:AutoRocket.running()?2:0);}
     /** "H2|enabled|when|threshold|revive|full" for the native healer (transport slot 18). */
     public static String healConfig(){return "H2|"+(healEnabled?1:0)+"|"+healWhen+"|"+healThreshold+"|"+(healRevive?1:0)+"|"+(healFull?1:0);}
     public static void configureQuickBall(boolean configured) {
@@ -1030,6 +1051,8 @@ public final class Control {
     public static boolean connected() { return !instrumented || android.os.SystemClock.elapsedRealtime() <= leaseDeadline; }
     /** Shared host gate: foreground, with a ready backend whose connection lease is still live. */
     private static boolean hostLive() { return foreground && backendReady && connected() && AccountProfiles.allowed(); }
+    /** The read-only card preview follows the same gate as every other gameplay read. */
+    static boolean questPreviewAllowed() { return hostLive() && !overlaysHidden; }
     public static synchronized void begin(Application app) {
         if (registered) return;
         registered = true;
@@ -1045,6 +1068,7 @@ public final class Control {
         new Thread(() -> recoverRunLogs(app),"pgs-log-recovery").start();
         event("session-start", connection);
         AccountProfiles.init(app);
+        EzDailies.bindHistory(app);
         loadState(app);
         loadSettings(app);
         Cooldown.init(app);
@@ -1133,12 +1157,14 @@ public final class Control {
         gameRoutes.stop("App left foreground; check the active in-game Route before restarting");
         gameRoutesPlanning=false;gameRoutes.setPlanning(false);
         requestInteractionStop();
+        ResearchSettings.resetPreview();
         OneShotAutomation.reset();
         AutoRaid.reset();
         AutoRocket.reset();
         AutoMax.reset();
         StampRally.reset();
         GiftBatchSettings.reset();
+        EzDailies.reset();
         foreground = false; autoWalkPlanning=false;mapPoiOpen=false;mapPoiSnapshot="";mapPoiAt=0; mapTapEpoch++; invalidateQuickBallOutcome(); cameraSampleRequest.set(false); invalidateCameraHeading("App backgrounded");
         // Losing the foreground switches VGP off, clears any target, and never auto-resumes.
         vgp.suspend();
@@ -1213,10 +1239,31 @@ public final class Control {
     public static int quickMenuHidden(){return quickMenuHidden;}
     public static boolean quickMenuVisible(int bit){return (quickMenuHidden&bit)==0;}
     public static void setQuickMenuVisible(int bit,boolean visible){
-        if(bit<=0||bit>8192||(bit&(bit-1))!=0)return;
+        if(bit<=0||bit>32768||(bit&(bit-1))!=0)return;
         quickMenuHidden=visible?quickMenuHidden&~bit:quickMenuHidden|bit;
         saveSettings();
     }
+    // Keep PGS gift shortcut ID 13; append new controls at IDs 14 and 15.
+    public static final int QUICK_MENU_ENTRIES=16;
+    private static final int[] DEFAULT_QUICK_MENU_ORDER={0,1,2,3,4,5,6,7,8,9,10,11,13,12,14,15};
+    private static volatile int[] quickMenuOrder=parseQuickMenuOrder("");
+    public static int[] quickMenuOrder(){return quickMenuOrder.clone();}
+    public static void setQuickMenuOrder(int[] order){quickMenuOrder=normalQuickMenuOrder(order);saveSettings();}
+    static int[] parseQuickMenuOrder(String saved){
+        int[] parsed=new int[QUICK_MENU_ENTRIES];int n=0;
+        if(saved!=null&&!saved.isEmpty())for(String part:saved.split(",",-1)){
+            if(n==parsed.length)break;
+            try{parsed[n]=Integer.parseInt(part.trim());n++;}catch(NumberFormatException skip){}
+        }
+        return normalQuickMenuOrder(java.util.Arrays.copyOf(parsed,n));
+    }
+    private static int[] normalQuickMenuOrder(int[] order){
+        int[] out=new int[QUICK_MENU_ENTRIES];boolean[] seen=new boolean[QUICK_MENU_ENTRIES];int n=0;
+        if(order!=null)for(int id:order)if(id>=0&&id<QUICK_MENU_ENTRIES&&!seen[id]){seen[id]=true;out[n++]=id;}
+        for(int id:DEFAULT_QUICK_MENU_ORDER)if(!seen[id])out[n++]=id;
+        return out;
+    }
+    private static String quickMenuOrderText(){StringBuilder out=new StringBuilder();for(int id:quickMenuOrder){if(out.length()>0)out.append(',');out.append(id);}return out.toString();}
     private static volatile int uiScalePercent=100;
     public static int uiScalePercent(){return uiScalePercent;}
     public static void setUiScalePercent(int value){if(value!=25&&value!=50&&value!=75&&value!=100)return;uiScalePercent=value;saveSettings();}
@@ -1249,7 +1296,9 @@ public final class Control {
         AutoRocket.tick(joystickHeld);
         AutoMax.tick(joystickHeld);
         StampRally.tick(joystickHeld);
-        engine.setIdleWalkingAllowed(hostLive()&&desiredEnabled&&!joystickHeld&&!OneShotAutomation.idleBlocked()&&!AutoRaid.running()&&!AutoRocket.running()&&!AutoMax.running()&&!StampRally.running()
+        EzDailies.tick(joystickHeld);
+        LiveShare.tick();
+        engine.setIdleWalkingAllowed(hostLive()&&desiredEnabled&&!joystickHeld&&!OneShotAutomation.idleBlocked()&&!AutoRaid.running()&&!AutoRocket.running()&&!AutoMax.running()&&!StampRally.running()&&!EzDailies.running()
             &&!autoWalkPlanning&&!gameRoutesPlanning&&!gameRoutes.running()
             &&!cameraSamplePending()&&!interactionDiagnosticRunning());
         engine.step(seconds);
@@ -1269,6 +1318,7 @@ public final class Control {
         AutoMax.reset();
         StampRally.reset();
         GiftBatchSettings.reset();
+        EzDailies.reset();
         BatchEvolutionSettings.reset();
         synchronized(stateLock) {
             loadPgsLanguage(app);
@@ -1284,13 +1334,15 @@ public final class Control {
             try { settingsWriter.flush(SETTINGS_FLUSH_MS); }
             catch(IOException pending) { event("settings-load-error","Pending save not flushed: "+pending); return; }
             StrictMode.ThreadPolicy policy=StrictMode.allowThreadDiskReads();
-            quickMenuHidden=0;
+            quickMenuHidden=0;quickMenuOrder=parseQuickMenuOrder("");
             idleWalking=false;engine.setIdleWalking(false);
+            proximityPocketMode=false;
             SmartCatchSettings.read(new Properties());
             GymAutomationSettings.read(new Properties());
             AutoRaid.read(new Properties());
             AutoRocket.read(new Properties());
             AutoMax.read(new Properties());
+            EzDailies.read(new Properties());
             BuddyEmotionSettings.read(new Properties());
             ResearchSettings.read(new Properties());
             ShundoSniper.read(new Properties());
@@ -1302,13 +1354,15 @@ public final class Control {
                 AutoRaid.read(p);
                 AutoRocket.read(p);
                 AutoMax.read(p);
+                EzDailies.read(p);
                 BuddyEmotionSettings.read(p);
                 ResearchSettings.read(p);
                 ShundoSniper.read(p);
                 ShinyScanner.read(p);
                 desiredEnabled=Boolean.parseBoolean(p.getProperty("locationSpoofing","true"));
                 darkTheme=Boolean.parseBoolean(p.getProperty("darkTheme","true"));
-                quickMenuHidden=boundedSetting(p,"quickMenuHidden",16383);
+                quickMenuHidden=boundedSetting(p,"quickMenuHidden",65535);
+                quickMenuOrder=parseQuickMenuOrder(p.getProperty("quickMenuOrder",""));
                 try{uiScalePercent=Integer.parseInt(p.getProperty("uiScalePercent","100"));}catch(NumberFormatException invalid){uiScalePercent=100;}
                 if(uiScalePercent!=25&&uiScalePercent!=50&&uiScalePercent!=75&&uiScalePercent!=100)uiScalePercent=100;
                 joystickVisible=Boolean.parseBoolean(p.getProperty("joystickVisible","true"));
@@ -1387,7 +1441,7 @@ public final class Control {
                 ivCatchFormat=catchFormat>0?catchFormat:2;ivOwnedFormat=ownedFormat>0?ownedFormat:2;
                 storageIvMode=boundedSetting(p,"storageIv",4);
                 catchChanceShown=Boolean.parseBoolean(p.getProperty("catchChance","true"));catchPreview=Boolean.parseBoolean(p.getProperty("catchPreview","true"));
-                autoLuckyEgg=Boolean.parseBoolean(p.getProperty("autoLuckyEgg","false"));autoStarPiece=Boolean.parseBoolean(p.getProperty("autoStarPiece","false"));autoBall=Boolean.parseBoolean(p.getProperty("autoBall","false"));
+                autoLuckyEgg=Boolean.parseBoolean(p.getProperty("autoLuckyEgg","false"));autoStarPiece=Boolean.parseBoolean(p.getProperty("autoStarPiece","false"));eggPreview=Boolean.parseBoolean(p.getProperty("eggPreview","false"));autoBall=Boolean.parseBoolean(p.getProperty("autoBall","false"));
                 autoThrow=Boolean.parseBoolean(p.getProperty("autoThrow","false"));
                 autoThrowOnMap=Boolean.parseBoolean(p.getProperty("autoThrowOnMap","false"));
                 int target=boundedSetting(p,"autoBallTarget",99);autoBallTarget=target>0?target:75;
@@ -1398,6 +1452,7 @@ public final class Control {
                 batteryLowRes=Boolean.parseBoolean(p.getProperty("batteryLowRes","false"));
                 batteryFps20=Boolean.parseBoolean(p.getProperty("batteryFps20","false"));
                 batteryLowQuality=Boolean.parseBoolean(p.getProperty("batteryLowQuality","false"));
+                proximityPocketMode=Boolean.parseBoolean(p.getProperty("proximityPocketMode","false"));
                 healEnabled=Boolean.parseBoolean(p.getProperty("smartHealEnabled","false"));
                 smartBattle=Boolean.parseBoolean(p.getProperty("smartBattle","false"));
                 healRevive=Boolean.parseBoolean(p.getProperty("smartHealRevive","true"));
@@ -1518,6 +1573,7 @@ public final class Control {
         AutoRaid.write(p);
         AutoRocket.write(p);
         AutoMax.write(p);
+        EzDailies.write(p);
         BuddyEmotionSettings.write(p);
         ResearchSettings.write(p);
         ShundoSniper.write(p);
@@ -1526,6 +1582,7 @@ public final class Control {
         p.setProperty("darkTheme",String.valueOf(darkTheme));p.setProperty("uiScalePercent",String.valueOf(uiScalePercent));
         p.setProperty("joystickVisible",String.valueOf(joystickVisible));
         p.setProperty("quickMenuHidden",String.valueOf(quickMenuHidden));
+        p.setProperty("quickMenuOrder",quickMenuOrderText());
         p.setProperty("idleWalking",String.valueOf(idleWalking));
         p.setProperty("spawnBooster",String.valueOf(spawnBooster));
         p.setProperty("giftOptions",String.valueOf(giftOptions));
@@ -1546,9 +1603,9 @@ public final class Control {
         p.setProperty("transferKeepAll",String.valueOf(transferKeepAll)); p.setProperty("transferOverlay",String.valueOf(transferOverlayEnabled)); p.setProperty("transferKeepSpecies",transferKeepSpecies);
         p.setProperty("evolveTransferEnabled",String.valueOf(evolveTransferEnabled)); p.setProperty("evolveTransferMode",String.valueOf(evolveTransferMode)); p.setProperty("evolveTransferStages",String.valueOf(evolveTransferStages)); p.setProperty("evolveTransferSpecies",evolveTransferSpecies);
         p.setProperty("ivCatch",String.valueOf(ivCatchEnabled)); p.setProperty("ivOwned",String.valueOf(ivOwnedEnabled)); p.setProperty("ivCatchFormat",String.valueOf(ivCatchFormat)); p.setProperty("ivOwnedFormat",String.valueOf(ivOwnedFormat)); p.setProperty("storageIv",String.valueOf(storageIvMode)); p.setProperty("storageIvFormat",String.valueOf(storageIvFormat));
-        p.setProperty("catchChance",String.valueOf(catchChanceShown)); p.setProperty("catchPreview",String.valueOf(catchPreview)); p.setProperty("autoLuckyEgg",String.valueOf(autoLuckyEgg)); p.setProperty("autoStarPiece",String.valueOf(autoStarPiece)); p.setProperty("autoBall",String.valueOf(autoBall)); p.setProperty("autoBallTarget",String.valueOf(autoBallTarget)); p.setProperty("autoThrow",String.valueOf(autoThrow)); p.setProperty("autoThrowOnMap",String.valueOf(autoThrowOnMap));
+        p.setProperty("catchChance",String.valueOf(catchChanceShown)); p.setProperty("catchPreview",String.valueOf(catchPreview)); p.setProperty("autoLuckyEgg",String.valueOf(autoLuckyEgg)); p.setProperty("autoStarPiece",String.valueOf(autoStarPiece)); p.setProperty("eggPreview",String.valueOf(eggPreview)); p.setProperty("autoBall",String.valueOf(autoBall)); p.setProperty("autoBallTarget",String.valueOf(autoBallTarget)); p.setProperty("autoThrow",String.valueOf(autoThrow)); p.setProperty("autoThrowOnMap",String.valueOf(autoThrowOnMap));
         p.setProperty("pvpKeepLeagues",String.valueOf(pvpKeepLeagues)); p.setProperty("skipCutscenes",String.valueOf(skipCutscenes)); p.setProperty("friendLevelUpLuckyEgg",String.valueOf(friendLevelUpLuckyEgg)); p.setProperty("routeGiftExchange",String.valueOf(routeGiftExchange));
-        p.setProperty("batteryLowRes",String.valueOf(batteryLowRes)); p.setProperty("batteryFps20",String.valueOf(batteryFps20)); p.setProperty("batteryLowQuality",String.valueOf(batteryLowQuality));
+        p.setProperty("batteryLowRes",String.valueOf(batteryLowRes)); p.setProperty("batteryFps20",String.valueOf(batteryFps20)); p.setProperty("batteryLowQuality",String.valueOf(batteryLowQuality)); p.setProperty("proximityPocketMode",String.valueOf(proximityPocketMode));
         p.setProperty("smartBattle",String.valueOf(smartBattle));
         p.setProperty("smartHealEnabled",String.valueOf(healEnabled)); p.setProperty("smartHealRevive",String.valueOf(healRevive)); p.setProperty("smartHealFull",String.valueOf(healFull));
         p.setProperty("smartHealWhen",String.valueOf(healWhen)); p.setProperty("smartHealThreshold",String.valueOf(healThreshold));
@@ -1625,7 +1682,10 @@ public final class Control {
     }
     private static final MapCatchStatus mapCatchStatus = new MapCatchStatus();
     public static String mapCatchLabel(){return autoThrow && autoThrowOnMap && hostLive() ? mapCatchStatus.label(android.os.SystemClock.elapsedRealtime()) : "";}
+    /** The current encounter's class (lowercased), for naming a hand-thrown catch's kind on the live map. */
+    static String encounterClass(){return cooldownEncounter;}
     public static void event(String kind, String detail) {
+        if("catch-record".equals(kind)){LiveShare.recordCatchJson(detail);return;}  // not logged: one per catch, sent on only when sharing
         if("joystick-menu".equals(kind)){
             long sampled=0;boolean clear=false;
             try{
@@ -1641,6 +1701,7 @@ public final class Control {
         if("auto-raid".equals(kind))AutoRaid.publish(detail);
         if("auto-rocket".equals(kind))AutoRocket.publish(detail);
         if("auto-max".equals(kind))AutoMax.publish(detail);
+        if("ez-dailies".equals(kind))EzDailies.publish(detail);
         if("stamp-rally".equals(kind))StampRally.publish(detail);
         if("map-auto-throw".equals(kind)){
             try{org.json.JSONObject result=new org.json.JSONObject(detail);
@@ -1661,6 +1722,9 @@ public final class Control {
         if("remote-gym".equals(kind)||"incense-bird".equals(kind)||"incense-session".equals(kind)||"incense-open".equals(kind))OneShotAutomation.publish(kind,detail);
         if("batch-evolution".equals(kind))BatchEvolutionSettings.publish(detail);
         if("gift-batch".equals(kind))GiftBatchSettings.publish(detail);
+        // Ephemeral by contract: the card preview is never written to the log or shared on LiveShare.
+        if("quest-preview".equals(kind)){ResearchSettings.publishPreview(detail);return;}
+        if("quest-card".equals(kind)){ResearchSettings.publishCardStatus(detail);return;}
         if("research".equals(kind))ResearchSettings.publish(detail);
         if("session-stats".equals(kind))SessionStats.publish(detail);
         if("shundo-sniper".equals(kind)&&detail.startsWith("{"))ShundoSniper.publish(detail);
@@ -1671,6 +1735,7 @@ public final class Control {
                 if("error".equals(phase))smartBattleStatus=o.optString("message","");
                 else if("ready".equals(phase))smartBattleStatus="";
                 else if("team".equals(phase))smartBattleStatus="Team set to counter "+o.optInt("foes")+(o.optInt("foes")==1?" opponent":" opponents");
+                else if("filled".equals(phase))smartBattleStatus="Filled the empty party slots";
                 else if("swapped".equals(phase))smartBattleStatus="Swapped to your best counter";
                 else if("swap-refused".equals(phase))smartBattleStatus="The game refused a swap; staying in";
             }catch(Exception ignored){}
@@ -1689,6 +1754,11 @@ public final class Control {
         }
         if("cutscene-skip".equals(kind)){
             try{org.json.JSONObject o=new org.json.JSONObject(detail);String phase=o.optString("phase");if("error".equals(phase))cutsceneSkipStatus=o.optString("message","");else if("ready".equals(phase))cutsceneSkipStatus="";}
+            catch(Exception ignored){}
+        }
+        if("egg-preview".equals(kind)){
+            try{org.json.JSONObject o=new org.json.JSONObject(detail);String phase=o.optString("phase");
+                if("error".equals(phase))eggPreviewStatus=o.optString("message","");else if("ready".equals(phase))eggPreviewStatus="";}
             catch(Exception ignored){}
         }
         if("storage-iv".equals(kind)){

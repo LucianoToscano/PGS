@@ -22,6 +22,7 @@
 // time. The field research catalog (template, localized task text, reward) is published for the
 // settings list. Caught Pokemon go through the VGP transfer handoff, honoring Keep All.
 extern "C" int pgs_research_transfer_caught(uint64_t,uint64_t,uint64_t,uint64_t,uint64_t,uint64_t,int);
+extern "C" void pgs_catch_record(void*,void*,const char*) __attribute__((weak));  // live map record (auto_raid.cpp)
 namespace {
 using namespace pgs_shared_meta;
 struct Failure {const char *where;};
@@ -105,7 +106,7 @@ void status(const char *phase,const std::string &message,const std::string &temp
 pgs_research::Config config(){
  pgs_research::Config c;auto tr=transport();if(!tr)return c;PGSRuntimeTransportSample a{},z{};
  if(tr->sample(&a)||!a.snapshot_fresh||a.fault)return c;
- static char s[pgs_research::kMaxTemplates*(pgs_research::kMaxTemplateBytes+1)+16];uint32_t n=0;
+ static char s[pgs_research::kMaxTemplates*(pgs_research::kMaxTemplateBytes+1)+32];uint32_t n=0;
  if(tr->get_string(13,s,sizeof(s),&n)||n>=sizeof(s))return c;
  if(tr->sample(&z)||!z.snapshot_fresh||z.fault||a.snapshot_seq!=z.snapshot_seq)return c;
  pgs_research::Config parsed;if(n&&pgs_research::parse(s,n,parsed))c=parsed;return c;
@@ -355,7 +356,7 @@ void poll_encounter(uint64_t tid){
  }
  require(class_name(result.get())=="CatchPokemonOutProto","Catch response identity");
  const int value=enum_field(result.get(),"Status","Holoholo.Rpc.CatchPokemonOutProto.Types.Status",&k);const std::string name=literal_name(k,value);
- if(name=="CatchSuccess"){st.catch_response=std::move(result);st.enc=E_TRANSFER;st.since=clock_ms();transfer_caught(tid);return;}
+ if(name=="CatchSuccess"){if(pgs_catch_record)pgs_catch_record(result.get(),nullptr,"research");st.catch_response=std::move(result);st.enc=E_TRANSFER;st.since=clock_ms();transfer_caught(tid);return;}
  if((name=="CatchEscape"||name=="CatchMissed")&&st.throws<kMaxThrows){throw_ball();return;}
  enc_done(name=="CatchEscape"||name=="CatchMissed"?"Stopped after "+std::to_string(st.throws)+" throws":"Catch refused: "+name,false);
 }
@@ -369,6 +370,8 @@ void step(uint64_t tid){
  // A switched account rebuilds every service and forgets its quests. Checked with each scan (every 2 s),
  // not every frame: a managed call and a string copy per frame for something that rarely changes.
  if(text(call(st.player.get(),"get_PlayerId"))!=st.account){st=State{};return;}
+ // The scan always runs: it feeds the settings catalog and, while the read-only preview flag is on,
+ // the card preview (quest_preview.cpp). The preview never reaches the action path below.
  const auto c=config();const auto quests=field_research();
  if(!c.valid||(!c.claim&&!c.remove&&!c.catch_encounters)||now<st.next_action)return;
  if(now-st.window>=kWindowMs){st.window=now;st.actions=0;st.capped=false;}

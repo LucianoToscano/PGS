@@ -3,6 +3,7 @@ package dev.pgs;
 import android.content.Context;
 import android.content.SharedPreferences;
 import org.json.JSONObject;
+import java.io.IOException;
 
 /**
  * Session stats: what the signed-in account gained in the last hour and the last 24 hours. The native side
@@ -18,11 +19,11 @@ public final class SessionStats {
     private static SharedPreferences store;
     private static String account = "";
     private static long savedAt;
-    private static boolean dirty;
+    private static boolean dirty, writableHistory;
 
     private static String key() {
         String id = AccountProfiles.currentId();
-        return id == null || id.isEmpty() ? "unknown" : id;
+        return id == null || id.isEmpty() || "unknown".equals(id) ? "" : id;
     }
     static void prepare(Context context) {
         if (context == null) return;
@@ -30,21 +31,31 @@ public final class SessionStats {
             if (store != null) return;
             try { store = context.getApplicationContext().getSharedPreferences("pgs-session-stats", Context.MODE_PRIVATE); }
             catch (RuntimeException unavailable) { return; }
-            account = "";
-            follow(System.currentTimeMillis());
+            // Do not select or load a namespace until the game identity is verified.
         }
     }
-    // Under LOCK: switches to the signed-in account's history.
-    private static void follow(long now) {
+    // Under LOCK. A failed outgoing save must not leak or discard history on a profile change.
+    private static boolean follow(long now) {
+        if (store == null || !AccountProfiles.statisticsAllowed()) return false;
         String current = key();
-        if (current.equals(account)) return;
-        if (store != null && !account.isEmpty() && dirty) store.edit().putString(account, history.save()).apply();
+        if (current.isEmpty()) return false;
+        if (current.equals(account)) return true;
+        if (!persist(now, true)) return false;
+        String stored = "";
+        writableHistory = true;
+        try { stored = store.getString(current, ""); }
+        catch (RuntimeException incompatibleOrUnavailable) {
+            // Keep an existing incompatible value untouched; this session can use memory only.
+            writableHistory = false;
+        }
+        history.load(stored, now);
         account = current;
-        history.load(store == null ? "" : store.getString(current, ""), now);
         dirty = false; savedAt = now;
+        return AccountProfiles.statisticsAllowed() && current.equals(key());
     }
     /** A native "session-stats" event: the counters read just now. */
     static void publish(String detail) {
+        if (detail == null || detail.length() > 4096) return;
         double[] values = new double[SessionStatsHistory.READ_COUNT];
         try {
             JSONObject o = new JSONObject(detail);
@@ -59,17 +70,45 @@ public final class SessionStats {
         } catch (Exception malformed) { return; }
         long now = System.currentTimeMillis();
         synchronized (LOCK) {
-            follow(now);
+            if (!follow(now)) return;
             if (!history.record(now, values)) return;
-            dirty = true;
-            if (store != null && now - savedAt >= SAVE_MS) { store.edit().putString(account, history.save()).apply(); savedAt = now; dirty = false; }
+            dirty = writableHistory;
+            if (now < savedAt || now - savedAt >= SAVE_MS) persist(now, false);
         }
     }
     /** The change over the last {@code windowMs} for the signed-in account, or null before the first reading. */
     static SessionStatsHistory.Change change(long windowMs) {
-        synchronized (LOCK) { follow(System.currentTimeMillis()); return history.change(windowMs); }
+        synchronized (LOCK) {
+            return follow(System.currentTimeMillis()) ? history.change(windowMs) : null;
+        }
+    }
+    // Normal sampling uses asynchronous apply. Keep dirty until a durable account-transition save
+    // succeeds; apply alone cannot report a disk write failure.
+    private static boolean persist(long now, boolean durable) {
+        if (!dirty) return true;
+        if (store == null || !writableHistory || account.isEmpty()) return false;
+        try {
+            SharedPreferences.Editor editor = store.edit().putString(account, history.save());
+            if (durable) {
+                if (!editor.commit()) return false;
+                dirty = false;
+            } else {
+                editor.apply();
+            }
+            savedAt = now;
+            return true;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
     static void flush() {
-        synchronized (LOCK) { if (store != null && dirty && !account.isEmpty()) { store.edit().putString(account, history.save()).apply(); savedAt = System.currentTimeMillis(); dirty = false; } }
+        synchronized (LOCK) { persist(System.currentTimeMillis(), false); }
+    }
+    /** Account switching runs this on the existing account I/O worker before restarting. */
+    static void flushAccountWrites() throws IOException {
+        synchronized (LOCK) {
+            if (!persist(System.currentTimeMillis(), true))
+                throw new IOException("Statistics save did not finish");
+        }
     }
 }

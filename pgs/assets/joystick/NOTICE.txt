@@ -1,0 +1,7 @@
+Joystick UI sprites supplied from the project reference archive.
+On 2026-12-01 the project owner confirmed permission to use these generic joystick images. Independent authorship and license terms have not been established by this review. This notice does not assert a new license or transfer of copyright. The sprites are excluded from the project's MIT grant. No application executable or proprietary movement code is included by this change.
+
+Exact original PNGs (SHA-256):
+c79a8d54c9d774bf5e82ea6b0bb8515c23ec4a4de0fd53d0306f7491f4a67072  ui_pic_joystick_right_pad.png
+b4fd4413b49cc04597a6c64b385ad995dadacaf646cad564e8ac469eeeed4028  ui_pic_joystick_control_ball_mini.png
+9f0c2c1b29cd62920f4b6ceccc92a55da59f72065ffc94f9f724b8b2afc7c3bd  ui_pic_joystick_arrow.png

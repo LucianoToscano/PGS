@@ -23,7 +23,7 @@ export const guidesB = {
     steps: [
       'Com o painel VGP ativado, ligue VGP+ no grupo Go Plus virtual.',
       'Escolha a Bola padrão (Poké, Great ou Ultra Ball) e a Fruta padrão (Desligada, Fruta Frambo, Nanab, Caxí, Frambo dourada ou Caxí prateada).',
-      'Se desejar, ative “Brilhante ou IV ≥90%: Ultra Ball + Fruta Frambo dourada” e os limites de PC alto (0–10000) e nível alto (0–50). Valor 0 desativa o respectivo limite.',
+      'A candidata de integração v0.3.11 separa “Brilhante: Ultra Bola + Fruta Frambo Dourada” de “IV ≥90%: Ultra Bola + Fruta Frambo Dourada”; configure cada opção independentemente. Os limites de PC alto (0–10000) e nível alto (0–50) mantêm suas configurações.',
       'Escolha a Qualidade de arremesso (Padrão, Nice, Great ou Excellent) e, opcionalmente, Bola curva.',
       'Em Espécies para doces (Caxí), escolha quais receberão Caxí e, se quiser, uma lista de captura exclusiva para o VGP+.',
       'Opcionalmente, ative Bola automática para escolher a Poké, Great ou Ultra Ball mais barata que atinja sua chance-alvo; as regras especiais de brilhante, IV e PC/nível continuam valendo.',

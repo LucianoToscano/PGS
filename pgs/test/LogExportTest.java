@@ -4,6 +4,8 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.zip.*;
+import java.nio.file.Files;
+import java.util.concurrent.*;
 import org.json.JSONObject;
 
 public final class LogExportTest {
@@ -31,6 +33,75 @@ public final class LogExportTest {
             }
             if(zip.getNextEntry()!=null)throw new AssertionError("Unexpected entry");
         }
-        System.out.println("PASS compact JSON escaping and ZIP log/settings byte-exact round trip");
+        testVerification();
+        testAtomicReplacement();
+        System.out.println("PASS compact JSON, ZIP round trip, read-back failures and atomic replacement");
+    }
+
+    @FunctionalInterface interface Action { void run() throws Exception; }
+    private static void fails(Action action) throws Exception {
+        try { action.run(); } catch(IOException expected) { return; }
+        throw new AssertionError("Expected I/O failure");
+    }
+    private static void check(boolean value,String description) {
+        if(!value) throw new AssertionError(description);
+    }
+    private static void testVerification() throws Exception {
+        byte[] payload="backup \u2603".getBytes(StandardCharsets.UTF_8);
+        ByteArrayOutputStream output=new ByteArrayOutputStream();
+        check(LogExport.writeVerified(()->output,()->new ByteArrayInputStream(output.toByteArray()),out->out.write(payload))==payload.length,"Exact read-back");
+        fails(()->LogExport.writeVerified(ByteArrayOutputStream::new,()->new ByteArrayInputStream(Arrays.copyOf(payload,payload.length-1)),out->out.write(payload)));
+        byte[] changed=payload.clone();changed[0]^=1;
+        fails(()->LogExport.writeVerified(ByteArrayOutputStream::new,()->new ByteArrayInputStream(changed),out->out.write(payload)));
+        fails(()->LogExport.writeVerified(ByteArrayOutputStream::new,()->new ByteArrayInputStream(Arrays.copyOf(payload,payload.length+1)),out->out.write(payload)));
+        fails(()->LogExport.writeVerified(()->null,()->new ByteArrayInputStream(payload),out->out.write(payload)));
+        fails(()->LogExport.writeVerified(ByteArrayOutputStream::new,()->null,out->out.write(payload)));
+        fails(()->LogExport.writeVerified(ByteArrayOutputStream::new,()->new InputStream(){
+            public int read()throws IOException{throw new IOException("read");}
+        },out->out.write(payload)));
+        fails(()->LogExport.writeVerified(()->new ByteArrayOutputStream(){
+            public void close()throws IOException{throw new IOException("close");}
+        },()->new ByteArrayInputStream(payload),out->out.write(payload)));
+        fails(()->LogExport.writeVerified(ByteArrayOutputStream::new,()->new ByteArrayInputStream(payload){
+            public void close()throws IOException{throw new IOException("read close");}
+        },out->out.write(payload)));
+        fails(()->LogExport.writeVerified(ByteArrayOutputStream::new,()->new InputStream(){
+            public int read(){return 0;}
+            public int read(byte[] bytes,int offset,int length){return 0;}
+        },out->out.write(payload)));
+        check(LogExport.writeVerified(ByteArrayOutputStream::new,()->new ByteArrayInputStream(new byte[0]),out->{})==0,"Empty file");
+    }
+    private static void testAtomicReplacement() throws Exception {
+        File dir=Files.createTempDirectory("export-test-").toFile();
+        File dest=new File(dir,"backup.json");
+        byte[] old={1,2,3}, fresh={4,5,6};
+        ExecutorService pool=Executors.newFixedThreadPool(2);
+        try {
+            Files.write(dest.toPath(),old);
+            fails(()->LogExport.writeAtomic(dest,out->{out.write(fresh);throw new IOException("write");}));
+            check(Arrays.equals(old,Files.readAllBytes(dest.toPath())),"Previous export lost");
+            check(dir.list().length==1,"Failed staging left a temp file");
+            // Simulate same-size corruption of the staged bytes before the actual verification.
+            fails(()->LogExport.writeAtomic(dest,out->{
+                out.write(fresh);out.flush();
+                File[] stages=dir.listFiles((d,name)->name.startsWith("export-")&&name.endsWith(".tmp"));
+                check(stages!=null&&stages.length==1,"Expected one unique stage");
+                Files.write(stages[0].toPath(),new byte[]{9,9,9});
+            }));
+            check(Arrays.equals(old,Files.readAllBytes(dest.toPath())),"Previous export lost on read-back mismatch");
+            check(dir.list().length==1,"Corrupt stage left a temp file");
+            check(LogExport.writeAtomic(dest,out->out.write(fresh))==fresh.length,"Atomic replacement count");
+            check(Arrays.equals(fresh,Files.readAllBytes(dest.toPath())),"Replacement bytes");
+            Future<Long> one=pool.submit(()->LogExport.writeAtomic(dest,out->out.write(old)));
+            Future<Long> two=pool.submit(()->LogExport.writeAtomic(dest,out->out.write(fresh)));
+            check(one.get()==old.length && two.get()==fresh.length,"Concurrent writes");
+            byte[] result=Files.readAllBytes(dest.toPath());
+            check(Arrays.equals(result,old)||Arrays.equals(result,fresh),"Mixed concurrent output");
+            check(dir.list().length==1,"Unexpected temporary files");
+        } finally {
+            pool.shutdownNow();
+            File[] children=dir.listFiles();if(children!=null)for(File child:children)Files.deleteIfExists(child.toPath());
+            Files.deleteIfExists(dir.toPath());
+        }
     }
 }

@@ -53,11 +53,10 @@ public final class LogActivity extends Activity {
     private void refresh() {
         File file = Control.currentLog();
         if(file == null) { text.setText(I18n.t("No log file is available. Android logcat may contain startup errors.")); return; }
-        try (RandomAccessFile input = new RandomAccessFile(file,"r")) {
-            long start = Math.max(0,input.length()-65536); input.seek(start);
-            byte[] bytes = new byte[(int)(input.length()-start)]; input.readFully(bytes);
-            text.setText((start>0 ? I18n.t("Showing latest 64 KiB. Export saves the current log segment, including retained startup diagnostics.\n") : "") + new String(bytes,StandardCharsets.UTF_8));
-        } catch(IOException error) { text.setText(I18n.format("Cannot read log: %1$s", String.valueOf((Object)(error.getMessage())))); }
+        try {
+            LogTail.Snapshot tail = LogTail.read(file);
+            text.setText((tail.truncated ? I18n.t("Showing latest 64 KiB. Export saves the current log segment, including retained startup diagnostics.\n") : "") + new String(tail.bytes,StandardCharsets.UTF_8));
+        } catch(IOException | SecurityException error) { text.setText(I18n.t("No log file is available. Android logcat may contain startup errors.")); }
     }
     protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);

@@ -15,7 +15,7 @@ import java.util.TreeSet;
  */
 public final class ResearchPreferences {
     static final int MAX_TEMPLATES = 300, MAX_TEMPLATE = 96, MAX_TEXT = 160;
-    private boolean claim, remove, catchEncounters;
+    private boolean claim, remove, catchEncounters, preview;
     private final TreeSet<String> selected = new TreeSet<>();
     /** Catalog categories, in display order: item reward, Pokemon encounter reward, game-tagged task. */
     public static final String ITEM = "i", ENCOUNTER = "e", EVENT = "v";
@@ -51,6 +51,7 @@ public final class ResearchPreferences {
         claim = "true".equals(p.getProperty("researchClaim"));
         remove = "true".equals(p.getProperty("researchRemove"));
         catchEncounters = "true".equals(p.getProperty("researchCatch"));
+        preview = "true".equals(p.getProperty("researchPreview"));
         selected.clear(); catalog.clear();
         for (String t : p.getProperty("researchSelected", "").split(",", -1))
             if (validTemplate(t) && selected.size() < MAX_TEMPLATES) selected.add(t);
@@ -67,6 +68,7 @@ public final class ResearchPreferences {
         p.setProperty("researchClaim", String.valueOf(claim));
         p.setProperty("researchRemove", String.valueOf(remove));
         p.setProperty("researchCatch", String.valueOf(catchEncounters));
+        p.setProperty("researchPreview", String.valueOf(preview));
         p.setProperty("researchSelected", String.join(",", selected));
         StringBuilder out = new StringBuilder();
         for (Map.Entry<String, String[]> e : catalog.entrySet()) {
@@ -77,10 +79,17 @@ public final class ResearchPreferences {
         p.setProperty("researchCatalog", out.toString());
         p.setProperty("researchCatalogFormat", "2");
     }
-    /** {@code R2|remove|claim|catch|T1,T2,...}: selected templates are sent only while removal is on. */
+    /**
+     * {@code R2|remove|claim|catch|T1,T2,...}, or {@code R3|preview|remove|claim|catch|T1,...} while the
+     * read-only card preview is on. Selected templates are sent only while removal is on. The preview
+     * flag rides on the wire and is never an action: a preview-only frame makes the native side publish
+     * the card labels and keeps claim/remove/catch off. A build with the preview off produces exactly
+     * the R2 frame an older native side already understands.
+     */
     public synchronized String config() {
-        return "R2|" + (remove ? 1 : 0) + "|" + (claim ? 1 : 0) + "|" + (catchEncounters ? 1 : 0) + "|"
+        String body = (remove ? 1 : 0) + "|" + (claim ? 1 : 0) + "|" + (catchEncounters ? 1 : 0) + "|"
             + (remove ? String.join(",", selected) : "");
+        return preview ? "R3|1|" + body : "R2|" + body;
     }
 
     public synchronized boolean claim() { return claim; }
@@ -89,6 +98,8 @@ public final class ResearchPreferences {
     public synchronized void setRemove(boolean on) { remove = on; }
     public synchronized boolean catchEncounters() { return catchEncounters; }
     public synchronized void setCatchEncounters(boolean on) { catchEncounters = on; }
+    public synchronized boolean preview() { return preview; }
+    public synchronized void setPreview(boolean on) { preview = on; }
     public synchronized boolean selected(String template) { return selected.contains(template); }
     public synchronized int selectedCount() { return selected.size(); }
     public synchronized void select(String template, boolean on) {

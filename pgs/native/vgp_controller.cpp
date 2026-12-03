@@ -20,6 +20,9 @@
 #include <cstdio>
 #include <android/log.h>
 #include <vector>
+
+// Live map catch record (auto_raid.cpp); weak so harnesses without it still link.
+extern "C" void pgs_catch_record(void *response, void *target, const char *kind) __attribute__((weak));
 #include <map>
 #include <algorithm>
 #include <time.h>
@@ -626,6 +629,7 @@ void tickPending(const PgsVgpControllerTick *in, PgsVgpControllerOut *o, uint64_
   // expire), as map tap-to-catch found; remove a caught one the same way, wild spawns included.
   if (isCatch && success) {
     void *target = rootGet(pend.target);
+    if (pgs_catch_record && value) pgs_catch_record(rootGet(value), target, nullptr);
     const PgsVgpIncense *kind = pgs_vgp_kind_where([&](void *k) { return exactClass(target, k); });
     void *destroy = kind ? kind->m_destroy
                          : exactClass(target, cfg.class_wild) ? g_pgs_vgp_wild_destroy.load(std::memory_order_acquire) : nullptr;
@@ -727,13 +731,25 @@ void tickScan(const PgsVgpControllerTick *in, PgsVgpControllerOut *o, uint64_t n
     rootFree(svcRoot);
   };
 
+  // Unknown or impossible inventory counts never authorize either operation.
+  if (balls < 0 || stored < 0 || capacity <= 0 || totalItems < 0 || maxItems <= 0) {
+    setStatus(o, PGS_VGC_ST_WAIT_INV); cleanup(); return;
+  }
   uint32_t catchBlock = !(in->mask & 1)  ? PGS_VGC_ST_CATCH_DISABLED
                         : balls < 1&&!smartEnabled(smartConfig()) ? PGS_VGC_ST_OUT_BALLS
                         : stored >= capacity ? PGS_VGC_ST_STORAGE_FULL
                                              : 0;
   const bool canCatch = catchBlock == 0;
   const bool canSpin = (in->mask & 2) && totalItems < maxItems;
-  if (!canCatch && !canSpin) { setStatus(o, catchBlock ? catchBlock : PGS_VGC_ST_ITEM_FULL); cleanup(); return; }
+  if (!canCatch && !canSpin) {
+    // Explain the requested activity, not an unrelated disabled activity. Re-read
+    // capacity on the next authorized scan; never turn a user-disabled activity on.
+    if ((in->mask & 3) == 3 && stored >= capacity && totalItems >= maxItems)
+      setStatus(o, PGS_VGC_ST_BOTH_FULL);
+    else if (in->mask & 1) setStatus(o, catchBlock);
+    else setStatus(o, PGS_VGC_ST_ITEM_FULL);
+    cleanup(); return;
+  }
 
   uint32_t seenSize = 0;
   const int swept = POL->sweep(owner, &seenSize);

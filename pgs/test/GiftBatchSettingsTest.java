@@ -10,19 +10,23 @@ public final class GiftBatchSettingsTest {
         check(GiftBatchSettings.config()==null);
         GiftBatchSettings.start(true);
         String token=GiftBatchSettings.config().split("\\|")[1];
-        check(GiftBatchSettings.config().endsWith("|1|1"));
+        check(GiftBatchSettings.config().endsWith("|1|1|0"));
         event("stale","done"); check(GiftBatchSettings.running());
-        GiftBatchSettings.stop(); check(GiftBatchSettings.config().endsWith("|0|1"));
+        GiftBatchSettings.stop(); check(GiftBatchSettings.config().endsWith("|0|1|0"));
         event(token,"running"); check(GiftBatchSettings.stopPending());
-        event(token,"stopped"); check(!GiftBatchSettings.running());
-        GiftBatchSettings.start(false); check(GiftBatchSettings.config().endsWith("|1|0"));
+        event(token,"stopped"); check(!GiftBatchSettings.running()&&!GiftBatchSettings.completedSuccessfully());
+        GiftBatchSettings.start(false, true); check(GiftBatchSettings.config().endsWith("|1|0|1"));
         event(token,"done"); check(GiftBatchSettings.running());
         token=GiftBatchSettings.config().split("\\|")[1];
         Control.ready=false; check(GiftBatchSettings.stopPending());
-        event(token,"stopped"); check(GiftBatchSettings.config()==null);
+        event(token,"stopped"); check(GiftBatchSettings.config()==null&&!GiftBatchSettings.completedSuccessfully());
         Control.ready=true; GiftBatchSettings.start(true);
         android.os.SystemClock.now+=1800001; check(GiftBatchSettings.stopPending());
         GiftBatchSettings.reset(); check(!GiftBatchSettings.running());
+        GiftBatchSettings.start(true); token=GiftBatchSettings.config().split("\\|")[1];
+        event(token,"done"); check(GiftBatchSettings.completedSuccessfully());
+        GiftBatchSettings.start(true); token=GiftBatchSettings.config().split("\\|")[1];
+        event(token,"error"); check(!GiftBatchSettings.completedSuccessfully());
         BatchEvolutionSettings.active=true;
         try {GiftBatchSettings.start(true); throw new AssertionError();} catch(IllegalStateException expected) {}
         BatchEvolutionSettings.active=false;

@@ -24,7 +24,7 @@
 
 | Property | Value |
 |---|---|
-| Latest public release | **PGS v0.0.6** |
+| Latest public release | **PGS v0.0.7** |
 | Status | **In-app update from v0.0.5, installation and startup confirmed by owner screenshots; first-audit follow-up accepted by the owner** |
 | Reference candidate | [PGS v0.0.2](https://github.com/LucianoToscano/PGS/releases/tag/untagged-268fa715660bc21061a4) |
 | Base game | Pokémon GO **0.439.0** |
@@ -35,10 +35,10 @@ The PGS project version is distinct from the base game's version. The latest pub
 
 ## Download and install
 
-1. Open the [PGS v0.0.6 release](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.6).
-2. Download `PGS.v0.0.6.apk` and compare its SHA-256 with `SHA256SUMS.txt`: `e69ed234a34a106052343ba59b2ea62d1158a8ed72326f82e892ba5479d0ca4e`.
+1. Open the [PGS v0.0.7 release](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7).
+2. Download `PGS.v0.0.7.apk` and compare its SHA-256 with `SHA256SUMS.txt`: `551b02f334cd000c5afddce3802f0104c90628e44d95f8bf31ae09fe3785f115`.
 3. Review the attached `build-info.json` and `PGS.json`. Owner screenshots confirm the in-app upgrade from v0.0.5, successful startup and retained session/settings. Google sign-in and other features were accepted by the owner, without separate detailed test logs.
-4. For Root, the same release includes `PGS-Root.apk`, `PGS-Root-module.zip` and `root-build-info.json`. Check the assets against `SHA256SUMS.txt` and read the [Root guide](docs/ROOTED.md). Root packaging passed automated checks; device tests were accepted by the owner, not independently documented.
+4. For Root, the same release includes `PGS-Root.apk`, `PGS-Root-module.zip` and `root-build-info.json`. Check the assets against `SHA256SUMS.txt` and read the [Root guide](docs/ROOTED.md). Root packaging passed automated checks; separate Root device tests for this version remain unverified. The owner confirmed the non-root in-app update and opening.
 
 Do not mistake source archives or preview-only packages for a complete APK. Original build inputs must remain private.
 

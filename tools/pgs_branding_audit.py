@@ -31,6 +31,11 @@ ACTIVE_TEXT = (
 PGS_CERT = "d95c6bdfcbd91dc5c9cde698487c88e4994771a475e4efde4567b8d5f44e96cf"
 
 
+def load_indexed_json(relative):
+    """Parse a JSON file from the Git index, so an unstaged checkout cannot decide the gate."""
+    return json.loads(subprocess.check_output(["git", "show", ":" + relative], cwd=ROOT).decode("utf-8"))
+
+
 def check():
     problems = []
     # Official assets are immutable across the website and packaged source.
@@ -43,6 +48,10 @@ def check():
             path = ROOT / folder / name
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
                 problems.append(str(path.relative_to(ROOT)) + ": official PNG mismatch")
+    # The current Android floating shield is the exact transparent WebP supplied by the owner.
+    launcher = ROOT / "pgs/branding/pgs-shield.webp"
+    if not launcher.is_file() or hashlib.sha256(launcher.read_bytes()).hexdigest() != "bbe9c2fbf0e864ab48f6a122358d206443a0ff7113dc7544b20c5187f0ae9e76":
+        problems.append("pgs/branding/pgs-shield.webp: official WebP mismatch")
     if (ROOT / "website/public/images/main-menu.png").exists():
         problems.append("Obsolete menu screenshot must not be published")
     # Confirm the active project identity is PGS in key active files.
@@ -50,12 +59,17 @@ def check():
         data = (ROOT / path).read_text(encoding="utf-8")
         if "PGS" not in data and "pgs" not in data.lower():
             problems.append(path + ": project identity not present (expected PGS)")
-    # Confirm language catalogs keep their expected size (11 translated catalogs).
-    for lang in LANGUAGES:
-        path = ROOT / "pgs/i18n" / (lang + ".json")
-        catalog = json.loads(path.read_text(encoding="utf-8"))
-        if len(catalog) != 1403:
-            problems.append(path.name + ": language catalog changed size")
+    # Confirm all 11 translated catalogs carry exactly the same keys, so a string added to one
+    # language cannot silently go missing from the others.
+    # Git-indexed content, not the checkout: files that are not staged yet would otherwise fail the
+    # identity check even though the committed tree is consistent (the inventory suite has the same
+    # rule, so both gates agree on what they are looking at).
+    sizes = {lang: len(load_indexed_json("pgs/i18n/%s.json" % lang)) for lang in LANGUAGES}
+    for lang, size in sizes.items():
+        if size != sizes[LANGUAGES[0]] or size < 1470:
+            problems.append(
+                "%s.json: %d messages, expected the same %d as %s.json (and at least 1470)"
+                % (lang, size, sizes[LANGUAGES[0]], LANGUAGES[0]))
     # Confirm Android package identity and permanent certificate are unchanged.
     from_code = (ROOT / "pgs/pgs_update.py").read_text(encoding="utf-8")
     if "com.nianticlabs.pokemongo" not in from_code:
@@ -139,7 +153,8 @@ def legacy_inventory():
                                       for row in sources) == 1)
             except (KeyError, TypeError, ValueError):
                 provider_exact = False
-        if path in ("docs/PGS_COMMUNITY_REVIEW.md", "docs/PGS_FORK_INVENTORY.json") and count:
+        if path in ("docs/PGS_COMMUNITY_REVIEW.md", "docs/PGS_FORK_INVENTORY.json",
+                    "docs/PGS_POCKET_MODE_544.md") and count:
             if not pattern.search(external_names.sub("", source)):
                 external_allowed[path] = (count, "verified external repository names in historical provenance")
         if count:

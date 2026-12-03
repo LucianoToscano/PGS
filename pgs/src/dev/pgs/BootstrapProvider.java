@@ -201,6 +201,7 @@ public final class BootstrapProvider extends ContentProvider {
             if(survey) {
                 File diagnostic=copyAsset(context,"pgs/il2cpp-survey.js",directory,"il2cpp-survey.js");
                 parameters.put("surveyPath",diagnostic.getAbsolutePath());
+                if("assets".equals(mode.optString("surveyProfile"))) parameters.put("surveyProfile","assets");
                 Control.event("il2cpp-survey-enabled","Opt-in native ARM64 metadata diagnostic bundled");
             }
             if(cameraProbe) {
@@ -247,7 +248,7 @@ public final class BootstrapProvider extends ContentProvider {
                     out.write(gameConfig.toString().getBytes(StandardCharsets.UTF_8));
                 }
                 parameters.put("translatedRole","host");
-                for(String key:new String[]{"surveyPath","cameraProbePath","sceneProbePath","interactionProbePath"}) parameters.remove(key);
+                for(String key:new String[]{"surveyPath","surveyProfile","cameraProbePath","sceneProbePath","interactionProbePath"}) parameters.remove(key);
                 for(String key:new String[]{"cameraSample","cameraSteering","sceneObserve","interactionProbe"}) parameters.put(key,false);
             }
             JSONObject interaction=new JSONObject().put("type","script").put("path",script.getAbsolutePath()).put("parameters",parameters).put("on_change","ignore");
@@ -305,13 +306,16 @@ public final class BootstrapProvider extends ContentProvider {
         if(!NativeJavaHooks.ready()||!NativeLocationGetters.install())
             throw new IOException("Compiled Location initialization failed");
         Control.event("compiled-location-ready","Compiled ART getters and DEX callers initialized");
-        // Task 493 diagnostic branch only. Do not modify the user's permission state.
-        // Install before arming the compiled gameplay runtime. The marker distinguishes
-        // an unobserved early request from a trace that was actually active.
+        // Task 493 diagnostic branch only. Observe the real permission request without changing it.
         if(!PgAssets.rooted()) {
-            if(PermissionRequestTrace.install())
-                android.util.Log.i("PGS-PermTrace","ready stage=compiled-location-ready");
-            else android.util.Log.w("PGS-PermTrace","unavailable stage=compiled-location-ready");
+            try {
+                if(PermissionRequestTrace.install())
+                    android.util.Log.i("PGS-PermTrace","ready stage=compiled-location-ready");
+                else android.util.Log.w("PGS-PermTrace","unavailable stage=compiled-location-ready");
+            } catch(Throwable failure) {
+                // An unavailable observer must not prevent ordinary startup or Android consent.
+                android.util.Log.w("PGS-PermTrace","unavailable stage=compiled-location-ready type="+failure.getClass().getSimpleName());
+            }
         }
         // Host native core; under translation also load/register the guest ARM core in the ARM
         // namespace before the host transport daemon, sharing this exact absolute path.

@@ -16,11 +16,15 @@ Identidade oficial adotada em 30/11/2026. Os originais PNG são copiados sem red
 - Logo principal: https://drive.google.com/file/d/1r5u6AxT6e19TZDVqqyH4DFa8__AANaSw/view?usp=drivesdk
 - Wordmark: https://drive.google.com/file/d/1-QTkF2sxFsHsILOYfCZZ0yUIDXUSV_Di/view?usp=drivesdk
 
+## Atualização de 30/11/2026 — escudo transparente da Central e do aplicativo
+
+O novo arquivo oficial para o botão flutuante do aplicativo é `pgs/branding/pgs-shield.webp`: WebP RGBA, 1254 × 1254, fornecido diretamente pelo responsável. SHA-256 `bbe9c2fbf0e864ab48f6a122358d206443a0ff7113dc7544b20c5187f0ae9e76`. O mesmo original é servido na Central PGS pelo caminho `/central/pgs-logo-oficial-37e4409d.webp`. O PNG anterior e os demais recursos do website ficam preservados; não houve pedido de troca da assinatura completa ou do site público. O APK v0.0.8 assinado permanece intacto; esta alteração entra na próxima candidata após CI.
+
 ## Como usar
 
 - A assinatura completa é a imagem principal nos READMEs, na página inicial e na prévia social. Para ícones pequenos, use o escudo branco da mesma família.
 - As três cópias PNG em `pgs/branding/` são idênticas às de `website/public/`. As versões SVG de compatibilidade incorporam o escudo oficial.
-- A próxima compilação usa o novo escudo no botão flutuante de 48 dp, mantendo sombra lateral, amostragem, fallback textual, arraste, clique, indicador de estado e joystick.
+- A próxima compilação usa o WebP transparente no botão flutuante de 48 dp, mantendo sombra lateral, amostragem, fallback textual, arraste, clique, indicador de estado e joystick.
 - O instalador Root usa um monograma próprio; não altera o ícone do jogo instalado.
 - A versão, o package Android e o certificado de assinatura são independentes destas imagens.
 

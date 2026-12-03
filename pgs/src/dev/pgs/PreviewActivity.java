@@ -41,8 +41,11 @@ public final class PreviewActivity extends Activity {
         TextView mark = SettingsUi.text(this, I18n.t("P"), 16, SettingsUi.accent()); mark.setGravity(Gravity.CENTER);
         mark.setTypeface(SettingsUi.medium()); mark.setBackground(SettingsUi.accentPill(this));
         brand.addView(mark, new LinearLayout.LayoutParams(SettingsUi.dp(this, 36), SettingsUi.dp(this, 36)));
-        TextView name = SettingsUi.text(this, BuildVersion.NAME, 11, SettingsUi.faint());
+        TextView name = SettingsUi.text(this, BuildVersion.NAME, 11, SettingsUi.accent());
         name.setTypeface(SettingsUi.mono()); name.setPadding(SettingsUi.dp(this, 10), 0, 0, 0);
+        name.setPaintFlags(name.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        name.setFocusable(true);
+        name.setOnClickListener(v -> Updater.openInstalledRelease(this));
         brand.addView(name);
         screen.addView(brand);
 
@@ -80,6 +83,19 @@ public final class PreviewActivity extends Activity {
         modeText.setTypeface(SettingsUi.mono());
         LinearLayout.LayoutParams modeParams = new LinearLayout.LayoutParams(-1, -2); modeParams.topMargin = SettingsUi.dp(this, 10);
         card.addView(modeText, modeParams);
+
+        // A separate visual review of the real map dialog, without game integration.
+        if(MapReviewPreview.allowed(this)){
+            boolean pt="pt-BR".equals(I18n.language());
+            for(boolean night:new boolean[]{false,true}){
+                Button review=SettingsUi.button(this,pt?(night?"Homologar mapa — escuro":"Homologar mapa — claro"):(night?"Review map — dark":"Review map — light"));
+                LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,SettingsUi.dp(this,52));
+                rp.topMargin=SettingsUi.dp(this,8);screen.addView(review,rp);
+                review.setOnClickListener(v->MapReviewPreview.open(this,night));
+            }
+            TextView reviewNote=SettingsUi.text(this,pt?"Pontos fictícios; não altera GPS. A cartografia recebe a área de teste.":"Synthetic points; GPS unchanged. The tile provider receives the test viewport.",11,SettingsUi.muted());
+            screen.addView(reviewNote);
+        }
 
         Button export = SettingsUi.button(this, I18n.t("Export this run's log (.txt)"));
         LinearLayout.LayoutParams exportParams = new LinearLayout.LayoutParams(-1, SettingsUi.dp(this, 52)); exportParams.topMargin = SettingsUi.dp(this, 32);

@@ -1,0 +1,336 @@
+#include "native_artwork_policy.h"
+#include "runtime_bootstrap.h"
+#include "runtime_metadata.h"
+#include "shared_metadata.h"
+#include <cstring>
+#include <dlfcn.h>
+#include <initializer_list>
+#include <mutex>
+#include <time.h>
+#include <unistd.h>
+#include <utility>
+
+namespace {
+using namespace pgs_artwork;
+std::mutex mailbox;
+uint64_t generation=0;
+bool pending=false, running=false;
+Key queued;
+std::vector<uint8_t> result;
+struct Work { uint64_t epoch=0; Key key; uintptr_t request=0; uint64_t deadline=0; };
+Work work;
+PgsBootBinding boot{};
+uint64_t owner=0, next_tick=0;
+bool bound=false, inside=false;
+struct Failed {};
+void check(bool b){if(!b)throw Failed{};}
+template<class T> T fn(void *p){check(p!=nullptr);return reinterpret_cast<T>(p);}
+void *symbol(const char *name){std::string s="il2cpp_";s+=name;return dlsym(boot.handle,s.c_str());}
+uint64_t now_ms(){timespec t{};if(clock_gettime(CLOCK_BOOTTIME,&t))return 0;return uint64_t(t.tv_sec)*1000+t.tv_nsec/1000000;}
+void *klass(void *o){check(o!=nullptr);return fn<void*(*)(void*)>(boot.runtime.object_get_class)(o);}
+std::string name_of(const void *t){
+    check(t!=nullptr);char *s=fn<char*(*)(const void*)>(boot.meta.type_get_name)(t);
+    check(s!=nullptr);struct Free{char *p;~Free(){reinterpret_cast<void(*)(void*)>(boot.meta.mem_free)(p);}} guard{s};
+    check(strnlen(s,512)<512);return s;
+}
+bool same_type(const std::string &a,const char *b){
+    if(a==b)return true;
+    const std::string expected=b;
+    size_t i=expected.find(char(96));
+    if(i==std::string::npos||i+2>=expected.size()||expected[i+1]!='1'||expected[i+2]!='<')return false;
+    return a==expected.substr(0,i)+expected.substr(i+2);
+}
+void *class_of(const char *ns,const char *name){
+    const auto *api=static_cast<const PGS_MetaApi*>(pgs_runtime_metadata_api(1));
+    PGS_MetaClassQuery q{};q.version=1;q.size=sizeof(q);q.name_space=ns;q.name=name;
+    q.canonical_match=PGS_MD_MATCH_EXACT;
+    PGS_MetaClassResult r{};check(api&&api->resolve_class(&q,&r)==0&&r.klass);
+    return const_cast<void*>(r.klass);
+}
+bool exact(void *o,const char *ns,const char *name){return o&&klass(o)==class_of(ns,name);}
+bool assignable(void *k,void *o){return k&&o&&fn<bool(*)(void*,void*)>(boot.meta.class_is_assignable_from)(k,klass(o));}
+struct Root {
+    uintptr_t h=0;
+    explicit Root(void *p=nullptr,bool pin=false){
+        if(p){h=fn<uintptr_t(*)(void*,int)>(boot.runtime.gchandle_new)(p,pin?1:0);check(h!=0);}
+    }
+    Root(const Root&)=delete;Root& operator=(const Root&)=delete;
+    ~Root(){if(h)reinterpret_cast<void(*)(uintptr_t)>(boot.runtime.gchandle_free)(h);}
+    void *get()const{return h?fn<void*(*)(uintptr_t)>(boot.runtime.gchandle_get_target)(h):nullptr;}
+    uintptr_t detach(){auto v=h;h=0;return v;}
+};
+void *invoke(void *method,void *receiver,void **args=nullptr){
+    check(method!=nullptr);void *exception=nullptr;
+    void *v=fn<void*(*)(void*,void*,void**,void**)>(boot.runtime.runtime_invoke)(method,receiver,args,&exception);
+    check(!exception);return v;
+}
+void *method(void *k,const char *n,const char *ret,std::initializer_list<const char*> params,bool stat=false){
+    for(unsigned depth=0;k&&depth<16;depth++,k=fn<void*(*)(void*)>(symbol("class_get_parent"))(k)){
+        void *iter=nullptr,*found=nullptr;
+        unsigned count=0;
+        while(void *m=fn<void*(*)(void*,void**)>(boot.meta.class_get_methods)(k,&iter)){
+            check(++count<=4096);
+            const char *name=fn<const char*(*)(void*)>(boot.meta.method_get_name)(m);
+            if(!name||strcmp(name,n)||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=params.size()||
+               fn<bool(*)(void*)>(boot.meta.method_is_generic)(m))continue;
+            uint32_t impl=0;auto f=fn<uint32_t(*)(void*,uint32_t*)>(boot.meta.method_get_flags)(m,&impl);
+            if(((f&16)!=0)!=stat||fn<void*(*)(void*)>(boot.meta.method_get_class)(m)!=k)continue;
+            auto rt=fn<const void*(*)(void*)>(boot.meta.method_get_return_type)(m);
+            if(!rt||fn<bool(*)(const void*)>(symbol("type_is_byref"))(rt)||!same_type(name_of(rt),ret))continue;
+            unsigned i=0;bool match=true;
+            for(const auto *want:params){
+                auto p=fn<const void*(*)(void*,unsigned)>(boot.meta.method_get_param)(m,i++);
+                if(!p||fn<bool(*)(const void*)>(symbol("type_is_byref"))(p)||!same_type(name_of(p),want)){match=false;break;}
+            }
+            if(match){check(!found);found=m;}
+        }
+        if(found)return found;
+    }
+    return nullptr;
+}
+void *get(void *obj,const char *n,const char *ret){return invoke(method(klass(obj),n,ret,{}),obj);}
+template<class T>T unbox(void *o,const char *ns,const char *n){
+    check(exact(o,ns,n));
+    int alignment=0;check(fn<int(*)(void*,int*)>(boot.meta.class_value_size)(klass(o),&alignment)==int(sizeof(T)));
+    auto p=fn<void*(*)(void*)>(boot.runtime.object_unbox)(o);check(p!=nullptr);T v;memcpy(&v,p,sizeof(v));return v;
+}
+bool boolean(void *o,const char *n){return unbox<uint8_t>(get(o,n,"System.Boolean"),"System","Boolean")!=0;}
+bool enum_literal(void *obj,const char *ns,const char *name,const char *literal){
+    if(!exact(obj,ns,name))return false;
+    auto k=klass(obj);
+    check(fn<bool(*)(void*)>(boot.meta.class_is_enum)(k)&&
+          name_of(fn<const void*(*)(void*)>(boot.meta.class_enum_basetype)(k))=="System.Int32");
+    auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(k,literal);
+    check(f&&(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&0x8050)==0x8050);
+    int32_t value=0;fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(f,&value);
+    return unbox<int32_t>(obj,ns,name)==value;
+}
+void validate_four_floats(void *k,const char *a,const char *b,const char *c,const char *d){
+    size_t first=0,index=0;
+    for(const char *name:{a,b,c,d}){
+        auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(k,name);
+        check(f&&!(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&16)&&
+              name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="System.Single");
+        auto offset=fn<size_t(*)(void*)>(boot.meta.field_get_offset)(f);
+        if(index==0){first=offset;check(first==0||first==16);}
+        check(offset==first+index*4);++index;
+    }
+    int alignment=0;check(fn<int(*)(void*,int*)>(boot.meta.class_value_size)(k,&alignment)==16);
+}
+void *field(void *o,const char *n){
+    auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(klass(o),n);
+    check(f&&!(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&16));return f;
+}
+void *ref_field(void *o,const char *n){
+    auto f=field(o,n);
+    auto t=fn<const void*(*)(void*)>(boot.meta.field_get_type)(f);
+    check(t&&!fn<bool(*)(const void*)>(symbol("type_is_byref"))(t));
+    auto k=fn<void*(*)(const void*)>(boot.meta.class_from_type)(t);
+    int kind=fn<int(*)(const void*)>(symbol("type_get_type"))(t);
+    check(k&&(kind==0x12||kind==0x15)&&!fn<bool(*)(void*)>(boot.meta.class_is_valuetype)(k));
+    void *v=nullptr;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(o,f,&v);return v;
+}
+bool bool_field(void *o,const char *n){
+    auto f=field(o,n);check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="System.Boolean");
+    uint8_t v=0;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(o,f,&v);return v!=0;
+}
+void *service(const PgsSharedMetadataOutput &md,const char *ns,const char *n){
+    using namespace pgs_shared_meta;
+    auto handle=[&](unsigned i){void *p=const_cast<void*>(md.opt_handles[i]);check(p!=nullptr);return p;};
+    auto type_obj=[&](void *k){return fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(k));};
+    Root type(type_obj(handle(H_IL_MAP)));check(type.get()!=nullptr);void *args[]={type.get()};
+    Root map(invoke(handle(H_IL_FIND_M),nullptr,args));if(!map.get())return nullptr;
+    Root container(invoke(handle(H_IL_CONTAINER_M),map.get()));if(!container.get())return nullptr;
+    void *want_class=class_of(ns,n);Root want(type_obj(want_class));check(want.get()!=nullptr);void *resolve[]={want.get()};
+    void *obj=invoke(handle(H_IL_RESOLVE_M),container.get(),resolve);
+    check(!obj||assignable(want_class,obj));return obj;
+}
+bool enum_value(const void *t,int32_t value){
+    auto k=fn<void*(*)(const void*)>(boot.meta.class_from_type)(t);
+    check(k&&fn<bool(*)(void*)>(boot.meta.class_is_enum)(k));
+    check(name_of(fn<const void*(*)(void*)>(boot.meta.class_enum_basetype)(k))=="System.Int32");
+    void *iter=nullptr;unsigned n=0;
+    while(void *f=fn<void*(*)(void*,void**)>(symbol("class_get_fields"))(k,&iter)){
+        check(++n<=2048);
+        if((fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&0x8050)!=0x8050)continue;
+        int32_t actual=0;fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(f,&actual);
+        if(actual==value)return true;
+    }
+    return false;
+}
+constexpr const char *kRequest="Niantic.Holoholo.AssetRequests.IAssetRequest`1<UnityEngine.Sprite>";
+// Acquire individual requests, never GetCachedSprite or ReleaseCachedSprites.
+void *request(const PgsSharedMetadataOutput &md,const Key &key,bool &direct){
+    const char *ns=nullptr,*cls=nullptr,*name=nullptr;
+    int32_t id=key.id;float km=float(id);uint8_t b0=key.flags&1,b1=(key.flags>>1)&1;
+    void *args[4]={};void *method_info=nullptr;direct=false;
+    switch(key.kind){
+      case ITEM: ns="Niantic.Holoholo.Items";cls="IItemSpriteLookup";name="GetSprite";break;
+      case TYPE: ns="Niantic.Holoholo.Items";cls="IItemSpriteLookup";name="GetTypeIconSprite";break;
+      case SPECIES_BASE:ns="Niantic.Holoholo.AssetBundles";cls="IPokemonAssetManager";name="RequestSprite";break;
+      case EGG:case EGG_IN_INCUBATOR:ns="Niantic.Holoholo.Eggs";cls="IEggAssetLookup";name=key.kind==EGG?"GetEggSprite":"GetEggInIncubatorSprite";break;
+      case BUDDY_EMOTION:case BEST_BUDDY:case SOUVENIR:ns="Niantic.Holoholo.Buddy";cls="IBuddyAssetManager";
+        name=key.kind==BUDDY_EMOTION?"RequestBuddyEmotion":key.kind==BEST_BUDDY?"RequestBestBuddySprite":"RequestBuddySouvenirSprite";break;
+      case GYM_BADGE:ns="Niantic.Holoholo.GymBadges";cls="IGymBadgeService";name="SpriteForBadgeRank";direct=true;break;
+      case QUEST_ICON:ns="Niantic.Holoholo.NpcAssets";cls="IQuestDialogueAssetManager";name="RequestQuestIconSprite";break;
+      case BADGE:ns="Niantic.Holoholo";cls="IBadgeAssetManager";name="RequestBadgeSprite";break;
+      case EFFECT_BANNER:ns="Niantic.Holoholo.AdventureEffect";cls="IAdventureEffectService";name="GetBannerAsset";break;
+      default:throw Failed{};
+    }
+    Root svc(service(md,ns,cls));if(!svc.get())return nullptr;
+    void *k=klass(svc.get());
+    Root text((key.kind==QUEST_ICON||key.kind==BADGE)?fn<void*(*)(const char*)>(boot.runtime.string_new)(key.name.c_str()):nullptr);
+    const char *ret=direct?"UnityEngine.Sprite":kRequest;
+    switch(key.kind){
+      case ITEM:method_info=method(k,name,ret,{"Holoholo.Rpc.Item"});break;
+      case TYPE:method_info=method(k,name,ret,{"Holoholo.Rpc.HoloPokemonType","System.Boolean","System.Boolean"});break;
+      case SPECIES_BASE:method_info=method(k,name,ret,{"System.Int32","Holoholo.Rpc.PokemonDisplayProto","System.Boolean",kRequest});break;
+      case EGG:case EGG_IN_INCUBATOR:method_info=method(k,name,ret,{"System.Single"});break;
+      case BUDDY_EMOTION:method_info=method(k,name,ret,{"Holoholo.Rpc.BuddyEmotionLevel"});break;
+      case BEST_BUDDY:method_info=method(k,name,ret,{});break;
+      case SOUVENIR:method_info=method(k,name,ret,{"Holoholo.Rpc.SouvenirTypeId"});break;
+      case GYM_BADGE:method_info=method(k,name,ret,{"Holoholo.Rpc.GymBadgeType"});break;
+      case QUEST_ICON:method_info=method(k,name,ret,{"System.String"});break;
+      case BADGE:method_info=method(k,name,ret,{"System.String","System.Int32"});break;
+      case EFFECT_BANNER:method_info=method(k,name,ret,{"Holoholo.Rpc.HoloPokemonMove"});break;
+    }
+    check(method_info!=nullptr);
+    if(!direct){
+        auto rt=fn<const void*(*)(void*)>(boot.meta.method_get_return_type)(method_info);
+        auto rc=fn<void*(*)(const void*)>(boot.meta.class_from_type)(rt);
+        check(rc&&method(rc,"Release","System.Void",{})&&method(rc,"get_Released","System.Boolean",{}));
+    }
+    if(key.kind==ITEM||key.kind==TYPE||key.kind==BUDDY_EMOTION||key.kind==SOUVENIR||key.kind==GYM_BADGE||key.kind==EFFECT_BANNER){
+        check(enum_value(fn<const void*(*)(void*,unsigned)>(boot.meta.method_get_param)(method_info,0),id));args[0]=&id;
+        if(key.kind==TYPE){args[1]=&b0;args[2]=&b1;}
+    }else if(key.kind==EGG||key.kind==EGG_IN_INCUBATOR)args[0]=&km;
+    else if(key.kind==SPECIES_BASE){b0=0;args[0]=&id;args[1]=nullptr;args[2]=&b0;args[3]=nullptr;}
+    else if(key.kind==BADGE||key.kind==QUEST_ICON){check(text.get()!=nullptr);args[0]=text.get();args[1]=&id;}
+    return invoke(method_info,svc.get(),args);
+}
+void *target(uintptr_t h){return h?fn<void*(*)(uintptr_t)>(boot.runtime.gchandle_get_target)(h):nullptr;}
+void release_request(){
+    if(!work.request)return;
+    auto h=work.request;work.request=0;
+    try{if(void *o=target(h)){if(!boolean(o,"get_Released"))invoke(method(klass(o),"Release","System.Void",{}),o);}}catch(...){}
+    reinterpret_cast<void(*)(uintptr_t)>(boot.runtime.gchandle_free)(h);
+}
+void *loaded(void *req){
+    check(req&&!boolean(req,"get_Released"));
+    Root promise(ref_field(req,"_assetPromise"));check(promise.get()!=nullptr);
+    check(!bool_field(promise.get(),"errorCalled"));
+    if(!bool_field(promise.get(),"completeCalled"))return nullptr;
+    void *sprite=ref_field(promise.get(),"completedValue");check(exact(sprite,"UnityEngine","Sprite"));return sprite;
+}
+bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes){
+    Root s(sprite);check(exact(s.get(),"UnityEngine","Sprite"));
+    // Only full rectangular, unrotated sprites. Tight meshes/rotation fall back.
+    if(boolean(s.get(),"get_packed")){
+        Root mode(get(s.get(),"get_packingMode","UnityEngine.SpritePackingMode"));
+        Root rotation(get(s.get(),"get_packingRotation","UnityEngine.SpritePackingRotation"));
+        check(enum_literal(mode.get(),"UnityEngine","SpritePackingMode","Rectangle")&&
+              enum_literal(rotation.get(),"UnityEngine","SpritePackingRotation","None"));
+    }
+    // Separate alpha textures require a verified compositor, not an opaque copy.
+    auto split=method(klass(s.get()),"get_associatedAlphaSplitTexture","UnityEngine.Texture2D",{});
+    if(split)check(!invoke(split,s.get()));
+    validate_four_floats(class_of("UnityEngine","Rect"),"m_XMin","m_YMin","m_Width","m_Height");
+    Rect tr=unbox<Rect>(get(s.get(),"get_textureRect","UnityEngine.Rect"),"UnityEngine","Rect");
+    Rect lr=unbox<Rect>(get(s.get(),"get_rect","UnityEngine.Rect"),"UnityEngine","Rect");
+    Root texture(get(s.get(),"get_texture","UnityEngine.Texture2D"));check(exact(texture.get(),"UnityEngine","Texture2D"));
+    check(boolean(texture.get(),"get_isReadable"));
+    int32_t tw=unbox<int32_t>(get(texture.get(),"get_width","System.Int32"),"System","Int32");
+    int32_t th=unbox<int32_t>(get(texture.get(),"get_height","System.Int32"),"System","Int32");
+    check(crop(tr,lr,tw,th,r));
+    int32_t mip=0;void *args[]={&r.x,&r.y,&r.w,&r.h,&mip};
+    auto m=method(klass(texture.get()),"GetPixels","UnityEngine.Color[]",{"System.Int32","System.Int32","System.Int32","System.Int32","System.Int32"});
+    Root arr(invoke(m,texture.get(),args),true);check(arr.get()!=nullptr);
+    auto ak=klass(arr.get());auto color=class_of("UnityEngine","Color");
+    check(fn<int(*)(void*)>(symbol("class_get_rank"))(ak)==1&&fn<void*(*)(void*)>(symbol("class_get_element_class"))(ak)==color);
+    size_t n=size_t(r.w)*size_t(r.h);
+    check(fn<uintptr_t(*)(void*)>(symbol("array_length"))(arr.get())==n);
+    check(fn<uint32_t(*)(void*)>(symbol("array_get_byte_length"))(arr.get())==n*sizeof(Color));
+    validate_four_floats(color,"r","g","b","a");
+    auto offset=fn<uint32_t(*)()>(symbol("array_object_header_size"))();
+    // The verified game exports the array-header size. Never hard-code an array pointer offset.
+    check(offset>=16&&offset<=128&&offset%alignof(Color)==0);
+    bytes.resize(n*4);
+    auto *src=reinterpret_cast<const Color*>(static_cast<const uint8_t*>(arr.get())+offset);
+    return pixels(src,n,bytes.data(),bytes.size());
+}
+void finish(const Crop &r,const std::vector<uint8_t> &bytes){
+    release_request();
+    std::vector<uint8_t> frame(kHeader+bytes.size());
+    put32(frame,0,kMagic);put32(frame,4,uint32_t(work.key.kind));put32(frame,8,uint32_t(work.key.id));
+    put32(frame,12,uint32_t(work.key.flags));put32(frame,16,uint32_t(r.w));put32(frame,20,uint32_t(r.h));
+    if(!bytes.empty())memcpy(frame.data()+kHeader,bytes.data(),bytes.size());
+    {std::lock_guard<std::mutex> lock(mailbox);
+     if(generation==work.epoch&&running){result=std::move(frame);running=false;}}
+    work=Work{};
+}
+void cancel(){release_request();work=Work{};}
+}
+namespace pgs_artwork {
+bool valid(const Key &key){return valid_key(key);}
+bool start(uint64_t epoch){
+    if(!epoch)return false;std::lock_guard<std::mutex> lock(mailbox);
+    if(epoch==generation)return true;
+    generation=epoch;pending=running=false;queued=Key{};result.clear();return true;
+}
+bool submit(uint64_t epoch,const Key &key){
+    if(!valid(key))return false;std::lock_guard<std::mutex> lock(mailbox);
+    if(!epoch||generation!=epoch||pending||running||!result.empty())return false;
+    queued=key;pending=true;return true;
+}
+bool take(uint64_t epoch,std::vector<uint8_t> &out){
+    std::lock_guard<std::mutex> lock(mailbox);
+    if(!epoch||generation!=epoch||result.empty())return false;
+    out=std::move(result);result.clear();return true;
+}
+void reset(uint64_t epoch){
+    std::lock_guard<std::mutex> lock(mailbox);
+    if(generation!=epoch)return;
+    generation=0;pending=running=false;queued=Key{};result.clear();
+}
+}
+void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
+    if(!metadata||!tid||tid!=uint64_t(gettid())||(owner&&owner!=tid)||inside)return;
+    struct Guard{Guard(){inside=true;}~Guard(){inside=false;}}guard;owner=tid;
+    try{
+        uint64_t current=0;
+        {std::lock_guard<std::mutex> lock(mailbox);current=generation;}
+        if(work.epoch&&work.epoch!=current){
+            if(work.request&&(!bound||!fn<void*(*)()>(boot.runtime.thread_current)()))return;
+            cancel();
+        }
+        if(!current)return;
+        uint64_t now=now_ms();if(!now||now<next_tick)return;next_tick=now+100;
+        if(!work.epoch){
+            std::lock_guard<std::mutex> lock(mailbox);
+            if(!pending||running||generation!=current)return;
+            work.epoch=current;work.key=std::move(queued);pending=false;running=true;work.deadline=now+3500;
+        }
+        if(!bound){
+            const auto *api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));
+            boot.version=1;boot.size=sizeof(boot);
+            check(api&&api->snapshot(&boot)==0&&boot.handle&&boot.runtime.gchandle_new&&boot.runtime.gchandle_free);
+            bound=true;
+        }
+        check(fn<void*(*)()>(boot.runtime.thread_current)()!=nullptr);
+        if(now>=work.deadline){finish({},{});return;}
+        if(!work.request){
+            bool direct=false;Root req(request(*static_cast<const PgsSharedMetadataOutput*>(metadata),work.key,direct));
+            if(!req.get()){finish({},{});return;}
+            if(direct){Crop c{};std::vector<uint8_t> out;check(read_sprite(req.get(),c,out));finish(c,out);return;}
+            work.request=req.detach();
+        }
+        void *sprite=loaded(target(work.request));
+        if(sprite){Crop c{};std::vector<uint8_t> out;check(read_sprite(sprite,c,out));finish(c,out);}
+    }catch(...){
+        if(work.epoch){try{finish({},{});}catch(...){cancel();std::lock_guard<std::mutex> lock(mailbox);running=false;}}
+    }
+}
+void pgs_native_artwork_stop(uint64_t tid){
+    if(!tid||tid!=uint64_t(gettid())||(owner&&owner!=tid)||inside)return;
+    cancel();std::lock_guard<std::mutex> lock(mailbox);generation=0;pending=running=false;queued=Key{};result.clear();
+}

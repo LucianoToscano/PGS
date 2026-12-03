@@ -1,0 +1,50 @@
+"""Offline checks for the fullscreen map and interim tile-only palette; not device validation."""
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from test_control_java import java_tools
+
+ROOT = Path(__file__).resolve().parents[1]
+
+class MapVisualTests(unittest.TestCase):
+    def test_palette_matrix(self):
+        compiler, runtime = java_tools()
+        with tempfile.TemporaryDirectory(prefix="pgs-map-palette-") as work:
+            fixture = Path(work) / "MapPaletteFixture.java"
+            fixture.write_text("""package dev.pgs;
+public class MapPaletteFixture {
+    static int channel(float[] m,int row,int r,int g,int b) {
+        int i=row*5;
+        return Math.max(0,Math.min(255,Math.round(m[i]*r+m[i+1]*g+m[i+2]*b+m[i+3]*255+m[i+4])));
+    }
+    public static void main(String[] args) {
+        for(boolean dark:new boolean[]{false,true}) {
+            float[] m=MapRasterPalette.matrix(dark);
+            if(m.length!=20||m[15]!=0||m[16]!=0||m[17]!=0||m[18]!=1||m[19]!=0) throw new AssertionError("alpha");
+            for(float f:m)if(!Float.isFinite(f))throw new AssertionError("finite");
+            int background=channel(m,1,240,240,240),label=channel(m,1,40,40,40);
+            if(dark ? background>=label : background<=label)throw new AssertionError("contrast");
+            if(Math.abs(background-label)<100)throw new AssertionError("contrast separation");
+        }
+        float[] m=MapRasterPalette.matrix(false);
+        if(channel(m,1,200,240,200)<=channel(m,0,200,240,200))throw new AssertionError("green park");
+        if(channel(m,2,170,211,223)<=channel(m,0,170,211,223))throw new AssertionError("blue water");
+    }
+}
+""", encoding="utf-8")
+            result=subprocess.run([str(compiler),"-encoding","UTF-8","-d",work,str(ROOT/"src/dev/pgs/MapRasterPalette.java"),str(fixture)],capture_output=True,text=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            result=subprocess.run([str(runtime),"-cp",work,"dev.pgs.MapPaletteFixture"],capture_output=True,text=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
+    def test_markers_reuse_existing_assets_and_respect_egg_state(self):
+        source=(ROOT/"src/dev/pgs/MapPoiLayer.java").read_text(encoding="utf-8")
+        self.assertNotIn("new LiveFeedIcons(context)",source)
+        self.assertIn('!egg && tier.matches("_?[135]") ? PgsAssetManager.species(context,point.optInt("boss",0)) : null',source)
+        self.assertIn("if(icon==null)icon=loadIcon(raidIcon(point));",source)
+        self.assertIn("gymFrame.close()",source)
+        self.assertIn("drawDefenderLabel(canvas, point, x, y, radius)",source)
+        self.assertIn("return PgsAssetManager.gameMapIcon(context,name);",source)
+        self.assertNotIn("markerIcons",source)
+        self.assertNotIn("https://pokemongo.com",source)

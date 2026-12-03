@@ -38,17 +38,20 @@ public final class QuickMenu {
         ACCOUNTS = MenuIcon.ACCOUNTS, SETTINGS = MenuIcon.SETTINGS, EVENTS = MenuIcon.EVENTS, AUTOMATION = MenuIcon.AUTOMATION, HIDE = MenuIcon.HIDE, ROUTES = MenuIcon.ROUTES, RESEARCH = MenuIcon.RESEARCH;
 
     // Append-only order: persisted visibility bits must not follow icon IDs (some are shared).
-    static final String[] CUSTOMIZABLE = {"Map", "Walking speed", "Autowalk", "In-game Routes", "Feeds", "Favorites", "Hotspots", "Teleport", "Switch account", "Events", "Automation", "Research", "Hide overlay", "Send & Open Gifts"};
+    static final String[] CUSTOMIZABLE = {"Map", "Walking speed", "Autowalk", "In-game Routes", "Feeds", "Favorites", "Hotspots", "Teleport", "Switch account", "Events", "Automation", "Research", "Hide overlay", "Send & Open Gifts", "Auto throw", "Game map tap"};
+    private static final int AUTO_THROW_BIT=16384, MAP_TAP_BIT=32768;
+    private static final String[] MAP_TAP_LABELS={"Do nothing","Walk","Teleport","Walk / double tap teleport"};
     private final List<View> rows = new ArrayList<>();
     private final List<Integer> visibilityBits = new ArrayList<>();
     private int appliedHidden = -1;
+    private int[] appliedOrder;
     private final Activity activity;
     private final Listener listener;
     private final View anchor;
     private final FrameLayout root;
     private final LinearLayout card;
     private final ScrollView viewport;
-    private TextView walkLabel;
+    private TextView walkLabel, autoThrowLabel, mapTapLabel;
     private final List<TextView> rowLabels = new ArrayList<>();
     private final List<MenuIcon> rowIcons = new ArrayList<>();
     private final List<Boolean> rowEnabled = new ArrayList<>();
@@ -66,22 +69,26 @@ public final class QuickMenu {
         card.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
         card.setDividerDrawable(SettingsUi.hairline(activity));
         card.setDividerPadding(dp(12));
-        card.addView(row(MAP, I18n.t("Map"), true, listener::onMap, 1));
+        row(MAP, I18n.t("Map"), true, listener::onMap, 1);
         LinearLayout walkRow = (LinearLayout) row(WALK, I18n.t("Walk"), true, this::onWalk, 2); walkLabel = (TextView) walkRow.getChildAt(2);
-        card.addView(walkRow);
-        card.addView(row(AUTOWALK, I18n.t("Autowalk"), true, listener::onAutoWalk, 4));
-        card.addView(row(ROUTES, I18n.t("In-game Routes"), true, listener::onGameRoutes, 8));
-        card.addView(row(FEEDS, I18n.t("Feeds"), true, listener::onFeeds, 16));
-        card.addView(row(FAVORITES, I18n.t("Favorites"), true, listener::onFavorites, 32));
-        card.addView(row(MAP, I18n.t("Hotspots"), true, listener::onHotspots, 64));
-        card.addView(row(TELEPORT, I18n.t("Teleport"), true, listener::onTeleport, 128));
-        card.addView(row(ACCOUNTS, I18n.t("Switch account"), true, listener::onAccounts, 256));
-        card.addView(row(EVENTS, I18n.t("Events"), true, () -> dev.pgs.events.EventPanel.showSelector(activity, Control.darkTheme()), 512));
-        card.addView(row(AUTOMATION, I18n.t("Automation"), true, () -> AutomationPanel.show(activity), 1024));
-        card.addView(row(RESEARCH, I18n.t("Research"), true, () -> ResearchSettings.show(activity), 2048));
-        card.addView(row(MenuIcon.HEART, I18n.t("Send & Open Gifts"), true, listener::onGifts, 8192));
-        card.addView(row(HIDE, I18n.t("Hide overlay"), true, listener::onHideOverlays, 4096));
-        card.addView(row(SETTINGS, I18n.t("Settings"), true, listener::onSettings, 0));
+        row(AUTOWALK, I18n.t("Autowalk"), true, listener::onAutoWalk, 4);
+        row(ROUTES, I18n.t("In-game Routes"), true, listener::onGameRoutes, 8);
+        row(FEEDS, I18n.t("Feeds"), true, listener::onFeeds, 16);
+        row(FAVORITES, I18n.t("Favorites"), true, listener::onFavorites, 32);
+        row(MAP, I18n.t("Hotspots"), true, listener::onHotspots, 64);
+        row(TELEPORT, I18n.t("Teleport"), true, listener::onTeleport, 128);
+        row(ACCOUNTS, I18n.t("Switch account"), true, listener::onAccounts, 256);
+        row(EVENTS, I18n.t("Events"), true, () -> dev.pgs.events.EventPanel.showSelector(activity, Control.darkTheme()), 512);
+        row(AUTOMATION, I18n.t("Automation"), true, () -> AutomationPanel.show(activity), 1024);
+        row(RESEARCH, I18n.t("Research"), true, () -> ResearchSettings.show(activity), 2048);
+        row(HIDE, I18n.t("Hide overlay"), true, listener::onHideOverlays, 4096);
+        row(MenuIcon.HEART, I18n.t("Send & Open Gifts"), true, listener::onGifts, 8192);
+        LinearLayout throwRow=(LinearLayout)row(MenuIcon.CATCH,I18n.t("Auto throw"),true,()->{Control.setAutoThrow(!Control.autoThrow());updateControls();},AUTO_THROW_BIT);
+        autoThrowLabel=(TextView)throwRow.getChildAt(1);
+        LinearLayout tapRow=(LinearLayout)row(MAP,I18n.t("Game map tap"),true,()->{Control.setMapTapMode((Control.mapTapMode()+1)%MAP_TAP_LABELS.length);updateControls();},MAP_TAP_BIT);
+        mapTapLabel=(TextView)tapRow.getChildAt(1);
+        row(SETTINGS, I18n.t("Settings"), true, listener::onSettings, 0);
+        arrange();
         viewport=new ScrollView(activity);viewport.setFillViewport(false);
         viewport.addView(card,new ScrollView.LayoutParams(-1,-2));
         root.addView(viewport,new FrameLayout.LayoutParams(dp(CARD_WIDTH),-2));
@@ -107,7 +114,7 @@ public final class QuickMenu {
         if (enabled && action != null) {
             r.setClickable(true); r.setFocusable(true);
             r.setBackground(new RippleDrawable(ColorStateList.valueOf(SettingsUi.rippleColor()), null, SettingsUi.rounded(activity, 0xffffffff, 8)));
-            r.setOnClickListener(v -> {if(kind!=WALK)hide();action.run();});
+            r.setOnClickListener(v -> {if(kind!=WALK&&visibilityBit!=AUTO_THROW_BIT&&visibilityBit!=MAP_TAP_BIT)hide();action.run();});
         }
         rows.add(r); visibilityBits.add(visibilityBit);
         rowIcons.add(icon); rowLabels.add(t); rowEnabled.add(enabled);
@@ -125,13 +132,34 @@ public final class QuickMenu {
         if (!text.contentEquals(walkLabel.getText())) walkLabel.setText(text);
     }
 
+    private void updateControls() {
+        String throwing = I18n.t("Auto throw")+": "+I18n.t(Control.autoThrow()?"ON":"OFF");
+        String tapping = I18n.t("Game map tap")+": "+I18n.t(MAP_TAP_LABELS[Control.mapTapMode()]);
+        boolean changed = !throwing.contentEquals(autoThrowLabel.getText()) || !tapping.contentEquals(mapTapLabel.getText());
+        if(!throwing.contentEquals(autoThrowLabel.getText()))autoThrowLabel.setText(throwing);
+        if(!tapping.contentEquals(mapTapLabel.getText()))mapTapLabel.setText(tapping);
+        if(changed && isShowing())card.post(this::position);
+    }
+
+    /** Places the entries in the saved order; Settings stays last. Returns whether anything moved. */
+    private boolean arrange() {
+        int[] order=Control.quickMenuOrder();
+        if(java.util.Arrays.equals(order,appliedOrder))return false;
+        appliedOrder=order;
+        card.removeAllViews();
+        for(int id:order)if(id>=0&&id<CUSTOMIZABLE.length)card.addView(rows.get(id));
+        card.addView(rows.get(CUSTOMIZABLE.length));
+        return true;
+    }
+
     private void updateVisibility() {
+        if(arrange()&&isShowing())card.post(this::position);
         int hidden=Control.quickMenuHidden();if(hidden==appliedHidden)return;
         appliedHidden=hidden;
         for(int i=0;i<rows.size();i++)rows.get(i).setVisibility((hidden&visibilityBits.get(i))==0?View.VISIBLE:View.GONE);
         if(isShowing())card.post(this::position);
     }
-    public void onRefresh() { if (isShowing()) {updateVisibility();updateWalk();} }
+    public void onRefresh() { if (isShowing()) {updateVisibility();updateWalk();updateControls();} }
     public void applyScale(float scale){viewport.setPivotX(0);viewport.setPivotY(0);viewport.setScaleX(scale);viewport.setScaleY(scale);if(isShowing())card.post(this::position);}
     public boolean isShowing() { return root.getVisibility() == View.VISIBLE; }
     public void toggle() { if (isShowing()) hide(); else show(); }
@@ -139,6 +167,7 @@ public final class QuickMenu {
     public void show() {
         updateVisibility();
         updateWalk();
+        updateControls();
         root.setVisibility(View.VISIBLE); root.bringToFront();
         card.post(this::position);
     }

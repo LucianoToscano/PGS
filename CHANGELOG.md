@@ -1,10 +1,22 @@
 # Changelog
 
-## PGS v0.0.7 — signed candidate (not published), 2026-11-30
+## Unreleased — next PGS candidate
+
+- Upstream v0.3.11 candidate integration (Central #529, PR #144): EZ Button Dailies with account-isolated history; background-only catching and independent shiny/high-IV rules; reorderable quick menu with gift shortcut preserved; clipboard coordinate prefill; favorites local time; map GPX progress and start choices; Rocket dialog and team fixes; conditional live Root updates. 52 interface messages added across all eleven catalogs. Candidate only: full source/Android checks, review, device acceptance and signed delivery remain required.
+
+- Export integrity (Central #314): settings and GPX exports are read back and checked by SHA-256 and size; local Root exports stage a verified sibling before atomic replacement. Provider and device acceptance pending.
+
+- Session statistics (Central #301): require a verified account, isolate each profile, preserve incompatible stored values and retry pending saves; an unsuccessful durable save stops account switching without deleting data. Device validation pending.
+
+- World map: the layer filters can be collapsed and reopened alongside search without resetting selected layers or hiding nearby-data status (Central #233). Android visual verification remains pending.
+
+## PGS v0.0.7 — published, 2026-11-30
 
 - Upstream v0.3.9 integrated: Auto Max, PokéStop Tour, VGP+ count triggers, joystick lock, friendship Lucky Egg, IV background, encounter counter, recovery and grouped automation updates.
-- Source checks and complete signed Root/non-root build passed; immutable draft retained with Android code 2026111610. Public release and device validation pending.
-- [Candidate notes](docs/releases/v0.0.7.md). Later localization PR #97 is integrated in source but is not included in the retained candidate.
+- Source checks and complete signed Root/non-root build passed; final public Android code 2026111611, original draft 2026111610 archived unchanged.
+- Localization PRs #97/#98 included in the published APK; 11 catalogs, 1428 messages each.
+- Owner screenshots and confirmation on 2026-11-30 demonstrate the in-app download from v0.0.6 and successful opening of PGS v0.0.7. Updater acceptance is complete. Separate login, individual gameplay features, native-language visual review and Root device tests are not independently verified. Original signed-build receipts remain unchanged.
+- [Release notes](docs/releases/v0.0.7.md).
 
 ## Unreleased — second audit
 

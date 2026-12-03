@@ -37,6 +37,16 @@ public class Log {
 
 
 class PermissionRequestTraceJavaTests(unittest.TestCase):
+    def test_diagnostic_installation_failure_does_not_abort_startup(self):
+        source=(ROOT/'src/dev/pgs/BootstrapProvider.java').read_text(encoding='utf-8')
+        section=source.split("// Task 493 diagnostic branch only.",1)[1].split("// Host native core;",1)[0]
+        self.assertIn("if(!PgAssets.rooted())",section)
+        self.assertIn("try {",section)
+        self.assertIn("catch(Throwable failure)",section)
+        self.assertIn("PermissionRequestTrace.install()",section)
+        self.assertNotIn("throw ",section)
+        self.assertNotIn("requestPermissions(",section)
+
     def test_trace_forwards_original_request(self):
         compiler, runtime = java_tools()
         with tempfile.TemporaryDirectory(prefix='pgs-perm-trace-') as directory:

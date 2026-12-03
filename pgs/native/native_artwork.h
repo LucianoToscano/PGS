@@ -1,0 +1,23 @@
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+
+// Artwork has its own mailbox: never consumes the gameplay action queue.
+// Only the Unity owner may call tick/stop; the host submits/drains plain bytes.
+namespace pgs_artwork {
+enum Kind : int32_t { ITEM=1, SPECIES_BASE=2, TYPE=3, EGG=4, EGG_IN_INCUBATOR=5,
+    BUDDY_EMOTION=6, BEST_BUDDY=7, SOUVENIR=8, GYM_BADGE=9, QUEST_ICON=10,
+    BADGE=11, EFFECT_BANNER=12 };
+struct Key {
+    int32_t kind=0, id=0, flags=0;
+    std::string name;
+};
+bool valid(const Key&);
+bool start(uint64_t epoch);
+bool submit(uint64_t epoch, const Key&);
+bool take(uint64_t epoch, std::vector<uint8_t>&);
+void reset(uint64_t epoch);
+}
+void pgs_native_artwork_tick(uint64_t tid, const void *metadata);
+void pgs_native_artwork_stop(uint64_t tid);

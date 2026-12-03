@@ -8,9 +8,13 @@ Certificado SHA-256 do PGS: `D9:5C:6B:DF:CB:D9:1D:C5:C9:CD:E6:98:48:7C:88:E4:99:
 
 Este certificado deve permanecer constante. Os segredos de assinatura estão no GitHub Actions, **não** no repositório. Nunca gere uma segunda JKS para atualizar o PGS. O build falha se a assinatura não corresponder.
 
-## Referência pública atual — v0.0.6
+## Referência pública atual — v0.0.19
 
-[PGS v0.0.6](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.6) está publicado com jogo-base 0.439.0 e versionCode Android sem Root **2026111609**. A próxima compilação completa deve superar esse código (no mínimo 2026111610), manter o pacote e certificado existentes e seguir [PGS AUTO BUILD](PGS_AUTO_BUILD.md). A atualização interna da v0.0.5 foi confirmada por capturas do responsável; outros itens da primeira auditoria foram aceitos sem registros detalhados separados. Os comandos e códigos específicos das versões anteriores abaixo são históricos, não instruções para uma nova candidata.
+[PGS v0.0.19](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.19) — jogo 0.439.0, Android sem Root 2026111626. Candidata entregue pelo atualizador para homologação direta; E5 pendente. Próximo código mínimo: 2026111627.
+
+## Release, Central e homologação
+
+Cada versão publicada deve ter release GitHub próprio com notas e assets verificados. A Central usa o release oficial retornado pela API; tocar no número abre aquele release. No aplicativo, o número deve abrir as notas da versão instalada, não a versão mais recente. Prontas exibem 100% verde, aguardando inclusão; progresso de 0% a 99% usa escala gradual. Entrega para teste direto é Homologação (visto verde, sem percentual), em aba própria. Concluídas exibem o escudo oficial verde, sem percentual nem visto, somente após confirmação física E5 registrada. Não substituir APKs já publicados para aplicar alterações de identidade: entregar pela próxima candidata versionada, mantendo pacote e certificado.
 
 ## Versões Android
 
@@ -22,6 +26,19 @@ Este certificado deve permanecer constante. Os segredos de assinatura estão no 
 | **v0.0.2 (candidata)** | Pokémon GO 0.439.0 | **2026111605** |
 | v0.0.5 | Pokémon GO 0.439.0 | 2026111608 |
 | **v0.0.6** | Pokémon GO 0.439.0 | **2026111609** |
+| **v0.0.7** | Pokémon GO 0.439.0 | **2026111611** |
+| **v0.0.8** | Pokémon GO 0.439.0 | **2026111614** |
+| **v0.0.9** | Pokémon GO 0.439.0 | **2026111616** |
+| **v0.0.10** | Pokémon GO 0.439.0 | **2026111617** |
+| **v0.0.11** | Pokémon GO 0.439.0 | **2026111618** |
+| **v0.0.12** | Pokémon GO 0.439.0 | **2026111619** |
+| **v0.0.13** | Pokémon GO 0.439.0 | **2026111620** |
+| **v0.0.14** | Pokémon GO 0.439.0 | **2026111621** |
+| **v0.0.15** | Pokémon GO 0.439.0 | **2026111622** |
+| **v0.0.16** | Pokémon GO 0.439.0 | **2026111623** |
+| **v0.0.17** | Pokémon GO 0.439.0 | **2026111624** |
+| **v0.0.18** | Pokémon GO 0.439.0 | **2026111625** |
+| **v0.0.19** | Pokémon GO 0.439.0 | **2026111626** |
 
 O último código de build PGS verificado é registrado em [`pgs/PGS_LAST_VERSION_CODE`](../pgs/PGS_LAST_VERSION_CODE). Para cada novo release completo, `pgs/release_apk.py` usa `max(codigo_do_jogo, ultimo_pgs+1)` antes de assinar o APK não-root, mantendo o `game_version_code` original para verificar a compatibilidade do módulo Root. O valor realmente assinado é acrescentado ao `build-info.json` em `apk_version_code`.
 
@@ -52,7 +69,7 @@ O APK `v0.3.8-pgs.3` tem `versionCode=2026111603`. O primeiro release completo `
 
 A partir de `v0.0.1`, o atualizador consulta **somente** os releases do repositório `LucianoToscano/PGS`, valida a entrada de arquivo versionada e exige o SHA-256 correspondente antes de encaminhar ao instalador Android. O antigo APK não recebe essa configuração retroativamente: o primeiro upgrade desta linha requer a instalação manual do novo APK por cima da instalação PGS compatível.
 
-Sem evidência de teste físico, uma build só pode ser marcada como **candidata ou draft**, nunca como instalação e gameplay confirmados.
+Sem evidência de teste físico, uma build permanece **candidata**, mesmo quando disponibilizada pelo atualizador para homologação direta autorizada; nunca significa instalação e gameplay confirmados.
 
 ## Nomes de arquivos do GitHub e continuidade futura
 

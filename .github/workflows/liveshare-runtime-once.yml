@@ -1,0 +1,31 @@
+name: LiveShare isolated runtime acceptance
+on:
+  push:
+    branches: [feature/liveshare-private-backend]
+    paths:
+      - 'tools/liveshare/cloudflare/runtime-acceptance.mjs'
+      - '.github/workflows/liveshare-runtime-once.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime-acceptance:
+    if: github.ref == 'refs/heads/feature/liveshare-private-backend'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Run one-shot synthetic suite in isolated Cloudflare runtime
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          const r=await fetch("https://pgs-liveshare-runtime-test.lucianotoscano.workers.dev/selftest",{redirect:"manual",signal:AbortSignal.timeout(90000)});
+          const result=await r.json();
+          console.log(JSON.stringify(result));
+          assert.equal(r.status,200);
+          assert.equal(result.ok,true);
+          assert.equal(result.checks.length,22);
+          assert.deepEqual(result.empty,{installs:0,catches:0,invites:0});
+          JS

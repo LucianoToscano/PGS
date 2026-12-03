@@ -12,7 +12,7 @@ public final class ResearchPreferencesTest {
     public static void main(String[] args) {
         ResearchPreferences p = new ResearchPreferences();
         p.read(new Properties());
-        require(!p.claim() && !p.remove() && p.config().equals("R2|0|0|0|"), "defaults are off");
+        require(!p.claim() && !p.remove() && !p.preview() && p.config().equals("R2|0|0|0|"), "defaults are off, preview included");
 
         require(p.observe("CHALLENGE_CATCH_EASY", "Catch 5 Pokémon", "Item", "i"), "new task stored");
         require(!p.observe("CHALLENGE_CATCH_EASY", "Catch 5 Pokémon", "Item", "i"), "unchanged task ignored");
@@ -41,11 +41,27 @@ public final class ResearchPreferencesTest {
         refused(() -> p.selectAll(java.util.Arrays.asList("CHALLENGE_CATCH_EASY", "bad one"), true), "invalid bulk selection refused");
         require(!p.selected("CHALLENGE_CATCH_EASY"), "refused bulk selection changes nothing");
 
+        // ---- read-only card preview flag (PGS #525) -------------------------------------------
+        // Off, it leaves the R2 frame an older native side already understands byte for byte.
+        require(p.config().startsWith("R2|"), "preview off keeps the R2 wire");
+        p.setPreview(true);
+        require(p.config().equals("R3|1|1|1|1|HALLOWEEN_26_NICE_THROWS_P2"), "preview on prefixes R3 with its own flag: " + p.config());
+        // The preview flag never carries an action: the body is unchanged, so claim/remove/catch keep
+        // exactly the values the user chose.
+        require(p.config().substring(5).equals("R2|1|1|1|HALLOWEEN_26_NICE_THROWS_P2".substring(3)), "R3 keeps the R2 body");
+        require(p.preview() && p.claim() && p.remove() && p.catchEncounters(), "state is unchanged by the preview");
+        p.setClaim(false); p.setRemove(false); p.setCatchEncounters(false);
+        require(p.config().equals("R3|1|0|0|0|"), "a preview-only frame carries no action: " + p.config());
+        p.setPreview(false);
+        require(p.config().equals("R2|0|0|0|"), "turning the preview off restores the R2 frame");
+        p.setPreview(true);
+        p.setClaim(true); p.setRemove(true); p.setCatchEncounters(true);
+
         Properties saved = new Properties();
         p.write(saved);
         ResearchPreferences copy = new ResearchPreferences();
         copy.read(saved);
-        require(copy.config().equals(p.config()) && copy.tasks("").size() == 2 && copy.selected("HALLOWEEN_26_NICE_THROWS_P2")
+        require(copy.config().equals(p.config()) && copy.preview() && copy.tasks("").size() == 2 && copy.selected("HALLOWEEN_26_NICE_THROWS_P2")
             && copy.tasks("nice").get(0)[3].equals(ResearchPreferences.EVENT), "round trip");
 
         Properties older = new Properties();

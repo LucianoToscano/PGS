@@ -1,6 +1,7 @@
 """Bounded public fork and branch metadata watch. Never fetch or merge source."""
 from concurrent.futures import ThreadPoolExecutor
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -156,11 +157,121 @@ def scan(data, additional=(), discovery=discover, read=remote_heads):
             "source_modified": False, "merge_performed": False, "repositories": results}
 
 
+
+# Activity is independent of Git refs. A reviewed report is supplied explicitly;
+# observation never advances the reviewed baseline or changes a repository.
+ACTIVITY_ENDPOINTS = {
+    "pull": "pulls?state=all&sort=updated&direction=desc",
+    "issue": "issues?state=all&sort=updated&direction=desc",
+    "comment": "issues/comments?sort=updated&direction=desc",
+    "release": "releases?",
+}
+ACTIVITY_PAGE_SIZE = 30
+ACTIVITY_MAX_PAGES = 2
+
+
+def activity_item(name, kind, row):
+    if kind == "issue" and "pull_request" in row:
+        return None
+    item_id = row["id"]
+    if type(item_id) is not int or item_id <= 0:
+        raise ValueError("Invalid activity ID")
+    fields = ("updated_at", "created_at", "state", "merged_at", "closed_at",
+              "number", "published_at", "tag_name", "target_commitish",
+              "draft", "prerelease", "name", "title", "body")
+    # Only digest the selected metadata; never emit external text or identities.
+    selected = {key: row[key] for key in fields if key in row}
+    digest = hashlib.sha256(json.dumps(selected, sort_keys=True,
+                                      ensure_ascii=True).encode("ascii")).hexdigest()
+    state = row.get("state") if kind in ("pull", "issue") else None
+    if kind == "pull" and row.get("merged_at"):
+        state = "merged"
+    if kind in ("pull", "issue") and state not in ("open", "closed", "merged"):
+        raise ValueError("Unknown activity state")
+    if kind == "release":
+        if row.get("draft") is not False or type(row.get("prerelease")) is not bool:
+            raise ValueError("Expected public release")
+        state = "prerelease" if row["prerelease"] else "release"
+    stamp = row.get("updated_at") or row.get("published_at") or row.get("created_at")
+    if not isinstance(stamp, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", stamp):
+        raise ValueError("Invalid activity timestamp")
+    return {"key": f"{name.casefold()}:{kind}:{item_id}", "kind": kind,
+            "id": item_id, "state": state, "timestamp": stamp, "digest": digest}
+
+
+def activity_watch(names, previous=None, fetch=read_page):
+    known = {}
+    for row in (previous or {}).get("items", []):
+        key, digest = row["key"], row["digest"]
+        if (not isinstance(key, str) or key in known or not isinstance(digest, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+            raise ValueError("Invalid reviewed activity baseline")
+        known[key] = digest
+    if len(known) > 720:
+        raise ValueError("Reviewed activity baseline exceeds bound")
+    unique = {}
+    for name in names:
+        name = repository(name)
+        unique.setdefault(name.casefold(), name)
+    if not unique or len(unique) > 3:
+        raise ValueError("Select one to three public repositories")
+    items, coverage = {}, []
+    for name in unique.values():
+        for kind, endpoint in ACTIVITY_ENDPOINTS.items():
+            complete, error = False, None
+            try:
+                for page in range(1, ACTIVITY_MAX_PAGES + 1):
+                    separator = "" if endpoint.endswith("?") else "&"
+                    url = ("https://api.github.com/repos/" + name + "/" + endpoint +
+                           separator + f"per_page={ACTIVITY_PAGE_SIZE}&page={page}")
+                    rows = fetch(url)
+                    if not isinstance(rows, list) or len(rows) > ACTIVITY_PAGE_SIZE:
+                        raise ValueError("Unexpected activity response")
+                    for row in rows:
+                        item = activity_item(name, kind, row)
+                        if item is not None:
+                            # The first occurrence is the newest in updated listings.
+                            items.setdefault(item["key"], item)
+                    if len(rows) < ACTIVITY_PAGE_SIZE:
+                        complete = True
+                        break
+            except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+                status = getattr(exc, "code", None)
+                error = status if type(status) is int else "invalid_or_unavailable"
+            coverage.append({"repository": name, "kind": kind,
+                             "complete": complete, "error": error})
+    for key, item in items.items():
+        item["change"] = ("unreviewed" if previous is None else
+                          "new" if key not in known else
+                          "unchanged" if known[key] == item["digest"] else "changed")
+    # Missing records may be outside the bounded window; never infer deletion.
+    return {"scope": "bounded public activity metadata; no source review",
+            "coverage": "complete_for_requested_list" if all(r["complete"] for r in coverage) else "partial",
+            "endpoints": coverage, "items": [items[key] for key in sorted(items)],
+            "reviewed_baseline_supplied": previous is not None,
+            "source_modified": False, "merge_performed": False}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--additional", default="", help="Optional comma-separated public owner/repository names")
+    parser.add_argument("--activity", action="store_true", help="Read bounded public activity instead of branch refs")
+    parser.add_argument("--activity-baseline", type=Path, help="Explicitly reviewed activity report")
     args = parser.parse_args()
     additional = [x.strip() for x in args.additional.split(",") if x.strip()]
+    if args.activity:
+        origin = repository(urlsplit(UPSTREAM).path.lstrip("/").removesuffix(".git"))
+        previous = None
+        if args.activity_baseline:
+            with args.activity_baseline.open("rb") as stream:
+                raw = stream.read(MAX_RESPONSE + 1)
+            if len(raw) > MAX_RESPONSE:
+                raise ValueError("Activity baseline exceeds size bound")
+            previous = json.loads(raw)
+        print(json.dumps(activity_watch([origin] + additional, previous), ensure_ascii=True, indent=2))
+        return
+    if args.activity_baseline:
+        parser.error("--activity-baseline requires --activity")
     if len(additional) > MAX_REPOS:
         raise ValueError("Too many additional repositories")
     data = json.loads(INVENTORY.read_text(encoding="utf-8"))

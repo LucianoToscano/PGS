@@ -24,7 +24,7 @@ public class Bitmap {
   public Bitmap(int w,int h,Config c,boolean m) { width=w;height=h;config=c;mutable=m; }
   public static Bitmap createBitmap(int w,int h,Config c) { return new Bitmap(w,h,c,true); }
   public static Bitmap createBitmap(int[] colors,int w,int h,Config c) { return new Bitmap(w,h,c,false); }
-  public int getAllocationByteCount() { return width*height*4; }
+  public int getAllocationByteCount() { return recycled?0:width*height*4; }
   public int getWidth() { return width; }
   public int getHeight() { return height; }
   public boolean isMutable() { return mutable; }
@@ -36,7 +36,13 @@ public class Bitmap {
 import java.io.InputStream;
 public class BitmapFactory {
   public static class Options { public Bitmap.Config inPreferredConfig; public int inSampleSize; }
-  public static Bitmap decodeStream(InputStream in,Object padding,Options opts) { return new Bitmap(); }
+  public static Bitmap next;
+  public static boolean failOnce;
+  public static Bitmap decodeStream(InputStream in,Object padding,Options opts) {
+    if(failOnce){failOnce=false;throw new OutOfMemoryError("synthetic");}
+    if(next!=null){Bitmap b=next;next=null;return b;}
+    return new Bitmap();
+  }
 }""",
             "android/util/LruCache.java": """package android.util;
 import java.util.LinkedHashMap;
@@ -101,6 +107,16 @@ public class AssetManagerTest {
     check(PgAssets.opens==opens+1,"Bounded cache evicts old entry");
     Bitmap stock=PgsAssetManager.berry(c,701);
     Bitmap custom=PgsAssetManager.mapIcon(c,"routes.png");
+    android.graphics.BitmapFactory.next=new Bitmap(2048,2048,Bitmap.Config.ARGB_8888,false);
+    check(PgsAssetManager.mapIcon(c,"huge.png")!=null,"Oversized art can render without caching");
+    opens=PgAssets.opens;
+    check(PgsAssetManager.berry(c,701)==stock && PgAssets.opens==opens,"Oversized art does not evict cached sprites");
+    android.graphics.BitmapFactory.failOnce=true;
+    check(PgsAssetManager.mapIcon(c,"transient.png")==null,"OOM degrades to fallback");
+    check(PgsAssetManager.mapIcon(c,"transient.png")!=null,"Transient OOM does not poison negative cache");
+    Bitmap recyclable=PgsAssetManager.mapIcon(c,"recyclable.png");
+    recyclable.recycle();
+    check(PgsAssetManager.mapIcon(c,"recyclable.png")!=recyclable,"Recycled image is decoded again");
     long revision=PgsAssetManager.nativeRevision();
     PgsAssetManager.NativeSession session=PgsAssetManager.beginNativeSession();
     check(PgsAssetManager.nativeRevision()>revision,"Session change invalidates UI");
@@ -175,6 +191,11 @@ public class AssetManagerTest {
     check(PgsAssetManager.refreshDue(3,4,1000,0),"Immediate revision refresh");
     check(!PgsAssetManager.refreshDue(3,3,1000,999),"Throttle repeated artwork requests");
     check(PgsAssetManager.refreshDue(3,3,1000,1000),"Retry even without successful publication");
+    Bitmap nativeRecycled=new Bitmap();
+    check(PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.SPECIES_BASE,"25",nativeRecycled),"Native exact base sprite");
+    nativeRecycled.recycle();
+    check(PgsAssetManager.nativeArt(PgsAssetManager.GameArt.SPECIES_BASE,"25")==null,"Recycled native image is unavailable");
+    check(PgsAssetManager.species(c,25)!=null,"Exact packaged base fallback still available");
     PgsAssetManager.endNativeSession(next);
     check(PgsAssetManager.berry(c,701)==stock,"Fallback on native shutdown");
   }

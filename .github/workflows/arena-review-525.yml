@@ -1,0 +1,42 @@
+name: PGS AI Bridge - Arena access diagnostic 525
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths: ['.github/workflows/arena-review-525.yml']
+permissions: {}
+jobs:
+  diagnose:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'pgs/ai-bridge-arena-525'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Inspect allowed models (no generation)
+        env:
+          ARENA_API_KEY: ${{ secrets.ARENA_API_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys, urllib.request, urllib.error
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          token=os.environ.get("ARENA_API_KEY","")
+          if not token:
+              sys.exit("ARENA_API_KEY unavailable")
+          def clean(value):
+              return str(value).replace(token,"[redacted]")[:180]
+          req=urllib.request.Request("https://api.arena.ai/v1/models",headers={"Authorization":"Bearer "+token},method="GET")
+          try:
+              with urllib.request.build_opener(NoRedirect).open(req,timeout=45) as r:
+                  obj=json.loads(r.read(262144))
+                  ids=[clean(v.get("id","")) for v in obj.get("data",[]) if isinstance(v,dict)]
+                  print("ARENA_DIAGNOSTIC "+json.dumps({"status":r.status,"models":ids[:100],"trace":clean(r.headers.get("X-Arena-Trace-ID",""))},ensure_ascii=True))
+          except urllib.error.HTTPError as e:
+              try: err=json.loads(e.read(8192)).get("error",{})
+              except Exception: err={}
+              print("ARENA_DIAGNOSTIC "+json.dumps({"status":e.code,"code":clean(err.get("code","")),"trace":clean(e.headers.get("X-Arena-Trace-ID",""))},ensure_ascii=True))
+              sys.exit(1)
+          except (urllib.error.URLError,TimeoutError,ValueError):
+              sys.exit("Arena diagnostic request failed")
+          PY

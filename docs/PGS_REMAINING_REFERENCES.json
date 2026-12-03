@@ -6037,10 +6037,10 @@
     "by_form": {
       "camelcase": 5932,
       "lowercase": 4261,
-      "uppercase": 16537
+      "uppercase": 16538
     },
     "remaining_files": 636,
-    "remaining_occurrences": 26730,
+    "remaining_occurrences": 26731,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -11257,9 +11257,9 @@
       },
       {
         "path": "website/tests/guides.spec.js",
-        "occurrences": 1,
+        "occurrences": 2,
         "by_form": {
-          "uppercase": 1
+          "uppercase": 2
         }
       }
     ]

@@ -21,10 +21,13 @@ Key queued;
 std::vector<uint8_t> result;
 // Mailbox intent and acknowledgement are protected by the existing short lock.
 // Only the Unity owner thread can hold or mutate the presentation lease.
-struct HandoffIntent {uint64_t epoch=0,serial=0,until=0;int w=0,h=0;Bounds slot{};};
+struct HandoffIntent {uint64_t epoch=0,serial=0,until=0;int w=0,h=0;Bounds slot{};bool pulse=false;};
 HandoffIntent handoff_intent;
 uint64_t handoff_serial=0,handoff_ack=0,handoff_ack_until=0;
-struct HandoffLease {uint64_t epoch=0,serial=0;uintptr_t view=0,controller=0,group=0,particles=0;uint64_t next_geometry=0;};
+struct HandoffLease {uint64_t epoch=0,serial=0;uintptr_t view=0,controller=0,group=0,particles=0;uint64_t next_geometry=0;unsigned writes=0;};
+struct PulseLease {uintptr_t object=0,particles=0;uint64_t serial=0;};
+PulseLease pulse_lease;
+uint64_t pulse_retry=0;
 HandoffLease handoff_lease;
 uint64_t handoff_retry=0;
 struct Work { uint64_t epoch=0; Key key; uintptr_t request=0; uint64_t deadline=0; };
@@ -421,11 +424,152 @@ bool same_native_slot(void *view,const HandoffIntent &intent){
     Bounds b=explorer_bounds(bg.get(),h);
     return valid_handoff_slot(b,w,h)&&same_handoff_slot(b,intent.slot);
 }
+// Pulse provenance is the exact 0.439.0 circlePulseParticles child, not a
+// new animation or a call to SoftSfidaMapButton.cbmc on the real device.
+// Restrict cloning to an inactive, isolated visual leaf, with no scripts,
+// other components, subemitters, custom simulation transform or stop action.
+struct PulseParts {void *transform=nullptr,*particles=nullptr,*renderer=nullptr;};
+PulseParts pulse_parts(void *obj){
+    check(exact(obj,"UnityEngine","GameObject")&&unity_alive(obj));
+    Root tr(get(obj,"get_transform","UnityEngine.Transform"));
+    check(assignable(class_of("UnityEngine","Transform"),tr.get())&&unity_alive(tr.get())&&
+          unbox<int32_t>(get(tr.get(),"get_childCount","System.Int32"),"System","Int32")==0);
+    auto component=class_of("UnityEngine","Component");
+    Root type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(component)));
+    check(type.get()!=nullptr);
+    uint8_t inactive=1;void *a[]={type.get(),&inactive};
+    Root arr(invoke(method(klass(obj),"GetComponentsInChildren","UnityEngine.Component[]",{"System.Type","System.Boolean"}),obj,a),true);
+    check(arr.get()!=nullptr);
+    auto k=klass(arr.get());
+    check(fn<int(*)(void*)>(symbol("class_get_rank"))(k)==1&&
+          fn<void*(*)(void*)>(symbol("class_get_element_class"))(k)==component&&
+          fn<uintptr_t(*)(void*)>(symbol("array_length"))(arr.get())==3&&
+          fn<uint32_t(*)(void*)>(symbol("array_get_byte_length"))(arr.get())==3*sizeof(void*));
+    auto offset=fn<uint32_t(*)()>(symbol("array_object_header_size"))();
+    check(offset>=16&&offset<=128&&offset%alignof(void*)==0);
+    PulseParts parts{};
+    for(unsigned i=0;i<3;i++){
+        void *v=nullptr;memcpy(&v,static_cast<const uint8_t*>(arr.get())+offset+i*sizeof(v),sizeof(v));
+        check(unity_alive(v));
+        if(v==tr.get()){check(!parts.transform);parts.transform=v;}
+        else if(exact(v,"UnityEngine","ParticleSystem")){check(!parts.particles);parts.particles=v;}
+        else if(exact(v,"UnityEngine","ParticleSystemRenderer")){check(!parts.renderer);parts.renderer=v;}
+        else check(false);
+    }
+    check(parts.transform&&parts.particles&&parts.renderer);return parts;
+}
+void pulse_set_active(void *obj,bool active){
+    uint8_t b=active?1:0;void *a[]={&b};
+    invoke(method(klass(obj),"SetActive","System.Void",{"System.Boolean"}),obj,a);
+}
+void pulse_destroy(void *obj){
+    void *a[]={obj};invoke(method(class_of("UnityEngine","Object"),"Destroy","System.Void",{"UnityEngine.Object"},true),nullptr,a);
+}
+void release_pulse(){
+    auto old=pulse_lease;pulse_lease=PulseLease{};
+    if(!old.object)return;
+    // Stop only our clone, never the original particle system.
+    try{
+        auto obj=handoff_target(old.object),ps=handoff_target(old.particles);
+        if(unity_alive(ps)){
+            try{
+                // Clear the owned clone before hiding it; the original asset remains untouched.
+                uint8_t children=1;int32_t clear=1;void *a[]={&children,&clear};
+                auto m=method(klass(ps),"Stop","System.Void",{"System.Boolean","UnityEngine.ParticleSystemStopBehavior"});
+                if(m)invoke(m,ps,a);
+            }catch(...){}
+        }
+        if(unity_alive(obj)){
+            try{pulse_set_active(obj,false);}catch(...){}
+            try{pulse_destroy(obj);}catch(...){}
+        }
+    }catch(...){}
+    for(auto h:{old.object,old.particles})if(h)reinterpret_cast<void(*)(uintptr_t)>(boot.runtime.gchandle_free)(h);
+}
+void check_pulse_modules(void *ps){
+    // Exact nested return identities are checked by the existing resolver.
+    // The source UI method is known, but its actual prefab is not assumed.
+    Root main(get(ps,"get_main","UnityEngine.ParticleSystem.MainModule"));
+    Root subs(get(ps,"get_subEmitters","UnityEngine.ParticleSystem.SubEmittersModule"));
+    check(main.get()&&subs.get());
+    Root stop(get(main.get(),"get_stopAction","UnityEngine.ParticleSystemStopAction"));
+    Root space(get(main.get(),"get_simulationSpace","UnityEngine.ParticleSystemSimulationSpace"));
+    check(enum_literal(stop.get(),"UnityEngine","ParticleSystemStopAction","None")&&
+          enum_literal(space.get(),"UnityEngine","ParticleSystemSimulationSpace","Local"));
+    float duration=unbox<float>(get(main.get(),"get_duration","System.Single"),"System","Single");
+    int max=unbox<int32_t>(get(main.get(),"get_maxParticles","System.Int32"),"System","Int32");
+    int count=unbox<int32_t>(get(subs.get(),"get_subEmittersCount","System.Int32"),"System","Int32");
+    check(pulse_budget(duration,max,count));
+}
+void acquire_pulse(void *source,uint64_t serial){
+    check(exact(source,"UnityEngine","ParticleSystem")&&unity_alive(source));
+    Root source_obj(get(source,"get_gameObject","UnityEngine.GameObject"));
+    check(exact(source_obj.get(),"UnityEngine","GameObject")&&unity_alive(source_obj.get())&&
+          !boolean(source_obj.get(),"get_activeSelf")&&!boolean(source,"get_isPlaying")&&!boolean(source,"get_isEmitting"));
+    uint8_t children=1;void *alive_args[]={&children};
+    check(!unbox<uint8_t>(invoke(method(klass(source),"IsAlive","System.Boolean",{"System.Boolean"}),source,alive_args),"System","Boolean"));
+    auto original=pulse_parts(source_obj.get());check(original.particles==source);
+    check_pulse_modules(source);
+    Root parent(get(original.transform,"get_parent","UnityEngine.Transform"));
+    check(assignable(class_of("UnityEngine","Transform"),parent.get())&&unity_alive(parent.get()));
+    Root parent_obj(get(parent.get(),"get_gameObject","UnityEngine.GameObject"));
+    check(exact(parent_obj.get(),"UnityEngine","GameObject")&&unity_alive(parent_obj.get())&&boolean(parent_obj.get(),"get_activeInHierarchy"));
+    Root material(get(original.renderer,"get_sharedMaterial","UnityEngine.Material"));
+    check(exact(material.get(),"UnityEngine","Material")&&unity_alive(material.get()));
+    // Preflight all construction and cleanup signatures before allocating.
+    auto object=class_of("UnityEngine","Object");
+    auto instantiate=method(object,"Instantiate","UnityEngine.Object",{"UnityEngine.Object","UnityEngine.Transform","System.Boolean"},true);
+    check(instantiate&&method(object,"Destroy","System.Void",{"UnityEngine.Object"},true)&&
+          method(klass(source_obj.get()),"SetActive","System.Void",{"System.Boolean"})&&
+          method(klass(source),"Play","System.Void",{"System.Boolean"})&&
+          method(klass(source),"Stop","System.Void",{"System.Boolean","UnityEngine.ParticleSystemStopBehavior"}));
+    uint8_t world=0;void *args[]={source_obj.get(),parent.get(),&world};
+    Root clone(invoke(instantiate,nullptr,args));
+    // Clone must be a different object. A failed root acquisition is caught
+    // by the caller; no original object is ever destroyed or activated.
+    check(clone.get()&&clone.get()!=source_obj.get());
+    pulse_lease.object=clone.detach();pulse_lease.serial=serial;
+    auto obj=handoff_target(pulse_lease.object);
+    check(exact(obj,"UnityEngine","GameObject")&&unity_alive(obj)&&!boolean(obj,"get_activeSelf"));
+    auto copy=pulse_parts(obj);
+    check(copy.particles!=source&&copy.renderer!=original.renderer);
+    Root copy_parent(get(copy.transform,"get_parent","UnityEngine.Transform"));
+    Root copy_material(get(copy.renderer,"get_sharedMaterial","UnityEngine.Material"));
+    check(copy_parent.get()==parent.get()&&copy_material.get()==material.get());
+    check_pulse_modules(copy.particles);
+    Root ps(copy.particles);pulse_lease.particles=ps.detach();
+    // Follow the native visual sequence without calling the gadget controller.
+    pulse_set_active(obj,true);
+    auto particle=handoff_target(pulse_lease.particles);
+    check(boolean(obj,"get_activeInHierarchy"));
+    if(!boolean(particle,"get_isPlaying")){
+        void *a[]={&children};invoke(method(klass(particle),"Play","System.Void",{"System.Boolean"}),particle,a);
+    }
+}
+void tick_pulse(const HandoffIntent &intent,void *source,uint64_t now){
+    // This optional effect never changes whether the handoff is acknowledged.
+    // A missing prefab/signature/isolated leaf leaves only the existing icon.
+    if(!intent.pulse){release_pulse();return;}
+    try{
+        Root obj(get(source,"get_gameObject","UnityEngine.GameObject"));
+        bool inactive=exact(obj.get(),"UnityEngine","GameObject")&&unity_alive(obj.get())&&!boolean(obj.get(),"get_activeSelf");
+        if(!pulse_allowed(intent.pulse,true,inactive,boolean(source,"get_isPlaying"))){release_pulse();return;}
+        if(pulse_lease.object&&pulse_lease.serial!=intent.serial)release_pulse();
+        if(pulse_lease.object){
+            auto copy=handoff_target(pulse_lease.object);
+            if(unity_alive(copy)&&boolean(copy,"get_activeInHierarchy"))return;
+            release_pulse();pulse_retry=now+5000;return;
+        }
+        if(now<pulse_retry)return;
+        // Do not continually allocate in a non-looping or unsupported scene.
+        pulse_retry=now+5000;acquire_pulse(source,intent.serial);
+    }catch(...){release_pulse();pulse_retry=now+5000;}
+}
 void clear_handoff_ack(){
     std::lock_guard<std::mutex> lock(mailbox);handoff_ack=handoff_ack_until=0;
 }
 void release_handoff(){
-    clear_handoff_ack();
+    clear_handoff_ack();release_pulse();
     if(!handoff_lease.group)return;
     auto old=handoff_lease;handoff_lease=HandoffLease{};
     // Restore only our own values on the same surviving native group. If its
@@ -433,11 +577,19 @@ void release_handoff(){
     // forcing alpha=1 there would reveal a button over the game's menus.
     try{
         auto g=handoff_target(old.group),v=handoff_target(old.view),c=handoff_target(old.controller);
-        if(unity_alive(g)&&unity_alive(v)&&unity_alive(c)&&bool_field(c,"isVisible")){
-            // Each independent write is best effort, including partial acquire.
-            try{if(group_state(g).alpha==0.f)group_alpha(g,1.f);}catch(...){}
-            try{if(!boolean(g,"get_interactable"))group_flag(g,"set_interactable",true);}catch(...){}
-            try{if(!boolean(g,"get_blocksRaycasts"))group_flag(g,"set_blocksRaycasts",true);}catch(...){}
+        if(unity_alive(g)&&unity_alive(v)&&unity_alive(c)){
+            // The original controller's immediate Show/Hide paths explicitly
+            // set alpha, interactable and blocksRaycasts. Do not overwrite a
+            // native hidden transition or a replacement controller/group.
+            auto base=class_of("Niantic.Holoholo.UI","BaseInteractiveMapButton");
+            auto controller_class=class_of("Niantic.Holoholo.UI","MapGridIconAnimVisibilityController");
+            if(handoff_ref(v,base,"animIconVisibilityController","Niantic.Holoholo.UI.MapGridIconAnimVisibilityController")==c&&
+               handoff_ref(c,controller_class,"canvasGroup","UnityEngine.CanvasGroup")==g){
+                unsigned mask=restore_group(old.writes,group_state(g),bool_field(c,"isVisible"));
+                try{if(mask&WRITE_ALPHA)group_alpha(g,1.f);}catch(...){}
+                try{if(mask&WRITE_INTERACTABLE)group_flag(g,"set_interactable",true);}catch(...){}
+                try{if(mask&WRITE_RAYCASTS)group_flag(g,"set_blocksRaycasts",true);}catch(...){}
+            }
         }
     }catch(...){}
     for(auto h:{old.view,old.controller,old.group,old.particles})
@@ -472,7 +624,9 @@ void acquire_handoff(const HandoffIntent &intent,uint64_t now){
     // All roots transfer before any mutation; failed writes are rolled back.
     handoff_lease={intent.epoch,intent.serial,view.detach(),controller.detach(),group.detach(),particles.detach(),now+500};
     auto g=handoff_target(handoff_lease.group);
-    group_flag(g,"set_interactable",false);group_flag(g,"set_blocksRaycasts",false);group_alpha(g,0.f);
+    handoff_lease.writes|=WRITE_INTERACTABLE;group_flag(g,"set_interactable",false);
+    handoff_lease.writes|=WRITE_RAYCASTS;group_flag(g,"set_blocksRaycasts",false);
+    handoff_lease.writes|=WRITE_ALPHA;group_alpha(g,0.f);
     check(suppressed_group(group_state(g)));
 }
 void tick_handoff(uint64_t current,uint64_t now){
@@ -499,7 +653,7 @@ void tick_handoff(uint64_t current,uint64_t now){
         {std::lock_guard<std::mutex> lock(mailbox);
          current_intent=generation==current&&handoff_intent.serial==intent.serial&&now<handoff_intent.until;
          if(current_intent){handoff_ack=intent.serial;handoff_ack_until=now+350;}}
-        if(!current_intent)release_handoff();
+        if(!current_intent)release_handoff();else tick_pulse(intent,p,now);
     }catch(...){release_handoff();handoff_retry=now+1000;}
 }
 constexpr const char *kRequest="Niantic.Holoholo.AssetRequests.IAssetRequest`1<UnityEngine.Sprite>";
@@ -640,7 +794,7 @@ void reset(uint64_t epoch){
     if(generation!=epoch)return;
     generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};handoff_ack=handoff_ack_until=0;
 }
-bool explorer_handoff(uint64_t epoch,bool wanted,int w,int h,float l,float t,float r,float b){
+bool explorer_handoff(uint64_t epoch,bool wanted,int w,int h,float l,float t,float r,float b,bool pulse){
     uint64_t now=now_ms();Bounds slot{l,t,r,b};std::lock_guard<std::mutex> lock(mailbox);
     if(!epoch||epoch!=generation)return false;
     if(!wanted||!now||!valid_handoff_slot(slot,w,h)){handoff_intent={};handoff_ack=handoff_ack_until=0;return false;}
@@ -648,7 +802,7 @@ bool explorer_handoff(uint64_t epoch,bool wanted,int w,int h,float l,float t,flo
         if(++handoff_serial==0)++handoff_serial;
         handoff_intent={epoch,handoff_serial,0,w,h,slot};handoff_ack=handoff_ack_until=0;
     }
-    handoff_intent.until=now+900;
+    handoff_intent.until=now+900;handoff_intent.pulse=pulse;
     return handoff_ack==handoff_intent.serial&&now<handoff_ack_until;
 }
 }

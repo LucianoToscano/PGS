@@ -67,6 +67,15 @@ int main(){
     assert(!same_handoff_slot(layout.background,{641,120,712,192}));
     assert(available_group({1.f,true,true})&&!available_group({.5f,true,true}));
     assert(suppressed_group({0.f,false,false})&&!suppressed_group({0.f,true,false}));
+    assert(restore_group(WRITE_INTERACTABLE,{1.f,false,true},true)==WRITE_INTERACTABLE);
+    assert(restore_group(7,{0.f,false,false},false)==0);
+    assert(restore_group(7,{.5f,false,true},true)==WRITE_INTERACTABLE);
+    assert(restore_group(7,{0.f,false,false},true)==7);
+    assert(pulse_allowed(true,true,true,false));
+    assert(!pulse_allowed(true,false,true,false)&&!pulse_allowed(true,true,false,false)&&
+           !pulse_allowed(true,true,true,true)&&!pulse_allowed(false,true,true,false));
+    assert(pulse_budget(2.f,128,0)&&!pulse_budget(2.f,128,1)&&!pulse_budget(2.f,4097,0));
+    assert(!pulse_budget(std::numeric_limits<float>::quiet_NaN(),128,0));
     assert(!valid_explorer_layout(layout,700,1536));
     assert(!valid_explorer_layout(layout,740,0));
     auto wrong=layout;wrong.icon.l=630;assert(!valid_explorer_layout(wrong,740,1536));
@@ -95,6 +104,7 @@ int main(){
     assert(!start(0)&&start(1)&&start(1));
     assert(!explorer_handoff(2,true,740,1536,640,120,712,192));
     assert(!explorer_handoff(1,true,740,1536,640,120,712,192)); // no owner ack
+    assert(!explorer_handoff(1,true,740,1536,640,120,712,192,true)); // pulse cannot bypass owner acknowledgement
     assert(!explorer_handoff(1,false,0,0,0,0,0,0));
     assert(!submit(2,{ITEM,701,0,""}));
     assert(submit(1,{ITEM,701,0,""}));

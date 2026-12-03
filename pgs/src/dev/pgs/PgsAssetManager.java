@@ -287,13 +287,14 @@ final class PgsAssetManager {
     private static native boolean nativeArtworkSubmit(long epoch,int kind,int id,int flags,String name);
     private static native byte[] nativeArtworkPoll(long epoch);
     private static native void nativeArtworkReset(long epoch);
-    private static native boolean nativeExplorerHandoff(long epoch,boolean wanted,int w,int h,float l,float t,float r,float b);
+    private static native boolean nativeExplorerHandoff(long epoch,boolean wanted,int w,int h,float l,float t,float r,float b,boolean pulse);
     // Only a tiny synchronized intent/ack exchange, never a Unity call from UI.
-    static synchronized boolean explorerHandoff(ExplorerLayout layout){
+    static synchronized boolean explorerHandoff(ExplorerLayout layout){return explorerHandoff(layout,false);}
+    static synchronized boolean explorerHandoff(ExplorerLayout layout,boolean pulse){
         if(!bridgeEnabled||startedEpoch==0||startedEpoch!=bridgeEpoch)return false;
         boolean wanted=layout!=null&&explorerHudVisible;
         try{return nativeExplorerHandoff(startedEpoch,wanted,wanted?layout.width:0,wanted?layout.height:0,
-            wanted?layout.left:0,wanted?layout.top:0,wanted?layout.right:0,wanted?layout.bottom:0);}
+            wanted?layout.left:0,wanted?layout.top:0,wanted?layout.right:0,wanted?layout.bottom:0,wanted&&pulse);}
         catch(RuntimeException|LinkageError unavailable){return false;}
     }
 

@@ -31,6 +31,20 @@ inline bool same_handoff_slot(Bounds a,Bounds b){
 struct GroupPresentation{float alpha;bool interactable,raycasts;};
 inline bool available_group(GroupPresentation s){return s.alpha==1.f&&s.interactable&&s.raycasts;}
 inline bool suppressed_group(GroupPresentation s){return s.alpha==0.f&&!s.interactable&&!s.raycasts;}
+enum GroupWrite : unsigned { WRITE_ALPHA=1, WRITE_INTERACTABLE=2, WRITE_RAYCASTS=4 };
+inline unsigned restore_group(unsigned written,GroupPresentation current,bool visible){
+    // Native Show/Hide owns the group when logically hidden. Only restore
+    // values we attempted to change and that still match our suppression.
+    if(!visible)return 0;
+    return written&((current.alpha==0.f?WRITE_ALPHA:0u)|
+        (!current.interactable?WRITE_INTERACTABLE:0u)|(!current.raycasts?WRITE_RAYCASTS:0u));
+}
+inline bool pulse_allowed(bool wanted,bool owner_ack,bool source_inactive,bool original_playing){
+    return wanted&&owner_ack&&source_inactive&&!original_playing;
+}
+inline bool pulse_budget(float duration,int max_particles,int sub_emitters){
+    return std::isfinite(duration)&&duration>0&&duration<=60&&max_particles>0&&max_particles<=4096&&sub_emitters==0;
+}
 inline bool valid_explorer_layout(ExplorerLayout v,int w,int h){
     if(w<1||h<1||w>16384||h>16384||!valid_bounds(v.background,w,h)||!valid_bounds(v.icon,w,h))return false;
     const auto a=v.background,b=v.icon;

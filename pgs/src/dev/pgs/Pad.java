@@ -329,7 +329,8 @@ public final class Pad {
                 overlays.getWidth()==v.width&&overlays.getHeight()==v.height&&origin[0]==0&&origin[1]==0&&
                 v.left>=safe.left&&v.top>=safe.top&&v.right<=safe.right&&v.bottom<=safe.bottom&&
                 Math.abs(OverlayDrag.visualWidth(this)-v.boxWidth())<=1&&Math.abs(OverlayDrag.visualHeight(this)-v.boxHeight())<=1;
-            boolean owned=PgsAssetManager.explorerHandoff(candidate?v:null);
+            boolean pulse=candidate&&vgpDrag.isPinned()&&Control.vgpVisualState()==VgpController.VISUAL_ON;
+            boolean owned=PgsAssetManager.explorerHandoff(candidate?v:null,pulse);
             if(candidate&&owned)vgpDrag.pin(v.left,v.top);else vgpDrag.unpin();
         }
         protected void onDraw(Canvas canvas){super.onDraw(canvas);boolean on=Control.vgpEnabled();canvas.save();canvas.scale(getWidth()/54f,getHeight()/54f);

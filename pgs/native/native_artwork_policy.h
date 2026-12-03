@@ -39,6 +39,37 @@ inline bool outcome_detail_matches(uint64_t native_sample,uint64_t java_sample,i
            (native_kind==1||native_kind==2)&&native_kind==java_kind&&native_success==java_success;
 }
 inline bool valid_reward_xp(int xp){return xp>=0&&xp<=10000000;}
+struct CaptureRewardTotals {int xp=-1,candy=-1,xl=-1,dust=-1,family=0;};
+inline int bounded_score_sum(const std::vector<int32_t>& rows,int limit){
+    if(rows.empty()||rows.size()>64||limit<0)return -1;
+    int64_t total=0;
+    for(int32_t n:rows){if(n<0)return -1;total+=n;if(total>limit)return -1;}
+    return int(total);
+}
+// SetScores in the original 0.439.0 sums positive Exp rows, adds the
+// TempEvoScoreInfo XP once, and accumulates Stardust along those same rows.
+// The legacy Mega fields are not an independent additional reward.
+inline int capture_xp(const std::vector<int32_t>& exp,int temp_bonus,int legacy_bonus){
+    int total=bounded_score_sum(exp,10000000);
+    if(total<0||!valid_reward_xp(temp_bonus)||!valid_reward_xp(legacy_bonus)||
+       (legacy_bonus!=0&&legacy_bonus!=temp_bonus)||temp_bonus>10000000-total)return -1;
+    return total+temp_bonus;
+}
+inline int capture_dust(const std::vector<int32_t>& exp,const std::vector<int32_t>& dust){
+    if(exp.size()!=dust.size()||bounded_score_sum(exp,10000000)<0)return -1;
+    for(size_t i=0;i<exp.size();i++)if(exp[i]==0&&dust[i]!=0)return -1;
+    return bounded_score_sum(dust,10000000);
+}
+inline int capture_candy(const std::vector<int32_t>& rows,int temp_bonus,int legacy_bonus){
+    // The original UI stores temporary-evolution candy in a separate field.
+    // Do not claim an aggregate for bonus-bearing responses without its
+    // subsequent roll-up proof. Ordinary candy remains an exact sum.
+    if(temp_bonus!=0||legacy_bonus!=0)return -1;
+    return bounded_score_sum(rows,100000);
+}
+inline bool has_capture_rewards(CaptureRewardTotals r){
+    return r.dust>0||(r.family>0&&(r.candy>0||r.xl>0));
+}
 // Basic inventory rewards, not a total of the entire server loot response.
 // Categories are local receipt indices, translated to the runtime enum names.
 struct RewardNotice {int item=0,count=0,category=0;};

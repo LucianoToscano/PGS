@@ -62,6 +62,24 @@ int main(){
     assert(!outcome_detail_matches(1000,1251,1,1,true,true)&&!outcome_detail_matches(1000,999,1,1,true,true));
     assert(!outcome_detail_matches(1000,1050,1,2,true,true)&&!outcome_detail_matches(1000,1050,1,1,false,true));
     assert(valid_reward_xp(0)&&valid_reward_xp(150)&&!valid_reward_xp(-1)&&!valid_reward_xp(10000001));
+    assert(bounded_score_sum({100,50,0},10000000)==150);
+    assert(bounded_score_sum({},10000000)==-1);
+    assert(bounded_score_sum({-1,100},10000000)==-1);
+    assert(bounded_score_sum({10000000,1},10000000)==-1);
+    assert(bounded_score_sum(std::vector<int32_t>(65,1),10000000)==-1);
+    assert(capture_xp({100,50},25,0)==175);
+    assert(capture_xp({100,50},25,25)==175); // no double-count of legacy bonus
+    assert(capture_xp({100,50},0,25)==-1);
+    assert(capture_xp({100,50},25,26)==-1);
+    assert(capture_xp({10000000},1,0)==-1);
+    assert(capture_dust({100,0,50},{100,0,20})==120);
+    assert(capture_dust({100,0},{100,10})==-1);
+    assert(capture_dust({100},{100,10})==-1);
+    assert(capture_candy({3,2},0,0)==5);
+    assert(capture_candy({3,2},1,0)==-1);
+    CaptureRewardTotals c;
+    assert(!has_capture_rewards(c));c.candy=3;assert(!has_capture_rewards(c));
+    c.family=25;assert(has_capture_rewards(c));c.family=0;c.dust=100;assert(has_capture_rewards(c));
     std::vector<RewardNotice> reward_rows;
     assert(!valid_reward_batch(reward_rows));
     assert(append_reward(reward_rows,{1,2,0}));

@@ -27,6 +27,6 @@ bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std:
 struct PgsExplorerTargetProjection { int width=0,height=0;double x=0,y=0,angle=0;bool offscreen=false; };
 bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTargetProjection *out);
 // Synchronous, owner-only, read-only presentation receipt from an already resolved response.
-void pgs_native_explorer_outcome_detail(void *response,void *target,bool spin,bool success);
+void pgs_native_explorer_outcome_detail(void *response,void *target,void *bag,bool spin,bool success);
 void pgs_native_artwork_tick(uint64_t tid, const void *metadata);
 void pgs_native_artwork_stop(uint64_t tid);

@@ -30,9 +30,9 @@ PulseLease pulse_lease;
 uint64_t pulse_retry=0;
 HandoffLease handoff_lease;
 uint64_t handoff_retry=0;
-struct OutcomeIntent {uint64_t epoch=0,lease=0,serial=0,sample=0;std::vector<uint16_t> text;std::vector<RewardNotice> rewards;};
+struct OutcomeIntent {uint64_t epoch=0,lease=0,serial=0,sample=0;std::vector<uint16_t> text;std::vector<RewardNotice> rewards;CaptureRewardTotals capture;};
 OutcomeIntent outcome_intent;
-struct OutcomeDetail {uint64_t epoch=0,lease=0,sample=0;int kind=0;bool success=false;int xp=-1;std::vector<uint16_t> name;std::vector<RewardNotice> rewards;};
+struct OutcomeDetail {uint64_t epoch=0,lease=0,sample=0;int kind=0;bool success=false;int xp=-1;std::vector<uint16_t> name;std::vector<RewardNotice> rewards;CaptureRewardTotals capture;};
 OutcomeDetail outcome_detail;
 uint64_t outcome_seen=0;
 struct OutcomeLease {uintptr_t receipt=0;uint64_t until=0;};
@@ -956,6 +956,95 @@ bool reward_list_idle(void *service){
     Root entries(reward_ref(list.get(),"ecme","System.Collections.Generic.List`1<Niantic.Holoholo.UI.RewardItemToastItem>"));
     return entries.get()&&unbox<int32_t>(get(entries.get(),"get_Count","System.Int32"),"System","Int32")==0;
 }
+std::vector<int32_t> read_score_rows(void *scores,const char *name,uint64_t start){
+    Root rows(reward_ref(scores,name,"Niantic.Protobuf.Collections.RepeatedField`1<System.Int32>"));
+    check(rows.get());
+    auto count=unbox<int32_t>(get(rows.get(),"get_Count","System.Int32"),"System","Int32");
+    check(count>=0&&count<=64);
+    auto element=method(klass(rows.get()),"get_Item","System.Int32",{"System.Int32"});
+    check(element!=nullptr);
+    std::vector<int32_t> out;out.reserve(size_t(count));
+    for(int32_t i=0;i<count;i++){
+        const uint64_t now=now_ms();check(now>=start&&now-start<=120);
+        void *args[]={&i};out.push_back(unbox<int32_t>(invoke(element,rows.get(),args),"System","Int32"));
+    }
+    check(unbox<int32_t>(get(rows.get(),"get_Count","System.Int32"),"System","Int32")==count);
+    return out;
+}
+int32_t captured_family(void *view,void *result,void *bag){
+    auto f=field(result,"CapturedPokemonId");
+    check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="System.UInt64");
+    uint64_t id=0;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(result,f,&id);
+    check(id&&bag);
+    auto bag_iface=class_of("Niantic.Holoholo","IPokemonBag");
+    check(assignable(bag_iface,bag));
+    void *args[]={&id};
+    Root pokemon(visual_interface_call(bag,bag_iface,"GetPokemon","Holoholo.Rpc.PokemonProto",{"System.UInt64"},args));
+    check(exact(pokemon.get(),"Holoholo.Rpc","PokemonProto")&&
+          unbox<uint64_t>(get(pokemon.get(),"get_Id","System.UInt64"),"System","UInt64")==id&&
+          !boolean(pokemon.get(),"get_IsEgg"));
+    int32_t species=unbox<int32_t>(get(pokemon.get(),"get_PokemonId","System.Int32"),"System","Int32");
+    check(species>0&&species<=100000);
+    Root gm(handoff_ref(view,klass(view),"dzxs","IGameMasterData"));
+    auto iface=class_of("","IGameMasterData");
+    uint8_t use_display=0;void *query[]={pokemon.get(),&use_display};
+    Root settings(visual_interface_call(gm.get(),iface,"Get_PokemonSettings","Holoholo.Rpc.PokemonSettingsProto",
+                                        {"Holoholo.Rpc.PokemonProto","System.Boolean"},query));
+    check(exact(settings.get(),"Holoholo.Rpc","PokemonSettingsProto")&&
+          unbox<int32_t>(get(settings.get(),"get_UniqueId","Holoholo.Rpc.HoloPokemonId"),"Holoholo.Rpc","HoloPokemonId")==species);
+    int32_t family=unbox<int32_t>(get(settings.get(),"get_FamilyId","Holoholo.Rpc.HoloPokemonFamilyId"),"Holoholo.Rpc","HoloPokemonFamilyId");
+    check(family>0&&family<=100000);
+    return family;
+}
+CaptureRewardTotals read_capture_rewards(void *view,void *result,void *bag,uint64_t start){
+    CaptureRewardTotals out;
+    check(exact(result,"Holoholo.Rpc","CatchPokemonOutProto"));
+    Root score(reward_ref(result,"Scores","Holoholo.Rpc.CaptureScoreProto"));
+    check(exact(score.get(),"Holoholo.Rpc","CaptureScoreProto"));
+    auto exp=read_score_rows(score.get(),"Exp",start);
+    Root temp(reward_ref(score.get(),"TempEvoScoreInfo","TempEvoScoreInfo"));
+    int bonus_xp=0,bonus_candy=0;
+    if(temp.get()){
+        check(exact(temp.get(),"","TempEvoScoreInfo"));
+        bonus_xp=outcome_int_field(temp.get(),"ExperienceFromActiveTempEvo");
+        bonus_candy=outcome_int_field(temp.get(),"CandyFromActiveTempEvo");
+    }
+    out.xp=capture_xp(exp,bonus_xp,outcome_int_field(score.get(),"ExperienceFromActiveMega"));
+    try{out.dust=capture_dust(exp,read_score_rows(score.get(),"Stardust",start));}catch(...){}
+    try{out.candy=capture_candy(read_score_rows(score.get(),"Candy",start),bonus_candy,outcome_int_field(score.get(),"CandyFromActiveMega"));}catch(...){}
+    try{out.xl=bounded_score_sum(read_score_rows(score.get(),"XlCandy",start),100000);}catch(...){}
+    if(out.candy>0||out.xl>0)try{out.family=captured_family(view,result,bag);}catch(...){}
+    return out;
+}
+void present_capture_rewards(const HandoffIntent &intent,void *service,CaptureRewardTotals r,uint64_t sampled){
+    if(!has_capture_rewards(r))return;
+    try{
+        check(exact(service,"Niantic.Holoholo.UI","ToastService")&&reward_list_idle(service));
+        auto iface=class_of("Niantic.Holoholo.UI","IToastService");
+        auto permitted=[&](){
+            const uint64_t now=now_ms();
+            {std::lock_guard<std::mutex> lock(mailbox);
+             check(generation==intent.epoch&&handoff_intent.serial==intent.serial&&
+                   now<handoff_intent.until&&fresh_outcome(now,sampled));}
+            check(pgs_map_hud_visible&&pgs_map_hud_visible());
+        };
+        // Presentation only: the response was already confirmed. No inventory
+        // credits, player-service setters, or catch/award calls are involved.
+        if(r.dust>0&&valid_reward_xp(r.dust)){
+            permitted();int32_t n=r.dust;void *args[]={&n};
+            visual_interface_call(service,iface,"RewardItemStardust","System.Void",{"System.Int32"},args);
+        }
+        if(r.family>0&&r.family<=100000){
+            auto family_toast=[&](const char *name,int count){
+                if(count<=0||count>100000)return;
+                permitted();int32_t f=r.family,n=count;void *args[]={&f,&n};
+                visual_interface_call(service,iface,name,"System.Void",{"Holoholo.Rpc.HoloPokemonFamilyId","System.Int32"},args);
+            };
+            family_toast("RewardItemCandy",r.candy);
+            family_toast("RewardItemXlCandy",r.xl);
+        }
+    }catch(...){/* Optional native presentation; never replay. */}
+}
 void present_spin_rewards(const HandoffIntent &intent,void *service,const std::vector<RewardNotice>& rows,uint64_t sampled){
     if(!valid_reward_batch(rows))return;
     try{
@@ -1083,6 +1172,7 @@ void tick_outcome(const HandoffIntent &intent,void *view,uint64_t now){
         // The existing anchored notice/XP remains intact. The separate native
         // item-toast list is optional and must have been idle.
         present_spin_rewards(intent,service.get(),item.rewards,item.sample);
+        present_capture_rewards(intent,service.get(),item.capture,item.sample);
     }catch(...){/* Optional native notice; existing status/notification stays. */}
 }
 void clear_handoff_ack(){
@@ -1337,7 +1427,9 @@ bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std:
     auto message=matched?outcome_text(text,detail.name,detail.xp,success):text;
     std::vector<RewardNotice> rewards;
     if(matched&&kind==2&&success&&valid_reward_batch(detail.rewards))rewards=std::move(detail.rewards);
-    outcome_seen=serial;outcome_intent={epoch,handoff_intent.serial,serial,sampled,std::move(message),std::move(rewards)};return true;
+    CaptureRewardTotals capture;
+    if(matched&&kind==1&&success)capture=detail.capture;
+    outcome_seen=serial;outcome_intent={epoch,handoff_intent.serial,serial,sampled,std::move(message),std::move(rewards),capture};return true;
 }
 }
 bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTargetProjection *out){
@@ -1354,7 +1446,7 @@ bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTarget
         *out=value;return true;
     }catch(...){return false;}
 }
-void pgs_native_explorer_outcome_detail(void *response,void *target,bool spin,bool success){
+void pgs_native_explorer_outcome_detail(void *response,void *target,void *bag,bool spin,bool success){
     if(!bound||inside||!owner||owner!=uint64_t(gettid()))return;
     OutcomeDetail detail;const uint64_t start=now_ms();
     {std::lock_guard<std::mutex> lock(mailbox);
@@ -1386,9 +1478,10 @@ void pgs_native_explorer_outcome_detail(void *response,void *target,bool spin,bo
                 auto iface=class_of("Niantic.Holoholo.Map","IMapPokemon");
                 id=unbox<int32_t>(visual_interface_call(target,iface,"get_PokemonId","System.Int32"),"System","Int32");
             }
-            detail.name=localized_outcome_species(view,id);
+            try{detail.name=localized_outcome_species(view,id);}catch(...){}
+            if(success)try{detail.capture=read_capture_rewards(view,result.get(),bag,start);detail.xp=detail.capture.xp;}catch(...){}
         }
-        if(detail.name.empty()&&detail.xp<0&&detail.rewards.empty())return;
+        if(detail.name.empty()&&detail.xp<0&&detail.rewards.empty()&&!has_capture_rewards(detail.capture))return;
         detail.sample=now_ms();
         std::lock_guard<std::mutex> lock(mailbox);
         if(generation==detail.epoch&&handoff_intent.serial==detail.lease&&detail.sample>=start&&

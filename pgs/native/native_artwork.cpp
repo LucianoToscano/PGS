@@ -32,6 +32,8 @@ HandoffLease handoff_lease;
 uint64_t handoff_retry=0;
 struct OutcomeIntent {uint64_t epoch=0,lease=0,serial=0,sample=0;std::vector<uint16_t> text;};
 OutcomeIntent outcome_intent;
+struct OutcomeDetail {uint64_t epoch=0,lease=0,sample=0;int kind=0;bool success=false;int xp=-1;std::vector<uint16_t> name;};
+OutcomeDetail outcome_detail;
 uint64_t outcome_seen=0;
 struct OutcomeLease {uintptr_t receipt=0;uint64_t until=0;};
 OutcomeLease outcome_lease;
@@ -835,6 +837,27 @@ void tick_pulse(const HandoffIntent &intent,void *source,uint64_t now){
 // Original anchored toast presentation. Only the independently allocated
 // parameter object is written. Never invoke SoftSfidaMapButton.ShowMessage,
 // append to its error/message queue, or issue a reward/device action.
+int32_t outcome_int_field(void *obj,const char *name){
+    auto f=field(obj,name);
+    check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="System.Int32");
+    int32_t value=0;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(obj,f,&value);return value;
+}
+std::vector<uint16_t> localized_outcome_species(void *view,int32_t id){
+    if(id<=0||id>100000)return {};
+    Root i18n(handoff_ref(view,klass(view),"dzxn","Niantic.Holoholo.Internationalization.II18n"));
+    auto iface=class_of("Niantic.Holoholo.Internationalization","II18n");
+    auto species=class_of("Holoholo.Rpc","HoloPokemonId");
+    check(assignable(iface,i18n.get()));
+    auto type=fn<const void*(*)(void*)>(boot.meta.class_get_type)(species);
+    check(enum_value(type,id));
+    void *args[]={&id};
+    Root text(visual_interface_call(i18n.get(),iface,"PokemonName","System.String",{"Holoholo.Rpc.HoloPokemonId"},args));
+    check(exact(text.get(),"System","String"));
+    int32_t n=fn<int32_t(*)(void*)>(symbol("string_length"))(text.get());
+    const uint16_t *p=fn<const uint16_t*(*)(void*)>(symbol("string_chars"))(text.get());
+    if(!p||n<1||n>40)return {};
+    std::vector<uint16_t> name(p,p+n);return valid_outcome_name(name)?name:std::vector<uint16_t>{};
+}
 void *toast_field(void *obj,void *declaring,const char *name,const char *type){
     check(assignable(declaring,obj));
     auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(declaring,name);
@@ -961,7 +984,7 @@ void clear_handoff_ack(){
 }
 void release_handoff(){
     clear_handoff_ack();release_pulse();release_outcome();
-    {std::lock_guard<std::mutex> lock(mailbox);outcome_intent={};}
+    {std::lock_guard<std::mutex> lock(mailbox);outcome_intent={};outcome_detail={};}
     if(!handoff_lease.group)return;
     auto old=handoff_lease;handoff_lease=HandoffLease{};
     // Restore only our own values on the same surviving native group. If its
@@ -1169,7 +1192,7 @@ bool valid(const Key &key){return valid_key(key);}
 bool start(uint64_t epoch){
     if(!epoch)return false;std::lock_guard<std::mutex> lock(mailbox);
     if(epoch==generation)return true;
-    generation=epoch;pending=running=false;queued=Key{};result.clear();handoff_intent={};outcome_intent={};outcome_seen=0;handoff_ack=handoff_ack_until=0;return true;
+    generation=epoch;pending=running=false;queued=Key{};result.clear();handoff_intent={};outcome_intent={};outcome_detail={};outcome_seen=0;handoff_ack=handoff_ack_until=0;return true;
 }
 bool submit(uint64_t epoch,const Key &key){
     if(!valid(key))return false;std::lock_guard<std::mutex> lock(mailbox);
@@ -1184,25 +1207,29 @@ bool take(uint64_t epoch,std::vector<uint8_t> &out){
 void reset(uint64_t epoch){
     std::lock_guard<std::mutex> lock(mailbox);
     if(generation!=epoch)return;
-    generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};outcome_intent={};outcome_seen=0;handoff_ack=handoff_ack_until=0;
+    generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};outcome_intent={};outcome_detail={};outcome_seen=0;handoff_ack=handoff_ack_until=0;
 }
 bool explorer_handoff(uint64_t epoch,bool wanted,int w,int h,float l,float t,float r,float b,bool pulse){
     uint64_t now=now_ms();Bounds slot{l,t,r,b};std::lock_guard<std::mutex> lock(mailbox);
     if(!epoch||epoch!=generation)return false;
-    if(!wanted||!now||!valid_handoff_slot(slot,w,h)){handoff_intent={};outcome_intent={};handoff_ack=handoff_ack_until=0;return false;}
+    if(!wanted||!now||!valid_handoff_slot(slot,w,h)){handoff_intent={};outcome_intent={};outcome_detail={};handoff_ack=handoff_ack_until=0;return false;}
     if(handoff_intent.epoch!=epoch||now>=handoff_intent.until||handoff_intent.w!=w||handoff_intent.h!=h||!same_handoff_slot(handoff_intent.slot,slot)){
         if(++handoff_serial==0)++handoff_serial;
-        handoff_intent={epoch,handoff_serial,0,w,h,slot};outcome_intent={};handoff_ack=handoff_ack_until=0;
+        handoff_intent={epoch,handoff_serial,0,w,h,slot};outcome_intent={};outcome_detail={};handoff_ack=handoff_ack_until=0;
     }
     handoff_intent.until=now+900;handoff_intent.pulse=pulse;
     return handoff_ack==handoff_intent.serial&&now<handoff_ack_until;
 }
-bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std::vector<uint16_t> &text){
+bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std::vector<uint16_t> &text,int kind,bool success){
     uint64_t now=now_ms();if(!serial||!fresh_outcome(now,sampled)||!valid_outcome_text(text))return false;
     std::lock_guard<std::mutex> lock(mailbox);
     if(!epoch||epoch!=generation||handoff_intent.epoch!=epoch||!handoff_intent.serial||
        now>=handoff_intent.until||handoff_ack!=handoff_intent.serial||now>=handoff_ack_until||serial<=outcome_seen)return false;
-    outcome_seen=serial;outcome_intent={epoch,handoff_intent.serial,serial,sampled,text};return true;
+    auto detail=std::move(outcome_detail);outcome_detail={};
+    const bool matched=detail.epoch==epoch&&detail.lease==handoff_intent.serial&&
+        fresh_outcome(now,detail.sample)&&outcome_detail_matches(detail.sample,sampled,detail.kind,kind,detail.success,success);
+    auto message=matched?outcome_text(text,detail.name,detail.xp,success):text;
+    outcome_seen=serial;outcome_intent={epoch,handoff_intent.serial,serial,sampled,std::move(message)};return true;
 }
 }
 bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTargetProjection *out){
@@ -1218,6 +1245,46 @@ bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTarget
         {std::lock_guard<std::mutex> lock(mailbox);if(generation!=epoch)return false;}
         *out=value;return true;
     }catch(...){return false;}
+}
+void pgs_native_explorer_outcome_detail(void *response,void *target,bool spin,bool success){
+    if(!bound||inside||!owner||owner!=uint64_t(gettid()))return;
+    OutcomeDetail detail;const uint64_t start=now_ms();
+    {std::lock_guard<std::mutex> lock(mailbox);
+     outcome_detail={};
+     if(!generation||!handoff_intent.serial||handoff_intent.epoch!=generation||
+        start>=handoff_intent.until||handoff_ack!=handoff_intent.serial||start>=handoff_ack_until)return;
+     detail.epoch=generation;detail.lease=handoff_intent.serial;}
+    if(!response||!pgs_map_hud_visible)return;
+    struct Guard{Guard(){inside=true;}~Guard(){inside=false;}}guard;
+    try{
+        check(fn<void*(*)()>(boot.runtime.thread_current)()!=nullptr&&pgs_map_hud_visible());
+        auto view=handoff_target(handoff_lease.view);
+        check(unity_alive(view)&&boolean(view,"get_IsVisible")&&!boolean(view,"get_IsActivated"));
+        Root result(response);
+        detail.kind=spin?2:1;detail.success=success;
+        if(spin){
+            check(exact(result.get(),"Holoholo.Rpc","FortSearchOutProto"));
+            if(success){
+                int xp=outcome_int_field(result.get(),"XpAwarded");
+                if(valid_reward_xp(xp))detail.xp=xp;
+            }
+        }else{
+            check(exact(result.get(),"Holoholo.Rpc","CatchPokemonOutProto"));
+            // The confirmed response's display species is preferred on success.
+            // Never substitute the caught instance's 64-bit inventory identifier.
+            int id=success?outcome_int_field(result.get(),"DisplayPokedexId"):0;
+            if(!success&&target&&unity_alive(target)){
+                auto iface=class_of("Niantic.Holoholo.Map","IMapPokemon");
+                id=unbox<int32_t>(visual_interface_call(target,iface,"get_PokemonId","System.Int32"),"System","Int32");
+            }
+            detail.name=localized_outcome_species(view,id);
+        }
+        if(detail.name.empty()&&detail.xp<0)return;
+        detail.sample=now_ms();
+        std::lock_guard<std::mutex> lock(mailbox);
+        if(generation==detail.epoch&&handoff_intent.serial==detail.lease&&detail.sample>=start&&
+           detail.sample-start<=250&&detail.sample<handoff_intent.until)outcome_detail=std::move(detail);
+    }catch(...){/* Optional presentation only, never disrupt completion. */}
 }
 void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
     if(!metadata||!tid||tid!=uint64_t(gettid())||(owner&&owner!=tid)||inside)return;
@@ -1269,5 +1336,5 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
 }
 void pgs_native_artwork_stop(uint64_t tid){
     if(!tid||tid!=uint64_t(gettid())||(owner&&owner!=tid)||inside)return;
-    release_handoff();cancel();std::lock_guard<std::mutex> lock(mailbox);generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};outcome_intent={};outcome_seen=0;handoff_ack=handoff_ack_until=0;
+    release_handoff();cancel();std::lock_guard<std::mutex> lock(mailbox);generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};outcome_intent={};outcome_detail={};outcome_seen=0;handoff_ack=handoff_ack_until=0;
 }

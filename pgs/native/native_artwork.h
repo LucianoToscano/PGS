@@ -21,10 +21,12 @@ void reset(uint64_t epoch);
 // Separate presentation-only lease; no game actions or pointers cross JNI.
 bool explorer_handoff(uint64_t epoch,bool wanted,int width,int height,float left,float top,float right,float bottom,bool pulse=false);
 // One bounded, confirmed result notice; no native UI calls on the submitter.
-bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std::vector<uint16_t> &text);
+bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std::vector<uint16_t> &text,int kind=0,bool success=false);
 }
 // Optional owner-thread visual projection, independent of the gameplay marker ABI.
 struct PgsExplorerTargetProjection { int width=0,height=0;double x=0,y=0,angle=0;bool offscreen=false; };
 bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTargetProjection *out);
+// Synchronous, owner-only, read-only presentation receipt from an already resolved response.
+void pgs_native_explorer_outcome_detail(void *response,void *target,bool spin,bool success);
 void pgs_native_artwork_tick(uint64_t tid, const void *metadata);
 void pgs_native_artwork_stop(uint64_t tid);

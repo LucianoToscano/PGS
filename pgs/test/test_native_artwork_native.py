@@ -58,6 +58,15 @@ int main(){
     assert(!valid_outcome_text({})&&!valid_outcome_text({'<','b','>'})&&!valid_outcome_text({0xd800})&&!valid_outcome_text({0xdc00}));
     assert(!valid_outcome_text(std::vector<uint16_t>(121,'x')));
     assert(fresh_outcome(1000,400)&&!fresh_outcome(1000,399)&&!fresh_outcome(1000,1001));
+    assert(outcome_detail_matches(1000,1250,1,1,true,true));
+    assert(!outcome_detail_matches(1000,1251,1,1,true,true)&&!outcome_detail_matches(1000,999,1,1,true,true));
+    assert(!outcome_detail_matches(1000,1050,1,2,true,true)&&!outcome_detail_matches(1000,1050,1,1,false,true));
+    assert(valid_reward_xp(0)&&valid_reward_xp(150)&&!valid_reward_xp(-1)&&!valid_reward_xp(10000001));
+    assert(valid_outcome_name({'P','i','k','a','c','h','u'})&&!valid_outcome_name({0x202e})&&!valid_outcome_name({'<','b','>'}));
+    const std::vector<uint16_t> base={'O','K'}, name={'P','i','k','a'}, xp={'O','K',32,0xb7,32,'+','1','5','0',32,'X','P'};
+    assert(outcome_text(base,{},150,true)==xp&&outcome_text(base,{},150,false)==base);
+    assert(outcome_text(base,name,-1,true)==std::vector<uint16_t>({'O','K',32,0xb7,32,'P','i','k','a'}));
+    assert(outcome_text(std::vector<uint16_t>(120,'a'),name,150,true).size()==120);
     assert(valid_toast_parameters(2,-20,1)&&!valid_toast_parameters(6,0,1)&&!valid_toast_parameters(2,0,0));
     assert(!explorer_outcome(1,1,1000,{'O','K'})); // no acknowledged native lease
     assert(valid_marker_anchor(.5f,1.f)&&valid_marker_anchor(.5f,1.4f));

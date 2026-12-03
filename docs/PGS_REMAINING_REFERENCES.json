@@ -3,13 +3,13 @@
   "tracked_files": 2406,
   "text_files": 1319,
   "remaining_files": 1214,
-  "remaining_occurrences": 34586,
+  "remaining_occurrences": 34593,
   "remaining_by_category": {
     "documentation": 1958,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26409,
+    "native": 26416,
     "other": 3707,
     "release_history": 61,
     "tests": 1522,
@@ -1960,12 +1960,12 @@
     {
       "path": "pgs/native/native_artwork.cpp",
       "category": "native",
-      "occurrences": 29
+      "occurrences": 32
     },
     {
       "path": "pgs/native/native_artwork.h",
       "category": "native",
-      "occurrences": 6
+      "occurrences": 7
     },
     {
       "path": "pgs/native/native_artwork_jni.cpp",
@@ -3025,7 +3025,7 @@
     {
       "path": "pgs/native/vgp_controller.cpp",
       "category": "native",
-      "occurrences": 346
+      "occurrences": 349
     },
     {
       "path": "pgs/native/vgp_controller.h",
@@ -6091,11 +6091,11 @@
   "abbreviations": {
     "by_form": {
       "camelcase": 6038,
-      "lowercase": 4285,
+      "lowercase": 4292,
       "uppercase": 16542
     },
     "remaining_files": 634,
-    "remaining_occurrences": 26865,
+    "remaining_occurrences": 26872,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -8478,19 +8478,19 @@
       },
       {
         "path": "pgs/native/native_artwork.cpp",
-        "occurrences": 26,
+        "occurrences": 29,
         "by_form": {
           "camelcase": 8,
-          "lowercase": 17,
+          "lowercase": 20,
           "uppercase": 1
         }
       },
       {
         "path": "pgs/native/native_artwork.h",
-        "occurrences": 6,
+        "occurrences": 7,
         "by_form": {
           "camelcase": 2,
-          "lowercase": 4
+          "lowercase": 5
         }
       },
       {
@@ -10271,10 +10271,10 @@
       },
       {
         "path": "pgs/native/vgp_controller.cpp",
-        "occurrences": 344,
+        "occurrences": 347,
         "by_form": {
           "camelcase": 83,
-          "lowercase": 37,
+          "lowercase": 40,
           "uppercase": 224
         }
       },

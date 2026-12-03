@@ -363,10 +363,10 @@ final class PgsAssetManager {
     private static native byte[] nativeArtworkPoll(long epoch);
     private static native void nativeArtworkReset(long epoch);
     private static native boolean nativeExplorerHandoff(long epoch,boolean wanted,int w,int h,float l,float t,float r,float b,boolean pulse);
-    private static native boolean nativeExplorerOutcome(long epoch,long serial,long sampled,String text);
-    static synchronized boolean explorerOutcome(long serial,long sampled,String text){
-        if(!bridgeEnabled||!explorerHudVisible||startedEpoch==0||startedEpoch!=bridgeEpoch||serial<=0||sampled<=0||text==null||text.isEmpty()||text.length()>120)return false;
-        try{return nativeExplorerOutcome(startedEpoch,serial,sampled,text);}
+    private static native boolean nativeExplorerOutcome(long epoch,long serial,long sampled,String text,int kind,boolean success);
+    static synchronized boolean explorerOutcome(long serial,long sampled,String text,int kind,boolean success){
+        if(!bridgeEnabled||!explorerHudVisible||startedEpoch==0||startedEpoch!=bridgeEpoch||serial<=0||sampled<=0||(kind!=1&&kind!=2)||text==null||text.isEmpty()||text.length()>120)return false;
+        try{return nativeExplorerOutcome(startedEpoch,serial,sampled,text,kind,success);}
         catch(RuntimeException|LinkageError unavailable){return false;}
     }
     // Only a tiny synchronized intent/ack exchange, never a Unity call from UI.

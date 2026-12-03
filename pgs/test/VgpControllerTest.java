@@ -123,8 +123,9 @@ public final class VgpControllerTest {
         check("PokéStop spun".equals(VgpController.OutcomeNotice.key("spin",true))&&
               "Spin unsuccessful".equals(VgpController.OutcomeNotice.key("spin",false)),"Confirmed spin outcomes");
         check(VgpController.OutcomeNotice.key("unknown",true)==null,"No notice for unknown action");
-        VgpController.OutcomeNotice notice=new VgpController.OutcomeNotice(1,1000,"Pokémon caught");
+        VgpController.OutcomeNotice notice=new VgpController.OutcomeNotice(1,1000,"Pokémon caught",1,true);
         check(notice.fresh(1600)&&!notice.fresh(1601)&&!notice.fresh(999),"Bounded outcome lifetime");
+        check(notice.kind==1&&notice.success,"Notice carries explicit action and confirmed outcome");
 
         // The option mask is a saved preference, independent of the runtime flag.
         Control.setVgpOptions(5);

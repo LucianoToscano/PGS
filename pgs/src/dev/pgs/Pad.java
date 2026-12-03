@@ -587,7 +587,7 @@ public final class Pad {
         if(!showVgp||!Control.vgpEnabled())Control.discardVgpOutcome();
         else if(vgpDrag!=null&&vgpDrag.isPinned()&&!vgpDrag.isDragging()){
             VgpController.OutcomeNotice notice=Control.vgpOutcomeNotice();
-            if(notice!=null&&PgsAssetManager.explorerOutcome(notice.serial,notice.sample,I18n.t(notice.key)))Control.consumeVgpOutcome(notice.serial);
+            if(notice!=null&&PgsAssetManager.explorerOutcome(notice.serial,notice.sample,I18n.t(notice.key),notice.kind,notice.success))Control.consumeVgpOutcome(notice.serial);
         }
 
         // Pair the status line with the toggle so the cooldown shutoff reason is visible even when VGP is off.

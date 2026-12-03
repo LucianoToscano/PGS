@@ -34,6 +34,28 @@ inline bool valid_outcome_text(const std::vector<uint16_t> &s){
     return true;
 }
 inline bool fresh_outcome(uint64_t now,uint64_t sample){return sample&&now>=sample&&now-sample<=600;}
+inline bool outcome_detail_matches(uint64_t native_sample,uint64_t java_sample,int native_kind,int java_kind,bool native_success,bool java_success){
+    return native_sample>0&&java_sample>=native_sample&&java_sample-native_sample<=250&&
+           (native_kind==1||native_kind==2)&&native_kind==java_kind&&native_success==java_success;
+}
+inline bool valid_reward_xp(int xp){return xp>=0&&xp<=10000000;}
+inline bool valid_outcome_name(const std::vector<uint16_t> &name){
+    if(name.empty()||name.size()>40||!valid_outcome_text(name))return false;
+    for(uint16_t c:name)if(c==0x2028||c==0x2029||(c>=0x202a&&c<=0x202e)||(c>=0x2066&&c<=0x2069))return false;
+    return true;
+}
+inline std::vector<uint16_t> outcome_text(const std::vector<uint16_t>&base,const std::vector<uint16_t>&name,int xp,bool success){
+    std::vector<uint16_t> out=base;
+    auto append=[&](const std::vector<uint16_t>&value){
+        if(!value.empty()&&out.size()+3+value.size()<=120){out.insert(out.end(),{32,0xb7,32});out.insert(out.end(),value.begin(),value.end());}
+    };
+    if(valid_outcome_name(name))append(name);
+    if(success&&xp>0&&valid_reward_xp(xp)){
+        std::string suffix="+"+std::to_string(xp)+" XP";
+        append(std::vector<uint16_t>(suffix.begin(),suffix.end()));
+    }
+    return out;
+}
 inline bool valid_toast_parameters(float duration,float offset,float scale){
     return std::isfinite(duration)&&duration>=.2f&&duration<=5.f&&
            std::isfinite(offset)&&std::fabs(offset)<=512&&std::isfinite(scale)&&scale>=.25f&&scale<=3.f;

@@ -241,7 +241,11 @@ final class VgpController {
     static final class OutcomeNotice {
         final long serial,sample;
         final String key;
-        OutcomeNotice(long serial,long sample,String key){this.serial=serial;this.sample=sample;this.key=key;}
+        final int kind;
+        final boolean success;
+        OutcomeNotice(long serial,long sample,String key,int kind,boolean success){
+            this.serial=serial;this.sample=sample;this.key=key;this.kind=kind;this.success=success;
+        }
         boolean fresh(long now){return sample>0&&now>=sample&&now-sample<=600;}
         static String key(String action,boolean success){
             if("catch".equals(action))return success?"Pokémon caught":"Pokémon not caught";
@@ -265,7 +269,7 @@ final class VgpController {
         synchronized(lock){
             if(enabled.getAsBoolean()&&overlay.getAsBoolean()&&foreground.getAsBoolean()){
                 if(++outcomeSerial<=0)outcomeSerial=1;
-                outcome=new OutcomeNotice(outcomeSerial,SystemClock.elapsedRealtime(),key);
+                outcome=new OutcomeNotice(outcomeSerial,SystemClock.elapsedRealtime(),key,"catch".equals(action)?1:2,success);
             }else outcome=null;
         }
         Application app=application;if(!enabled.getAsBoolean()||(options.getAsInt()&4)==0||app==null)return;

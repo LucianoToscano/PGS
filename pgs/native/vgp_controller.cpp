@@ -11,6 +11,7 @@
 #include "native_artwork.h"
 // Optional visual-only adapter; isolated host fixtures need not link artwork.
 bool pgs_native_explorer_marker_project(void*,bool,PgsExplorerTargetProjection*) __attribute__((weak));
+void pgs_native_explorer_outcome_detail(void*,void*,bool,bool) __attribute__((weak));
 #include "items.h"
 #include "runtime_transport.h"
 #include "smart_catch.h"
@@ -673,6 +674,9 @@ void tickPending(const PgsVgpControllerTick *in, PgsVgpControllerOut *o, uint64_
     int cr = MNT->cooldown(rootGet(pend.target), rootGet(value), owner, PGS_VGC_MAX_LEASE_MS);
     if (cr < 0) { if (value) rootFree(value); pauseError(o, cr); return; }
   }
+  // Read the exact confirmed result while its root and target still exist.
+  // No changes to the action, inventory, transfer or result ABI.
+  if(pgs_native_explorer_outcome_detail)pgs_native_explorer_outcome_detail(rootGet(value),rootGet(pend.target),!isCatch,success);
   // The game leaves a spawn caught from the map standing for a while (lure and incense ones until they
   // expire), as map tap-to-catch found; remove a caught one the same way, wild spawns included.
   if (isCatch && success) {

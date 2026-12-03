@@ -34,19 +34,20 @@ class DialogInputTests(unittest.TestCase):
                 public int getItemCount(){return count;}public ClipData getItemAt(int index){return this;}
                 public CharSequence getText(){return text;}}''',
             'android/content/ClipboardManager.java': '''package android.content; public class ClipboardManager {
-                public ClipDescription description=new ClipDescription();public ClipData clip;public boolean denied;public int reads;
+                public ClipDescription description=new ClipDescription();public ClipData clip;public boolean denied,writeDenied;public int reads,writes;
                 public ClipDescription getPrimaryClipDescription(){return description;}
                 public ClipData getPrimaryClip(){reads++;if(denied)throw new SecurityException();return clip;}
-                public void setPrimaryClip(ClipData value){clip=value;}}''',
+                public void setPrimaryClip(ClipData value){if(writeDenied)throw new SecurityException();clip=value;writes++;}}''',
             'android/widget/Toast.java': '''package android.widget; public class Toast {
                 public static final int LENGTH_SHORT=0;
-                public static Toast makeText(android.content.Context c,String s,int duration){return new Toast();}public void show(){}}''',
+                public static String last;public static Toast makeText(android.content.Context c,String s,int duration){last=s;return new Toast();}public void show(){}}''',
             'android/app/Activity.java': '''package android.app; public class Activity extends android.content.Context {
                 public final Application app=new Application();public Application getApplication(){return app;}}''',
             'android/app/Dialog.java': '''package android.app; public class Dialog {
                 public boolean showing=true;public interface Listener{void dismiss(Dialog d);}private Listener listener;
                 public boolean isShowing(){return showing;}public void setOnDismissListener(Listener l){listener=l;}
                 public void dismiss(){if(showing){showing=false;listener.dismiss(this);}}}''',
+            'dev/pgs/I18n.java': 'package dev.pgs; public class I18n { public static String language(){return "en";} public static String t(String text){return text;} }',
             'dev/pgs/DialogInputsTest.java': '''package dev.pgs;
                 import android.app.*;
                 public class DialogInputsTest {
@@ -100,6 +101,12 @@ class DialogInputTests(unittest.TestCase):
                         cbm.denied=true;check(CoordinateClipboard.coordinates(owner).isEmpty());cbm.denied=false;
                         cbm.clip.count=0;check(CoordinateClipboard.coordinates(owner).isEmpty());
                         cbm.description=null;check(CoordinateClipboard.coordinates(owner).isEmpty());
+                        CoordinateClipboard.copy(owner,1.234567,2.345678,"Copied");
+                        check(cbm.writes==1&&cbm.clip.text.toString().equals("1.234567, 2.345678"));
+                        check(android.widget.Toast.last.equals("Copied"));
+                        CoordinateClipboard.copy(owner,91,0,"Copied");check(cbm.writes==1);
+                        cbm.writeDenied=true;CoordinateClipboard.copy(owner,1,2,"Copied");
+                        check(cbm.writes==1&&android.widget.Toast.last.equals("Could not copy coordinates."));
                         owner.clipboard=null;check(CoordinateClipboard.coordinates(owner).isEmpty());
                         DialogLifecycle.bind(owner,dialog,()->calls[0]++,()->login[0],()->calls[1]++,()->calls[2]++);
                         Application.ActivityLifecycleCallbacks cb=owner.app.callback;

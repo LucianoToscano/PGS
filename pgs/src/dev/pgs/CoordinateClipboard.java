@@ -37,11 +37,14 @@ final class CoordinateClipboard {
 
     /** Copies and confirms with a short toast naming what was copied ({@code done}). */
     static void copy(Activity activity, double latitude, double longitude, String done) {
-        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)) return;
-        ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard == null) return;
-        String text = text(latitude, longitude);
-        clipboard.setPrimaryClip(ClipData.newPlainText("Coordinates", text));
-        Toast.makeText(activity, done + ": " + text, Toast.LENGTH_SHORT).show();
+        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180) return;
+        try {
+            ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) throw new IllegalStateException("Clipboard unavailable");
+            clipboard.setPrimaryClip(ClipData.newPlainText("Coordinates", text(latitude,longitude)));
+            Toast.makeText(activity, done, Toast.LENGTH_SHORT).show();
+        } catch(RuntimeException unavailable) {
+            Toast.makeText(activity,"pt-BR".equals(I18n.language())?"Não foi possível copiar as coordenadas.":I18n.t("Could not copy coordinates."),Toast.LENGTH_SHORT).show();
+        }
     }
 }

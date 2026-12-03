@@ -16,6 +16,18 @@ class WorldMapFilterPanelTest(unittest.TestCase):
         self.assertIn('button(ui, I18n.t("Filters"))', self.source)
         self.assertIn("filters.setMinHeight(dp(activity, 48));", self.source)
 
+    def test_floating_search_and_checked_filter_capsules(self):
+        self.assertIn("top.setBackgroundColor(Color.TRANSPARENT)", self.source)
+        self.assertIn("stylePanel(advanced); stylePanel(bottom)", self.source)
+        self.assertIn("search.setPadding(dp(ui,14),0,dp(ui,12),0)", self.source)
+        self.assertIn("styleMapChip(toggle,title);", self.source)
+        self.assertIn("chip.setButtonDrawable((android.graphics.drawable.Drawable)null);", self.source)
+        self.assertIn("boolean checked=chip.isChecked()", self.source)
+        self.assertIn("chip.setContentDescription(title)", self.source)
+        self.assertIn("SettingsUi.shape(ui,fill,24,border)", self.source)
+        self.assertIn("chips.setHorizontalScrollBarEnabled(false)", self.source)
+        self.assertIn("chip.setMinWidth(dp(ui,48))", self.source)
+
     def test_collapsed_by_default_and_can_reopen(self):
         self.assertIn("advanced.setVisibility(View.GONE);", self.source)
         start = self.source.index("filters.setOnClickListener(v -> {")
@@ -32,7 +44,7 @@ class WorldMapFilterPanelTest(unittest.TestCase):
 
     def test_existing_account_settings_and_status_are_preserved(self):
         self.assertIn('AccountProfiles.preferences(activity,"pgs-map")', self.source)
-        self.assertIn('String[] names={"Stops","Gyms","Raids"};', self.source)
+        self.assertIn('String[] names={"Stops","Gyms","Raids","Team GO Rocket"};', self.source)
         self.assertIn("preferences.getBoolean(names[i],false)", self.source)
         self.assertIn("preferences.edit().putBoolean(key,on).apply()", self.source)
         self.assertIn("bottom.addView(coverage); map.setPoiStatus(coverage);", self.source)
@@ -53,8 +65,9 @@ class WorldMapFilterPanelTest(unittest.TestCase):
         self.assertIn("class CappedScroll extends ScrollView", self.source)
         self.assertIn("MapRasterPalette.matrix(MapTheme.dark())", self.source)
         self.assertIn('preferences.getBoolean("classicMapStyle",false)', self.source)
-        self.assertIn("canvas.drawBitmap(bitmap, null, bounds, tilePaint)", self.source)
-        self.assertIn("bounds,tilePaint);return true", self.source)
+        self.assertIn("canvas.drawBitmap(bitmap, null, bounds, lightweightTiles!=null?vectorTilePaint:tilePaint)", self.source)
+        self.assertIn("bounds,bitmapPaint);return true", self.source)
+        self.assertIn("drawParent(canvas,tile,bounds,lightweightTiles,vectorTilePaint)", self.source)
         self.assertIn("poiLayer.draw(canvas)", self.source)
 
 

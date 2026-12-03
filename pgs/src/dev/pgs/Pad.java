@@ -26,7 +26,7 @@ public final class Pad {
     private final SettingsPanel settings;
     private View launcher;
     private VgpToggle vgpToggle;
-    private int appliedUiScale;
+    private int appliedUiScale,appliedJoystickRadius=-1;
     private int appliedWindowWidth,appliedWindowHeight;
     private final Rect appliedWindowBounds=new Rect();
     private LinearLayout joystickOverlay;
@@ -365,16 +365,19 @@ public final class Pad {
     private void applyMapScale(){
         if(launcher==null||launcher.getWidth()==0||parent.getWidth()==0)return;
         Rect safe=UiViewport.bounds(parent);
-        int percent=Control.uiScalePercent();
-        if(appliedUiScale==percent&&appliedWindowWidth==parent.getWidth()&&appliedWindowHeight==parent.getHeight()&&appliedWindowBounds.equals(safe))return;
+        int percent=Control.uiScalePercent(),radius=Control.joystickRadiusDp();
+        if(appliedUiScale==percent&&appliedJoystickRadius==radius&&appliedWindowWidth==parent.getWidth()&&appliedWindowHeight==parent.getHeight()&&appliedWindowBounds.equals(safe))return;
         Rect previousSafe=appliedWindowBounds.isEmpty()?safe:new Rect(appliedWindowBounds);
         appliedWindowBounds.set(safe);appliedWindowWidth=parent.getWidth();appliedWindowHeight=parent.getHeight();
-        appliedUiScale=percent;float scale=percent/100f;
+        appliedUiScale=percent;appliedJoystickRadius=radius;float scale=percent/100f;
         for(View view:new View[]{launcher,joystickOverlay,cooldownTimer,localTime,vgpToggle,vgpActivity,vgpMarker,mapCatchBadge,transferToggle,gameRoutesOverlay,gymFeedOverlay,gymAutomationStatus,shundoOverlay,shinyBadge,shinyMark,encounterBadge}){
             if(view==null)continue;
             float x=view.getX(),y=view.getY();
             int oldWidth=OverlayDrag.visualWidth(view),oldHeight=OverlayDrag.visualHeight(view);
-            float fitted=UiViewportPolicy.fit(scale,view.getWidth(),view.getHeight(),safe.width(),safe.height());
+            // The original 100 dp Stick has a 38 dp disc (half width minus 12 dp inset).
+            // Independent scale is requested only for the joystick and still fits the safe viewport.
+            float requested=view==joystickOverlay&&radius>0?radius/38f:scale;
+            float fitted=UiViewportPolicy.fit(requested,view.getWidth(),view.getHeight(),safe.width(),safe.height());
             view.setPivotX(0);view.setPivotY(0);view.setScaleX(fitted);view.setScaleY(fitted);
             view.setX(UiViewportPolicy.resizePosition(x,previousSafe.left,previousSafe.right,oldWidth,safe.left,safe.right,OverlayDrag.visualWidth(view)));
             view.setY(UiViewportPolicy.resizePosition(y,previousSafe.top,previousSafe.bottom,oldHeight,safe.top,safe.bottom,OverlayDrag.visualHeight(view)));
@@ -402,6 +405,7 @@ public final class Pad {
         if(proximityPocket!=null)proximityPocket.sync(!closed&&Control.proximityPocketMode()&&!settings.isVisible()
                 &&!(quickMenu!=null&&quickMenu.isShowing())&&!stick.isHeld());
         refreshJoystickVisibility();
+        stick.refreshSkin();
         applyMapScale();
         if(gymFeedOverlay!=null)gymFeedOverlay.refresh(!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing()));
         boolean black=ShundoSniper.dark()&&!settings.isVisible();
@@ -442,7 +446,17 @@ public final class Pad {
         String routeReward=Control.takeGameRoutesRewardNotice();
         if(!routeReward.isEmpty()&&!overlaysHidden)Toast.makeText(activity,routeReward,Toast.LENGTH_LONG).show();
         if(gameRoutesOverlay!=null)gameRoutesOverlay.refresh(!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing()));
-        if(cooldownTimer!=null){cooldownTimer.setVisibility(Control.cooldownOverlay()?View.VISIBLE:View.GONE);setTextIfChanged(cooldownTimer,"☰  "+Cooldown.label());int cooldownColor=Cooldown.remaining()>0?SettingsUi.warn():accent();if(cooldownTimer.getCurrentTextColor()!=cooldownColor)cooldownTimer.setTextColor(cooldownColor);}
+        if(cooldownTimer!=null){
+            boolean visible=Control.cooldownOverlay();
+            cooldownTimer.setVisibility(visible?View.VISIBLE:View.GONE);
+            if(visible){
+                Cooldown.Display display=Cooldown.display();
+                setTextIfChanged(cooldownTimer,"☰  "+display.label);
+                if(!display.description.contentEquals(String.valueOf(cooldownTimer.getContentDescription())))cooldownTimer.setContentDescription(display.description);
+                int cooldownColor=CooldownState.displayColor(display.remaining,Control.cooldownWaitColor(),Control.darkTheme());
+                if(cooldownTimer.getCurrentTextColor()!=cooldownColor)cooldownTimer.setTextColor(cooldownColor);
+            }
+        }
         // The view combines this Pad-side gate with Control.localTimeOverlay()/desiredEnabled() and its own throttle;
         // a false gate (settings open, quick menu up, or overlays hidden) stops its clock work entirely.
         if(localTime!=null){localTime.refresh(!overlaysHidden&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing()));if(localTimeDrag!=null&&localTime.getVisibility()==View.VISIBLE)localTimeDrag.refreshBounds();}
@@ -813,9 +827,33 @@ public final class Pad {
         }
         // Original supplied PNGs; keep a vector fallback for unreadable runtime assets.
         private final Bitmap baseSprite, knobSprite, arrowSprite;
+        private Bitmap customBase;
+        private long skinRevision=-1;
+        private final Path skinClip=new Path();
         private final Paint spritePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final RectF spriteBounds = new RectF();
 
+        void refreshSkin(){
+            if(closed)return;
+            long revision=JoystickSkin.revision();
+            if(revision==skinRevision)return;
+            skinRevision=revision;
+            JoystickSkin.load(getContext(),bitmap->{
+                if(closed||skinRevision!=revision||JoystickSkin.revision()!=revision){
+                    if(bitmap!=null)bitmap.recycle();return;
+                }
+                customBase=bitmap;invalidate();
+            });
+        }
+        private void drawCustomBase(Canvas canvas,float cx,float cy,float radius){
+            if(customBase==null)return;
+            float scale=2f*radius/Math.max(customBase.getWidth(),customBase.getHeight());
+            float halfW=customBase.getWidth()*scale/2,halfH=customBase.getHeight()*scale/2;
+            spriteBounds.set(cx-halfW,cy-halfH,cx+halfW,cy+halfH);
+            skinClip.reset();skinClip.addCircle(cx,cy,radius,Path.Direction.CW);
+            int save=canvas.save();canvas.clipPath(skinClip);
+            canvas.drawBitmap(customBase,null,spriteBounds,spritePaint);canvas.restoreToCount(save);
+        }
         private Bitmap loadJoystickSprite(String name) {
             try (java.io.InputStream in = PgAssets.open(getContext(), "pgs/joystick/" + name)) {
                 return BitmapFactory.decodeStream(in);
@@ -838,7 +876,7 @@ public final class Pad {
             int rim = dark ? 0xe59ca0a5 : 0xe5e8eaed;
             int white = enabled ? 0xffffffff : 0xffd6d9dd;
             paint.setStyle(Paint.Style.FILL);
-            boolean originals = baseSprite != null && knobSprite != null && arrowSprite != null;
+            boolean originals = (customBase != null || baseSprite != null) && knobSprite != null && arrowSprite != null;
             float magnitude = (float)Math.hypot(x, y);
             float kx = cx+x*radius*(float)JoystickLock.PADLOCK_OFFSET;
             float ky = cy+y*radius*(float)JoystickLock.PADLOCK_OFFSET;
@@ -849,7 +887,8 @@ public final class Pad {
                 paint.setColor(0x44000000);
                 canvas.drawCircle(cx, cy, radius, paint);
                 spritePaint.setAlpha(enabled ? 255 : 180);
-                drawSprite(canvas, baseSprite, cx, cy, radius);
+                if(customBase!=null)drawCustomBase(canvas,cx,cy,radius);
+                else drawSprite(canvas, baseSprite, cx, cy, radius);
                 if (magnitude > 0f && enabled) {
                     // The source arrow is left-facing in its 588px square.
                     // Rotate the complete image around its original centre, preserving the trace.
@@ -869,6 +908,7 @@ public final class Pad {
             } else {
                 paint.setColor(base);
                 canvas.drawCircle(cx, cy, radius, paint);
+                if(customBase!=null){spritePaint.setAlpha(enabled?255:180);drawCustomBase(canvas,cx,cy,radius);}
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setColor(rim);
                 paint.setStrokeWidth(radius * .035f);

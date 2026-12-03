@@ -135,7 +135,7 @@ public final class GpxCodecTest {
         }
 
         // --- Round trip: write then read reproduces name and ordered points exactly ---
-        double[][] points = {{41.384210, 2.179990}, {-41.5, -2.25}, {0.0, 123.456789}};
+        double[][] points = {{41.384210, 2.179990}, {-41.5, -2.25}, {-0.0, 123.456789}};
         GpxRoute original = new GpxRoute("Trip & <friends>", points);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         GpxCodec.write(out, original);
@@ -147,6 +147,7 @@ public final class GpxCodecTest {
         check(back.get(0).name.equals("Trip & <friends>"), "Name escaping round-trips");
         double[][] r = back.get(0).points();
         check(r.length == points.length, "Round-trip point count matches");
+        check(java.util.Arrays.deepEquals(points,r),"Exact numeric round trip, including signed zero");
         for (int i = 0; i < points.length; i++)
             check(r[i][0] == points[i][0] && r[i][1] == points[i][1], "Round-trip point " + i + " matches exactly");
 

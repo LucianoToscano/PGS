@@ -72,7 +72,7 @@ public final class MapSearchDialog {
         EditText input = new EditText(ui);
         input.setHint(I18n.t("Place, address or coordinates"));
         input.setSingleLine(true);
-        // No live autocomplete: results appear only on an explicit Search action.
+        // Offline suggestions while typing; Photon receives only explicit Search requests.
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(QUERY_LIMIT) });
@@ -105,6 +105,11 @@ public final class MapSearchDialog {
 
         Controller controller = new Controller(activity, lat, lon, input, searchButton, status, resultList, callback);
 
+        input.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){controller.inputChanged();}
+            public void afterTextChanged(android.text.Editable s){}
+        });
         pasteButton.setOnClickListener(v -> controller.pasteAndPreview());
         searchButton.setOnClickListener(v -> controller.runSearch());
         input.setOnEditorActionListener((v, actionId, event) -> {
@@ -124,7 +129,7 @@ public final class MapSearchDialog {
             } else {
                 status.setText(I18n.t("Type a place or coordinates and tap Search."));
             }
-            input.requestFocus();
+            input.requestFocus();controller.loadLocalSuggestions();
         });
         dialog.show();
         return dialog;
@@ -142,12 +147,13 @@ public final class MapSearchDialog {
         final Selection callback;
         final Handler main = new Handler(Looper.getMainLooper());
         final ThreadPoolExecutor executor =
-            new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<Runnable>());
+            new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<Runnable>(2));
         final PlaceSearchClient client;
         AlertDialog dialog;
         /** Bumped on each new search and on close so stale background completions are ignored. */
         int generation;
-        boolean closed;
+        boolean closed,explicitSearch;
+        List<SavedPlaces.Entry> favorites=java.util.Collections.emptyList();
 
         Controller(Activity activity, double biasLat, double biasLon, EditText input, Button searchButton,
                    TextView status, LinearLayout resultList, Selection callback) {
@@ -156,6 +162,49 @@ public final class MapSearchDialog {
             this.input = input; this.searchButton = searchButton; this.status = status;
             this.resultList = resultList; this.callback = callback;
             this.client = new PlaceSearchClient();
+        }
+
+        void loadLocalSuggestions(){
+            try{executor.execute(()->{
+                List<SavedPlaces.Entry> loaded=java.util.Collections.emptyList();
+                try{loaded=new SavedPlaces(activity).read().entries;}catch(RuntimeException unavailable){}
+                final List<SavedPlaces.Entry> result=loaded;
+                main.post(()->{if(closed)return;favorites=result;if(!explicitSearch)showLocalSuggestions();});
+            });}catch(java.util.concurrent.RejectedExecutionException unavailable){}
+        }
+        void inputChanged(){
+            if(closed)return;
+            ++generation;explicitSearch=false;searchButton.setEnabled(client!=null);showLocalSuggestions();
+        }
+        /** No network, clipboard reads or automatic location changes in this method. */
+        private void showLocalSuggestions(){
+            if(closed)return;
+            resultList.removeAllViews();
+            String query=input.getText().toString().trim(),needle=query.toLowerCase(java.util.Locale.ROOT);
+            double[] point=CoordinateInput.find(query);
+            if(point!=null){
+                status.setText(tr("Coordinate preview — select to show on map","Prévia de coordenadas — selecione para mostrar no mapa"));
+                resultList.addView(resultRow(new Place(CoordinateClipboard.text(point[0],point[1]),tr("Local preview","Prévia local"),point[0],point[1])));
+                return;
+            }
+            if(CoordinateInput.containsLink(query)||CoordinateInput.shortLink(query)){
+                status.setText(tr("Use a full supported map link or coordinates","Use um link completo compatível ou coordenadas"));return;
+            }
+            if(needle.length()<2){status.setText(I18n.t("Type a place or coordinates and tap Search."));return;}
+            int count=0;
+            for(SavedPlaces.Entry e:favorites){
+                if(count>=12)break;
+                if(e.name.toLowerCase(java.util.Locale.ROOT).contains(needle)){
+                    resultList.addView(resultRow(new Place(e.name,tr("Favorite — offline","Favorito — offline"),e.latitude,e.longitude)));count++;
+                }
+            }
+            for(Hotspots.Spot e:Hotspots.ALL){
+                if(count>=12)break;
+                if((e.name+" "+e.city+" "+e.country).toLowerCase(java.util.Locale.ROOT).contains(needle)){
+                    resultList.addView(resultRow(new Place(e.name,e.city+", "+e.country,e.latitude,e.longitude)));count++;
+                }
+            }
+            status.setText(count+" "+tr("local suggestions. Tap Search for online results.","sugestões locais. Toque em Buscar para resultados online."));
         }
 
         void pasteAndPreview() {
@@ -176,6 +225,7 @@ public final class MapSearchDialog {
 
         void runSearch() {
             if (closed) return;
+            explicitSearch=true;
             String query = input.getText().toString().trim();
             // Coordinates and explicit map/geo links need no network lookup: preview them immediately.
             double[] point = CoordinateInput.find(query);
@@ -230,7 +280,7 @@ public final class MapSearchDialog {
                     }
                 });
             } catch (java.util.concurrent.RejectedExecutionException shuttingDown) {
-                // Dialog is closing; nothing more to do.
+                if(!closed){searchButton.setEnabled(client!=null);status.setText(tr("Search busy. Try again.","Busca ocupada. Tente novamente."));}
             }
         }
 

@@ -9,6 +9,8 @@ import java.util.Locale;
 final class AccountsDialog {
     static void show(Activity activity) {
         android.content.Context ui=MapTheme.wrap(activity);
+        final TrainerPrivacyPolicy.State privacy=Control.trainerPrivacy();
+        final java.util.ArrayList<AlertDialog> children=new java.util.ArrayList<>();
         LinearLayout body=new LinearLayout(ui);body.setOrientation(1);int pad=MapTheme.dp(activity,16);body.setPadding(pad,pad,pad,pad);
         TextView status=new TextView(ui);status.setText(AccountProfiles.status());status.setTextSize(16);body.addView(status);
         TextView explanation=new TextView(ui);
@@ -27,43 +29,77 @@ final class AccountsDialog {
         java.util.LinkedHashMap<String,TextView> labels=new java.util.LinkedHashMap<>();
         java.util.LinkedHashMap<String,Button> mains=new java.util.LinkedHashMap<>();
         java.util.LinkedHashMap<String,String> names=new java.util.LinkedHashMap<>();
-        Runnable marks=()->{for(java.util.Map.Entry<String,TextView> e:labels.entrySet())e.getValue().setText(title(e.getKey(),names.get(e.getKey())));
+        java.util.LinkedHashMap<String,Integer> ordinals=new java.util.LinkedHashMap<>();
+        java.util.function.Function<String,String> display=id->privacy.display(names.get(id),ordinals.getOrDefault(id,0));
+        Runnable marks=()->{if(Control.trainerPrivacy()!=privacy)return;for(java.util.Map.Entry<String,TextView> e:labels.entrySet())e.getValue().setText(title(e.getKey(),display.apply(e.getKey())));
             for(java.util.Map.Entry<String,Button> e:mains.entrySet())e.getValue().setVisibility(e.getKey().equals(AccountProfiles.mainId())?android.view.View.GONE:android.view.View.VISIBLE);};
         if(store!=null)for(AccountProfileStore.Profile profile:store.list()){
             LinearLayout row=new LinearLayout(ui);row.setOrientation(1);row.setPadding(0,pad/2,0,pad/2);
-            TextView label=new TextView(ui);label.setText(title(profile.id,profile.label));label.setTextSize(17);row.addView(label);
-            labels.put(profile.id,label);names.put(profile.id,profile.label);
-            try{android.util.AtomicFile f=new android.util.AtomicFile(store.dataFile(profile.id,"pgs-location-state-v1.txt"));
+            names.put(profile.id,profile.label);ordinals.put(profile.id,ordinals.size()+1);
+            TextView label=new TextView(ui);label.setText(title(profile.id,display.apply(profile.id)));label.setTextSize(17);row.addView(label);
+            labels.put(profile.id,label);
+            if(!privacy.privateMode())try{android.util.AtomicFile f=new android.util.AtomicFile(store.dataFile(profile.id,"pgs-location-state-v1.txt"));
                 LocationState location=LocationState.decode(new String(f.readFully(),java.nio.charset.StandardCharsets.UTF_8));
                 TextView coords=new TextView(ui);coords.setText(String.format(Locale.US,"%.5f, %.5f",location.latitude,location.longitude));row.addView(coords);
             }catch(Exception ignored){}
             LinearLayout actions=new LinearLayout(ui);actions.setGravity(Gravity.END);row.addView(actions);
             Button rename=new Button(ui);rename.setText(I18n.t("Rename"));actions.addView(rename);
-            rename.setOnClickListener(v->{EditText name=new EditText(ui);name.setSingleLine(true);name.setText(names.get(profile.id));new AlertDialog.Builder(ui).setTitle(I18n.t("Account name")).setView(name).setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),(d,w)->{String value=name.getText().toString();AccountProfiles.rename(profile.id,value,()->{names.put(profile.id,value);label.setText(title(profile.id,value));});}).show();});
+            rename.setOnClickListener(v->{
+                if(Control.trainerPrivacy()!=privacy)return;
+                EditText name=new EditText(ui);name.setSingleLine(true);
+                if(!privacy.privateMode())name.setText(names.get(profile.id));else name.setHint(I18n.t("New account label"));
+                showChild(activity,children,new AlertDialog.Builder(ui).setTitle(I18n.t("Account name")).setView(name)
+                    .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),(d,w)->{
+                        if(Control.trainerPrivacy()!=privacy)return;
+                        String value=name.getText().toString();
+                        AccountProfiles.rename(profile.id,value,()->{names.put(profile.id,value);if(Control.trainerPrivacy()==privacy)label.setText(title(profile.id,display.apply(profile.id)));});
+                    }).create());
+            });
             Button makeMain=new Button(ui);makeMain.setText(I18n.t("Make main"));actions.addView(makeMain);mains.put(profile.id,makeMain);
             makeMain.setVisibility(profile.id.equals(AccountProfiles.mainId())?android.view.View.GONE:android.view.View.VISIBLE);
-            makeMain.setOnClickListener(v->apply(activity,AccountProfiles.globalSettings(),profile.id,names.get(profile.id),marks,null));
+            makeMain.setOnClickListener(v->{if(Control.trainerPrivacy()==privacy)apply(activity,children,privacy,AccountProfiles.globalSettings(),profile.id,display.apply(profile.id),marks,null);});
             Button change=new Button(ui);change.setText(I18n.t("Switch"));change.setEnabled(AccountProfiles.canSwitch()&&!profile.id.equals(AccountProfiles.currentId()));actions.addView(change);
             if(!profile.id.equals(AccountProfiles.currentId()))switches.add(change);
-            change.setOnClickListener(v->confirm(activity,profile));rows.addView(row);
+            change.setOnClickListener(v->{if(Control.trainerPrivacy()==privacy)confirm(activity,children,privacy,profile.id,display.apply(profile.id));});rows.addView(row);
             Button delete=new Button(ui);delete.setText(I18n.t("Delete"));delete.setEnabled(AccountProfiles.canDelete(profile.id));actions.addView(delete);deletions.put(delete,profile.id);
             delete.setContentDescription(profile.id.equals(AccountProfiles.currentId())?I18n.t("Switch accounts before deleting the current account"):I18n.t("Delete saved account"));
-            delete.setOnClickListener(v->new AlertDialog.Builder(ui).setTitle(I18n.format("Delete %1$s?", String.valueOf((Object)(profile.label))))
-                .setMessage(I18n.format("Remove this saved sign-in, settings, location, favorites and routes from this device? Your Pokémon GO account will not be deleted.%1$s", String.valueOf((Object)((AccountProfiles.deleteTakesSettings(profile.id)?"\n\n"+names.get(AccountProfiles.currentId())+" becomes the main account and keeps the global settings in use now, replacing its own saved settings.":"")))))
-                .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Delete"),(d,w)->AccountProfiles.delete(activity,profile.id,()->{switches.remove(change);deletions.remove(delete);rows.removeView(row);labels.remove(profile.id);mains.remove(profile.id);marks.run();})).show());
+            delete.setOnClickListener(v->{
+                if(Control.trainerPrivacy()!=privacy)return;
+                showChild(activity,children,new AlertDialog.Builder(ui).setTitle(I18n.format("Delete %1$s?",display.apply(profile.id)))
+                    .setMessage(I18n.format("Remove this saved sign-in, settings, location, favorites and routes from this device? Your Pokémon GO account will not be deleted.%1$s",
+                        AccountProfiles.deleteTakesSettings(profile.id)?"\n\n"+display.apply(AccountProfiles.currentId())+" becomes the main account and keeps the global settings in use now, replacing its own saved settings.":""))
+                    .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Delete"),(d,w)->{
+                        if(Control.trainerPrivacy()!=privacy)return;
+                        AccountProfiles.delete(activity,profile.id,()->{switches.remove(change);deletions.remove(delete);rows.removeView(row);labels.remove(profile.id);mains.remove(profile.id);marks.run();});
+                    }).create());
+            });
         }
         global.setOnCheckedChangeListener((v,checked)->{if(checked==AccountProfiles.globalSettings())return;
-            String main=AccountProfiles.mainId();apply(activity,checked,main,names.get(main),marks,()->global.setChecked(!checked));});
+            if(Control.trainerPrivacy()!=privacy)return;
+            String main=AccountProfiles.mainId();apply(activity,children,privacy,checked,main,display.apply(main),marks,()->global.setChecked(!checked));});
         Button add=new Button(ui);add.setText(I18n.t("Add account"));add.setEnabled(AccountProfiles.canSwitch());body.addView(add);
         Button reset=new Button(ui);reset.setText(I18n.t("Reset sign-in choices"));body.addView(reset);
-        reset.setOnClickListener(v->new AlertDialog.Builder(ui).setTitle(I18n.t("Reset sign-in choices?"))
-            .setMessage(I18n.t("The game will restart and ask for your date of birth again. Enter your own date of birth to see the sign-in methods available to you."))
-            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Reset"),(d,w)->AccountProfiles.resetSignIn()).show());
-        add.setOnClickListener(v->{EditText label=new EditText(ui);label.setSingleLine(true);label.setHint(I18n.t("Account name"));new AlertDialog.Builder(ui).setTitle(I18n.t("Add account")).setMessage(I18n.t("Create a separate profile, then sign in with Google or PTC.")).setView(label).setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Continue"),(d,w)->{try{String name=label.getText().toString().trim();AccountProfiles.add(activity,name.isEmpty()?"New account":name);}catch(Exception error){Toast.makeText(activity,I18n.t("Could not add account"),Toast.LENGTH_SHORT).show();}}).show();});
+        reset.setOnClickListener(v->{
+            if(Control.trainerPrivacy()!=privacy)return;
+            showChild(activity,children,new AlertDialog.Builder(ui).setTitle(I18n.t("Reset sign-in choices?"))
+                .setMessage(I18n.t("The game will restart and ask for your date of birth again. Enter your own date of birth to see the sign-in methods available to you."))
+                .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Reset"),(d,w)->{if(Control.trainerPrivacy()==privacy)AccountProfiles.resetSignIn();}).create());
+        });
+        add.setOnClickListener(v->{
+            if(Control.trainerPrivacy()!=privacy)return;
+            EditText label=new EditText(ui);label.setSingleLine(true);label.setHint(I18n.t("Account name"));
+            showChild(activity,children,new AlertDialog.Builder(ui).setTitle(I18n.t("Add account")).setMessage(I18n.t("Create a separate profile, then sign in with Google or PTC.")).setView(label)
+                .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Continue"),(d,w)->{
+                    if(Control.trainerPrivacy()!=privacy)return;
+                    try{String name=label.getText().toString().trim();AccountProfiles.add(activity,name.isEmpty()?"New account":name);}
+                    catch(Exception error){Toast.makeText(activity,I18n.t("Could not add account"),Toast.LENGTH_SHORT).show();}
+                }).create());
+        });
         AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(I18n.t("Accounts")).setView(body).setPositiveButton(I18n.t("Close"),null).create();
         android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable refresh=new Runnable(){public void run(){
             if(!dialog.isShowing())return;
+            if(Control.trainerPrivacy()!=privacy){dismissChildren(children);dialog.dismiss();return;}
             status.setText(AccountProfiles.status());
             boolean enabled=AccountProfiles.canSwitch();add.setEnabled(enabled);global.setEnabled(enabled);
             for(Button button:mains.values())button.setEnabled(enabled);
@@ -73,24 +109,31 @@ final class AccountsDialog {
             handler.postDelayed(this,500);
         }};
         dialog.setOnShowListener(d->{MapTheme.fullScreen(dialog);MapTheme.style(body);MapTheme.styleButtons(dialog);handler.post(refresh);});
-        DialogLifecycle.bind(activity,dialog,()->handler.removeCallbacksAndMessages(null));dialog.show();
+        DialogLifecycle.bind(activity,dialog,()->{handler.removeCallbacksAndMessages(null);dismissChildren(children);});dialog.show();
     }
     private static String title(String id,String label){
         return label+(id.equals(AccountProfiles.currentId())?" (current)":"")+(id.equals(AccountProfiles.mainId())?" · Main":"");
     }
     /** Saves the global-settings choice, asking first when it means restarting with other settings. */
-    private static void apply(Activity activity,boolean on,String main,String mainName,Runnable saved,Runnable cancelled){
+    private static void showChild(Activity activity,java.util.List<AlertDialog> children,AlertDialog child){
+        children.add(child);DialogLifecycle.bind(activity,child,()->children.remove(child));child.show();
+    }
+    private static void dismissChildren(java.util.List<AlertDialog> children){
+        for(AlertDialog child:new java.util.ArrayList<>(children))if(child.isShowing())child.dismiss();
+        children.clear();
+    }
+    private static void apply(Activity activity,java.util.List<AlertDialog> children,TrainerPrivacyPolicy.State privacy,boolean on,String main,String mainName,Runnable saved,Runnable cancelled){
         if(!AccountProfiles.settingsChangeNeedsRestart(on,main)){AccountProfiles.setGlobalSettings(on,main,saved);return;}
         String message=on?"The game restarts and this account uses "+mainName+"'s settings. This account's own settings are kept for when global settings are off."
             :I18n.t("The game restarts with this account's own settings.");
-        new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(I18n.t("Restart to load settings?")).setMessage(message)
+        showChild(activity,children,new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(I18n.t("Restart to load settings?")).setMessage(message)
             .setNegativeButton(I18n.t("Cancel"),(d,w)->{if(cancelled!=null)cancelled.run();})
             .setOnCancelListener(d->{if(cancelled!=null)cancelled.run();})
-            .setPositiveButton(I18n.t("Restart"),(d,w)->AccountProfiles.setGlobalSettings(on,main,saved)).show();
+            .setPositiveButton(I18n.t("Restart"),(d,w)->{if(Control.trainerPrivacy()==privacy)AccountProfiles.setGlobalSettings(on,main,saved);}).create());
     }
-    private static void confirm(Activity activity,AccountProfileStore.Profile profile){
-        new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(I18n.format("Switch to %1$s?", String.valueOf((Object)(profile.label))))
+    private static void confirm(Activity activity,java.util.List<AlertDialog> children,TrainerPrivacyPolicy.State privacy,String id,String display){
+        showChild(activity,children,new AlertDialog.Builder(MapTheme.wrap(activity)).setTitle(I18n.format("Switch to %1$s?",display))
             .setMessage(I18n.t("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet."))
-            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Switch"),(d,w)->AccountProfiles.switchTo(activity,profile.id)).show();
+            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Switch"),(d,w)->{if(Control.trainerPrivacy()==privacy)AccountProfiles.switchTo(activity,id);}).create());
     }
 }

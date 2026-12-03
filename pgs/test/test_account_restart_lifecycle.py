@@ -32,9 +32,11 @@ public static void setThreadPolicy(ThreadPolicy p){}}''',
 static android.app.Activity activity; static java.util.List<String> events=new java.util.ArrayList<>();
 static android.app.Activity accountActivity(){return activity;}
 static void event(String k,String d){events.add(k+":"+d);}
+static TrainerPrivacyPolicy.State trainerPrivacy(){return TrainerPrivacyPolicy.defaults();}
 static void retargetSettings(java.io.File f){}
 static void flushAccountWrites() throws java.io.IOException{}
 static void quiesceAccounts() throws java.io.IOException{}}''',
+    'dev/pgs/I18n.java': 'package dev.pgs; final class I18n {static String t(String value){return value;}}',
     'dev/pgs/AccountProfileStore.java': '''package dev.pgs; class AccountProfileStore {
 static class Profile {String id="default",label="Default";}
 AccountProfileStore(java.io.File f){} Profile selected(){return new Profile();}
@@ -102,7 +104,7 @@ class AccountRestartLifecycleTests(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding='utf-8')
                 sources.append(path)
-            sources += [ROOT / 'src/dev/pgs/AccountProfiles.java', ROOT / 'src/dev/pgs/AccountCommandState.java']
+            sources += [ROOT / 'src/dev/pgs/AccountProfiles.java', ROOT / 'src/dev/pgs/AccountCommandState.java', ROOT / 'src/dev/pgs/TrainerPrivacyPolicy.java']
             result = subprocess.run([str(javac), '-encoding', 'UTF-8', '-d', directory, *map(str, sources)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             result = subprocess.run([str(java), '-cp', directory, 'dev.pgs.RestartLifecycleTest'], capture_output=True, text=True, timeout=20)

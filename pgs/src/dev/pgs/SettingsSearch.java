@@ -275,6 +275,10 @@ final class SettingsSearch {
         put(DESCRIPTIONS, "Research", "Auto-claim, delete and catch field research.");
         put(DESCRIPTIONS, "Halloween 2026", "Event preferences for Halloween 2026.");
         put(DESCRIPTIONS, "Go Wild November 2026", "Event preferences for GO Wild Area 2026.");
+        put(DESCRIPTIONS, "Trainer privacy", "Hide account labels or show a visual alias. Experimental game text masking is not guaranteed for streaming.");
+        put(DESCRIPTIONS, "Privacidade do treinador", "Ocultar nomes de contas ou mostrar apelido visual. A ocultação experimental no jogo não garante proteção em lives.");
+        put(SYNONYMS, "Trainer privacy", "conceal username hide trainer streamer privacy alias");
+        put(SYNONYMS, "Privacidade do treinador", "ocultar esconder nome treinador apelido streamer live privacidade");
         put(DESCRIPTIONS, "Dark theme", "Switch the whole interface between the dark and light palette.");
         put(DESCRIPTIONS, "UI scale", "Resize the joystick and map overlays.");
         put(DESCRIPTIONS, "Lucky Egg on Ultra and Best Friends", "Use a Lucky Egg to double the friendship XP when you reach Ultra or Best Friends.");

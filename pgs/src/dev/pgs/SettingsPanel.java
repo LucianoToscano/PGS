@@ -6,6 +6,7 @@ import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.text.InputType;
+import android.text.InputFilter;
 import android.view.*;
 import android.widget.*;
 import java.util.Locale;
@@ -68,7 +69,7 @@ final class SettingsPanel {
     private int current=-1, homeScroll;
     private Switch incubatorSwitch, eggPreviewSwitch, questPreviewSwitch;
     private Button incubatorPriority;
-    private Button uiScale, languageChoice;
+    private Button uiScale, languageChoice, joystickSize;
     private TextView incubatorStatus, eggPreviewStatus, questPreviewStatus;
     // Primary action and cycle/dialog rows.
     private Button mapTap, throwGrade, throwVariety, storageIv, ivCatchMode, ivOwnedMode, itemSettings, cameraSample, interactionCapture, transferKeepList;
@@ -423,6 +424,10 @@ final class SettingsPanel {
         launch(core, "World map", host::openMap);
         joystickSwitch = switchRow(core, "Show joystick"); joystickSwitch.setChecked(Control.joystickVisible());
         joystickSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.joystickVisible())return; host.setJoystickVisible(checked); });
+        joystickSize=button(joystickSizeLabel());core.addView(joystickSize);
+        joystickSize.setOnClickListener(v->chooseJoystickSize());
+        Button joystickSkin=button(sizeText("Joystick image","Imagem do joystick"));core.addView(joystickSkin);
+        joystickSkin.setOnClickListener(v->chooseJoystickSkin());
         idleWalkSwitch = switchRow(core, "Idle walking");idleWalkSwitch.setChecked(Control.idleWalking());
         idleWalkSwitch.setOnCheckedChangeListener((v,checked)->{if(checked!=Control.idleWalking())Control.setIdleWalking(checked);});
         caption(core, "When idle, start walking in a circle. Speed 0 pauses it.");
@@ -438,12 +443,16 @@ final class SettingsPanel {
         LinearLayout overlays = group(loc, "Cooldown & time");
         cooldownSwitch = switchRow(overlays, "Cooldown overlay"); cooldownSwitch.setChecked(Control.cooldownOverlay());
         cooldownSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.cooldownOverlay())return; Control.setCooldownOverlay(cooldownSwitch.isChecked()); host.refresh(); });
+        Button cooldownColor=button(sizeText("Cooldown wait color","Cor do cooldown durante a espera"));overlays.addView(cooldownColor);
+        cooldownColor.setOnClickListener(v->chooseCooldownColor());
         launch(overlays, "Cooldown history", () -> Cooldown.show(activity));
         skipTeleportSwitch = switchRow(overlays, "Skip teleport confirmation"); skipTeleportSwitch.setChecked(Control.skipTeleportConfirm());
         skipTeleportSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.skipTeleportConfirm())return; Control.setSkipTeleportConfirm(checked); });
         localTimeSwitch = switchRow(overlays, "Show local time"); localTimeSwitch.setChecked(Control.localTimeOverlay());
         localTimeSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.localTimeOverlay())return; Control.setLocalTimeOverlay(localTimeSwitch.isChecked()); host.refresh(); });
         caption(overlays, "Time at your spoofed location.");
+        Button clockStyle=button(sizeText("Local clock appearance","Aparência do relógio local"));overlays.addView(clockStyle);
+        clockStyle.setOnClickListener(v->chooseLocalClock());
         LinearLayout encounters = group(loc, "Encounter counter");
         encounterCounterSwitch = switchRow(encounters, "Count encounters"); encounterCounterSwitch.setChecked(Control.encounterCounter());
         encounterCounterSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.encounterCounter())return; Control.setEncounterCounter(encounterCounterSwitch.isChecked()); host.refresh(); });
@@ -845,6 +854,8 @@ final class SettingsPanel {
         caption(language,"Takes effect after restarting the game.");
         refreshLanguageChoice();
         LinearLayout look = group(page, "Interface");
+        Button privacy=button(privacyText("Trainer privacy","Privacidade do treinador"));look.addView(privacy);
+        privacy.setOnClickListener(v->chooseTrainerPrivacy());
         darkSwitch = switchRow(look, "Dark theme"); darkSwitch.setChecked(Control.darkTheme());
         darkSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.darkTheme())return; Control.setDarkTheme(checked); host.applyTheme(); });
         uiScale=button("UI scale: "+Control.uiScalePercent()+"%");look.addView(uiScale);
@@ -907,6 +918,53 @@ final class SettingsPanel {
         String code=Control.pgsLanguage();
         String name=LanguagePrefs.SYSTEM.equals(code)?I18n.t("System"):LanguagePrefs.nativeName(code);
         set(languageChoice,I18n.t("PGS language")+": "+name);
+    }
+
+    private static String privacyText(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
+    private void chooseTrainerPrivacy(){
+        Context ui=dialogContext();TrainerPrivacyPolicy.State current=Control.trainerPrivacy();
+        LinearLayout form=new LinearLayout(ui);form.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ui,16);form.setPadding(pad,0,pad,pad);
+        TextView note=new TextView(ui);note.setText(privacyText("Visual privacy only. It never changes your real trainer name, account ID or sign-in. Account labels and coordinates are hidden in this app when enabled.",
+            "Privacidade visual. Não altera seu nome real, ID da conta ou login. Nomes e coordenadas das contas ficam ocultos nos menus do aplicativo quando ativada."));form.addView(note);
+        RadioGroup modes=new RadioGroup(ui);String[] labels={privacyText("Original name","Nome original"),privacyText("Hide name (blank)","Ocultar nome (vazio)"),privacyText("Visual alias","Apelido visual")};
+        for(int i=0;i<labels.length;i++){RadioButton b=new RadioButton(ui);b.setId(100+i);b.setText(labels[i]);modes.addView(b);}
+        modes.check(100+current.mode);form.addView(modes);
+        EditText alias=new EditText(ui);alias.setSingleLine(true);alias.setText(current.alias);
+        alias.setFilters(new InputFilter[]{new InputFilter.LengthFilter(TrainerPrivacyPolicy.MAX_ALIAS)});
+        alias.setHint(privacyText("1–24 ASCII letters/digits, space, _, - or .","1–24 letras ASCII/dígitos, espaço, _, - ou ."));form.addView(alias);
+        Button random=new Button(ui);random.setText(privacyText("Generate random alias","Gerar apelido aleatório"));
+        random.setOnClickListener(v->{alias.setText(TrainerPrivacyPolicy.generate(new java.security.SecureRandom()));modes.check(102);});form.addView(random);
+        CheckBox unity=new CheckBox(ui);unity.setText(privacyText("Experimental game text masking","Ocultação experimental dos textos do jogo"));
+        unity.setChecked(current.game);form.addView(unity);
+        CheckBox phrases=new CheckBox(ui);phrases.setText(privacyText("Also hide the name in whole words of phrases","Também ocultar o nome em palavras inteiras das frases"));
+        phrases.setChecked(current.phrases);form.addView(phrases);
+        Runnable enabled=()->{int mode=modes.getCheckedRadioButtonId()-100;alias.setEnabled(mode==2);unity.setEnabled(mode!=0);phrases.setEnabled(mode!=0&&unity.isChecked());};
+        modes.setOnCheckedChangeListener((g,i)->enabled.run());unity.setOnCheckedChangeListener((v,on)->enabled.run());enabled.run();
+        TextView limits=new TextView(ui);limits.setText(privacyText("Experimental: standard visible text only. New text may appear before the next scan. Other surfaces, login, friends, screenshots and game overlays may expose your name. Not a guarantee for streaming. Privacy settings stay on this device and are not included in profile backups.",
+            "Experimental: apenas textos visíveis compatíveis. Novos textos podem aparecer antes da próxima leitura. Outras telas, login, amigos, capturas e sobreposições podem mostrar seu nome. Não garante segurança para lives. A configuração de privacidade fica neste aparelho e não entra no backup de perfil."));form.addView(limits);
+        TextView status=new TextView(ui);int runtime=Control.trainerPrivacyRuntimeStatus();
+        String[] states={privacyText("Not confirmed","Não confirmado"),privacyText("Waiting for compatible text","Aguardando texto compatível"),privacyText("Text masked in last scan","Texto mascarado na última leitura"),privacyText("Text restoration attempted","Restauração de texto tentada"),privacyText("Unsupported or incomplete","Indisponível ou incompleto"),privacyText("Waiting for verified account","Aguardando conta verificada")};
+        status.setText(privacyText("Last experimental status: ","Último estado experimental: ")+states[Math.max(0,Math.min(states.length-1,runtime))]);form.addView(status);
+        TextView probe=new TextView(ui);String[] probeStates={
+            privacyText("Not inspected","Não inspecionado"),privacyText("Class unavailable","Classe indisponível"),
+            privacyText("Signature not confirmed","Assinatura não confirmada"),privacyText("Class and getter metadata recognized","Metadados de classe e getters reconhecidos")};
+        probe.setText(privacyText("Game Streamer Mode (read-only metadata): ","Modo Streamer do jogo (somente metadados): ")+probeStates[Math.max(0,Math.min(probeStates.length-1,Control.trainerStreamerProbe()))]+"\n"+
+            privacyText("This does not turn on the game's mode or confirm protection.","Isso não ativa o modo do jogo nem confirma proteção."));form.addView(probe);
+        ScrollView scroll=new ScrollView(ui);scroll.addView(form);
+        AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(privacyText("Trainer privacy","Privacidade do treinador")).setView(scroll)
+            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),null).create();
+        DialogLifecycle.bind(activity,dialog,null);
+        dialog.setOnShowListener(d->{MapTheme.style(form);MapTheme.styleButtons(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                int mode=modes.getCheckedRadioButtonId()-100;
+                String value=mode==2?alias.getText().toString():current.alias;
+                if(!TrainerPrivacyPolicy.validAlias(value)){alias.setError(privacyText("Invalid visual alias","Apelido visual inválido"));return;}
+                if(!Control.setTrainerPrivacy(mode,value,unity.isChecked(),phrases.isChecked())){
+                    Toast.makeText(activity,privacyText("Could not save privacy settings","Não foi possível salvar a privacidade"),Toast.LENGTH_LONG).show();return;}
+                dialog.dismiss();host.refresh();
+            });
+        });dialog.show();
     }
 
     private void chooseLanguage(){
@@ -1387,7 +1445,87 @@ final class SettingsPanel {
         SettingsUi.enabled(mapTap,Control.desiredEnabled()&&Control.quickBallConfigured());
     }
 
+    private static String sizeText(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
+    private void chooseLocalClock(){
+        Context ui=dialogContext();LinearLayout form=new LinearLayout(ui);form.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ui,16);form.setPadding(pad,0,pad,pad);
+        String[] labels={sizeText("Time format","Formato do horário"),sizeText("Text color / palette","Cor do texto / paleta"),sizeText("Background","Fundo"),sizeText("Additional details","Informações adicionais")};
+        String[][] choices={
+            {sizeText("Follow device","Seguir aparelho"),"24 h","12 h"},
+            {sizeText("Follow theme","Seguir tema"),sizeText("White / dark","Branco / escuro"),sizeText("Dark / light","Escuro / claro"),sizeText("Teal / dark","Turquesa / escuro")},
+            {sizeText("Translucent","Semitransparente"),sizeText("Solid","Sólido"),sizeText("Transparent","Transparente")},
+            {sizeText("Time and zone","Horário e fuso"),sizeText("Add UTC offset","Adicionar diferença UTC"),sizeText("Add nearby reference city","Adicionar cidade de referência próxima"),sizeText("UTC offset and reference city","UTC e cidade de referência")}
+        };
+        int[] values={Control.localTimeFormat(),Control.localTimeStyle(),Control.localTimeBackground(),Control.localTimeDetails()};
+        Spinner[] inputs=new Spinner[labels.length];
+        for(int i=0;i<labels.length;i++){
+            TextView title=new TextView(ui);title.setText(labels[i]);form.addView(title);
+            Spinner spinner=new Spinner(ui);inputs[i]=spinner;spinner.setContentDescription(labels[i]);
+            ArrayAdapter<String> adapter=new ArrayAdapter<>(ui,android.R.layout.simple_spinner_item,choices[i]);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner.setAdapter(adapter);spinner.setSelection(values[i]);form.addView(spinner);
+        }
+        TextView notice=new TextView(ui);notice.setText(sizeText("The time zone is estimated offline. A city appears only near a curated reference point; otherwise it is unknown. No geocoding request is sent.",
+            "O fuso é estimado offline. A cidade aparece apenas perto de um ponto de referência cadastrado; caso contrário, é desconhecida. Nenhuma consulta de geocodificação é enviada."));form.addView(notice);
+        ScrollView scroll=new ScrollView(ui);scroll.addView(form);
+        AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(sizeText("Local clock appearance","Aparência do relógio local")).setView(scroll)
+            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),(d,w)->{
+                Control.setLocalTimeOptions(inputs[0].getSelectedItemPosition(),inputs[1].getSelectedItemPosition(),inputs[2].getSelectedItemPosition(),inputs[3].getSelectedItemPosition());host.refresh();
+            }).create();
+        DialogLifecycle.bind(activity,dialog,null);dialog.show();MapTheme.style(form);MapTheme.styleButtons(dialog);
+    }
+    private void chooseCooldownColor(){
+        String[] colors={sizeText("Amber (default)","Âmbar (padrão)"),sizeText("Red","Vermelho"),sizeText("Blue","Azul"),sizeText("Purple","Roxo")};
+        new AlertDialog.Builder(dialogContext()).setTitle(sizeText("Cooldown wait color","Cor do cooldown durante a espera"))
+            .setSingleChoiceItems(colors,Control.cooldownWaitColor(),(dialog,which)->{Control.setCooldownWaitColor(which);host.refresh();dialog.dismiss();})
+            .setNegativeButton(I18n.t("Cancel"),null).show();
+    }
+    private static String joystickSizeLabel(){
+        int radius=Control.joystickRadiusDp();
+        return sizeText("Joystick size: ","Tamanho do joystick: ")+(radius==0?sizeText("Automatic","Automático"):radius+" dp");
+    }
+    private void chooseJoystickSkin(){
+        String[] options={sizeText("Choose local image","Escolher imagem do celular"),sizeText("Restore original","Restaurar original")};
+        AlertDialog dialog=ChoiceList.attach(new AlertDialog.Builder(dialogContext())
+            .setTitle(sizeText("Joystick image","Imagem do joystick")).setNegativeButton(I18n.t("Cancel"),null).create(),options,which->{
+                if(which==0){
+                    GpxDocuments.openImage(activity,new GpxDocuments.Callback(){
+                        private boolean picked;
+                        public void onPicked(android.net.Uri uri){if(picked)return;picked=true;JoystickSkin.importImage(activity,uri);}
+                        public void onCancelled(){}
+                    });
+                }else{
+                    AlertDialog confirm=new AlertDialog.Builder(dialogContext()).setTitle(sizeText("Restore original joystick?","Restaurar joystick original?"))
+                        .setMessage(sizeText("Removes only the custom base image for this profile.","Remove apenas a imagem personalizada da base deste perfil."))
+                        .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(sizeText("Restore","Restaurar"),(d,w)->JoystickSkin.restore(activity)).create();
+                    DialogLifecycle.bind(activity,confirm,null);confirm.show();
+                }
+            });
+        DialogLifecycle.bind(activity,dialog,null);dialog.show();
+    }
+    private void chooseJoystickSize(){
+        Context ctx=dialogContext();LinearLayout form=new LinearLayout(ctx);form.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ctx,16);form.setPadding(pad,0,pad,0);
+        int value=Control.joystickRadiusDp();
+        CheckBox automatic=new CheckBox(ctx);automatic.setText(sizeText("Follow general overlay scale","Seguir escala geral dos menus"));automatic.setChecked(value==0);form.addView(automatic);
+        TextView label=new TextView(ctx);form.addView(label);
+        SeekBar slider=new SeekBar(ctx);slider.setMax(64);slider.setProgress((value==0?38:value)-32);
+        slider.setEnabled(value!=0);slider.setContentDescription(sizeText("Requested joystick radius","Raio desejado do joystick"));form.addView(slider);
+        label.setText((32+slider.getProgress())+" dp");
+        TextView hint=new TextView(ctx);hint.setText(sizeText("The requested radius is limited to fit the screen. Other overlays keep their size.","O raio escolhido é limitado ao espaço da tela. Os outros menus mantêm o tamanho."));form.addView(hint);
+        automatic.setOnCheckedChangeListener((b,on)->slider.setEnabled(!on));
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){label.setText((32+progress)+" dp");}
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){}
+        });
+        new AlertDialog.Builder(ctx).setTitle(sizeText("Joystick size","Tamanho do joystick")).setView(form)
+            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),(d,w)->{
+                host.releaseJoystick(true);Control.setJoystickRadiusDp(automatic.isChecked()?0:32+slider.getProgress());host.refresh();
+            }).show();
+    }
+
     private void refreshLocationStatus() {
+        if(joystickSize!=null)joystickSize.setText(joystickSizeLabel());
         if(uiScale!=null)set(uiScale,I18n.format("UI scale: %1$s%%",Control.uiScalePercent()));
         set(coords,String.format(Locale.US,"%.6f, %.6f",Control.engine.latitude,Control.engine.longitude));
         set(speedReadout,String.format(Locale.US,"%.1f km/h",Control.engine.speedKmh));

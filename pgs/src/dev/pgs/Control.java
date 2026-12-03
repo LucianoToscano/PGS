@@ -52,7 +52,7 @@ public final class Control {
         StampRally.reset();
         GiftBatchSettings.reset();
         EzDailies.reset();
-        gameRoutes.stop("Account switch"); gameRoutesPlanning=false; gameRoutes.setPlanning(false); autoWalkPlanning=false;
+        gameRoutes.resetSession(); gameRoutesPlanning=false; autoWalkPlanning=false;
         vgp.suspend();
         mapTapEpoch++; invalidateQuickBallOutcome();
         engine.stop(); saveState();
@@ -87,7 +87,9 @@ public final class Control {
     public static String takeGameRoutesRewardNotice() { return gameRoutes.takeRewardNotice(); }
     public static String gameRoutesDetails() { return gameRoutes.details(); }
     public static String gameRoutesCommand() { return gameRoutes.command(); }
-    public static boolean gameRoutesAllowed() { return hostLive() && desiredEnabled && (gameRoutesPlanning || gameRoutes.running()); }
+    public static boolean gameRoutesSpinProtected(){return gameRoutes.protectsSession();}
+    // Continue reading an already observed session after a local stop; an empty command authorizes no action.
+    public static boolean gameRoutesAllowed() { return hostLive() && desiredEnabled && (gameRoutesPlanning || gameRoutes.protectsSession()); }
     public static void setGameRoutesReady(boolean value,String reason) {
         gameRoutesReadiness=reason==null||reason.isEmpty()?"Waiting for Route support":reason;
         gameRoutes.setReady(value);
@@ -235,7 +237,10 @@ public final class Control {
     public static void setVgpReady(boolean ready,String status){vgpReady=ready;vgp.setStatus(status);}
     public static void setVgpStatus(String status){vgp.setStatus(status);}
     /** A guard reason (cooldown pause/refusal), or the VGP+ auto off trigger's reason, is shown in place of a generic native status. */
-    public static String vgpStatus(){String held=vgpEnabled?SmartCatchSettings.vgpHeldStatus():"";return held.isEmpty()?vgp.status():held;}
+    public static String vgpStatus(){
+        if(vgpEnabled&&gameRoutesSpinProtected())return "pt-BR".equals(I18n.language())?"VGP pausado: rota oficial ativa":"VGP paused: official Route active";
+        String held=vgpEnabled?SmartCatchSettings.vgpHeldStatus():"";return held.isEmpty()?vgp.status():held;
+    }
     /**
      * When the guard is armed, a live cooldown trips VGP off before the next request and it stays
      * off (no auto-resume). Driven by the vgpEnabled()/vgpAllowed() heartbeat; the Cooldown read
@@ -251,7 +256,7 @@ public final class Control {
     public static float vgpTargetY(){return vgp.targetY();}
     public static boolean vgpTargetSpin(){return vgp.targetSpin();}
 
-    public static boolean vgpAllowed(){if(!locationKnown())return false;guardVgpCooldown();return vgpEnabled&&vgpReady&&itemAccessAllowed()&&!ShundoSniper.active()&&!AutoRaid.running()&&!AutoRocket.pausesVgp()&&!AutoMax.pausesVgp()&&!StampRally.pausesVgp()&&!SmartCatchSettings.vgpHeld();}  // Shundo Sniper pauses VGP+; walking Auto Rocket and Auto Max run it between stops; the VGP+ auto off trigger holds it off
+    public static boolean vgpAllowed(){if(!locationKnown())return false;guardVgpCooldown();return !gameRoutesSpinProtected()&&vgpEnabled&&vgpReady&&itemAccessAllowed()&&!ShundoSniper.active()&&!AutoRaid.running()&&!AutoRocket.pausesVgp()&&!AutoMax.pausesVgp()&&!StampRally.pausesVgp()&&!SmartCatchSettings.vgpHeld();}  // Shundo Sniper pauses VGP+; walking Auto Rocket and Auto Max run it between stops; the VGP+ auto off trigger holds it off
     public static void vgpResult(String action,boolean success){vgp.result(action,success);}
     private static volatile boolean autoIncubate, incubateLongest, incubatorReady;
     private static volatile String incubatorStatus="Waiting for incubation support";
@@ -308,9 +313,12 @@ public final class Control {
     public static boolean encounterBerryVisible(){return encounterBerryEnabled&&catchScreenVisible();}
     public static boolean encounterBerryBusy(){return encounterBerryBusy;}
     private static volatile boolean cooldownOverlay;
+    private static volatile int cooldownWaitColor;
     private static volatile String cooldownEncounter="";
     public static boolean cooldownOverlay(){return cooldownOverlay;}
     public static void setCooldownOverlay(boolean value){cooldownOverlay=value;saveSettings();}
+    public static int cooldownWaitColor(){return cooldownWaitColor;}
+    public static void setCooldownWaitColor(int value){if(value<0||value>3||value==cooldownWaitColor)return;cooldownWaitColor=value;saveSettings();}
     // Skip the teleport cooldown confirmation: teleports start right away (a toast shows the cooldown).
     private static volatile boolean skipTeleportConfirm;
     public static boolean skipTeleportConfirm(){return skipTeleportConfirm;}
@@ -318,8 +326,17 @@ public final class Control {
     // Small draggable overlay showing the local wall-clock time at the spoofed coordinates (never the
     // device time). Off by default; the overlay view reads engine coordinates and formats time offline.
     private static volatile boolean localTimeOverlay;
+    private static volatile int localTimeFormat,localTimeStyle,localTimeBackground,localTimeDetails;
     public static boolean localTimeOverlay(){return localTimeOverlay;}
     public static void setLocalTimeOverlay(boolean value){localTimeOverlay=value;saveSettings();}
+    public static int localTimeFormat(){return localTimeFormat;}
+    public static int localTimeStyle(){return localTimeStyle;}
+    public static int localTimeBackground(){return localTimeBackground;}
+    public static int localTimeDetails(){return localTimeDetails;}
+    public static void setLocalTimeOptions(int format,int style,int background,int details){
+        if(format<0||format>2||style<0||style>3||background<0||background>2||details<0||details>3)return;
+        localTimeFormat=format;localTimeStyle=style;localTimeBackground=background;localTimeDetails=details;saveSettings();
+    }
     // Encounter counter (rolling 24 hours, per account) and its optional map badge.
     private static volatile boolean encounterCounter=true,encounterOverlay;
     public static boolean encounterCounter(){return encounterCounter;}
@@ -434,7 +451,7 @@ public final class Control {
     public static String quickSpinStatus() { return quickSpinStatus; }
     public static void setQuickSpinEnabled(boolean value) { quickSpinEnabled=value; saveSettings(); event("quick-spin-setting",value?"ON":"OFF"); }
     public static void setQuickSpinReady(boolean value,String status) { quickSpinReady=value; quickSpinStatus=status; }
-    public static boolean quickSpinAllowed() { return quickSpinEnabled && quickSpinReady && quickSummaryReady() && hostLive() && !StampRally.running(); }  // a Stamp Rally never spins the stamp PokéStop
+    public static boolean quickSpinAllowed() { return quickSpinEnabled && quickSpinReady && quickSummaryReady() && hostLive() && !StampRally.running() && !gameRoutesSpinProtected(); }  // a Stamp Rally never spins the stamp PokéStop
     private static volatile boolean cameraSteeringConfigured;
     private static final CameraHeadingState cameraHeading = new CameraHeadingState();
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -450,7 +467,36 @@ public final class Control {
     private static final Object logLock = new Object();
     private static AtomicFile stateFile, settingsFile;
     // App-wide interface preference: deliberately outside AccountProfiles and profile snapshots.
-    private static AtomicFile pgsLanguageFile;
+    private static AtomicFile pgsLanguageFile,trainerPrivacyFile;
+    private static volatile TrainerPrivacyPolicy.State trainerPrivacy=TrainerPrivacyPolicy.defaults();
+    private static volatile int trainerPrivacyRuntimeStatus,trainerStreamerProbe;
+    static TrainerPrivacyPolicy.State trainerPrivacy(){return trainerPrivacy;}
+    static int trainerPrivacyRuntimeStatus(){return trainerPrivacyRuntimeStatus;}
+    static int trainerStreamerProbe(){return trainerStreamerProbe;}
+    // No trainer name, account id or profile label is placed in the transport.
+    public static String trainerPrivacyConfig(){return trainerPrivacy.config(AccountProfiles.statisticsAllowed());}
+    static boolean setTrainerPrivacy(int mode,String alias,boolean game,boolean phrases){
+        final TrainerPrivacyPolicy.State value;
+        try{value=new TrainerPrivacyPolicy.State(mode,alias,game,phrases);}catch(IllegalArgumentException invalid){return false;}
+        synchronized(stateLock){
+            if(trainerPrivacyFile==null)return false;
+            FileOutputStream out=null;StrictMode.ThreadPolicy policy=StrictMode.allowThreadDiskWrites();
+            try{out=trainerPrivacyFile.startWrite();value.properties().store(out,"Visual privacy");trainerPrivacyFile.finishWrite(out);out=null;
+                trainerPrivacy=value;trainerPrivacyRuntimeStatus=0;return true;
+            }catch(IOException|RuntimeException failed){return false;}
+            finally{try{if(out!=null)trainerPrivacyFile.failWrite(out);}finally{StrictMode.setThreadPolicy(policy);}}
+        }
+    }
+    private static void loadTrainerPrivacy(Application app){
+        if(trainerPrivacyFile!=null)return;
+        trainerPrivacyFile=new AtomicFile(new File(app.getFilesDir(),"pgs-trainer-privacy-v1.properties"));
+        StrictMode.ThreadPolicy policy=StrictMode.allowThreadDiskReads();
+        try(FileInputStream in=trainerPrivacyFile.openRead()){
+            Properties p=new Properties();p.load(in);trainerPrivacy=TrainerPrivacyPolicy.read(p);
+        }catch(FileNotFoundException absent){trainerPrivacy=TrainerPrivacyPolicy.defaults();}
+        catch(IOException|RuntimeException invalid){trainerPrivacy=TrainerPrivacyPolicy.recover();}
+        finally{StrictMode.setThreadPolicy(policy);}
+    }
     private static volatile String pgsLanguage=LanguagePrefs.SYSTEM;
     private static String lastSaved;
     private static long lastCheckpoint;
@@ -1265,6 +1311,11 @@ public final class Control {
     }
     private static String quickMenuOrderText(){StringBuilder out=new StringBuilder();for(int id:quickMenuOrder){if(out.length()>0)out.append(',');out.append(id);}return out.toString();}
     private static volatile int uiScalePercent=100;
+    /** Zero preserves the original global-overlay scale; otherwise a requested disc radius in dp. */
+    private static volatile int joystickRadiusDp;
+    public static int joystickRadiusDp(){return joystickRadiusDp;}
+    public static boolean validJoystickRadius(int value){return value==0||value>=32&&value<=96;}
+    public static void setJoystickRadiusDp(int value){if(!validJoystickRadius(value)||value==joystickRadiusDp)return;joystickRadiusDp=value;saveSettings();}
     public static int uiScalePercent(){return uiScalePercent;}
     public static void setUiScalePercent(int value){if(value!=25&&value!=50&&value!=75&&value!=100)return;uiScalePercent=value;saveSettings();}
     /** Saved selector choice, including a pending change that takes effect after restart. */
@@ -1322,6 +1373,7 @@ public final class Control {
         BatchEvolutionSettings.reset();
         synchronized(stateLock) {
             loadPgsLanguage(app);
+            loadTrainerPrivacy(app);
             if(settingsFile==null) {
                 // Create the destination and its writer once so the sink can close over a stable
                 // target; only retargetSettings (deleting the main account) changes it within a process.
@@ -1365,11 +1417,17 @@ public final class Control {
                 quickMenuOrder=parseQuickMenuOrder(p.getProperty("quickMenuOrder",""));
                 try{uiScalePercent=Integer.parseInt(p.getProperty("uiScalePercent","100"));}catch(NumberFormatException invalid){uiScalePercent=100;}
                 if(uiScalePercent!=25&&uiScalePercent!=50&&uiScalePercent!=75&&uiScalePercent!=100)uiScalePercent=100;
+                try{joystickRadiusDp=Integer.parseInt(p.getProperty("joystickRadiusDp","0"));}catch(NumberFormatException invalid){joystickRadiusDp=0;}
+                if(!validJoystickRadius(joystickRadiusDp))joystickRadiusDp=0;
                 joystickVisible=Boolean.parseBoolean(p.getProperty("joystickVisible","true"));
                 idleWalking=Boolean.parseBoolean(p.getProperty("idleWalking","false"));engine.setIdleWalking(idleWalking);
                 cooldownOverlay=Boolean.parseBoolean(p.getProperty("cooldownOverlay","false"));
+                try{cooldownWaitColor=Integer.parseInt(p.getProperty("cooldownWaitColor","0"));}catch(NumberFormatException invalid){cooldownWaitColor=0;}
+                if(cooldownWaitColor<0||cooldownWaitColor>3)cooldownWaitColor=0;
                 skipTeleportConfirm=Boolean.parseBoolean(p.getProperty("skipTeleportConfirm","false"));
                 localTimeOverlay=Boolean.parseBoolean(p.getProperty("localTimeOverlay","false"));
+                localTimeFormat=boundedSetting(p,"localTimeFormat",2);localTimeStyle=boundedSetting(p,"localTimeStyle",3);
+                localTimeBackground=boundedSetting(p,"localTimeBackground",2);localTimeDetails=boundedSetting(p,"localTimeDetails",3);
                 encounterCounter=Boolean.parseBoolean(p.getProperty("encounterCounter","true"));encounterOverlay=Boolean.parseBoolean(p.getProperty("encounterOverlay","false"));
                 quickSummaryEnabled=Boolean.parseBoolean(p.getProperty("autoDismiss","false"));
                 spawnBooster=Boolean.parseBoolean(p.getProperty("spawnBooster","false"));
@@ -1581,6 +1639,7 @@ public final class Control {
         p.setProperty("locationSpoofing",String.valueOf(desiredEnabled));
         p.setProperty("darkTheme",String.valueOf(darkTheme));p.setProperty("uiScalePercent",String.valueOf(uiScalePercent));
         p.setProperty("joystickVisible",String.valueOf(joystickVisible));
+        p.setProperty("joystickRadiusDp",String.valueOf(joystickRadiusDp));
         p.setProperty("quickMenuHidden",String.valueOf(quickMenuHidden));
         p.setProperty("quickMenuOrder",quickMenuOrderText());
         p.setProperty("idleWalking",String.valueOf(idleWalking));
@@ -1592,7 +1651,10 @@ public final class Control {
         p.setProperty("buddyBerry",String.valueOf(buddyBerry));
         p.setProperty("autoIncubate",String.valueOf(autoIncubate));
         p.setProperty("incubateLongest",String.valueOf(incubateLongest));
-        p.setProperty("cooldownOverlay",String.valueOf(cooldownOverlay));p.setProperty("skipTeleportConfirm",String.valueOf(skipTeleportConfirm));p.setProperty("localTimeOverlay",String.valueOf(localTimeOverlay));p.setProperty("encounterCounter",String.valueOf(encounterCounter));p.setProperty("encounterOverlay",String.valueOf(encounterOverlay));p.setProperty("berryPriority",berryPriority);
+        p.setProperty("cooldownWaitColor",String.valueOf(cooldownWaitColor));
+        p.setProperty("cooldownOverlay",String.valueOf(cooldownOverlay));p.setProperty("skipTeleportConfirm",String.valueOf(skipTeleportConfirm));p.setProperty("localTimeOverlay",String.valueOf(localTimeOverlay));
+        p.setProperty("localTimeFormat",String.valueOf(localTimeFormat));p.setProperty("localTimeStyle",String.valueOf(localTimeStyle));
+        p.setProperty("localTimeBackground",String.valueOf(localTimeBackground));p.setProperty("localTimeDetails",String.valueOf(localTimeDetails));p.setProperty("encounterCounter",String.valueOf(encounterCounter));p.setProperty("encounterOverlay",String.valueOf(encounterOverlay));p.setProperty("berryPriority",berryPriority);
         p.setProperty("encounterBerry",String.valueOf(encounterBerryEnabled));
         p.setProperty("battleOptions",String.valueOf(battleOptions));
         p.setProperty("gymRepeatEnabled",String.valueOf(gymRepeatEnabled));
@@ -1685,6 +1747,17 @@ public final class Control {
     /** The current encounter's class (lowercased), for naming a hand-thrown catch's kind on the live map. */
     static String encounterClass(){return cooldownEncounter;}
     public static void event(String kind, String detail) {
+        if("trainer-streamer-probe".equals(kind)){
+            try{int value=Integer.parseInt(detail);if(value>=0&&value<=3)trainerStreamerProbe=value;}
+            catch(RuntimeException ignored){}
+            return;
+        }
+        if("trainer-privacy".equals(kind)){
+            // Only a small enum may reach this status, never native text or account data.
+            try{int value=Integer.parseInt(detail);if(value>=0&&value<=5)trainerPrivacyRuntimeStatus=value;}
+            catch(RuntimeException ignored){}
+            return;
+        }
         if("catch-record".equals(kind)){LiveShare.recordCatchJson(detail);return;}  // not logged: one per catch, sent on only when sharing
         if("joystick-menu".equals(kind)){
             long sampled=0;boolean clear=false;

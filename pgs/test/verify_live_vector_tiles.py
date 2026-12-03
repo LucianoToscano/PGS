@@ -1,4 +1,5 @@
 """Explicit network smoke test of the shipped MVT decoder. Not part of offline unittest discovery."""
+import argparse
 import gzip
 import hashlib
 import io
@@ -43,6 +44,9 @@ def fetch(sample):
     return raw
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--visual-output',type=Path)
+    args=parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="vector-live-") as work:
         folder = Path(work)
         fixture = folder / "LiveTile.java"
@@ -74,6 +78,11 @@ public final class LiveTile {
             print(name, "bytes=", len(data), "sha256=", hashlib.sha256(data).hexdigest(), flush=True)
             paths.append(str(dest))
         subprocess.run(["java", "-cp", work, "dev.pgs.LiveTile", *paths], check=True, timeout=30)
+        if args.visual_output:
+            subprocess.run(["javac","-encoding","UTF-8","-cp",work,"-d",work,
+                str(ROOT/"src/dev/pgs/MapVectorStyle.java"),str(ROOT/"test/MapVectorStyleVisual.java")],check=True,timeout=30)
+            subprocess.run(["java","-Djava.awt.headless=true","-cp",work,"dev.pgs.MapVectorStyleVisual",
+                str(args.visual_output.resolve()),*paths],check=True,timeout=30)
 
 if __name__ == "__main__":
     main()

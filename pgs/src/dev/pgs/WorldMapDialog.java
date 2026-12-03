@@ -19,6 +19,8 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.text.method.LinkMovementMethod;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.ViewGroup;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
@@ -38,6 +40,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Locale;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -127,6 +131,8 @@ public final class WorldMapDialog {
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
         Button search = button(ui, I18n.t("Search places, addresses or coordinates"));
         search.setSingleLine(true); search.setEllipsize(TextUtils.TruncateAt.END);
+        search.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+        search.setText("⌕  "+I18n.t("Search places, addresses or coordinates"));
         search.setContentDescription(I18n.t("Search places, addresses or coordinates"));
         searchRow.addView(search, new LinearLayout.LayoutParams(0, dp(activity, 48), 1));
         Button filters = button(ui, I18n.t("Filters"));
@@ -145,17 +151,24 @@ public final class WorldMapDialog {
         // Keep the three existing nearby layers accessible as compact chips, with advanced filters collapsible.
         LinearLayout poiRow = new LinearLayout(ui);
         SharedPreferences preferences=AccountProfiles.preferences(activity,"pgs-map");
-        String[] names={"Stops","Gyms","Raids"};
+        String[] names={"Stops","Gyms","Raids","Team GO Rocket"};
         for(int i=0;i<names.length;i++){
             final int bit=1<<i; CheckBox toggle=new CheckBox(ui);toggle.setText(I18n.t(names[i]));toggle.setTextSize(13);
             toggle.setMinHeight(dp(activity, 48)); toggle.setSingleLine(true);
             boolean enabled=preferences.getBoolean(names[i],false);if(enabled)map.setPoiLayer(bit,true);toggle.setChecked(enabled);
-            final String key=names[i];toggle.setOnCheckedChangeListener((b,on)->{map.setPoiLayer(bit,on);preferences.edit().putBoolean(key,on).apply();map.refreshPois();});
-            poiRow.addView(toggle,new LinearLayout.LayoutParams(-2,dp(activity,48)));
+            final String key=names[i], title=I18n.t(names[i]);
+            styleMapChip(toggle,title);
+            toggle.setOnCheckedChangeListener((b,on)->{styleMapChip(toggle,title);map.setPoiLayer(bit,on);preferences.edit().putBoolean(key,on).apply();map.refreshPois();});
+            LinearLayout.LayoutParams chipParams=new LinearLayout.LayoutParams(-2,dp(activity,48));
+            chipParams.rightMargin=dp(activity,4);poiRow.addView(toggle,chipParams);
         }
         android.widget.HorizontalScrollView chips = new android.widget.HorizontalScrollView(ui);
         chips.setHorizontalScrollBarEnabled(false); chips.setFillViewport(false); chips.addView(poiRow);
         top.addView(chips);
+        Button nearby=button(ui,mapText("Nearby resources","Recursos próximos"));
+        nearby.setContentDescription(mapText("List loaded nearby resources","Listar recursos próximos carregados"));
+        nearby.setMinHeight(dp(ui,48));poiRow.addView(nearby,new LinearLayout.LayoutParams(-2,dp(ui,48)));
+        nearby.setOnClickListener(v->map.poiLayer.openNearby(map.referenceLatitude(),map.referenceLongitude(),p->map.revealPoi(p)));
         LinearLayout layers=new LinearLayout(ui); layers.setOrientation(LinearLayout.VERTICAL);
         LinearLayout gridRow=new LinearLayout(ui); layers.addView(gridRow);
         String[] gridLabels={"S2 L14 (blue)","S2 L17 (orange)"};
@@ -172,7 +185,7 @@ public final class WorldMapDialog {
         classic.setChecked(classicStyle); map.setClassicStyle(classicStyle);
         layers.addView(classic);
         TextView vectorStatus=label(ui,"",11);
-        CheckBox lightweight=new CheckBox(ui);lightweight.setText(mapText("Lightweight vector map (experimental)","Mapa vetorial leve (experimental)"));
+        CheckBox lightweight=new CheckBox(ui);lightweight.setText(mapText("Pokémon GO style (experimental)","Estilo Pokémon GO (experimental)"));
         lightweight.setMinHeight(dp(activity,48));layers.addView(lightweight);
         layers.addView(label(ui,mapText("OpenFreeMap receives the viewed map area. Raster is the fallback.","OpenFreeMap recebe a área visualizada. Se falhar, o mapa raster retorna."),11));
         final CheckBox nativeVector=MapBackdrop.previewAllowed(activity)?new CheckBox(ui):null;
@@ -208,7 +221,16 @@ public final class WorldMapDialog {
         bottomParams.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM); bottomParams.setMargins(margin,0,margin,margin);
         overlay.addView(bottom,bottomParams);
         // Attribution remains visible for either raster palette; status describes game-loaded coverage.
-        bottom.addView(selected); bottom.addView(coverage); map.setPoiStatus(coverage);
+        LinearLayout coordinateRow=new LinearLayout(ui);coordinateRow.setGravity(Gravity.CENTER_VERTICAL);
+        selected.setSingleLine(false);selected.setMaxLines(2);
+        coordinateRow.addView(selected,new LinearLayout.LayoutParams(0,-2,1));
+        Button copySelected=button(ui,mapText("Copy","Copiar"));
+        copySelected.setContentDescription(mapText("Copy selected coordinates without moving the map","Copiar coordenadas selecionadas sem mover o mapa"));
+        coordinateRow.addView(copySelected,new LinearLayout.LayoutParams(dp(ui,72),dp(ui,48)));
+        copySelected.setOnClickListener(v->CoordinateClipboard.copy(activity,map.latitude,map.longitude,I18n.t("Pin location copied")));
+        bottom.addView(coordinateRow); bottom.addView(coverage); map.setPoiStatus(coverage);
+        MapPoiCard poiCard=new MapPoiCard(activity,ui,root,top,bottom,map,preferences);
+        map.poiLayer.setSelectionChanged(poiCard::update);
         bottom.addView(status);
         bottom.addView(vectorStatus);
         LinearLayout decision=new LinearLayout(ui);
@@ -230,13 +252,14 @@ public final class WorldMapDialog {
         });
         LinearLayout copyRow = new LinearLayout(ui);
         Button current=button(ui,I18n.t("Copy my location")), pin=button(ui,I18n.t("Copy pin location"));
-        current.setContentDescription(I18n.t("Center the map on your current in-game location and copy its coordinates"));
-        pin.setContentDescription(I18n.t("Center the map on the red pin and copy its coordinates"));
+        current.setContentDescription(mapText("Copy current coordinates","Copiar coordenadas atuais"));
+        pin.setContentDescription(mapText("Copy selected coordinates","Copiar coordenadas selecionadas"));
         current.setOnClickListener(v -> {
-            map.centerCurrentLocation();
-            CoordinateClipboard.copy(activity, Control.engine.latitude, Control.engine.longitude, I18n.t("Your location copied"));
+            double lat=map.referenceLatitude(),lon=map.referenceLongitude();
+            if(!Double.isFinite(lat)||!Double.isFinite(lon)){Toast.makeText(activity,mapText("Location unavailable","Localização indisponível"),Toast.LENGTH_SHORT).show();return;}
+            CoordinateClipboard.copy(activity,lat,lon,I18n.t("Your location copied"));
         });
-        pin.setOnClickListener(v -> {map.centerSelection();CoordinateClipboard.copy(activity,map.latitude,map.longitude,I18n.t("Pin location copied"));});
+        pin.setOnClickListener(v -> {CoordinateClipboard.copy(activity,map.latitude,map.longitude,I18n.t("Pin location copied"));});
         copyRow.addView(current,new LinearLayout.LayoutParams(0,dp(activity,48),1));
         copyRow.addView(pin,new LinearLayout.LayoutParams(0,dp(activity,48),1));
         details.addView(copyRow);
@@ -278,7 +301,8 @@ public final class WorldMapDialog {
         PlaceUi places=new PlaceUi(activity,ui,map,saved);
         saved.setOnClickListener(v -> places.openLibrary());
         RouteUi routes=route==null?null:new RouteUi(activity,ui,map,routeMode,hint,globe,center,retry,gpx,clearRoute,loop,route,walk!=null,action,walkButton,more,detailsScroll);
-        if(routes!=null){routes.reopen=()->showInternal(activity,Control.engine.latitude,Control.engine.longitude,listener,walk,route,demo);routes.teleport=listener;routeShortcut.setOnClickListener(v -> routes.toggleEditing());}
+        places.routeUi=routes;
+        if(routes!=null){routes.reopen=()->showInternal(activity,map.latitude,map.longitude,listener,walk,route,demo);routes.teleport=listener;routeShortcut.setOnClickListener(v -> routes.toggleEditing());}
         more.setOnClickListener(v -> {
             if(routes!=null&&routes.editing){routes.toggleEditing();return;}
             boolean open=detailsScroll.getVisibility()!=View.VISIBLE;
@@ -300,11 +324,14 @@ public final class WorldMapDialog {
             });
             return false; // Keep details visible if the cooldown confirmation is cancelled.
         });
-        DialogLifecycle.bind(activity, dialog, () -> { if(hotspotsDialog[0]!=null)hotspotsDialog[0].dismiss(); if(cooldownDialog[0]!=null)cooldownDialog[0].dismiss(); if(searchDialog[0]!=null)searchDialog[0].dismiss(); if(routes!=null)routes.close(); places.close(); map.close(); });
+        DialogLifecycle.bind(activity, dialog, () -> { if(hotspotsDialog[0]!=null)hotspotsDialog[0].dismiss(); if(cooldownDialog[0]!=null)cooldownDialog[0].dismiss(); if(searchDialog[0]!=null)searchDialog[0].dismiss(); if(routes!=null)routes.close(); places.close(); poiCard.close(); map.close(); });
         dialog.setOnShowListener(d -> {
             MapTheme.fullScreen(dialog);
-            stylePanel(top); stylePanel(bottom); MapTheme.style(tools); tools.setBackgroundColor(Color.TRANSPARENT);
-            for(Button b:new Button[]{saved,routeMode,locate,plus,minus,close})styleFloatingButton(b);
+            // Independent floating surfaces keep the cartography visible between controls.
+            top.setBackgroundColor(Color.TRANSPARENT);
+            stylePanel(advanced); stylePanel(bottom); MapTheme.style(tools); tools.setBackgroundColor(Color.TRANSPARENT);
+            for(Button b:new Button[]{search,filters,saved,routeMode,locate,plus,minus,close,nearby})styleFloatingButton(b);
+            search.setPadding(dp(ui,14),0,dp(ui,12),0);
             if(routes!=null)routes.attach(dialog);
             action.setOnClickListener(v -> {
                 if(routes!=null && routes.editing) { routes.start(); return; }
@@ -337,6 +364,21 @@ public final class WorldMapDialog {
         v.setBackground(SettingsUi.shape(v.getContext(),SettingsUi.surface(),14,SettingsUi.border()));
         v.setPadding(dp(v.getContext(),5),dp(v.getContext(),3),dp(v.getContext(),5),dp(v.getContext(),3));
     }
+    /** Retain a real checked/accessibility state while drawing compact rounded filter capsules. */
+    private static void styleMapChip(CheckBox chip,String title){
+        Context ui=chip.getContext();boolean checked=chip.isChecked(),dark=MapTheme.dark();
+        int fill=checked?(dark?0xff85cec8:0xff0d716e):(dark?0xff202a30:0xfffcffff);
+        int ink=checked?(dark?0xff123e43:Color.WHITE):(dark?0xffe4eeee:0xff263a40);
+        int border=checked?fill:(dark?0xff536268:0xffd9e2e2);
+        chip.setButtonDrawable((android.graphics.drawable.Drawable)null);
+        chip.setText((checked?"✓ ":"○ ")+title);
+        chip.setContentDescription(title);
+        chip.setGravity(Gravity.CENTER);
+        chip.setBackground(SettingsUi.ripple(SettingsUi.shape(ui,fill,24,border)));
+        chip.setPadding(dp(ui,12),0,dp(ui,12),0);
+        chip.setTextColor(ink);
+        chip.setMinWidth(dp(ui,48));
+    }
     private static void styleFloatingButton(Button b) {
         b.setBackground(SettingsUi.ripple(SettingsUi.shape(b.getContext(),SettingsUi.raised(),24,SettingsUi.border())));
         b.setTextColor(SettingsUi.textColors());
@@ -349,6 +391,57 @@ public final class WorldMapDialog {
             if(MeasureSpec.getMode(h)!=MeasureSpec.UNSPECIFIED)cap=Math.min(cap,MeasureSpec.getSize(h));
             super.onMeasure(w,MeasureSpec.makeMeasureSpec(cap,MeasureSpec.AT_MOST));
         }
+    }
+
+    /** Contextual card uses the same snapshot, never applies a destination by selection. */
+    private static final class MapPoiCard {
+        final Activity activity;final Context ui;final FrameLayout root;final View top;final LinearLayout bottom,card;
+        final MapView map;final SharedPreferences prefs;final TextView title,body;final Button mode;
+        boolean near,closed;
+        MapPoiCard(Activity activity,Context ui,FrameLayout root,View top,LinearLayout bottom,MapView map,SharedPreferences prefs){
+            this.activity=activity;this.ui=ui;this.root=root;this.top=top;this.bottom=bottom;this.map=map;this.prefs=prefs;
+            near=prefs.getBoolean("nearPoiCard",false);card=new LinearLayout(ui);card.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout header=new LinearLayout(ui);header.setGravity(Gravity.CENTER_VERTICAL);
+            title=label(ui,"",14);title.setMaxLines(1);title.setEllipsize(TextUtils.TruncateAt.END);title.setTypeface(null,android.graphics.Typeface.BOLD);
+            header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            mode=button(ui,"");mode.setContentDescription(mapText("Change card position","Mudar posição do cartão"));
+            header.addView(mode,new LinearLayout.LayoutParams(dp(ui,80),dp(ui,48)));
+            Button close=button(ui,"×");close.setContentDescription(mapText("Close point card","Fechar cartão do ponto"));
+            header.addView(close,new LinearLayout.LayoutParams(dp(ui,48),dp(ui,48)));card.addView(header);
+            body=label(ui,"",12);card.addView(body);
+            LinearLayout actions=new LinearLayout(ui);
+            Button copy=button(ui,mapText("Copy","Copiar")),favorite=button(ui,"☆"),details=button(ui,mapText("Details","Detalhes"));
+            favorite.setContentDescription(mapText("Save selected resource to favorites","Salvar recurso selecionado nos favoritos"));
+            for(Button b:new Button[]{copy,favorite,details})actions.addView(b,new LinearLayout.LayoutParams(0,dp(ui,48),1));
+            card.addView(actions);bottom.addView(card,0,new LinearLayout.LayoutParams(-1,-2));stylePanel(card);card.setVisibility(View.GONE);
+            close.setOnClickListener(v->map.poiLayer.clearSelection());
+            mode.setOnClickListener(v->{near=!near;prefs.edit().putBoolean("nearPoiCard",near).apply();update();});
+            copy.setOnClickListener(v->{JSONObject p=map.poiLayer.selected();if(p!=null)CoordinateClipboard.copy(activity,p.optDouble("lat"),p.optDouble("lon"),I18n.t("Copy"));});
+            favorite.setOnClickListener(v->{JSONObject p=map.poiLayer.selected();if(p!=null)QuickLocationDialogs.saveFavorite(activity,p.optDouble("lat"),p.optDouble("lon"));});
+            details.setOnClickListener(v->map.poiLayer.showSelectedDetails());
+        }
+        void update(){
+            if(closed)return;JSONObject p=map.poiLayer.selected();
+            if(p==null){card.setVisibility(View.GONE);return;}
+            title.setText(map.poiLayer.cardTitle());body.setText(map.poiLayer.cardText(map.referenceLatitude(),map.referenceLongitude()));
+            mode.setText(near?mapText("At pin","No ponto"):mapText("Bottom","Rodapé"));
+            float x=map.projectX(p.optDouble("lon")),y=map.projectY(p.optDouble("lat"));
+            int margin=dp(ui,8),width=Math.min(dp(ui,290),root.getWidth()-dp(ui,76));
+            int minY=top.getBottom()+margin,maxY=bottom.getTop()-margin;
+            boolean anchored=near&&width>=dp(ui,200)&&maxY-minY>=dp(ui,175)&&x>=0&&x<=root.getWidth()&&y>=minY&&y<=maxY;
+            if(anchored){
+                if(card.getParent()!=root){((ViewGroup)card.getParent()).removeView(card);root.addView(card,new FrameLayout.LayoutParams(width,-2));}
+                else if(card.getLayoutParams().width!=width){ViewGroup.LayoutParams lp=card.getLayoutParams();lp.width=width;card.setLayoutParams(lp);}
+                card.setVisibility(View.VISIBLE);
+                card.setTranslationX(Math.max(margin,Math.min(root.getWidth()-dp(ui,66)-width,x-width/2f)));
+                int h=Math.max(dp(ui,150),card.getMeasuredHeight());
+                card.setTranslationY(Math.max(minY,Math.min(maxY-h,y-h-margin)));
+            }else{
+                if(card.getParent()!=bottom){((ViewGroup)card.getParent()).removeView(card);bottom.addView(card,0,new LinearLayout.LayoutParams(-1,-2));}
+                card.setTranslationX(0);card.setTranslationY(0);card.setVisibility(View.VISIBLE);
+            }
+        }
+        void close(){closed=true;card.setVisibility(View.GONE);}
     }
 
     /** Route mode reuses the map toolbar and explicit floating action. */
@@ -433,8 +526,11 @@ public final class WorldMapDialog {
             int total=shownTotal(walked),done=walked.visited,first=shownStop(walked,0)-1;
             int doneShown=walked.looping?done:Math.min(total,first+done);
             String next=walked.visited<walked.points.length?I18n.format(" · next stop %1$d",shownStop(walked,walked.visited)):"";
+            MotionEngine.RouteProgress p=Control.engine.routeProgress();
+            String progress=p.total==walked.points.length?" · "+mapText("Est. progress ","Progresso estimado ")+p.estimatedPercent+"% · "+
+                RouteStart.distance(p.completedMeters)+" / "+RouteStart.distance(p.totalMeters):"";
             return I18n.format("Walking a route: %1$d of %2$d stops done",doneShown,total)+next+" · "
-                +I18n.format("%1$s left. Gray stops are done.",RouteStart.distance(Control.engine.routeProgress().remainingMeters));
+                +I18n.format("%1$s left. Gray stops are done.",RouteStart.distance(p.remainingMeters))+progress;
         }
         void addStop() {
             if(draft.size()>=LIMIT)return;
@@ -544,46 +640,200 @@ public final class WorldMapDialog {
         final Handler main = new Handler(Looper.getMainLooper());
         final ThreadPoolExecutor storage = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<Runnable>(8));
         final List<AlertDialog> dialogs = new ArrayList<>();
-        SavedPlaces places;
+        SavedPlaces places,events;
         boolean closed;
         // Set once the map dialog exists: they apply a favorite and close the map, like its own buttons.
         QuickLocationDialogs.TeleportTarget teleport, walk;
+        RouteUi routeUi;
         PlaceUi(Activity activity, Context ui, MapView map, Button opener) { this.activity = activity; this.ui = ui; this.map = map; this.opener = opener; }
         private SavedPlaces store() { if (places == null) places = new SavedPlaces(activity); return places; }
+        private SavedPlaces eventStore(){if(events==null)events=new SavedPlaces(activity,true);return events;}
         private void show(AlertDialog dialog) {
             if (closed) return;
             dialogs.add(dialog);
             dialog.setOnDismissListener(d -> dialogs.remove(dialog));
             dialog.show();
         }
+        private static final class LibraryData{
+            final List<MapPlaceOrder.Item> items=new ArrayList<>();
+            final java.util.Map<String,SavedPlaces.Entry> favorites=new java.util.HashMap<>();
+            final java.util.Map<String,SavedPlaces.Entry> localEvents=new java.util.HashMap<>();
+            final java.util.Map<String,Hotspots.Spot> hotspots=new java.util.HashMap<>();
+            final java.util.Map<String,GpxStore.Entry> routes=new java.util.HashMap<>();
+            boolean damaged,routeError,eventError;
+        }
+        private MapPlaceOrder.Item item(String key,String name,String detail,int category,double lat,double lon,long date,long now,double hereLat,double hereLon){
+            double meters=Double.isFinite(hereLat)&&Double.isFinite(hereLon)?RouteStart.meters(hereLat,hereLon,lat,lon):Double.POSITIVE_INFINITY;
+            int minute=LocalTimeClock.localMinute(lat,lon,now);
+            String local=LocalTimeClock.dateTime(lat,lon,now,android.text.format.DateFormat.is24HourFormat(activity),Locale.forLanguageTag(I18n.language()));
+            long cd=Cooldown.hasHistory()?Cooldown.remainingAt(lat,lon):-1;
+            String row=detail+" · "+(Double.isFinite(meters)?RouteStart.distance(meters):"—")+"\n"+CoordinateClipboard.text(lat,lon)+
+                (local==null?"":"\n"+local);
+            if(date>0)row+="\n"+((category&MapPlaceOrder.ROUTE)!=0?mapText("Modified: ","Alterado: "):mapText("Added: ","Adicionado: "))+
+                java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT,Locale.forLanguageTag(I18n.language())).format(new java.util.Date(date));
+            if(cd>=0)row+=" · "+mapText("Est. cooldown: ","Cooldown estimado: ")+TeleportDialog.duration(cd);
+            return new MapPlaceOrder.Item(key,name,row,category,date,minute,meters,cd);
+        }
         void openLibrary() {
             if (closed) return;
             opener.setEnabled(false);
+            final boolean includeRoutes=routeUi!=null;
             storage.execute(() -> {
                 try {
-                    SavedPlaces.Snapshot snapshot = store().read();
-                    main.post(() -> { if (!closed) { opener.setEnabled(true); showLibrary(snapshot); } });
+                    SavedPlaces.Snapshot snapshot=store().read();
+                    LibraryData data=new LibraryData();data.damaged=snapshot.damaged;
+                    long now=System.currentTimeMillis();
+                    double lat=Control.locationKnown()?Control.currentLatitude():Double.NaN;
+                    double lon=Control.locationKnown()?Control.currentLongitude():Double.NaN;
+                    for(SavedPlaces.Entry e:snapshot.entries){
+                        String key="favorite:"+e.id;data.favorites.put(key,e);
+                        data.items.add(item(key,e.name,mapText("Favorite","Favorito"),MapPlaceOrder.FAVORITE,e.latitude,e.longitude,e.createdAtMs,now,lat,lon));
+                    }
+                    try{
+                        SavedPlaces.Snapshot local=eventStore().read();data.eventError=local.damaged;
+                        for(SavedPlaces.Entry e:local.entries){
+                            String key="local-event:"+e.id;data.localEvents.put(key,e);
+                            data.items.add(item(key,e.name,mapText("Local event bookmark (user-entered)","Ponto de evento local (informado por você)"),MapPlaceOrder.EVENT,e.latitude,e.longitude,e.createdAtMs,now,lat,lon));
+                        }
+                    }catch(RuntimeException unavailable){data.eventError=true;}
+                    int index=0;for(Hotspots.Spot e:Hotspots.ALL){
+                        String key="place:"+(index++);data.hotspots.put(key,e);
+                        data.items.add(item(key,e.name,e.city+", "+e.country,MapPlaceOrder.PLACE,e.latitude,e.longitude,0,now,lat,lon));
+                    }
+                    if(includeRoutes)try{
+                        for(GpxStore.Entry e:new GpxStore(activity).list()){
+                            String key="route:"+e.id;data.routes.put(key,e);
+                            String meta=GpxRouteDialog.metadataSummary(e,now);
+                            // An event-tagged route is one item visible in either category, never a duplicate.
+                            int category=MapPlaceOrder.ROUTE;
+                            if(e.metadata!=null&&!e.metadata.event.isEmpty())category|=MapPlaceOrder.EVENT;
+                            data.items.add(item(key,e.name,e.count+" "+mapText("GPX points","pontos GPX")+(meta.isEmpty()?"":" · "+meta),category,e.firstLatitude,e.firstLongitude,e.modifiedAtMs,now,lat,lon));
+                        }
+                    }catch(IOException|RuntimeException unavailable){data.routeError=true;}
+                    main.post(()->{if(!closed){opener.setEnabled(true);showLibrary(data);}});
                 } catch (RuntimeException e) {
                     main.post(() -> { if (!closed) { opener.setEnabled(true); Toast.makeText(activity, I18n.t("Favorites could not be opened."), Toast.LENGTH_LONG).show(); } });
                 }
             });
         }
-        private void showLibrary(SavedPlaces.Snapshot snapshot) {
-            AlertDialog.Builder builder = new AlertDialog.Builder(ui).setTitle(I18n.format("Favorites (%1$s/50)", String.valueOf((Object)(snapshot.entries.size()))))
-                .setNegativeButton(I18n.t("Close"), null).setPositiveButton(I18n.t("Add selected"), null);
-            final AlertDialog[] holder = new AlertDialog[1];
-            if (snapshot.entries.isEmpty()) builder.setMessage(snapshot.damaged ? I18n.t("Favorites could not be read. You can add new places here.") : I18n.t("No favorites yet. Add the selected map destination to find it again later."));
-            else {
-                ChoiceList.attach(holder[0] = builder.create(), QuickLocationDialogs.favoriteLabels(activity, snapshot), which ->
-                    QuickLocationDialogs.favoriteActions(activity, snapshot.entries.get(which), teleport, walk,
-                        entry -> map.select(entry.latitude, entry.longitude), () -> { if (!closed) openLibrary(); }));
+        private void showLibrary(LibraryData data){
+            SharedPreferences prefs=AccountProfiles.preferences(activity,"pgs-map");
+            LinearLayout panel=new LinearLayout(ui);panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setPadding(dp(ui,10),0,dp(ui,10),0);
+            EditText query=new EditText(ui);query.setSingleLine(true);query.setHint(mapText("Search places","Buscar locais"));panel.addView(query);
+            TextView count=label(ui,"",12);panel.addView(count);
+            LinearLayout chips=new LinearLayout(ui);
+            String[] categories={mapText("Favorites","Favoritos"),mapText("Places","Pontos"),mapText("Routes","Rotas"),mapText("Local events","Eventos locais")};
+            CheckBox[] flags=new CheckBox[categories.length];
+            int initialMask=prefs.getInt("libraryCategoryMaskV2",prefs.getInt("libraryCategoryMask",7)|MapPlaceOrder.EVENT);
+            for(int i=0;i<categories.length;i++){
+                CheckBox c=new CheckBox(ui);flags[i]=c;c.setText(categories[i]);
+                c.setChecked((initialMask&(1<<i))!=0);c.setEnabled(i!=2||routeUi!=null);c.setMinHeight(dp(ui,48));
+                chips.addView(c,new LinearLayout.LayoutParams(-2,dp(ui,48)));
             }
-            if (holder[0] == null) holder[0] = builder.create();
-            holder[0].setOnShowListener(d -> holder[0].getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> showSave(holder[0])));
-            show(holder[0]);
-            if (snapshot.damaged && !snapshot.entries.isEmpty()) Toast.makeText(activity, I18n.t("Some favorites could not be read. Valid entries are shown."), Toast.LENGTH_LONG).show();
+            android.widget.HorizontalScrollView scroll=new android.widget.HorizontalScrollView(ui);
+            scroll.setHorizontalScrollBarEnabled(false);scroll.addView(chips);panel.addView(scroll);
+            TextView notice=label(ui,mapText("Local events are your saved points or event-tagged routes, not a live verified event feed. Route distances refer to the first point.",
+                "Eventos locais são seus pontos salvos ou rotas com evento informado, não um feed de eventos verificado. Distâncias das rotas referem-se ao primeiro ponto."),11);
+            panel.addView(notice);
+            android.widget.Spinner order=new android.widget.Spinner(ui);
+            String[] sorts={mapText("Name","Nome"),mapText("Date","Data"),mapText("Local time","Horário local"),mapText("Distance","Distância"),mapText("Estimated cooldown","Cooldown estimado")};
+            android.widget.ArrayAdapter<String> sortAdapter=new android.widget.ArrayAdapter<>(ui,android.R.layout.simple_spinner_item,sorts);
+            sortAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);order.setAdapter(sortAdapter);
+            order.setSelection(Math.max(0,Math.min(sorts.length-1,prefs.getInt("librarySort",0))));panel.addView(order);
+            android.widget.ListView list=new android.widget.ListView(ui);panel.addView(list,new LinearLayout.LayoutParams(-1,
+                Math.max(dp(ui,120),Math.min(dp(ui,320),activity.getResources().getDisplayMetrics().heightPixels/2))));
+            android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(ui,android.R.layout.simple_list_item_1,new ArrayList<String>());
+            list.setAdapter(adapter);List<MapPlaceOrder.Item> visible=new ArrayList<>();
+            Runnable rebuild=()->{
+                int mask=0;for(int i=0;i<flags.length;i++)if(flags[i].isChecked()&&flags[i].isEnabled())mask|=1<<i;
+                int sort=order.getSelectedItemPosition();
+                int persisted=mask;for(int i=0;i<flags.length;i++)if(!flags[i].isEnabled()&&(initialMask&(1<<i))!=0)persisted|=1<<i;
+                prefs.edit().putInt("libraryCategoryMaskV2",persisted).putInt("librarySort",Math.max(0,sort)).apply();
+                visible.clear();visible.addAll(MapPlaceOrder.select(data.items,mask,query.getText().toString(),sort));
+                adapter.clear();for(MapPlaceOrder.Item e:visible)adapter.add(e.name+"\n"+e.details);
+                count.setText(visible.size()+" "+mapText("results","resultados")+
+                    (data.damaged?mapText(" · Some favorites unavailable"," · Alguns favoritos indisponíveis"):"")+
+                    (data.routeError?mapText(" · Routes unavailable"," · Rotas indisponíveis"):"")+
+                    (data.eventError?mapText(" · Some local events unavailable"," · Alguns eventos locais indisponíveis"):""));
+            };
+            for(CheckBox c:flags)c.setOnCheckedChangeListener((b,on)->rebuild.run());
+            query.addTextChangedListener(new android.text.TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                public void onTextChanged(CharSequence s,int start,int before,int count){rebuild.run();}
+                public void afterTextChanged(android.text.Editable s){}
+            });
+            order.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+                public void onItemSelected(android.widget.AdapterView<?> p,View v,int position,long id){rebuild.run();}
+                public void onNothingSelected(android.widget.AdapterView<?> p){}
+            });
+            AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(mapText("Places library","Biblioteca de locais")).setView(panel)
+                .setNegativeButton(I18n.t("Close"),null).setPositiveButton(I18n.t("Add selected"),null)
+                .setNeutralButton(mapText("Save event","Salvar evento"),null).create();
+            list.setOnItemClickListener((parent,v,pos,id)->{
+                if(pos<0||pos>=visible.size()||closed)return;
+                MapPlaceOrder.Item e=visible.get(pos);dialog.dismiss();
+                if(e.category==MapPlaceOrder.FAVORITE){
+                    SavedPlaces.Entry entry=data.favorites.get(e.key);
+                    if(entry!=null)QuickLocationDialogs.favoriteActions(activity,entry,teleport,walk,p->map.select(p.latitude,p.longitude),()->{if(!closed)openLibrary();});
+                }else if(e.category==MapPlaceOrder.PLACE){
+                    Hotspots.Spot p=data.hotspots.get(e.key);if(p!=null)map.select(p.latitude,p.longitude);
+                }else if(data.localEvents.containsKey(e.key)){
+                    showEventActions(data.localEvents.get(e.key));
+                }else if((e.category&MapPlaceOrder.ROUTE)!=0&&routeUi!=null){
+                    GpxStore.Entry entry=data.routes.get(e.key);
+                    if(entry!=null)GpxRouteDialog.showEntry(activity,entry,selected->{if(!closed)routeUi.onGpxChosen(selected);});
+                }
+            });
+            dialog.setOnShowListener(d->{MapTheme.style(panel);MapTheme.styleButtons(dialog);
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->showSave(dialog,false));
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->showSave(dialog,true));});
+            show(dialog);rebuild.run();
         }
-        private void showSave(AlertDialog library) {
+        private void showEventActions(SavedPlaces.Entry entry){
+            if(closed||entry==null)return;
+            String[] labels={mapText("Show on map","Mostrar no mapa"),I18n.t("Copy"),I18n.t("Rename"),I18n.t("Delete")};
+            AlertDialog options=ChoiceList.attach(new AlertDialog.Builder(ui).setTitle(entry.name)
+                .setNegativeButton(I18n.t("Close"),(d,w)->openLibrary()).create(),labels,which->{
+                    if(closed)return;
+                    if(which==0)map.select(entry.latitude,entry.longitude);
+                    else if(which==1){CoordinateClipboard.copy(activity,entry.latitude,entry.longitude,I18n.t("Copy"));openLibrary();}
+                    else if(which==2)editEvent(entry,false);
+                    else if(which==3)editEvent(entry,true);
+                });
+            show(options);
+        }
+        private void editEvent(SavedPlaces.Entry entry,boolean remove){
+            if(closed)return;
+            EditText name=new EditText(ui);name.setSingleLine(true);name.setText(entry.name);
+            name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SavedPlaces.NAME_LIMIT)});
+            AlertDialog.Builder builder=new AlertDialog.Builder(ui)
+                .setTitle(remove?mapText("Delete local event?","Excluir evento local?"):mapText("Rename local event","Renomear evento local"))
+                .setNegativeButton(I18n.t("Cancel"),(d,w)->openLibrary()).setPositiveButton(remove?I18n.t("Delete"):I18n.t("Save"),null);
+            if(remove)builder.setMessage(entry.name+"\n"+mapText("Only this local bookmark is removed.","Apenas este ponto local será removido."));
+            else builder.setView(name);
+            AlertDialog dialog=builder.create();
+            dialog.setOnShowListener(d->{
+                MapTheme.styleButtons(dialog);MapTheme.style(name);
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                    String value=name.getText().toString();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                    storage.execute(()->{
+                        boolean ok;
+                        try{ok=remove?eventStore().remove(entry.id):eventStore().rename(entry.id,value);}
+                        catch(IOException|RuntimeException ex){ok=false;}
+                        final boolean result=ok;
+                        main.post(()->{
+                            if(closed||!dialog.isShowing())return;
+                            if(result){dialog.dismiss();openLibrary();}
+                            else {dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                                Toast.makeText(activity,mapText("Could not update the event. Check its name or reload the library.","Não foi possível atualizar o evento. Confira o nome ou reabra a biblioteca."),Toast.LENGTH_LONG).show();}
+                        });
+                    });
+                });
+            });
+            show(dialog);
+        }
+        private void showSave(AlertDialog library,boolean event) {
             final double latitude = map.latitude, longitude = map.longitude;
             LinearLayout form = new LinearLayout(ui); form.setOrientation(LinearLayout.VERTICAL);
             int pad = dp(activity, 20); form.setPadding(pad, 0, pad, 0);
@@ -592,7 +842,8 @@ public final class WorldMapDialog {
             name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
             name.setFilters(new InputFilter[] {new InputFilter.LengthFilter(SavedPlaces.NAME_LIMIT)});
             form.addView(name);
-            AlertDialog dialog = new AlertDialog.Builder(ui).setTitle(I18n.t("Add to Favorites")).setView(form)
+            if(event)form.addView(label(ui,mapText("This is a private bookmark for an event you know about, not a verified live event.","Este é um ponto privado de um evento que você conhece, não um evento ao vivo verificado."),12));
+            AlertDialog dialog = new AlertDialog.Builder(ui).setTitle(event?mapText("Save local event point","Salvar ponto de evento local"):I18n.t("Add to Favorites")).setView(form)
                 .setNegativeButton(I18n.t("Cancel"), null).setPositiveButton(I18n.t("Save"), null).create();
             dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 final SavedPlaces.Entry entry;
@@ -601,10 +852,10 @@ public final class WorldMapDialog {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
                 storage.execute(() -> {
                     try {
-                        store().add(entry);
+                        (event?eventStore():store()).add(entry);
                         main.post(() -> {
                             if (!closed && dialog.isShowing()) {
-                                dialog.dismiss(); library.dismiss(); Toast.makeText(activity, I18n.format("Added %1$s to Favorites", String.valueOf((Object)(entry.name))), Toast.LENGTH_SHORT).show(); openLibrary();
+                                dialog.dismiss(); library.dismiss(); Toast.makeText(activity,event?mapText("Local event saved","Evento local salvo"):I18n.format("Added %1$s to Favorites", String.valueOf((Object)(entry.name))), Toast.LENGTH_SHORT).show(); openLibrary();
                             }
                         });
                     } catch (IOException | RuntimeException e) {
@@ -637,6 +888,7 @@ public final class WorldMapDialog {
         private final int tileSize, slop;
         private final MapTileSource tiles;
         private final MapPoiLayer poiLayer;
+        private final boolean previewData;
         private final S2GridLayer grid;
         private List<double[]> route = Collections.emptyList();
         /** For a route being walked: stops before this index are done; -1 for a draft. Labels: shown stop numbers. */
@@ -649,6 +901,17 @@ public final class WorldMapDialog {
         private final ScaleGestureDetector pinch;
         private float downX, downY, previousX, previousY;
         private boolean dragged, multiTouch;
+        private final Runnable rasterFallback = new Runnable() {
+            public void run() {
+                if(closed||lightweightTiles==null||vectorActive)return;
+                List<MapTileSource.Tile> placed=tiles.tiles();
+                Set<String> missing=new HashSet<>();
+                for(MapTileSource.Tile tile:placed)if(lightweightTiles.bitmap(tile.key)==null)missing.add(tile.key);
+                // Only request tiles that are still missing, not an entire second map.
+                tiles.setViewport(placed,!missing.isEmpty(),missing);
+                invalidate();
+            }
+        };
         private final Runnable locationRefresh = new Runnable() {
             public void run() {
                 if(closed) return;
@@ -659,7 +922,9 @@ public final class WorldMapDialog {
 
         MapView(Activity activity, double latitude, double longitude, TextView selection, TextView status,MapPoiLayer.Snapshots demo) {
             super(activity);
+            previewData=demo!=null;
             this.latitude = latitude; this.longitude = longitude;
+            if(demo!=null)zoom=15;
             centerX = MapProjection.x(longitude); centerY = MapProjection.y(latitude);
             selectionLabel = selection;
             tileSize = dp(activity, 256); slop = ViewConfiguration.get(activity).getScaledTouchSlop();
@@ -672,11 +937,13 @@ public final class WorldMapDialog {
                 public float screenY(double lat) { return projectY(lat); }
                 public int width() { return getWidth(); }
                 public int height() { return getHeight(); }
+                public int zoom(){return zoom;}
             }, demo!=null?demo:new MapPoiLayer.Snapshots() {
                 public void setOpen(boolean open) { Control.setMapPoiOpen(open); }
                 public String read() { return Control.mapPoiSnapshot(); }
             }, this::invalidate);
             grid = new S2GridLayer(this);
+            setFocusable(true);setFocusableInTouchMode(true);
             setContentDescription(I18n.t("World map. Blue dot is your current location; red pin is the destination. Drag to pan, pinch to zoom, tap to select destination."));
             // Use the activity hardware renderer; tile I/O stays on the worker.
             pinch=new ScaleGestureDetector(activity,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
@@ -711,19 +978,27 @@ public final class WorldMapDialog {
             MapVectorTileRenderer renderer=new MapVectorTileRenderer(new File(activity.getCacheDir(),"pgs-map-vector-v1"),dark);
             lightweightTiles=new MapTileSource(new MapTileSource.Host(){
                 public int zoom(){return zoom;}
-                public void onTilesChanged(){invalidate();}
+                public void onTilesChanged(){
+                    if(lightweightTiles!=null){
+                        boolean complete=true;
+                        for(MapTileSource.Tile tile:tiles.tiles())if(lightweightTiles.bitmap(tile.key)==null){complete=false;break;}
+                        if(complete){removeCallbacks(rasterFallback);tiles.setViewport(tiles.tiles(),false);}
+                    }
+                    invalidate();
+                }
                 public void onTilesFailed(){
                     if(closed||lightweightTiles==null)return;
                     closeLightweight();
                     status.setText(mapText("Vector unavailable — raster. Toggle the vector mode to retry.","Vetorial indisponível — raster. Desative e reative o modo para tentar novamente."));
                     updateRasterTiles();invalidate();
                 }
-            },status,new File(activity.getCacheDir(),"pgs-map-vector-v1"),renderer,dark?"vector-night-v1:":"vector-day-v1:");
+            },status,new File(activity.getCacheDir(),"pgs-map-vector-v1"),renderer,dark?"vector-night-v3:":"vector-day-v3:");
             vectorAttribution(attribution);
             status.setText(mapText("Loading lightweight vector map…","Carregando mapa vetorial leve…"));
             updateRasterTiles();invalidate();
         }
         private void closeLightweight(){
+            removeCallbacks(rasterFallback);
             MapTileSource old=lightweightTiles;lightweightTiles=null;
             if(old!=null)old.close();
             rasterAttribution(lightweightAttribution);
@@ -783,13 +1058,24 @@ public final class WorldMapDialog {
         void zoom(int amount) { int next = MapOptics.step(zoom, amount); if (next != zoom) { zoom = next; zoomScale=1; viewportChanged(); } }
         void worldView() { zoomScale=1; zoom = 0; centerX = .5; centerY = .5; viewportChanged(); }
         void centerCurrentLocation() {
-            double lat=Control.engine.latitude,lon=Control.engine.longitude;
-            if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+            double lat=referenceLatitude(),lon=referenceLongitude();
+            if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){
+                Toast.makeText(getContext(),mapText("Location unavailable","Localização indisponível"),Toast.LENGTH_SHORT).show();return;
+            }
             zoomScale=1;if(zoom==0)zoom=14;
             centerX=MapProjection.x(lon);centerY=MapProjection.y(lat);viewportChanged();
         }
         void centerSelection() { zoomScale=1; if (zoom == 0) zoom = 14; centerX = MapProjection.x(longitude); centerY = MapProjection.y(latitude); viewportChanged(); }
+        double referenceLatitude(){return previewData?Control.engine.latitude:Control.locationKnown()?Control.currentLatitude():Double.NaN;}
+        double referenceLongitude(){return previewData?Control.engine.longitude:Control.locationKnown()?Control.currentLongitude():Double.NaN;}
+        void revealPoi(JSONObject p){
+            double lat=p.optDouble("lat",Double.NaN),lon=p.optDouble("lon",Double.NaN);
+            if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+            centerX=MapProjection.x(lon);centerY=MapProjection.y(lat);
+            if(zoom<14){zoom=14;zoomScale=1;}viewportChanged();
+        }
         void select(double latitude, double longitude) {
+            poiLayer.clearSelection();
             this.latitude = latitude; this.longitude = longitude;
             zoomScale=1; zoom = 14; centerX = MapProjection.x(longitude); centerY = MapProjection.y(latitude);
             updateSelection(); viewportChanged();
@@ -817,10 +1103,11 @@ public final class WorldMapDialog {
             }
             updateRasterTiles();
             updateGrid();
-            invalidate();
+            invalidate();poiLayer.notifySelection();
         }
         private void updateRasterTiles(){
             if(closed||getWidth()<=0||getHeight()<=0)return;
+            removeCallbacks(rasterFallback);
             if(vectorActive){tiles.setViewport(Collections.<MapTileSource.Tile>emptyList(),false);return;}
             int count = 1 << zoom;
             double pixels = displayedTileSize();
@@ -835,12 +1122,15 @@ public final class WorldMapDialog {
                 }
             }
             tiles.setViewport(placed,lightweightTiles==null);
-            if(lightweightTiles!=null)lightweightTiles.setViewport(placed);
+            if(lightweightTiles!=null){
+                lightweightTiles.setViewport(placed);
+                postDelayed(rasterFallback,1200);
+            }
         }
 
         protected void onDraw(Canvas canvas) {
             if(!vectorActive){
-            canvas.drawColor(classicStyle?Color.rgb(225,231,234):MapTheme.dark()?0xff192d35:0xffd8f6cc);
+            canvas.drawColor(MapVectorStyle.loading(MapTheme.dark()));
             paint.setStyle(Paint.Style.FILL);
             for (MapTileSource.Tile tile : tiles.tiles()) {
                 Bitmap bitmap = tiles.bitmap(tile.key);
@@ -848,8 +1138,9 @@ public final class WorldMapDialog {
                 float pixels = (float)displayedTileSize();
                 RectF bounds = new RectF(tile.left, tile.top, tile.left + pixels, tile.top + pixels);
                 if(vectorBitmap!=null)canvas.drawBitmap(vectorBitmap,null,bounds,vectorTilePaint);
-                else if (bitmap != null) canvas.drawBitmap(bitmap, null, bounds, tilePaint);
-                else if(!drawParent(canvas,tile,bounds)) {
+                else if(lightweightTiles!=null&&drawParent(canvas,tile,bounds,lightweightTiles,vectorTilePaint)){}
+                else if (bitmap != null) canvas.drawBitmap(bitmap, null, bounds, lightweightTiles!=null?vectorTilePaint:tilePaint);
+                else if(!drawParent(canvas,tile,bounds,tiles,lightweightTiles!=null?vectorTilePaint:tilePaint)) {
                     paint.setColor(Color.rgb(202, 211, 216)); paint.setStyle(Paint.Style.STROKE); canvas.drawRect(bounds, paint); paint.setStyle(Paint.Style.FILL);
                 }
             }
@@ -869,7 +1160,7 @@ public final class WorldMapDialog {
 
         /** Independent of the destination: selecting or searching never changes this position. */
         private void drawCurrentLocation(Canvas canvas) {
-            double lat=Control.engine.latitude,lon=Control.engine.longitude;
+            double lat=referenceLatitude(),lon=referenceLongitude();
             if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
             float x=projectX(lon),y=projectY(lat),radius=dp(getContext(),5);
             if(x < -radius*3 || x > getWidth()+radius*3 || y < -radius*3 || y > getHeight()+radius*3)return;
@@ -884,10 +1175,10 @@ public final class WorldMapDialog {
             if(!closed){removeCallbacks(locationRefresh);post(locationRefresh);}
         }
 
-        private boolean drawParent(Canvas canvas,MapTileSource.Tile tile,RectF bounds){
-            for(int z=tile.zoom-1;z>=Math.max(0,tile.zoom-5);z--){int factor=1<<(tile.zoom-z);Bitmap parent=tiles.bitmap(z+"-"+(tile.x/factor)+"-"+(tile.y/factor));if(parent==null)continue;
+        private boolean drawParent(Canvas canvas,MapTileSource.Tile tile,RectF bounds,MapTileSource source,Paint bitmapPaint){
+            for(int z=tile.zoom-1;z>=Math.max(0,tile.zoom-5);z--){int factor=1<<(tile.zoom-z);Bitmap parent=source.bitmap(z+"-"+(tile.x/factor)+"-"+(tile.y/factor));if(parent==null)continue;
                 int size=256/factor,x=(tile.x%factor)*size,y=(tile.y%factor)*size;
-                canvas.drawBitmap(parent,new Rect(x,y,x+size,y+size),bounds,tilePaint);return true;
+                canvas.drawBitmap(parent,new Rect(x,y,x+size,y+size),bounds,bitmapPaint);return true;
             }return false;
         }
         private float projectX(double lon){return (float)(getWidth()/2.0+MapProjection.deltaX(MapProjection.x(lon),centerX)*world());}
@@ -932,11 +1223,29 @@ public final class WorldMapDialog {
             canvas.restoreToCount(saved);
         }
 
+        @Override public boolean onKeyDown(int key,KeyEvent event){
+            if(closed||getWidth()<=0||getHeight()<=0||event.isCtrlPressed()||event.isAltPressed())return super.onKeyDown(key,event);
+            double dx=0,dy=0;
+            switch(key){
+                case KeyEvent.KEYCODE_DPAD_LEFT:dx=-getWidth()/5.0;break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:dx=getWidth()/5.0;break;
+                case KeyEvent.KEYCODE_DPAD_UP:dy=-getHeight()/5.0;break;
+                case KeyEvent.KEYCODE_DPAD_DOWN:dy=getHeight()/5.0;break;
+                case KeyEvent.KEYCODE_PLUS:case KeyEvent.KEYCODE_EQUALS:case KeyEvent.KEYCODE_NUMPAD_ADD:zoom(1);return true;
+                case KeyEvent.KEYCODE_MINUS:case KeyEvent.KEYCODE_NUMPAD_SUBTRACT:zoom(-1);return true;
+                case KeyEvent.KEYCODE_ENTER:case KeyEvent.KEYCODE_DPAD_CENTER:
+                    poiLayer.clearSelection();latitude=MapProjection.latitude(centerY);longitude=MapProjection.longitude(centerX);
+                    updateSelection();invalidate();return true;
+                default:return super.onKeyDown(key,event);
+            }
+            if(zoom!=0||zoomScale>1){centerX=MapProjection.offsetX(centerX,dx,world());centerY=MapProjection.offsetY(centerY,dy,world());viewportChanged();}
+            return true;
+        }
         public boolean onTouchEvent(MotionEvent event) {
             pinch.onTouchEvent(event);
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    getParent().requestDisallowInterceptTouchEvent(true);
+                    requestFocus();getParent().requestDisallowInterceptTouchEvent(true);
                     downX = previousX = event.getX(); downY = previousY = event.getY(); dragged = false; multiTouch = false; return true;
                 case MotionEvent.ACTION_POINTER_DOWN: multiTouch = true; return true;
                 case MotionEvent.ACTION_MOVE:
@@ -956,6 +1265,7 @@ public final class WorldMapDialog {
                         List<JSONObject> hits = poiLayer.hasLayers() ? poiLayer.hits(event.getX(), event.getY()) : Collections.<JSONObject>emptyList();
                         if (!hits.isEmpty()) { performClick(); poiLayer.openDetails(hits); getParent().requestDisallowInterceptTouchEvent(false); return true; }
                         if (insideWorld) {
+                            poiLayer.clearSelection();
                             longitude = MapProjection.longitude(MapProjection.offsetX(centerX, event.getX() - getWidth() / 2.0, world()));
                             latitude = MapProjection.latitude(MapProjection.offsetY(centerY, event.getY() - getHeight() / 2.0, world()));
                             updateSelection(); invalidate(); performClick();

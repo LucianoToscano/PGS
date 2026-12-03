@@ -94,6 +94,17 @@ public class SettingsBackupRulesTest {
         tapSetting.getJSONObject("settings").put("mapTap","4");rejects(tapSetting);
         for(int scale:new int[]{100,75,50,25}){JSONObject scaled=valid();scaled.getJSONObject("settings").put("uiScalePercent",String.valueOf(scale));SettingsBackupRules.validate(scaled);}
         for(String scale:new String[]{"0","24","101","50.5","bad"}){JSONObject scaled=valid();scaled.getJSONObject("settings").put("uiScalePercent",scale);rejects(scaled);}
+        for(String key:new String[]{"localTimeFormat","localTimeStyle","localTimeBackground","localTimeDetails"}){
+            int clockMax=key.equals("localTimeFormat")||key.equals("localTimeBackground")?2:3;
+            for(int value=0;value<=clockMax;value++){JSONObject clock=valid();clock.getJSONObject("settings").put(key,String.valueOf(value));SettingsBackupRules.validate(clock);}
+            for(String invalid:new String[]{"-1",String.valueOf(clockMax+1),"bad","1.5"}){JSONObject clock=valid();clock.getJSONObject("settings").put(key,invalid);rejects(clock);}
+        }
+        for(int color:new int[]{0,1,2,3}){JSONObject colored=valid();colored.getJSONObject("settings").put("cooldownWaitColor",String.valueOf(color));SettingsBackupRules.validate(colored);}
+        for(String color:new String[]{"-1","4","bad","1.5"}){JSONObject colored=valid();colored.getJSONObject("settings").put("cooldownWaitColor",color);rejects(colored);}
+        for(int radius:new int[]{0,32,56,96}){JSONObject sized=valid();sized.getJSONObject("settings").put("joystickRadiusDp",String.valueOf(radius));SettingsBackupRules.validate(sized);}
+        for(String radius:new String[]{"-1","31","97","32.5","bad"}){JSONObject sized=valid();sized.getJSONObject("settings").put("joystickRadiusDp",radius);rejects(sized);}
+        JSONObject mapSettings=valid();mapSettings.getJSONObject("preferences").put("pgs-map",new JSONObject().put("Team GO Rocket",true).put("nearPoiCard",true).put("libraryCategoryMask",7).put("librarySort",4).put("classicMapStyle",false).put("lightweightVector",true));SettingsBackupRules.validate(mapSettings);
+        mapSettings.getJSONObject("preferences").getJSONObject("pgs-map").put("librarySort",5);rejects(mapSettings);
         String choices="";
         choices=BerryPriority.select(choices,708);choices=BerryPriority.select(choices,705);choices=BerryPriority.select(choices,701);
         if(!choices.equals("708,705,701"))throw new AssertionError("Selection order lost");

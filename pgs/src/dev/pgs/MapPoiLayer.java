@@ -36,6 +36,7 @@ final class MapPoiLayer {
         float screenY(double lat);
         int width();
         int height();
+        default int zoom(){return 14;}
     }
     /** The nearby-point feed; opening the layer signals the game to keep snapshots fresh. */
     interface Snapshots {
@@ -72,6 +73,8 @@ final class MapPoiLayer {
     private JSONArray pois = new JSONArray();
     private String lastPois = "";
     private boolean closed;
+    private JSONObject selection;
+    private Runnable selectionChanged;
     private WorldMapDialog.DestinationListener walk, teleport;
 
     void setDestinationActions(WorldMapDialog.DestinationListener walk, WorldMapDialog.DestinationListener teleport) {
@@ -89,38 +92,277 @@ final class MapPoiLayer {
     }
 
     boolean hasLayers() { return layers != 0; }
-    void setLayer(int bit, boolean on) { layers = on ? layers | bit : layers & ~bit; }
+    void setLayer(int bit, boolean on) {
+        layers = on ? layers | bit : layers & ~bit;
+        if(selection!=null&&!poiVisible(selection,System.currentTimeMillis()))clearSelection();
+    }
+    void setSelectionChanged(Runnable listener){selectionChanged=listener;}
+    JSONObject selected(){return selection;}
+    void notifySelection(){if(selectionChanged!=null)selectionChanged.run();}
+    void clearSelection(){selection=null;notifySelection();invalidate.run();}
+    private boolean selectedPoint(JSONObject point){
+        if(selection==null)return false;
+        String id=selection.optString("id","");
+        return !id.isEmpty()&&id.equals(point.optString("id",""));
+    }
+    private void selectPoint(JSONObject point){
+        String id=point.optString("id","");
+        JSONObject live=id.isEmpty()?null:findPoi(id);
+        if(!validPoint(point))return;
+        selection=live!=null&&validPoint(live)?live:point;notifySelection();invalidate.run();
+    }
+    boolean selectionFresh(){
+        if(selection==null)return false;
+        JSONObject live=findPoi(selection.optString("id",""));
+        return live!=null&&validPoint(live);
+    }
+    private static boolean validPoint(JSONObject p){
+        double lat=p.optDouble("lat",Double.NaN),lon=p.optDouble("lon",Double.NaN);
+        return Double.isFinite(lat)&&Double.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180;
+    }
+    private static String tr(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
+    private String displayName(JSONObject p){return displayName(p,System.currentTimeMillis());}
+    private String displayName(JSONObject p,long now){
+        String name=p.optString("name","").trim();
+        if(!name.isEmpty()&&!"null".equals(name))return name;
+        if(p.optLong("raidEnd",0)>now&&!p.optBoolean("egg")){
+            int boss=p.optInt("boss",0);String species=boss>0?bossName(boss):null;
+            if(species!=null)return species;
+        }
+        return poiShortLabel(p,now);
+    }
+    private double distance(JSONObject p,double lat,double lon){
+        if(!validPoint(p)||!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return Double.POSITIVE_INFINITY;
+        return RouteStart.meters(lat,lon,p.optDouble("lat"),p.optDouble("lon"));
+    }
+    private long eventEnd(JSONObject p,long now){
+        long end=p.optLong("raidEnd",0),incident=p.optLong("incidentEnd",0);
+        if(end>now)return end;if(incident>now)return incident;return Long.MAX_VALUE;
+    }
+    String cardTitle(){return selection==null?"":displayName(selection);}
+    String cardText(double lat,double lon){
+        if(selection==null)return "";
+        JSONObject p=selection;
+        double d=distance(p,lat,lon);
+        String status=selectionFresh()?tr("Loaded; validity not supplied","Carregado; validade não informada"):tr("Last known data","Último dado conhecido");
+        long now=System.currentTimeMillis(),end=eventEnd(p,now);
+        if(selectionFresh()&&end!=Long.MAX_VALUE)status=tr("Ends in ","Termina em ")+countdown(end-now);
+        else if(selectionFresh()&&(p.optLong("raidEnd",0)>0||p.optLong("incidentEnd",0)>0))status=tr("Event ended","Evento encerrado");
+        return (snapshots.demo()?tr("Demo — ","Demonstração — "):"")+poiShortLabel(p)+" · "+(Double.isFinite(d)?RouteStart.distance(d):"—")+"\n"+
+            CoordinateClipboard.text(p.optDouble("lat"),p.optDouble("lon"))+"\n"+status;
+    }
+    void showSelectedDetails(){if(selection!=null)showPoiDetails(selection);}
+
+    /** List only the available, currently enabled snapshot categories. No global coverage claim. */
+    void openNearby(double referenceLat,double referenceLon,java.util.function.Consumer<JSONObject> reveal){
+        if(closed)return;
+        android.widget.LinearLayout content=new android.widget.LinearLayout(dialogContext);
+        content.setOrientation(android.widget.LinearLayout.VERTICAL);content.setPadding(dp(12),dp(4),dp(12),dp(4));
+        TextView count=new TextView(dialogContext);content.addView(count);
+        TextView coverage=new TextView(dialogContext);coverage.setTextSize(11);
+        coverage.setText(tr("Only loaded Stops, Gyms, Raids and Rocket encounters are listed. Weather, Power Spots and official Routes are not provided by this snapshot.",
+            "São listados apenas PokéStops, Ginásios, Reides e encontros Rocket carregados. Clima, Pontos de Poder e Rotas oficiais não são fornecidos por este snapshot."));
+        content.addView(coverage);
+        android.widget.EditText query=new android.widget.EditText(dialogContext);
+        query.setSingleLine(true);query.setHint(tr("Search loaded places","Buscar recursos carregados"));content.addView(query);
+        android.widget.Spinner order=new android.widget.Spinner(dialogContext);
+        String[] options={tr("Distance","Distância"),tr("Name","Nome"),tr("Event end","Fim do evento")};
+        android.widget.ArrayAdapter<String> orders=new android.widget.ArrayAdapter<>(dialogContext,android.R.layout.simple_spinner_item,options);
+        orders.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);order.setAdapter(orders);content.addView(order);
+        android.widget.LinearLayout filters=new android.widget.LinearLayout(dialogContext);
+        android.widget.Spinner category=new android.widget.Spinner(dialogContext),tier=new android.widget.Spinner(dialogContext);
+        String[] categories={tr("All active layers","Todas as camadas ativas"),tr("Stops","Paradas"),tr("Gyms","Ginásios"),tr("Raids","Reides"),"Team GO Rocket"};
+        android.widget.ArrayAdapter<String> categoryAdapter=new android.widget.ArrayAdapter<>(dialogContext,android.R.layout.simple_spinner_item,categories);
+        categoryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);category.setAdapter(categoryAdapter);
+        String[] tiers={tr("All levels","Todos os níveis"),tr("Level 1","Nível 1"),tr("Level 2","Nível 2"),tr("Level 3","Nível 3"),tr("Level 4","Nível 4"),tr("Level 5","Nível 5"),tr("Level 6","Nível 6"),tr("Other supplied tier","Outro nível informado"),tr("Unknown level","Nível não informado")};
+        android.widget.ArrayAdapter<String> tierAdapter=new android.widget.ArrayAdapter<>(dialogContext,android.R.layout.simple_spinner_item,tiers);
+        tierAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);tier.setAdapter(tierAdapter);
+        category.setContentDescription(tr("Resource category","Categoria do recurso"));tier.setContentDescription(tr("Raid level","Nível da reide"));
+        filters.addView(category,new android.widget.LinearLayout.LayoutParams(0,dp(48),1));
+        filters.addView(tier,new android.widget.LinearLayout.LayoutParams(0,dp(48),1));content.addView(filters);
+        int[] categoryValues={MapPoiFilter.ALL,MapPoiFilter.STOP,MapPoiFilter.GYM,MapPoiFilter.RAID,MapPoiFilter.ROCKET};
+        android.widget.ListView list=new android.widget.ListView(dialogContext);
+        int listHeight=Math.max(dp(96),Math.min(dp(260),context.getResources().getDisplayMetrics().heightPixels/3));
+        content.addView(list,new android.widget.LinearLayout.LayoutParams(-1,listHeight));
+        final List<JSONObject> rows=new ArrayList<>();
+        final android.widget.ArrayAdapter<String> labels=new android.widget.ArrayAdapter<>(dialogContext,android.R.layout.simple_list_item_1,new ArrayList<String>());
+        list.setAdapter(labels);
+        Runnable rebuild=()->{
+            rows.clear();long now=System.currentTimeMillis();
+            int cat=categoryValues[Math.max(0,category.getSelectedItemPosition())];
+            int level=Math.max(0,tier.getSelectedItemPosition());tier.setEnabled(cat==MapPoiFilter.RAID);
+            String needle=query.getText().toString().trim().toLowerCase(Locale.ROOT);
+            for(int i=0;i<pois.length();i++){
+                JSONObject p=pois.optJSONObject(i);
+                if(p==null||!validPoint(p)||!MapPoiFilter.matches(availableCategories(p,now),cat,level,p.optString("tier","")))continue;
+                String name=displayName(p,now)+" "+poiShortLabel(p,now)+" "+CoordinateClipboard.text(p.optDouble("lat"),p.optDouble("lon"));
+                if(name.toLowerCase(Locale.ROOT).contains(needle))rows.add(p);
+            }
+            int mode=order.getSelectedItemPosition();
+            java.util.Collections.sort(rows,(a,b)->{
+                int cmp=mode==1?displayName(a,now).compareToIgnoreCase(displayName(b,now)):
+                    mode==2?Long.compare(eventEnd(a,now),eventEnd(b,now)):Double.compare(distance(a,referenceLat,referenceLon),distance(b,referenceLat,referenceLon));
+                return cmp!=0?cmp:a.optString("id","").compareTo(b.optString("id",""));
+            });
+            labels.clear();
+            for(JSONObject p:rows){
+                double d=distance(p,referenceLat,referenceLon);long end=eventEnd(p,now);
+                labels.add(displayName(p,now)+" · "+(Double.isFinite(d)?RouteStart.distance(d):"—")+"\n"+
+                    poiShortLabel(p,now)+(end==Long.MAX_VALUE?"":" · "+countdown(end-now)));
+            }
+            count.setText((snapshots.demo()?tr("Demo — ","Demonstração — "):"")+rows.size()+" · "+tr("Loaded points; active layers","Pontos carregados; camadas ativas")+
+                (rows.isEmpty()?"\n"+tr("No results for the current filters.","Nenhum resultado para os filtros atuais."):""));
+        };
+        query.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){rebuild.run();}
+            public void afterTextChanged(android.text.Editable s){}
+        });
+        android.widget.AdapterView.OnItemSelectedListener filterChange=new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int position,long id){rebuild.run();}
+            public void onNothingSelected(android.widget.AdapterView<?> p){}
+        };
+        order.setOnItemSelectedListener(filterChange);category.setOnItemSelectedListener(filterChange);tier.setOnItemSelectedListener(filterChange);
+        AlertDialog dialog=new AlertDialog.Builder(dialogContext).setTitle(tr("Nearby resources","Recursos próximos"))
+            .setView(content).setNegativeButton(I18n.t("Close"),null).setNeutralButton(tr("Refresh","Atualizar"),null)
+            .setPositiveButton(tr("Batch route","Rota em lote"),null).create();
+        list.setOnItemClickListener((parent,view,position,id)->{
+            if(position<0||position>=rows.size())return;
+            JSONObject row=rows.get(position),p=findPoi(row.optString("id",""));
+            int cat=categoryValues[Math.max(0,category.getSelectedItemPosition())];
+            if(p==null||!validPoint(p)||!MapPoiFilter.matches(availableCategories(p,System.currentTimeMillis()),cat,
+                Math.max(0,tier.getSelectedItemPosition()),p.optString("tier",""))){
+                rebuild.run();android.widget.Toast.makeText(context,tr("Resource no longer available.","Recurso não está mais disponível."),android.widget.Toast.LENGTH_SHORT).show();return;
+            }
+            dialog.dismiss();selectPoint(p);reveal.accept(p);
+        });
+        dialog.setOnShowListener(d->{
+            MapTheme.style(content);MapTheme.styleButtons(dialog);
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{refresh();rebuild.run();});
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                if(!(context instanceof android.app.Activity)||closed)return;
+                int cat=categoryValues[Math.max(0,category.getSelectedItemPosition())],level=Math.max(0,tier.getSelectedItemPosition());
+                String needle=query.getText().toString().trim().toLowerCase(Locale.ROOT);
+                chooseBatch((android.app.Activity)context,dialog,new ArrayList<>(rows),cat,level,needle,rebuild);
+            });
+        });
+        registerPoiDialog(dialog);dialog.show();rebuild.run();
+    }
+
+    private void chooseBatch(android.app.Activity activity,AlertDialog parent,List<JSONObject> displayed,int category,int level,String needle,Runnable rebuild){
+        if(closed)return;
+        if(displayed.isEmpty()){android.widget.Toast.makeText(context,tr("No results to select.","Nenhum resultado para selecionar."),android.widget.Toast.LENGTH_SHORT).show();return;}
+        if(displayed.size()>GpxCodec.MAX_POINTS){android.widget.Toast.makeText(context,tr("Narrow your filters before creating a route.","Refine os filtros antes de criar uma rota."),android.widget.Toast.LENGTH_SHORT).show();return;}
+        long now=System.currentTimeMillis();
+        List<RoutePlanner.SnapshotPoint> shown=new ArrayList<>();List<String> labels=new ArrayList<>();
+        java.util.Set<String> seen=new java.util.HashSet<>();
+        for(JSONObject row:displayed){
+            String id=row.optString("id","");
+            if(id.isEmpty()||!validPoint(row)||!seen.add(id))continue;
+            shown.add(new RoutePlanner.SnapshotPoint(id,row.optDouble("lat"),row.optDouble("lon")));
+            labels.add(displayName(row,now)+"\n"+CoordinateClipboard.text(row.optDouble("lat"),row.optDouble("lon")));
+        }
+        if(shown.isEmpty()){android.widget.Toast.makeText(context,tr("No identified resources to select.","Nenhum recurso identificado para selecionar."),android.widget.Toast.LENGTH_SHORT).show();return;}
+        boolean[] selected=new boolean[shown.size()];
+        String title=(snapshots.demo()?tr("Demo: ","Demonstração: "):"")+tr("Select route stops","Selecionar paradas da rota");
+        AlertDialog chooser=new AlertDialog.Builder(dialogContext).setTitle(title)
+            .setMultiChoiceItems(labels.toArray(new String[0]),selected,(d,which,on)->selected[which]=on)
+            .setNegativeButton(I18n.t("Cancel"),null).setNeutralButton(tr("Select all / clear","Marcar todos / limpar"),null)
+            .setPositiveButton(tr("Review","Revisar"),null).create();
+        chooser.setOnShowListener(d->{
+            MapTheme.styleButtons(chooser);
+            chooser.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+                boolean all=true;for(boolean value:selected)all&=value;
+                for(int i=0;i<selected.length;i++){selected[i]=!all;chooser.getListView().setItemChecked(i,!all);}
+            });
+            chooser.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                if(closed||!parent.isShowing())return;
+                int total=0;for(boolean value:selected)if(value)total++;
+                if(total==0){android.widget.Toast.makeText(context,tr("Select at least one resource.","Selecione pelo menos um recurso."),android.widget.Toast.LENGTH_SHORT).show();return;}
+                // Read current snapshot at confirmation, reapplying all active filters and exact coordinates.
+                refresh();long freshNow=System.currentTimeMillis();Map<String,RoutePlanner.SnapshotPoint> eligible=new HashMap<>();
+                for(int i=0;i<pois.length();i++){
+                    JSONObject p=pois.optJSONObject(i);
+                    if(p==null||!validPoint(p)||!MapPoiFilter.matches(availableCategories(p,freshNow),category,level,p.optString("tier","")))continue;
+                    String text=displayName(p,freshNow)+" "+poiShortLabel(p,freshNow)+" "+CoordinateClipboard.text(p.optDouble("lat"),p.optDouble("lon"));
+                    String id=p.optString("id","");
+                    if(!id.isEmpty()&&text.toLowerCase(Locale.ROOT).contains(needle))
+                        eligible.putIfAbsent(id,new RoutePlanner.SnapshotPoint(id,p.optDouble("lat"),p.optDouble("lon")));
+                }
+                GpxRoute route;
+                try{route=RoutePlanner.fromSnapshotSelection(tr("Filtered resources","Recursos filtrados"),shown,selected,eligible);}
+                catch(IllegalArgumentException changed){
+                    chooser.dismiss();rebuild.run();
+                    android.widget.Toast.makeText(context,tr("A selected resource changed. Review the refreshed list.","Um recurso selecionado mudou. Revise a lista atualizada."),android.widget.Toast.LENGTH_LONG).show();return;
+                }
+                chooser.dismiss();parent.dismiss();
+                GpxRouteDialog.reviewBatch(activity,route,snapshots.demo());
+            });
+        });
+        registerPoiDialog(chooser);chooser.show();
+    }
     void setStatusView(TextView status) { poiStatus = status; }
 
     void refresh() {
         if (closed) return; snapshots.setOpen(layers != 0);
-        String snapshot = snapshots.read();
-        if (!snapshot.equals(lastPois)) { lastPois = snapshot; try { pois = new JSONObject(snapshot).optJSONArray("points"); } catch (Exception e) { pois = null; } if (pois == null) pois = new JSONArray(); invalidate.run(); }
-        if (poiStatus != null) { String message = layers == 0 ? "Nearby layers off" : "Nearby locations loaded by the game (" + pois.length() + ")";
-            if (layers != 0 && snapshot.isEmpty()) message = "Waiting for nearby game locations";
-            else if (layers != 0) try { if (new JSONObject(snapshot).has("error")) message = "Nearby layers unavailable"; } catch (Exception ignored) {}
-            if(snapshots.demo())message=layers==0?"Camadas demonstrativas desativadas":"Demonstração — "+pois.length()+" pontos fictícios";
+        String snapshot = snapshots.read();if(snapshot==null)snapshot="";
+        if (!snapshot.equals(lastPois)) {
+            lastPois=snapshot;
+            try{JSONObject data=new JSONObject(snapshot);pois=data.has("error")?null:data.optJSONArray("points");}
+            catch(Exception e){pois=null;}
+            if(pois==null)pois=new JSONArray();invalidate.run();
+        }
+        if (poiStatus != null) {
+            String message;
+            if (layers == 0) message = tr("Nearby layers off","Camadas de recursos desativadas");
+            else if (snapshot.isEmpty()) message = tr("Waiting for nearby game locations","Aguardando locais próximos do jogo");
+            else {
+                boolean unavailable;
+                try { JSONObject data=new JSONObject(snapshot);unavailable=data.has("error")||data.optJSONArray("points")==null; }
+                catch (Exception ignored) { unavailable=true; }
+                message=unavailable?tr("Nearby layers unavailable","Recursos próximos indisponíveis"):
+                    tr("Nearby locations loaded by the game","Locais próximos carregados pelo jogo")+" ("+pois.length()+")";
+            }
+            if(snapshots.demo())message=layers==0?tr("Demo layers off","Camadas demonstrativas desativadas"):
+                tr("Demo","Demonstração")+" — "+pois.length()+" "+tr("fictional points","pontos fictícios");
             poiStatus.setText(message);
+        }
+        if(selection!=null){
+            JSONObject live=findPoi(selection.optString("id",""));
+            if(live!=null&&validPoint(live))selection=live;
+            notifySelection();
         }
         invalidate.run(); main.removeCallbacks(poiRefresh); main.postDelayed(poiRefresh, 1000);
     }
 
     void draw(Canvas canvas) {
-        if (layers == 0) return; float radius = dp(11); long now = System.currentTimeMillis();
+        if (layers == 0) return; float radius = dp(MapOptics.markerRadiusDp(projector.zoom())); long now = System.currentTimeMillis();
         for (int i = 0; i < pois.length(); i++) { JSONObject point = pois.optJSONObject(i); if (point == null || !poiVisible(point, now)) continue;
             double lat = point.optDouble("lat", Double.NaN), lon = point.optDouble("lon", Double.NaN); if (!Double.isFinite(lat) || !Double.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
             float x = projector.screenX(lon), y = projector.screenY(lat);
-            float extent = "stop".equals(point.optString("kind")) ? radius : dp(27);
+            float extent = radius+dp(20);
             if (x < -radius - 3 || x > projector.width() + radius + 3 || y < -extent || y > projector.height() + radius + 3) continue;
-            drawMarker(canvas, point, x, y, radius, now);
+            if(selectedPoint(point)){
+                paint.setStyle(Paint.Style.FILL);paint.setColor(Color.WHITE);canvas.drawCircle(x,y,radius+dp(5),paint);
+                paint.setColor(0xff145ad0);canvas.drawCircle(x,y,radius+dp(3),paint);
+            }
+            if(MapOptics.detailedMarkers(projector.zoom()))drawMarker(canvas, point, x, y, radius, now);
+            else{
+                paint.setStyle(Paint.Style.FILL);paint.setColor(Color.WHITE);canvas.drawCircle(x,y,radius+dp(1),paint);
+                paint.setColor(point.optLong("raidEnd",0)>now&&(layers&4)!=0?0xfff47d38:
+                    "stop".equals(point.optString("kind"))?(rocketName(point,now)!=null?0xff414750:0xff20b9ee):teamColor(point.optString("team")));
+                canvas.drawCircle(x,y,radius,paint);
+            }
         }
     }
 
     /** Shared layer/time gate so only on-screen, currently drawn markers can be tapped. */
     private boolean poiVisible(JSONObject point, long now) {
-        boolean stop = "stop".equals(point.optString("kind"));
-        boolean showRaid = point.optLong("raidEnd") > now && (layers & 4) != 0;
-        return stop ? (layers & 1) != 0 : ((layers & 2) != 0 || showRaid);
+        return availableCategories(point,now)!=0;
+    }
+    private int availableCategories(JSONObject point,long now){
+        return MapPoiFilter.available(point.optString("kind"),layers,point.optLong("raidEnd",0),
+            point.optInt("incident",0),point.optLong("incidentEnd",0),now);
     }
 
     private void drawMarker(Canvas canvas, JSONObject point, float x, float y, float radius, long now) {
@@ -151,13 +393,10 @@ final class MapPoiLayer {
         } else if (stop) {
             Bitmap stopIcon = loadIcon("stop.png");
             boolean rocket = rocketName(point, now) != null;
-            paint.setColor(0x28000000);canvas.drawCircle(x,y+dp(1),radius+dp(1),paint);
-            paint.setColor(Color.WHITE);canvas.drawCircle(x,y,radius+dp(1),paint);
-            paint.setColor(rocket?0xff424851:0xff7bcaf5);canvas.drawCircle(x,y,radius,paint);
-            paint.setColor(Color.WHITE);canvas.drawCircle(x,y,radius-dp(2),paint);
             if (stopIcon != null && stopIcon.getWidth() > 0 && stopIcon.getHeight() > 0) {
-                // Original art centered within the procedural circular frame.
-                float scale = Math.min(1.5f * radius / stopIcon.getWidth(), 1.5f * radius / stopIcon.getHeight());
+                // Keep the actual cube silhouette; do not place it on an oversized white disc.
+                // The stored point remains the center for projection and hit-testing.
+                float scale = Math.min(2f * radius / stopIcon.getWidth(), 2f * radius / stopIcon.getHeight());
                 float halfW = stopIcon.getWidth() * scale / 2f, halfH = stopIcon.getHeight() * scale / 2f;
                 canvas.drawBitmap(stopIcon, null, new RectF(x - halfW, y - halfH, x + halfW, y + halfH), rocket ? rocketStopPaint : paint);
                 if (rocket) { // small red "R" badge, like the Team GO Rocket mark over an invaded stop
@@ -186,7 +425,26 @@ final class MapPoiLayer {
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(1.5f));paint.setColor(Color.WHITE);canvas.drawPath(gymFrame,paint);paint.setStyle(Paint.Style.FILL);
             drawIconOrFallback(canvas,loadIcon("gym.png"),x,y-radius*.15f,radius*.56f,"G",team);
         }
+        if(showRaid)drawRaidTimer(canvas,point,x,y,radius,now);
         if (!stop) drawDefenderLabel(canvas, point, x, y, radius); // gyms and gym-hosted raids; never stops
+    }
+
+    /** Compact countdown uses only the confirmed raid timestamps, never an invented timer. */
+    private void drawRaidTimer(Canvas canvas,JSONObject point,float x,float y,float radius,long now){
+        long until=point.optBoolean("egg")?point.optLong("raidStart",0):point.optLong("raidEnd",0);
+        if(until<=now||until-now>7L*24*60*60*1000)return;
+        long seconds=(until-now+999)/1000;
+        String time=seconds>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60):
+            String.format(Locale.ROOT,"%d:%02d",seconds/60,seconds%60);
+        paint.setTextSize(dp(10));paint.setTextAlign(Paint.Align.CENTER);paint.setFakeBoldText(true);
+        float half=paint.measureText(time)/2+dp(4),bottom=y-radius-dp(4),top=bottom-dp(15);
+        RectF frame=new RectF(x-half,top,x+half,bottom);
+        paint.setStyle(Paint.Style.FILL);paint.setColor(point.optBoolean("egg")?0xfffbdfab:0xffff8543);
+        canvas.drawRoundRect(frame,dp(6),dp(6),paint);
+        paint.setColor(point.optBoolean("egg")?0xff724b32:0xff342d29);
+        Paint.FontMetrics fm=paint.getFontMetrics();
+        canvas.drawText(time,x,(top+bottom-fm.ascent-fm.descent)/2,paint);
+        paint.setFakeBoldText(false);
     }
 
     /** "(6-slots)/6" defenders just below a gym/raid marker; invalid or missing slots show "--/6". */
@@ -242,11 +500,11 @@ final class MapPoiLayer {
     /** Visible markers within the tap radius, nearest first; respects the active layers. */
     List<JSONObject> hits(float px, float py) {
         List<JSONObject> hits = new ArrayList<>(); final List<Double> distances = new ArrayList<>();
-        long now = System.currentTimeMillis(); float reach = dp(18);
+        long now = System.currentTimeMillis(); float reach = dp(MapOptics.markerTapRadiusDp(projector.zoom()));
         for (int i = 0; i < pois.length(); i++) { JSONObject point = pois.optJSONObject(i); if (point == null || !poiVisible(point, now)) continue;
             double lat = point.optDouble("lat", Double.NaN), lon = point.optDouble("lon", Double.NaN); if (!Double.isFinite(lat) || !Double.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
             double dx = px - projector.screenX(lon), dy = py - projector.screenY(lat), distance = Math.hypot(dx, dy);
-            boolean labelHit = !"stop".equals(point.optString("kind")) && Math.abs(dx) <= dp(16) && dy >= 0 && dy <= dp(27);
+            boolean labelHit = MapOptics.detailedMarkers(projector.zoom())&&!"stop".equals(point.optString("kind")) && Math.abs(dx) <= dp(18) && dy >= 0 && dy <= dp(MapOptics.markerRadiusDp(projector.zoom())+18);
             if (distance <= reach || labelHit) { hits.add(point); distances.add(distance); }
         }
         List<Integer> order = new ArrayList<>(); for (int i = 0; i < hits.size(); i++) order.add(i);
@@ -256,14 +514,14 @@ final class MapPoiLayer {
 
     void openDetails(List<JSONObject> hits) {
         if (closed || hits.isEmpty()) return;
-        if (hits.size() == 1) { showPoiDetails(hits.get(0)); return; }
+        if (hits.size() == 1) { if(selectionChanged!=null)selectPoint(hits.get(0));else showPoiDetails(hits.get(0)); return; }
         String[] labels = new String[hits.size()]; for (int i = 0; i < labels.length; i++) labels[i] = poiShortLabel(hits.get(i));
         AlertDialog chooser = ChoiceList.attach(new AlertDialog.Builder(dialogContext).setTitle(I18n.format("Nearby here (%1$s)", String.valueOf((Object)(hits.size()))))
-            .setNegativeButton(I18n.t("Close"), null).create(), labels, which -> showPoiDetails(hits.get(which)));
+            .setNegativeButton(I18n.t("Close"), null).create(), labels, which -> {if(selectionChanged!=null)selectPoint(hits.get(which));else showPoiDetails(hits.get(which));});
         registerPoiDialog(chooser); chooser.show();
     }
-    private String poiShortLabel(JSONObject point) {
-        long now = System.currentTimeMillis();
+    private String poiShortLabel(JSONObject point){return poiShortLabel(point,System.currentTimeMillis());}
+    private String poiShortLabel(JSONObject point,long now) {
         if (point.optLong("raidEnd") > now) { String tier = point.optString("tier", ""); return "Raid" + (tier.isEmpty() ? "" : " " + tier) + (point.optBoolean("egg") ? " (egg)" : ""); }
         if ("stop".equals(point.optString("kind"))) { String rocket = rocketName(point, now); return rocket == null ? "PokéStop" : "PokéStop · Team GO Rocket " + rocket; }
         String team = point.optString("team", ""); return "Gym" + (team.isEmpty() ? "" : " (" + team + ")");
@@ -309,6 +567,7 @@ final class MapPoiLayer {
         poiDialogs.add(dialog); dialog.show(); refresh[0].run();
     }
     private JSONObject findPoi(String id) {
+        if(id==null||id.isEmpty())return null;
         for (int i = 0; i < pois.length(); i++) { JSONObject point = pois.optJSONObject(i); if (point != null && id.equals(point.optString("id"))) return point; }
         return null;
     }
@@ -395,6 +654,7 @@ final class MapPoiLayer {
         main.removeCallbacksAndMessages(null);
         for (AlertDialog dialog : new ArrayList<>(poiDialogs)) dialog.dismiss();
         poiDialogs.clear();
+        selection=null;selectionChanged=null;
         snapshots.setOpen(false);
     }
 

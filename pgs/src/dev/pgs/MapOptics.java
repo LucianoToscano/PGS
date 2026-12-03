@@ -24,6 +24,14 @@ public final class MapOptics {
         return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
     }
 
+    /** Independent visual detail policy; does not change coordinates or guess game states. */
+    static float markerRadiusDp(int zoom) {
+        int z=clamp(zoom);
+        return z<=10?4:z<=12?6:z<=14?9:z<=16?11:14;
+    }
+    static float markerTapRadiusDp(int zoom){return Math.max(18,markerRadiusDp(zoom)+5);}
+    static boolean detailedMarkers(int zoom){return clamp(zoom)>=15;}
+
     /** Zoom reached after a button press; the result is always drawable. */
     public static int step(int zoom, int amount) {
         return clamp(clamp(zoom) + amount);

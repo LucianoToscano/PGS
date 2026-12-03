@@ -31,6 +31,18 @@ public final class Hotspots {
         if(zone.getID().equals("GMT")&&id.equals("America/Nuuk"))zone=TimeZone.getTimeZone("America/Godthab");
         return zone;
     }
+    /** Name of a nearby curated reference, not reverse geocoding or a claim of city boundaries. */
+    static String referenceCity(double lat,double lon){
+        if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return null;
+        Spot nearest=null;double best=100;
+        for(Spot s:ALL){
+            double dlat=Math.toRadians(s.latitude-lat),dlon=Math.toRadians(s.longitude-lon);
+            double h=Math.sin(dlat/2)*Math.sin(dlat/2)+Math.cos(Math.toRadians(lat))*Math.cos(Math.toRadians(s.latitude))*Math.sin(dlon/2)*Math.sin(dlon/2);
+            double distance=6371008.8*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
+            if(distance<=best){best=distance;nearest=s;}
+        }
+        return nearest==null?null:nearest.city;
+    }
     static String offset(int ms) {
         return LocalTimeClock.offset(ms);
     }

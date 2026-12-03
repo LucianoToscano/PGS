@@ -76,10 +76,13 @@ final class MapTileSource {
 
     /** Latest viewport wins: record the placed tiles, bump the generation and debounce a load. */
     void setViewport(List<Tile> tiles) { setViewport(tiles,true); }
-    void setViewport(List<Tile> tiles,boolean load) {
+    void setViewport(List<Tile> tiles,boolean load) {setViewport(tiles,load,null);}
+    void setViewport(List<Tile> tiles,boolean load,Set<String> requested) {
         if (closed) return;
         visible = tiles;networkAllowed=load;
-        Set<String> keys = new HashSet<>(); if(load)for (Tile tile : tiles) keys.add(tile.key); visibleKeys = keys;
+        // A suspended raster source must not keep its old loading label over a ready vector map.
+        status.setVisibility(load ? android.view.View.VISIBLE : android.view.View.GONE);
+        Set<String> keys = new HashSet<>(); if(load)for (Tile tile : tiles)if(requested==null||requested.contains(tile.key))keys.add(tile.key); visibleKeys = keys;
         generation++;
         // Keep useful in-flight tiles; never disconnect a socket on the UI thread.
         if(!load){main.removeCallbacks(request);return;}
@@ -102,12 +105,13 @@ final class MapTileSource {
         long now = SystemClock.elapsedRealtime();
         int blocked = 0;
         for (Tile tile : visible) {
+            if(!visibleKeys.contains(tile.key))continue;
             Long failedAt = failures.get(tile.key);
             if (cache.memory(tile.key) != null) continue;
             if (failedAt != null && now - failedAt < 60000) { blocked++; continue; }
             wanted.add(tile);
         }
-        status.setText(wanted.isEmpty() ? (blocked > 0 ? I18n.t("Map unavailable in some areas. Check internet, then Retry.") : "Zoom " + host.zoom() + " · Tap map to select") : I18n.t("Loading map…"));
+        status.setText(wanted.isEmpty() ? (blocked > 0 ? I18n.t("Map unavailable in some areas. Check internet, then Retry.") : readyStatus()) : I18n.t("Loading map…"));
         if (wanted.isEmpty()) {if(blocked>0)host.onTilesFailed();return;}
         // Middle of the screen first: tiles nearest the centre of the placed ones load before the edges.
         float cx = 0, cy = 0; for (Tile tile : visible) { cx += tile.left; cy += tile.top; }
@@ -151,13 +155,18 @@ final class MapTileSource {
                 if(vectorRenderer==null)cache.trim();
                 final int finalErrors = errors.get() + blockedTiles;
                 main.post(() -> { if (!closed && revision == generation) {
-                    status.setText(finalErrors == 0 ? "Zoom " + host.zoom() + " · Tap map to select" : I18n.t("Map unavailable in some areas. Check internet, then Retry."));
+                    status.setText(finalErrors == 0 ? readyStatus() : I18n.t("Map unavailable in some areas. Check internet, then Retry."));
                     if(finalErrors>0)host.onTilesFailed();
                 } });
             } catch (IOException | RuntimeException e) {
                 main.post(() -> { if (!closed && revision == generation) {status.setText(I18n.t("Map cache unavailable. Close map and retry."));host.onTilesFailed();} });
             } finally { main.post(() -> { if (!closed) { pending = null; if (revision != generation) loadVisible(); } }); }
         });
+    }
+
+    private String readyStatus() {
+        String hint = "pt-BR".equals(I18n.language()) ? "Toque no mapa para selecionar" : I18n.t("Tap map to select");
+        return "Zoom " + host.zoom() + " · " + hint;
     }
 
     private static float distance(Tile tile, float x, float y) { float dx = tile.left - x, dy = tile.top - y; return dx * dx + dy * dy; }

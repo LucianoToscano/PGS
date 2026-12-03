@@ -43,6 +43,8 @@ public final class GpxRoute {
 
     /** Number of points in the route. */
     public int size() { return points.length; }
+    double firstLatitude(){return points[0][0];}
+    double firstLongitude(){return points[0][1];}
 
     /** A deep copy of the ordered [lat, lon] points; mutating the result never affects this route. */
     public double[][] points() {

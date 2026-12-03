@@ -13,6 +13,11 @@ public class HotspotsTest {
             check(spot.latitude==expected[i][0]&&spot.longitude==expected[i][1]);
             check(names.add(spot.city+spot.name));
         }
+        for(Hotspots.Spot spot:Hotspots.ALL)eq(spot.city,Hotspots.referenceCity(spot.latitude,spot.longitude));
+        check(Hotspots.referenceCity(0,0)==null&&Hotspots.referenceCity(Double.NaN,0)==null);
+        Hotspots.Spot reference=Hotspots.ALL.get(5);
+        eq(reference.city,Hotspots.referenceCity(reference.latitude+0.0001,reference.longitude));
+        check(Hotspots.referenceCity(reference.latitude+0.01,reference.longitude)==null);
         try{Hotspots.ALL.clear();throw new AssertionError();}catch(UnsupportedOperationException expectedError){}
         CooldownState state=new CooldownState();long now=100000000;
         Hotspots.Spot sf=Hotspots.ALL.get(1),tokyo=Hotspots.ALL.get(12);

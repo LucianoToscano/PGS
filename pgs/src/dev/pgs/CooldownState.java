@@ -14,6 +14,20 @@ public final class CooldownState {
     public static double distance(double a,double b,double c,double d){double x=Math.toRadians(c-a),y=Math.toRadians(d-b);double h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(Math.toRadians(a))*Math.cos(Math.toRadians(c))*Math.sin(y/2)*Math.sin(y/2);return 6371.0088*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));}
     public static long duration(double km){if(!Double.isFinite(km)||km<0)throw new IllegalArgumentException();if(km<0.05)return 0;for(int i=1;i<KM.length;i++)if(km<=KM[i])return (long)Math.ceil((MIN[i-1]+(MIN[i]-MIN[i-1])*(km-KM[i-1])/(KM[i]-KM[i-1]))*60000);return MAX;}
     public long remaining(long now,double lat,double lon){if(!valid(lat,lon))return MAX;long wait=0;for(Entry e:rows){long elapsed=Math.max(0,now-e.time);if(elapsed>=MAX)continue;wait=Math.max(wait,duration(distance(e.lat,e.lon,lat,lon))-elapsed);}return Math.max(0,wait);}
+    /** Presentation only: -1 is unknown, 0 is a zero local estimate, positive is a wait. */
+    public long displayRemaining(long now,boolean locationKnown,double lat,double lon){
+        return !locationKnown||!valid(lat,lon)||rows.isEmpty()?-1:remaining(now,lat,lon);
+    }
+    static int displayColor(long remaining,int choice,boolean dark){
+        if(remaining<0)return dark?0xff9aabbc:0xff5c6d7c;
+        if(remaining==0)return dark?0xff86efac:0xff166534;
+        switch(choice){
+            case 1:return dark?0xfffca5a5:0xff991b1b;
+            case 2:return dark?0xff93c5fd:0xff1e40af;
+            case 3:return dark?0xffd8b4fe:0xff6b21a8;
+            default:return dark?0xfff2b75e:0xff9a5b00;
+        }
+    }
     public void add(Entry e){if(!valid(e.lat,e.lon)||e.time<=0)return;rows.add(0,e);while(rows.size()>500)rows.remove(rows.size()-1);}
     public String encode(){StringBuilder b=new StringBuilder();for(Entry e:rows)b.append(e.id).append('|').append(e.time).append('|').append(e.lat).append('|').append(e.lon).append('|').append(e.action.replace('|',' ').replace('\n',' ')).append('\n');return b.toString();}
     public void decode(String text){rows.clear();for(String line:text.split("\n")){try{String[] p=line.split("\\|",5);Entry e=new Entry(Long.parseLong(p[0]),Long.parseLong(p[1]),Double.parseDouble(p[2]),Double.parseDouble(p[3]),p[4]);if(valid(e.lat,e.lon)&&e.time>0&&rows.size()<500)rows.add(e);}catch(RuntimeException ignored){}}}

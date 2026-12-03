@@ -3,16 +3,16 @@
   "tracked_files": 2379,
   "text_files": 1292,
   "remaining_files": 1196,
-  "remaining_occurrences": 34345,
+  "remaining_occurrences": 34350,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26328,
-    "other": 3647,
+    "other": 3648,
     "release_history": 61,
-    "tests": 1425,
+    "tests": 1429,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -4160,7 +4160,7 @@
     {
       "path": "pgs/src/dev/pgs/SavedPlaces.java",
       "category": "other",
-      "occurrences": 2
+      "occurrences": 3
     },
     {
       "path": "pgs/src/dev/pgs/ScannerAlertPolicy.java",
@@ -5185,7 +5185,7 @@
     {
       "path": "pgs/test/test_map_visual_558.py",
       "category": "tests",
-      "occurrences": 25
+      "occurrences": 29
     },
     {
       "path": "pgs/test/test_native_artwork_native.py",

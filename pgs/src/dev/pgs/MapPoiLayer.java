@@ -159,6 +159,10 @@ final class MapPoiLayer {
         android.widget.LinearLayout content=new android.widget.LinearLayout(dialogContext);
         content.setOrientation(android.widget.LinearLayout.VERTICAL);content.setPadding(dp(12),dp(4),dp(12),dp(4));
         TextView count=new TextView(dialogContext);content.addView(count);
+        TextView coverage=new TextView(dialogContext);coverage.setTextSize(11);
+        coverage.setText(tr("Only loaded Stops, Gyms, Raids and Rocket encounters are listed. Weather, Power Spots and official Routes are not provided by this snapshot.",
+            "São listados apenas PokéStops, Ginásios, Reides e encontros Rocket carregados. Clima, Pontos de Poder e Rotas oficiais não são fornecidos por este snapshot."));
+        content.addView(coverage);
         android.widget.EditText query=new android.widget.EditText(dialogContext);
         query.setSingleLine(true);query.setHint(tr("Search loaded places","Buscar recursos carregados"));content.addView(query);
         android.widget.Spinner order=new android.widget.Spinner(dialogContext);

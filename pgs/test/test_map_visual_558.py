@@ -127,6 +127,12 @@ public class LibraryFixture {
         check(MapPlaceOrder.select(source,7,"",MapPlaceOrder.COOLDOWN).get(0)==a);
         check(MapPlaceOrder.select(source,3,"ALPHA",0).equals(Arrays.asList(a)));
         check(MapPlaceOrder.select(source,0,"",0).isEmpty()&&source.get(0)==z);
+        MapPlaceOrder.Item event=i("event","Festival",MapPlaceOrder.EVENT,5,100,0,0);
+        MapPlaceOrder.Item tagged=i("route","Festival route",MapPlaceOrder.ROUTE|MapPlaceOrder.EVENT,4,200,5,10);
+        List<MapPlaceOrder.Item> mixed=Arrays.asList(z,b,a,event,tagged);
+        check(MapPlaceOrder.select(mixed,MapPlaceOrder.EVENT,"",0).equals(Arrays.asList(event,tagged)));
+        check(MapPlaceOrder.select(mixed,MapPlaceOrder.ROUTE,"",0).equals(Arrays.asList(b,tagged)));
+        check(MapPlaceOrder.select(mixed,MapPlaceOrder.EVENT|MapPlaceOrder.ROUTE,"Festival",0).equals(Arrays.asList(event,tagged)));
     }
 }
 """,encoding="utf-8")
@@ -172,6 +178,20 @@ public final class FilterFixture {
             self.assertIn("tier.setEnabled(cat==MapPoiFilter.RAID)",poi)
             self.assertIn("MapPoiFilter.matches(availableCategories(p,System.currentTimeMillis())",poi)
             self.assertIn("return availableCategories(point,now)!=0",poi)
+
+    def test_local_event_library_uses_separate_private_storage(self):
+        store=(ROOT/"src/dev/pgs/SavedPlaces.java").read_text(encoding="utf-8")
+        dialog=(ROOT/"src/dev/pgs/WorldMapDialog.java").read_text(encoding="utf-8")
+        self.assertIn('eventBookmarks?"pgs-local-events-v1":"pgs-saved-places-v1"',store)
+        self.assertIn('this(context,false)',store)
+        self.assertIn('category|=MapPlaceOrder.EVENT',dialog)
+        self.assertIn('(event?eventStore():store()).add(entry)',dialog)
+        self.assertIn('eventStore().remove(entry.id):eventStore().rename(entry.id,value)',dialog)
+        self.assertIn('libraryCategoryMaskV2',dialog)
+        event=dialog.split("private void showEventActions(",1)[1].split("private void showSave(",1)[0]
+        self.assertNotIn("Control.teleport",event)
+        self.assertNotIn("Control.walkTo",event)
+        self.assertIn("map.select(entry.latitude,entry.longitude)",event)
 
     def test_history_country_lookup_requires_explicit_consent(self):
         source=(ROOT/"src/dev/pgs/Cooldown.java").read_text(encoding="utf-8")

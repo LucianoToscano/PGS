@@ -8,7 +8,7 @@ import java.util.Locale;
 /** Read-only map library ordering. Missing dates, times and estimates sort last. */
 final class MapPlaceOrder {
     private MapPlaceOrder(){}
-    static final int FAVORITE=1,PLACE=2,ROUTE=4;
+    static final int FAVORITE=1,PLACE=2,ROUTE=4,EVENT=8;
     static final int NAME=0,DATE=1,LOCAL_TIME=2,DISTANCE=3,COOLDOWN=4;
     static final class Item {
         final String key,name,details;

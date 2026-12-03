@@ -46,7 +46,11 @@ public final class SavedPlaces {
         Snapshot(List<Entry> entries, boolean damaged) { this.entries = Collections.unmodifiableList(entries); this.damaged = damaged; }
     }
 
-    public SavedPlaces(Context context) { preferences = AccountProfiles.preferences(context.getApplicationContext(),"pgs-saved-places-v1"); }
+    public SavedPlaces(Context context) { this(context,false); }
+    /** Separate local event bookmarks; never overwrite or migrate the user's favorites. */
+    SavedPlaces(Context context,boolean eventBookmarks) {
+        preferences = AccountProfiles.preferences(context.getApplicationContext(),eventBookmarks?"pgs-local-events-v1":"pgs-saved-places-v1");
+    }
 
     public Snapshot read() { synchronized (LOCK) {
         List<Entry> entries = new ArrayList<>();

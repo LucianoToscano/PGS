@@ -640,13 +640,14 @@ public final class WorldMapDialog {
         final Handler main = new Handler(Looper.getMainLooper());
         final ThreadPoolExecutor storage = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<Runnable>(8));
         final List<AlertDialog> dialogs = new ArrayList<>();
-        SavedPlaces places;
+        SavedPlaces places,events;
         boolean closed;
         // Set once the map dialog exists: they apply a favorite and close the map, like its own buttons.
         QuickLocationDialogs.TeleportTarget teleport, walk;
         RouteUi routeUi;
         PlaceUi(Activity activity, Context ui, MapView map, Button opener) { this.activity = activity; this.ui = ui; this.map = map; this.opener = opener; }
         private SavedPlaces store() { if (places == null) places = new SavedPlaces(activity); return places; }
+        private SavedPlaces eventStore(){if(events==null)events=new SavedPlaces(activity,true);return events;}
         private void show(AlertDialog dialog) {
             if (closed) return;
             dialogs.add(dialog);
@@ -656,9 +657,10 @@ public final class WorldMapDialog {
         private static final class LibraryData{
             final List<MapPlaceOrder.Item> items=new ArrayList<>();
             final java.util.Map<String,SavedPlaces.Entry> favorites=new java.util.HashMap<>();
+            final java.util.Map<String,SavedPlaces.Entry> localEvents=new java.util.HashMap<>();
             final java.util.Map<String,Hotspots.Spot> hotspots=new java.util.HashMap<>();
             final java.util.Map<String,GpxStore.Entry> routes=new java.util.HashMap<>();
-            boolean damaged,routeError;
+            boolean damaged,routeError,eventError;
         }
         private MapPlaceOrder.Item item(String key,String name,String detail,int category,double lat,double lon,long date,long now,double hereLat,double hereLon){
             double meters=Double.isFinite(hereLat)&&Double.isFinite(hereLon)?RouteStart.meters(hereLat,hereLon,lat,lon):Double.POSITIVE_INFINITY;
@@ -667,7 +669,7 @@ public final class WorldMapDialog {
             long cd=Cooldown.hasHistory()?Cooldown.remainingAt(lat,lon):-1;
             String row=detail+" · "+(Double.isFinite(meters)?RouteStart.distance(meters):"—")+"\n"+CoordinateClipboard.text(lat,lon)+
                 (local==null?"":"\n"+local);
-            if(date>0)row+="\n"+(category==MapPlaceOrder.ROUTE?mapText("Modified: ","Alterado: "):mapText("Added: ","Adicionado: "))+
+            if(date>0)row+="\n"+((category&MapPlaceOrder.ROUTE)!=0?mapText("Modified: ","Alterado: "):mapText("Added: ","Adicionado: "))+
                 java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT,Locale.forLanguageTag(I18n.language())).format(new java.util.Date(date));
             if(cd>=0)row+=" · "+mapText("Est. cooldown: ","Cooldown estimado: ")+TeleportDialog.duration(cd);
             return new MapPlaceOrder.Item(key,name,row,category,date,minute,meters,cd);
@@ -687,6 +689,13 @@ public final class WorldMapDialog {
                         String key="favorite:"+e.id;data.favorites.put(key,e);
                         data.items.add(item(key,e.name,mapText("Favorite","Favorito"),MapPlaceOrder.FAVORITE,e.latitude,e.longitude,e.createdAtMs,now,lat,lon));
                     }
+                    try{
+                        SavedPlaces.Snapshot local=eventStore().read();data.eventError=local.damaged;
+                        for(SavedPlaces.Entry e:local.entries){
+                            String key="local-event:"+e.id;data.localEvents.put(key,e);
+                            data.items.add(item(key,e.name,mapText("Local event bookmark (user-entered)","Ponto de evento local (informado por você)"),MapPlaceOrder.EVENT,e.latitude,e.longitude,e.createdAtMs,now,lat,lon));
+                        }
+                    }catch(RuntimeException unavailable){data.eventError=true;}
                     int index=0;for(Hotspots.Spot e:Hotspots.ALL){
                         String key="place:"+(index++);data.hotspots.put(key,e);
                         data.items.add(item(key,e.name,e.city+", "+e.country,MapPlaceOrder.PLACE,e.latitude,e.longitude,0,now,lat,lon));
@@ -695,7 +704,10 @@ public final class WorldMapDialog {
                         for(GpxStore.Entry e:new GpxStore(activity).list()){
                             String key="route:"+e.id;data.routes.put(key,e);
                             String meta=GpxRouteDialog.metadataSummary(e,now);
-                            data.items.add(item(key,e.name,e.count+" "+mapText("GPX points","pontos GPX")+(meta.isEmpty()?"":" · "+meta),MapPlaceOrder.ROUTE,e.firstLatitude,e.firstLongitude,e.modifiedAtMs,now,lat,lon));
+                            // An event-tagged route is one item visible in either category, never a duplicate.
+                            int category=MapPlaceOrder.ROUTE;
+                            if(e.metadata!=null&&!e.metadata.event.isEmpty())category|=MapPlaceOrder.EVENT;
+                            data.items.add(item(key,e.name,e.count+" "+mapText("GPX points","pontos GPX")+(meta.isEmpty()?"":" · "+meta),category,e.firstLatitude,e.firstLongitude,e.modifiedAtMs,now,lat,lon));
                         }
                     }catch(IOException|RuntimeException unavailable){data.routeError=true;}
                     main.post(()->{if(!closed){opener.setEnabled(true);showLibrary(data);}});
@@ -711,17 +723,18 @@ public final class WorldMapDialog {
             EditText query=new EditText(ui);query.setSingleLine(true);query.setHint(mapText("Search places","Buscar locais"));panel.addView(query);
             TextView count=label(ui,"",12);panel.addView(count);
             LinearLayout chips=new LinearLayout(ui);
-            String[] categories={mapText("Favorites","Favoritos"),mapText("Places","Lugares"),mapText("Routes","Rotas")};
-            CheckBox[] flags=new CheckBox[3];int initialMask=prefs.getInt("libraryCategoryMask",7);
-            for(int i=0;i<3;i++){
+            String[] categories={mapText("Favorites","Favoritos"),mapText("Places","Pontos"),mapText("Routes","Rotas"),mapText("Local events","Eventos locais")};
+            CheckBox[] flags=new CheckBox[categories.length];
+            int initialMask=prefs.getInt("libraryCategoryMaskV2",prefs.getInt("libraryCategoryMask",7)|MapPlaceOrder.EVENT);
+            for(int i=0;i<categories.length;i++){
                 CheckBox c=new CheckBox(ui);flags[i]=c;c.setText(categories[i]);
                 c.setChecked((initialMask&(1<<i))!=0);c.setEnabled(i!=2||routeUi!=null);c.setMinHeight(dp(ui,48));
                 chips.addView(c,new LinearLayout.LayoutParams(-2,dp(ui,48)));
             }
             android.widget.HorizontalScrollView scroll=new android.widget.HorizontalScrollView(ui);
             scroll.setHorizontalScrollBarEnabled(false);scroll.addView(chips);panel.addView(scroll);
-            TextView notice=label(ui,mapText("Events: no verified source in this library. Distances for routes refer to their first point.",
-                "Eventos: sem fonte verificada nesta biblioteca. Distâncias das rotas referem-se ao primeiro ponto."),11);
+            TextView notice=label(ui,mapText("Local events are your saved points or event-tagged routes, not a live verified event feed. Route distances refer to the first point.",
+                "Eventos locais são seus pontos salvos ou rotas com evento informado, não um feed de eventos verificado. Distâncias das rotas referem-se ao primeiro ponto."),11);
             panel.addView(notice);
             android.widget.Spinner order=new android.widget.Spinner(ui);
             String[] sorts={mapText("Name","Nome"),mapText("Date","Data"),mapText("Local time","Horário local"),mapText("Distance","Distância"),mapText("Estimated cooldown","Cooldown estimado")};
@@ -734,12 +747,15 @@ public final class WorldMapDialog {
             list.setAdapter(adapter);List<MapPlaceOrder.Item> visible=new ArrayList<>();
             Runnable rebuild=()->{
                 int mask=0;for(int i=0;i<flags.length;i++)if(flags[i].isChecked()&&flags[i].isEnabled())mask|=1<<i;
-                int sort=order.getSelectedItemPosition();prefs.edit().putInt("libraryCategoryMask",mask).putInt("librarySort",Math.max(0,sort)).apply();
+                int sort=order.getSelectedItemPosition();
+                int persisted=mask;for(int i=0;i<flags.length;i++)if(!flags[i].isEnabled()&&(initialMask&(1<<i))!=0)persisted|=1<<i;
+                prefs.edit().putInt("libraryCategoryMaskV2",persisted).putInt("librarySort",Math.max(0,sort)).apply();
                 visible.clear();visible.addAll(MapPlaceOrder.select(data.items,mask,query.getText().toString(),sort));
                 adapter.clear();for(MapPlaceOrder.Item e:visible)adapter.add(e.name+"\n"+e.details);
                 count.setText(visible.size()+" "+mapText("results","resultados")+
                     (data.damaged?mapText(" · Some favorites unavailable"," · Alguns favoritos indisponíveis"):"")+
-                    (data.routeError?mapText(" · Routes unavailable"," · Rotas indisponíveis"):""));
+                    (data.routeError?mapText(" · Routes unavailable"," · Rotas indisponíveis"):"")+
+                    (data.eventError?mapText(" · Some local events unavailable"," · Alguns eventos locais indisponíveis"):""));
             };
             for(CheckBox c:flags)c.setOnCheckedChangeListener((b,on)->rebuild.run());
             query.addTextChangedListener(new android.text.TextWatcher(){
@@ -752,7 +768,8 @@ public final class WorldMapDialog {
                 public void onNothingSelected(android.widget.AdapterView<?> p){}
             });
             AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(mapText("Places library","Biblioteca de locais")).setView(panel)
-                .setNegativeButton(I18n.t("Close"),null).setPositiveButton(I18n.t("Add selected"),null).create();
+                .setNegativeButton(I18n.t("Close"),null).setPositiveButton(I18n.t("Add selected"),null)
+                .setNeutralButton(mapText("Save event","Salvar evento"),null).create();
             list.setOnItemClickListener((parent,v,pos,id)->{
                 if(pos<0||pos>=visible.size()||closed)return;
                 MapPlaceOrder.Item e=visible.get(pos);dialog.dismiss();
@@ -761,16 +778,62 @@ public final class WorldMapDialog {
                     if(entry!=null)QuickLocationDialogs.favoriteActions(activity,entry,teleport,walk,p->map.select(p.latitude,p.longitude),()->{if(!closed)openLibrary();});
                 }else if(e.category==MapPlaceOrder.PLACE){
                     Hotspots.Spot p=data.hotspots.get(e.key);if(p!=null)map.select(p.latitude,p.longitude);
-                }else if(e.category==MapPlaceOrder.ROUTE&&routeUi!=null){
+                }else if(data.localEvents.containsKey(e.key)){
+                    showEventActions(data.localEvents.get(e.key));
+                }else if((e.category&MapPlaceOrder.ROUTE)!=0&&routeUi!=null){
                     GpxStore.Entry entry=data.routes.get(e.key);
                     if(entry!=null)GpxRouteDialog.showEntry(activity,entry,selected->{if(!closed)routeUi.onGpxChosen(selected);});
                 }
             });
             dialog.setOnShowListener(d->{MapTheme.style(panel);MapTheme.styleButtons(dialog);
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->showSave(dialog));});
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->showSave(dialog,false));
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->showSave(dialog,true));});
             show(dialog);rebuild.run();
         }
-        private void showSave(AlertDialog library) {
+        private void showEventActions(SavedPlaces.Entry entry){
+            if(closed||entry==null)return;
+            String[] labels={mapText("Show on map","Mostrar no mapa"),I18n.t("Copy"),I18n.t("Rename"),I18n.t("Delete")};
+            AlertDialog options=ChoiceList.attach(new AlertDialog.Builder(ui).setTitle(entry.name)
+                .setNegativeButton(I18n.t("Close"),(d,w)->openLibrary()).create(),labels,which->{
+                    if(closed)return;
+                    if(which==0)map.select(entry.latitude,entry.longitude);
+                    else if(which==1){CoordinateClipboard.copy(activity,entry.latitude,entry.longitude,I18n.t("Copy"));openLibrary();}
+                    else if(which==2)editEvent(entry,false);
+                    else if(which==3)editEvent(entry,true);
+                });
+            show(options);
+        }
+        private void editEvent(SavedPlaces.Entry entry,boolean remove){
+            if(closed)return;
+            EditText name=new EditText(ui);name.setSingleLine(true);name.setText(entry.name);
+            name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SavedPlaces.NAME_LIMIT)});
+            AlertDialog.Builder builder=new AlertDialog.Builder(ui)
+                .setTitle(remove?mapText("Delete local event?","Excluir evento local?"):mapText("Rename local event","Renomear evento local"))
+                .setNegativeButton(I18n.t("Cancel"),(d,w)->openLibrary()).setPositiveButton(remove?I18n.t("Delete"):I18n.t("Save"),null);
+            if(remove)builder.setMessage(entry.name+"\n"+mapText("Only this local bookmark is removed.","Apenas este ponto local será removido."));
+            else builder.setView(name);
+            AlertDialog dialog=builder.create();
+            dialog.setOnShowListener(d->{
+                MapTheme.styleButtons(dialog);MapTheme.style(name);
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                    String value=name.getText().toString();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                    storage.execute(()->{
+                        boolean ok;
+                        try{ok=remove?eventStore().remove(entry.id):eventStore().rename(entry.id,value);}
+                        catch(IOException|RuntimeException ex){ok=false;}
+                        final boolean result=ok;
+                        main.post(()->{
+                            if(closed||!dialog.isShowing())return;
+                            if(result){dialog.dismiss();openLibrary();}
+                            else {dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                                Toast.makeText(activity,mapText("Could not update the event. Check its name or reload the library.","Não foi possível atualizar o evento. Confira o nome ou reabra a biblioteca."),Toast.LENGTH_LONG).show();}
+                        });
+                    });
+                });
+            });
+            show(dialog);
+        }
+        private void showSave(AlertDialog library,boolean event) {
             final double latitude = map.latitude, longitude = map.longitude;
             LinearLayout form = new LinearLayout(ui); form.setOrientation(LinearLayout.VERTICAL);
             int pad = dp(activity, 20); form.setPadding(pad, 0, pad, 0);
@@ -779,7 +842,8 @@ public final class WorldMapDialog {
             name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
             name.setFilters(new InputFilter[] {new InputFilter.LengthFilter(SavedPlaces.NAME_LIMIT)});
             form.addView(name);
-            AlertDialog dialog = new AlertDialog.Builder(ui).setTitle(I18n.t("Add to Favorites")).setView(form)
+            if(event)form.addView(label(ui,mapText("This is a private bookmark for an event you know about, not a verified live event.","Este é um ponto privado de um evento que você conhece, não um evento ao vivo verificado."),12));
+            AlertDialog dialog = new AlertDialog.Builder(ui).setTitle(event?mapText("Save local event point","Salvar ponto de evento local"):I18n.t("Add to Favorites")).setView(form)
                 .setNegativeButton(I18n.t("Cancel"), null).setPositiveButton(I18n.t("Save"), null).create();
             dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 final SavedPlaces.Entry entry;
@@ -788,10 +852,10 @@ public final class WorldMapDialog {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
                 storage.execute(() -> {
                     try {
-                        store().add(entry);
+                        (event?eventStore():store()).add(entry);
                         main.post(() -> {
                             if (!closed && dialog.isShowing()) {
-                                dialog.dismiss(); library.dismiss(); Toast.makeText(activity, I18n.format("Added %1$s to Favorites", String.valueOf((Object)(entry.name))), Toast.LENGTH_SHORT).show(); openLibrary();
+                                dialog.dismiss(); library.dismiss(); Toast.makeText(activity,event?mapText("Local event saved","Evento local salvo"):I18n.format("Added %1$s to Favorites", String.valueOf((Object)(entry.name))), Toast.LENGTH_SHORT).show(); openLibrary();
                             }
                         });
                     } catch (IOException | RuntimeException e) {

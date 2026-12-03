@@ -3,16 +3,16 @@
   "tracked_files": 2373,
   "text_files": 1286,
   "remaining_files": 1191,
-  "remaining_occurrences": 34333,
+  "remaining_occurrences": 34336,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26363,
+    "native": 26364,
     "other": 3641,
     "release_history": 61,
-    "tests": 1388,
+    "tests": 1390,
     "workflows": 765
   },
   "tracked_name_matches": [],
@@ -2865,7 +2865,7 @@
     {
       "path": "pgs/native/trainer_privacy.cpp",
       "category": "native",
-      "occurrences": 20
+      "occurrences": 21
     },
     {
       "path": "pgs/native/trainer_privacy_policy.h",
@@ -5405,7 +5405,7 @@
     {
       "path": "pgs/test/test_trainer_privacy_java.py",
       "category": "tests",
-      "occurrences": 8
+      "occurrences": 10
     },
     {
       "path": "pgs/test/test_ui_viewport_policy_java.py",
@@ -5974,12 +5974,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 632,
-    "remaining_occurrences": 26723,
+    "remaining_files": 633,
+    "remaining_occurrences": 26726,
     "by_form": {
-      "camelcase": 5931,
-      "lowercase": 4260,
-      "uppercase": 16532
+      "camelcase": 5932,
+      "lowercase": 4261,
+      "uppercase": 16533
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -9891,9 +9891,9 @@
       },
       {
         "path": "pgs/native/trainer_privacy.cpp",
-        "occurrences": 16,
+        "occurrences": 17,
         "by_form": {
-          "camelcase": 7,
+          "camelcase": 8,
           "lowercase": 7,
           "uppercase": 2
         }
@@ -10870,6 +10870,14 @@
         "occurrences": 2,
         "by_form": {
           "uppercase": 2
+        }
+      },
+      {
+        "path": "pgs/test/test_trainer_privacy_java.py",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 1,
+          "uppercase": 1
         }
       },
       {

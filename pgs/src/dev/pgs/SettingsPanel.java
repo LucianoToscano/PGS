@@ -924,7 +924,7 @@ final class SettingsPanel {
         modes.check(100+current.mode);form.addView(modes);
         EditText alias=new EditText(ui);alias.setSingleLine(true);alias.setText(current.alias);
         alias.setFilters(new InputFilter[]{new InputFilter.LengthFilter(TrainerPrivacyPolicy.MAX_ALIAS)});
-        alias.setHint(privacyText("1–24 letters/digits, space, _, - or .","1–24 letras/dígitos, espaço, _, - ou ."));form.addView(alias);
+        alias.setHint(privacyText("1–24 ASCII letters/digits, space, _, - or .","1–24 letras ASCII/dígitos, espaço, _, - ou ."));form.addView(alias);
         Button random=new Button(ui);random.setText(privacyText("Generate random alias","Gerar apelido aleatório"));
         random.setOnClickListener(v->{alias.setText(TrainerPrivacyPolicy.generate(new java.security.SecureRandom()));modes.check(102);});form.addView(random);
         CheckBox unity=new CheckBox(ui);unity.setText(privacyText("Experimental game text masking","Ocultação experimental dos textos do jogo"));
@@ -938,6 +938,11 @@ final class SettingsPanel {
         TextView status=new TextView(ui);int runtime=Control.trainerPrivacyRuntimeStatus();
         String[] states={privacyText("Not confirmed","Não confirmado"),privacyText("Waiting for compatible text","Aguardando texto compatível"),privacyText("Text masked in last scan","Texto mascarado na última leitura"),privacyText("Text restoration attempted","Restauração de texto tentada"),privacyText("Unsupported or incomplete","Indisponível ou incompleto"),privacyText("Waiting for verified account","Aguardando conta verificada")};
         status.setText(privacyText("Last experimental status: ","Último estado experimental: ")+states[Math.max(0,Math.min(states.length-1,runtime))]);form.addView(status);
+        TextView probe=new TextView(ui);String[] probeStates={
+            privacyText("Not inspected","Não inspecionado"),privacyText("Class unavailable","Classe indisponível"),
+            privacyText("Signature not confirmed","Assinatura não confirmada"),privacyText("Class and getter metadata recognized","Metadados de classe e getters reconhecidos")};
+        probe.setText(privacyText("Game Streamer Mode (read-only metadata): ","Modo Streamer do jogo (somente metadados): ")+probeStates[Math.max(0,Math.min(probeStates.length-1,Control.trainerStreamerProbe()))]+"\n"+
+            privacyText("This does not turn on the game's mode or confirm protection.","Isso não ativa o modo do jogo nem confirma proteção."));form.addView(probe);
         ScrollView scroll=new ScrollView(ui);scroll.addView(form);
         AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(privacyText("Trainer privacy","Privacidade do treinador")).setView(scroll)
             .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),null).create();

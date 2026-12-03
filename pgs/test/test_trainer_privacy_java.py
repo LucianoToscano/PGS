@@ -49,3 +49,17 @@ public class PrivacyFixture {
         self.assertIn("trainerPrivacy.config(AccountProfiles.statisticsAllowed())",control)
         self.assertIn('pgs-trainer-privacy-v1.properties',control)
         self.assertNotIn('trainerPrivacy',control.split("private static Properties settingsSnapshot()",1)[1].split("return p;",1)[0])
+
+    def test_unity_privacy_is_bounded_and_probe_is_metadata_only(self):
+        source=(ROOT/"native/trainer_privacy.cpp").read_text(encoding="utf-8")
+        probe=source.split("void probe_streamer_metadata(){",1)[1].split("void *type_object(",1)[0]
+        self.assertIn('get_IsActive',probe)
+        self.assertIn('get_IsHiddenInfoPanelEnabled',probe)
+        self.assertNotIn('invoke(',probe)
+        self.assertNotIn('pgs_hook(',source)
+        self.assertIn('if(editable_or_unknown(obj.get()))',source)
+        self.assertIn('gchandle_new_weakref',source)
+        self.assertIn('if(!may_restore(current,e.masked,true))',source)
+        self.assertIn('current.id!=identity)forget()',source)
+        self.assertIn('PGS_TRANSPORT_TRAINER_PRIVACY_SLOT',source)
+        self.assertNotIn('get_string(27',source)

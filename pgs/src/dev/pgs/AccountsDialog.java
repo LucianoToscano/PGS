@@ -31,7 +31,7 @@ final class AccountsDialog {
         java.util.LinkedHashMap<String,String> names=new java.util.LinkedHashMap<>();
         java.util.LinkedHashMap<String,Integer> ordinals=new java.util.LinkedHashMap<>();
         java.util.function.Function<String,String> display=id->privacy.display(names.get(id),ordinals.getOrDefault(id,0));
-        Runnable marks=()->{for(java.util.Map.Entry<String,TextView> e:labels.entrySet())e.getValue().setText(title(e.getKey(),display.apply(e.getKey())));
+        Runnable marks=()->{if(Control.trainerPrivacy()!=privacy)return;for(java.util.Map.Entry<String,TextView> e:labels.entrySet())e.getValue().setText(title(e.getKey(),display.apply(e.getKey())));
             for(java.util.Map.Entry<String,Button> e:mains.entrySet())e.getValue().setVisibility(e.getKey().equals(AccountProfiles.mainId())?android.view.View.GONE:android.view.View.VISIBLE);};
         if(store!=null)for(AccountProfileStore.Profile profile:store.list()){
             LinearLayout row=new LinearLayout(ui);row.setOrientation(1);row.setPadding(0,pad/2,0,pad/2);
@@ -79,10 +79,22 @@ final class AccountsDialog {
             String main=AccountProfiles.mainId();apply(activity,children,privacy,checked,main,display.apply(main),marks,()->global.setChecked(!checked));});
         Button add=new Button(ui);add.setText(I18n.t("Add account"));add.setEnabled(AccountProfiles.canSwitch());body.addView(add);
         Button reset=new Button(ui);reset.setText(I18n.t("Reset sign-in choices"));body.addView(reset);
-        reset.setOnClickListener(v->new AlertDialog.Builder(ui).setTitle(I18n.t("Reset sign-in choices?"))
-            .setMessage(I18n.t("The game will restart and ask for your date of birth again. Enter your own date of birth to see the sign-in methods available to you."))
-            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Reset"),(d,w)->AccountProfiles.resetSignIn()).show());
-        add.setOnClickListener(v->{EditText label=new EditText(ui);label.setSingleLine(true);label.setHint(I18n.t("Account name"));new AlertDialog.Builder(ui).setTitle(I18n.t("Add account")).setMessage(I18n.t("Create a separate profile, then sign in with Google or PTC.")).setView(label).setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Continue"),(d,w)->{try{String name=label.getText().toString().trim();AccountProfiles.add(activity,name.isEmpty()?"New account":name);}catch(Exception error){Toast.makeText(activity,I18n.t("Could not add account"),Toast.LENGTH_SHORT).show();}}).show();});
+        reset.setOnClickListener(v->{
+            if(Control.trainerPrivacy()!=privacy)return;
+            showChild(activity,children,new AlertDialog.Builder(ui).setTitle(I18n.t("Reset sign-in choices?"))
+                .setMessage(I18n.t("The game will restart and ask for your date of birth again. Enter your own date of birth to see the sign-in methods available to you."))
+                .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Reset"),(d,w)->{if(Control.trainerPrivacy()==privacy)AccountProfiles.resetSignIn();}).create());
+        });
+        add.setOnClickListener(v->{
+            if(Control.trainerPrivacy()!=privacy)return;
+            EditText label=new EditText(ui);label.setSingleLine(true);label.setHint(I18n.t("Account name"));
+            showChild(activity,children,new AlertDialog.Builder(ui).setTitle(I18n.t("Add account")).setMessage(I18n.t("Create a separate profile, then sign in with Google or PTC.")).setView(label)
+                .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Continue"),(d,w)->{
+                    if(Control.trainerPrivacy()!=privacy)return;
+                    try{String name=label.getText().toString().trim();AccountProfiles.add(activity,name.isEmpty()?"New account":name);}
+                    catch(Exception error){Toast.makeText(activity,I18n.t("Could not add account"),Toast.LENGTH_SHORT).show();}
+                }).create());
+        });
         AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(I18n.t("Accounts")).setView(body).setPositiveButton(I18n.t("Close"),null).create();
         android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
         Runnable refresh=new Runnable(){public void run(){

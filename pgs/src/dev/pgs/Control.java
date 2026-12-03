@@ -452,9 +452,10 @@ public final class Control {
     // App-wide interface preference: deliberately outside AccountProfiles and profile snapshots.
     private static AtomicFile pgsLanguageFile,trainerPrivacyFile;
     private static volatile TrainerPrivacyPolicy.State trainerPrivacy=TrainerPrivacyPolicy.defaults();
-    private static volatile int trainerPrivacyRuntimeStatus;
+    private static volatile int trainerPrivacyRuntimeStatus,trainerStreamerProbe;
     static TrainerPrivacyPolicy.State trainerPrivacy(){return trainerPrivacy;}
     static int trainerPrivacyRuntimeStatus(){return trainerPrivacyRuntimeStatus;}
+    static int trainerStreamerProbe(){return trainerStreamerProbe;}
     // No trainer name, account id or profile label is placed in the transport.
     public static String trainerPrivacyConfig(){return trainerPrivacy.config(AccountProfiles.statisticsAllowed());}
     static boolean setTrainerPrivacy(int mode,String alias,boolean game,boolean phrases){
@@ -1714,6 +1715,11 @@ public final class Control {
     /** The current encounter's class (lowercased), for naming a hand-thrown catch's kind on the live map. */
     static String encounterClass(){return cooldownEncounter;}
     public static void event(String kind, String detail) {
+        if("trainer-streamer-probe".equals(kind)){
+            try{int value=Integer.parseInt(detail);if(value>=0&&value<=3)trainerStreamerProbe=value;}
+            catch(RuntimeException ignored){}
+            return;
+        }
         if("trainer-privacy".equals(kind)){
             // Only a small enum may reach this status, never native text or account data.
             try{int value=Integer.parseInt(detail);if(value>=0&&value<=5)trainerPrivacyRuntimeStatus=value;}

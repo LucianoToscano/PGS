@@ -9,6 +9,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <vector>
+#include <utility>
 
 namespace {
 using namespace pgs_privacy;
@@ -19,7 +20,8 @@ template<class T>T fn(void *p){require(p!=nullptr);return reinterpret_cast<T>(p)
 PgsBootBinding boot{};
 bool bound=false;
 uint64_t owner=0,next_scan=0;
-int last_status=-1;
+int last_status=-1,last_probe=-1;
+uint64_t next_probe=0;
 constexpr size_t ledger_cap=256,batch_cap=128,collection_cap=10000;
 Config applied;
 std::u16string identity;
@@ -33,6 +35,13 @@ void status(int value){
     const char digit=char('0'+value);
     PgsRuntimeTransportString s[]={{"trainer-privacy",15},{&digit,1}};
     if(tr->emit(19,nullptr,0,s,2)==0)last_status=value;
+}
+void probe_status(int value){
+    if(value==last_probe)return;
+    auto tr=transport();if(!tr)return;
+    const char digit=char('0'+value);
+    PgsRuntimeTransportString s[]={{"trainer-streamer-probe",22},{&digit,1}};
+    if(tr->emit(19,nullptr,0,s,2)==0)last_probe=value;
 }
 uint64_t millis(){timespec t{};if(clock_gettime(CLOCK_BOOTTIME,&t))return 0;return uint64_t(t.tv_sec)*1000+t.tv_nsec/1000000;}
 void *sym(const char *name){std::string full="il2cpp_";full+=name;return dlsym(boot.handle,full.c_str());}
@@ -82,6 +91,14 @@ void *invoke(void *m,void *receiver,void **args=nullptr){
     void *value=fn<void*(*)(void*,void*,void**,void**)>(boot.runtime.runtime_invoke)(m,receiver,args,&exception);
     require(exception==nullptr);return value;
 }
+// Metadata inspection ONLY: never invokes these getters or changes StreamerMode state.
+void probe_streamer_metadata(){
+    void *service=class_of("Niantic.Holoholo.StreamerMode","StreamerModeService");
+    if(!service){probe_status(1);return;}
+    void *active=method(service,"get_IsActive","System.Boolean",{});
+    void *panel=method(service,"get_IsHiddenInfoPanelEnabled","System.Boolean",{});
+    probe_status(active&&panel?3:2);
+}
 void *type_object(void *k){require(k);return fn<void*(*)(void*)>(sym("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(k));}
 std::u16string text(void *s,size_t limit){
     if(!s)return {};
@@ -126,6 +143,25 @@ bool alive(void *object,void *alive_method){
 }
 void *alive_method(){
     return method(class_of("UnityEngine","Object"),"op_Implicit","System.Boolean",{"UnityEngine.Object"},true);
+}
+// Text inside editable input fields is not an output surface. If the parent check cannot
+// be performed with a compatible method, skip the candidate instead of altering it.
+bool editable_or_unknown(void *object){
+    void *component=class_of("UnityEngine","Component");
+    void *parent=method(component,"GetComponentInParent","UnityEngine.Component",{"System.Type","System.Boolean"});
+    bool include=true;
+    if(!parent)parent=method(component,"GetComponentInParent","UnityEngine.Component",{"System.Type"});
+    if(!parent)return true;
+    unsigned argc=fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(parent);
+    for(const auto &pair:{std::pair<const char*,const char*>{"UnityEngine.UI","InputField"},{"TMPro","TMP_InputField"}}){
+        void *input=class_of(pair.first,pair.second);if(!input)continue;
+        Root type(type_object(input));if(!type.get())return true;
+        void *args[]={type.get(),&include};
+        Root found(invoke(parent,object,args));
+        if(found.get())return true;
+    }
+    (void)argc; // runtime_invoke consumes exactly the validated method's parameter count.
+    return false;
 }
 void write(void *object,void *setter,const std::u16string &value){
     Root string(managed(value));void *args[]={string.get()};invoke(setter,object,args);
@@ -176,6 +212,7 @@ bool scan_family(const char *ns,const char *name,size_t family,const std::u16str
             if(!getter)continue;
             std::u16string original=read(obj.get(),getter),replacement;
             if(!replace(original,real,config,replacement))continue;
+            if(editable_or_unknown(obj.get())){complete=false;continue;}
             if(ledger.size()>=ledger_cap){complete=false;continue;}
             void *setter=method(klass(obj.get()),"set_text","System.Void",{"System.String"});if(!setter){complete=false;continue;}
             uintptr_t weak=fn<uintptr_t(*)(void*,int)>(boot.runtime.gchandle_new_weakref)(obj.get(),0);if(!weak){complete=false;continue;}
@@ -196,8 +233,8 @@ void pgs_trainer_privacy_tick(uint64_t tid,const PgsSharedMetadataOutput *md){
     if(!tr||tr->sample(&sample)||!sample.snapshot_fresh||sample.fault||tr->get_string(PGS_TRANSPORT_TRAINER_PRIVACY_SLOT,wire,sizeof(wire),&n)||n>sizeof(wire))return;
     Config config=parse(std::string_view(wire,n));
     if(!config.valid){if(bound)status(4);return;}
-    if(config.mode==3){if(bound||config.mode==3)status(5);return;}
-    if(config.mode==0&&ledger.empty()){if(bound)status(0);return;}
+    if(config.mode==3){status(5);return;}
+    if(config.mode==0&&ledger.empty()){if(bound&&last_status!=3)status(0);return;}
     uint64_t now=millis();if(!now||now<next_scan)return;
     next_scan=now+1000;
     try{
@@ -208,6 +245,10 @@ void pgs_trainer_privacy_tick(uint64_t tid,const PgsSharedMetadataOutput *md){
             owner=tid;bound=true;
         }
         require(fn<void*(*)()>(boot.runtime.thread_current)()!=nullptr);
+        if(config.mode!=0&&now>=next_probe){
+            next_probe=now+10000;
+            try{probe_streamer_metadata();}catch(...){probe_status(2);}
+        }
         Identity current=player(md);
         if(current.id.empty()||current.name.empty()){status(5);return;}
         if(!identity.empty()&&current.id!=identity)forget(); // never restore previous account's name into another session
@@ -222,7 +263,7 @@ void pgs_trainer_privacy_tick(uint64_t tid,const PgsSharedMetadataOutput *md){
         bool ok=maintain(live,false),masked=false;
         bool tmp=scan_family("TMPro","TMP_Text",0,current.name,config,live,masked);
         bool ui=scan_family("UnityEngine.UI","Text",1,current.name,config,live,masked);
-        status(!ok||(!tmp&&!ui)?4:masked||!ledger.empty()?2:1);
+        status(!ok||!tmp||!ui?4:masked||!ledger.empty()?2:1);
     }catch(...){status(4);}
 }
 void pgs_trainer_privacy_stop(uint64_t tid){

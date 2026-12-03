@@ -288,7 +288,7 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
         check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
         return read_sprite(sprite.get(),crop,bytes,&tint);
     }
-    check(key.kind==EXPLORER_MAP_DEVICE||key.kind==EXPLORER_MAP_LAYOUT);
+    check(key.kind==EXPLORER_MAP_DEVICE||key.kind==EXPLORER_MAP_LAYOUT||key.kind==EXPLORER_MAP_BADGE);
     Root sprite(get(view.get(),"get_CurrentIconSprite","UnityEngine.Sprite"));
     check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
     Root name(get(sprite.get(),"get_name","System.String"),true);
@@ -296,6 +296,42 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
     const int32_t length=fn<int32_t(*)(void*)>(symbol("string_length"))(name.get());
     const uint16_t *chars=fn<const uint16_t*(*)(void*)>(symbol("string_chars"))(name.get());
     check(explorer_device_name(chars,length));
+    if(key.kind==EXPLORER_MAP_BADGE){
+        Root badge(explorer_image(view.get(),"badge"));
+        check(exact(badge.get(),"UnityEngine.UI","Image")&&unity_alive(badge.get())&&
+              boolean(badge.get(),"get_isActiveAndEnabled")&&simple_image(badge.get()));
+        Root badge_sprite(get(badge.get(),"get_overrideSprite","UnityEngine.Sprite"));
+        check(exact(badge_sprite.get(),"UnityEngine","Sprite")&&unity_alive(badge_sprite.get()));
+        Root badge_name(get(badge_sprite.get(),"get_name","System.String"),true);
+        check(exact(badge_name.get(),"System","String"));
+        const int32_t n=fn<int32_t(*)(void*)>(symbol("string_length"))(badge_name.get());
+        const uint16_t *p=fn<const uint16_t*(*)(void*)>(symbol("string_chars"))(badge_name.get());
+        check(explorer_badge_name(key.flags,p,n));
+        auto screen=class_of("UnityEngine","Screen");
+        Root width(invoke(method(screen,"get_width","System.Int32",{},true),nullptr));
+        Root height(invoke(method(screen,"get_height","System.Int32",{},true),nullptr));
+        int w=unbox<int32_t>(width.get(),"System","Int32"),h=unbox<int32_t>(height.get(),"System","Int32");
+        check(w>0&&h>0&&w<=16384&&h<=16384);
+        Root bg(explorer_image(view.get(),"background"));
+        Bounds base=explorer_bounds(bg.get(),h),box=explorer_bounds(badge.get(),h,badge_sprite.get());
+        check(valid_bounds(base,w,h)&&valid_bounds(box,w,h)&&base.r-base.l<=w*.4f&&base.b-base.t<=h*.4f);
+        float bw=base.r-base.l,bh=base.b-base.t;
+        Bounds rel{(box.l-base.l)/bw,(box.t-base.t)/bh,(box.r-base.l)/bw,(box.b-base.t)/bh};
+        check(valid_badge_rect(rel));
+        validate_four_floats(class_of("UnityEngine","Color"),"r","g","b","a");
+        Color tint=unbox<Color>(get(badge.get(),"get_color","UnityEngine.Color"),"UnityEngine","Color");
+        check(color_unit(tint)&&tint.a>0);
+        std::vector<uint8_t> rgba;
+        check(read_sprite(badge_sprite.get(),crop,rgba,&tint)&&crop.w<=256&&crop.h<=256);
+        check(unity_alive(view.get())&&boolean(view.get(),"get_IsVisible"));
+        // Typed badge envelope: viewport + measured relative rectangle + original RGBA.
+        bytes.resize(24);
+        put32(bytes,0,uint32_t(w));put32(bytes,4,uint32_t(h));
+        const float values[]={rel.l,rel.t,rel.r,rel.b};
+        for(size_t i=0;i<4;i++){uint32_t bits=0;memcpy(&bits,&values[i],4);put32(bytes,8+i*4,bits);}
+        bytes.insert(bytes.end(),rgba.begin(),rgba.end());
+        return true;
+    }
     if(key.kind==EXPLORER_MAP_LAYOUT){
         auto screen=class_of("UnityEngine","Screen");
         Root width(invoke(method(screen,"get_width","System.Int32",{},true),nullptr));
@@ -480,7 +516,7 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
         }
         check(fn<void*(*)()>(boot.runtime.thread_current)()!=nullptr);
         if(now>=work.deadline){finish({},{});return;}
-        if(work.key.kind==EXPLORER_MAP_DEVICE||work.key.kind==EXPLORER_MAP_BACKGROUND||work.key.kind==EXPLORER_MAP_LAYOUT){
+        if(work.key.kind==EXPLORER_MAP_DEVICE||work.key.kind==EXPLORER_MAP_BACKGROUND||work.key.kind==EXPLORER_MAP_LAYOUT||work.key.kind==EXPLORER_MAP_BADGE){
             Crop c{};std::vector<uint8_t> out;
             check(read_explorer(work.key,c,out));finish(c,out);return;
         }

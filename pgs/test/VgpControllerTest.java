@@ -18,6 +18,7 @@ public final class VgpControllerTest {
     public static void main(String[] args) throws Exception {
         // Overlay off: the feature cannot be active regardless of an enable request.
         check(!Control.vgpOverlay() && !Control.vgpEnabled(),"Default overlay/active off");
+        check(Control.vgpVisualState()==VgpController.VISUAL_OFF,"Initial visual off");
         foreground(true);
         Control.setVgpEnabled(true);
         check(!Control.vgpEnabled(),"Enable refused while overlay off");
@@ -26,6 +27,7 @@ public final class VgpControllerTest {
         Control.setVgpOverlay(true);
         Control.setVgpEnabled(true);
         check(Control.vgpEnabled() && Control.vgpOverlay(),"Enabled with overlay on in foreground");
+        check(Control.vgpVisualState()==VgpController.VISUAL_ON,"Enabled visual on");
         check(logged("vgp-enabled","ON; runtime only"),"Enable logged");
         java.util.Properties spin=new java.util.Properties();
         spin.setProperty("smartCatchEnabled","true");spin.setProperty("smartCatchSpinGyms","true");
@@ -43,12 +45,14 @@ public final class VgpControllerTest {
         // A live cooldown trips VGP off through the heartbeat and shows the sticky pause reason.
         Cooldown.remaining=5000;
         check(!Control.vgpEnabled(),"Live cooldown trips VGP off");
+        check(Control.vgpVisualState()==VgpController.VISUAL_PAUSED,"Real cooldown trip has pause visual");
         check(Control.vgpStatus().equals("Paused for active cooldown; tap VGP to resume once it clears"),"Pause reason shown");
         check(logged("vgp-cooldown-guard","VGP switched off; cooldown active"),"Guard trip logged");
 
         // No auto-resume: clearing the cooldown does not turn VGP back on.
         Cooldown.remaining=0;
         check(!Control.vgpEnabled(),"No auto-resume after cooldown clears");
+        check(Control.vgpVisualState()==VgpController.VISUAL_PAUSED,"Clearing cooldown does not fake an active badge");
 
         // Only an explicit tap re-enables, once the cooldown is clear.
         Control.setVgpEnabled(true);
@@ -57,9 +61,11 @@ public final class VgpControllerTest {
         // Enable is refused while a cooldown is live and the guard is armed.
         Control.setVgpEnabled(false);
         check(!Control.vgpEnabled(),"Explicit off");
+        check(Control.vgpVisualState()==VgpController.VISUAL_OFF,"Explicit stop is not pause");
         Cooldown.remaining=5000;
         Control.setVgpEnabled(true);
         check(!Control.vgpEnabled(),"Enable refused during live cooldown");
+        check(Control.vgpVisualState()==VgpController.VISUAL_OFF,"Refusal is not an active pause");
         check(Control.vgpStatus().equals("Cooldown active; tap VGP after it clears"),"Refusal reason shown");
         check(logged("vgp-cooldown-guard","Enable refused; cooldown active"),"Refusal logged");
 
@@ -75,6 +81,7 @@ public final class VgpControllerTest {
         Control.suspendForBackground();
         android.os.Handler.drain();
         check(!Control.vgpEnabled(),"Background switches VGP off");
+        check(Control.vgpVisualState()==VgpController.VISUAL_OFF,"Background visual off");
         check(Control.vgpStatus().equals("App left foreground; tap VGP to start"),"Background reason shown");
 
         // Returning to the foreground and turning the overlay off clears the runtime enable.

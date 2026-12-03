@@ -199,7 +199,30 @@ public class AssetManagerTest {
     java.nio.ByteBuffer.wrap(layoutPacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(44,Float.NaN);
     check(!(Boolean)accept.invoke(null,next,geometry,layoutPacket),"Reject NaN geometry");
     check(!PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"map-layout",real),"Geometry is never artwork");
+    Object pause=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_BADGE,"pause");
+    Object on=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_BADGE,"on");
+    check(pause!=null&&on!=null&&request.invoke(null,PgsAssetManager.GameArt.EXPLORER_BADGE,"guess")==null,"Exact badge keys");
+    byte[] badgePacket=java.nio.ByteBuffer.allocate(56).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(17).putInt(0).putInt(2).putInt(1).putInt(1).putInt(0)
+        .putInt(740).putInt(1536).putFloat(.8f).putFloat(.7f).putFloat(1.15f).putFloat(1.05f)
+        .put(new byte[]{1,2,3,(byte)255}).array();
+    check((Boolean)accept.invoke(null,next,pause,badgePacket),"Read exact native pause snapshot");
+    check(!(Boolean)accept.invoke(null,next,on,badgePacket),"Cannot substitute pause artwork for on");
+    PgsAssetManager.ExplorerBadge badge=PgsAssetManager.explorerMapBadge(2,740,1536);
+    check(badge!=null&&badge.right>1&&badge.image.getWidth()==1,"Badge can extend past button");
+    check(PgsAssetManager.explorerMapBadge(1,740,1536)==null&&PgsAssetManager.explorerMapBadge(2,1536,740)==null,"State and viewport isolation");
+    check(!PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.EXPLORER_BADGE,"pause",real),"Badge requires measured geometry");
+    check(!(Boolean)accept.invoke(null,next,pause,java.util.Arrays.copyOf(badgePacket,55)),"Reject truncated badge");
+    PgsAssetManager.setExplorerHudVisible(false);
+    PgsAssetManager.setExplorerHudVisible(true);
+    check(PgsAssetManager.explorerMapBadge(2,740,1536)==null,"Clear old HUD badge");
+    check(!(Boolean)accept.invoke(null,next,pause,badgePacket),"Reject previous HUD badge packet");
+    pause=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_BADGE,"pause");
+    check((Boolean)accept.invoke(null,next,pause,badgePacket),"New HUD exact badge");
+    java.nio.ByteBuffer.wrap(badgePacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(36,Float.NaN);
+    check(!(Boolean)accept.invoke(null,next,pause,badgePacket),"Reject invalid badge placement");
     PgsAssetManager.endNativeSession(next);
+    check(PgsAssetManager.explorerMapBadge(2,740,1536)==null,"Clear badge on session end");
     check(PgsAssetManager.explorerMapLayout(740,1536)==null,"Clear geometry on session end");
     check(PgsAssetManager.berry(c,701)==stock,"Fallback on native shutdown");
   }

@@ -77,6 +77,21 @@ inline bool explorer_device_name(const uint16_t *name,int32_t length){
     for(int32_t i=0;i<length;i++)if(name[i]!=uint16_t(expected[i]))return false;
     return true;
 }
+// Candidate catalog identities must match the actual displayed badge Sprite;
+// the catalog alone does not prove a badge's visual role or state indexing.
+inline bool explorer_badge_name(int state,const uint16_t *name,int32_t length){
+    const char *expected=state==0?"softSfida_OFF":state==1?"softSfida_ON":state==2?"softSfida_PAUSE":nullptr;
+    if(!expected||!name||length<=0)return false;
+    int32_t n=0;while(expected[n])++n;
+    if(n!=length)return false;
+    for(int32_t i=0;i<length;i++)if(name[i]!=uint16_t(expected[i]))return false;
+    return true;
+}
+inline bool valid_badge_rect(Bounds b){
+    return std::isfinite(b.l)&&std::isfinite(b.t)&&std::isfinite(b.r)&&std::isfinite(b.b)&&
+        b.l>=-1.f&&b.t>=-1.f&&b.r<=2.f&&b.b<=2.f&&
+        b.r>b.l&&b.b>b.t&&b.r-b.l<=1.f&&b.b-b.t<=1.f;
+}
 inline bool valid_key(const Key &k){
     if(k.name.size()>kNameMax)return false;
     for(char c:k.name)if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))return false;
@@ -89,6 +104,7 @@ inline bool valid_key(const Key &k){
         case BUDDY_EMOTION:return k.id>=0&&k.id<=100&&k.flags==0&&k.name.empty();
         case BEST_BUDDY:case EXPLORER_MAP_DEVICE:case EXPLORER_MAP_LAYOUT:return k.id==0&&k.flags==0&&k.name.empty();
         case EXPLORER_MAP_BACKGROUND:return k.id==0&&(k.flags==0||k.flags==1)&&k.name.empty();
+        case EXPLORER_MAP_BADGE:return k.id==0&&k.flags>=0&&k.flags<=2&&k.name.empty();
         case GYM_BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&k.name.empty();
         case QUEST_ICON:return k.id==0&&k.flags==0&&!k.name.empty();
         case BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&!k.name.empty();

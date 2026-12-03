@@ -46,6 +46,17 @@ int main(){
     assert(!valid({RAID_EGG,5,1,""})&&!valid({RAID_EGG,5,0,"guess"}));
     assert(valid({EXPLORER_MAP_DEVICE,0,0,""}));
     assert(valid({EXPLORER_MAP_LAYOUT,0,0,""}));
+    for(int s=0;s<3;s++)assert(valid({EXPLORER_MAP_BADGE,0,s,""}));
+    assert(!valid({EXPLORER_MAP_BADGE,0,3,""})&&!valid({EXPLORER_MAP_BADGE,1,0,""})&&!valid({EXPLORER_MAP_BADGE,0,0,"guess"}));
+    std::string pause_name="softSfida_PAUSE";
+    std::vector<uint16_t> pause_identity(pause_name.begin(),pause_name.end());
+    assert(explorer_badge_name(2,pause_identity.data(),pause_identity.size()));
+    assert(!explorer_badge_name(1,pause_identity.data(),pause_identity.size()));
+    assert(!explorer_badge_name(2,pause_identity.data(),pause_identity.size()-1));
+    assert(!explorer_badge_name(3,pause_identity.data(),pause_identity.size()));
+    assert(valid_badge_rect({.8f,.7f,1.15f,1.05f}));
+    assert(!valid_badge_rect({0,0,1.1f,1})&&!valid_badge_rect({1,1,1,1}));
+    assert(!valid_badge_rect({0,0,std::numeric_limits<float>::quiet_NaN(),1}));
     assert(!valid({EXPLORER_MAP_LAYOUT,1,0,""})&&!valid({EXPLORER_MAP_LAYOUT,0,1,""})&&!valid({EXPLORER_MAP_LAYOUT,0,0,"guess"}));
     ExplorerLayout layout{{640,120,712,192},{649,127,703,184}};
     assert(valid_explorer_layout(layout,740,1536));

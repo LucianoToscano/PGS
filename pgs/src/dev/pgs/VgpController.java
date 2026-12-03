@@ -30,6 +30,8 @@ final class VgpController {
     private final Object lock = new Object();
     /** Sticky reason for the current VGP pause/refusal; takes priority over native status when set. */
     private volatile String guardReason = "";
+    static final int VISUAL_OFF=0,VISUAL_ON=1,VISUAL_PAUSED=2;
+    private static final String COOLDOWN_PAUSE="Paused for active cooldown; tap VGP to resume once it clears";
     private volatile String status = "Waiting for VGP support";
     private volatile float targetX, targetY;
     private volatile long targetAt;
@@ -97,7 +99,7 @@ final class VgpController {
         synchronized(lock){
             stopWriter.accept(value);
             if(!value)guardReason="";
-            else if(enabled.getAsBoolean()&&cooldownActive){enabledWriter.accept(false);targetAt=0;guardReason="Paused for active cooldown; tap VGP to resume once it clears";tripped=true;}
+            else if(enabled.getAsBoolean()&&cooldownActive){enabledWriter.accept(false);targetAt=0;guardReason=COOLDOWN_PAUSE;tripped=true;}
         }
         save.run();
         event.accept("vgp-stop-on-cooldown",value?(tripped?"ON; switched VGP off for active cooldown":"ON"):"OFF");
@@ -112,9 +114,17 @@ final class VgpController {
         if(cooldownRemaining.getAsLong()<=0)return;
         boolean tripped=false;
         synchronized(lock){
-            if(enabled.getAsBoolean()&&stopOnCooldown.getAsBoolean()){enabledWriter.accept(false);targetAt=0;guardReason="Paused for active cooldown; tap VGP to resume once it clears";tripped=true;}
+            if(enabled.getAsBoolean()&&stopOnCooldown.getAsBoolean()){enabledWriter.accept(false);targetAt=0;guardReason=COOLDOWN_PAUSE;tripped=true;}
         }
         if(tripped)event.accept("vgp-cooldown-guard","VGP switched off; cooldown active");
+    }
+    // Read-only projection of existing state, never a new permission or auto-resume rule.
+    int visualState(boolean held){
+        synchronized(lock){
+            if(!overlay.getAsBoolean()||!foreground.getAsBoolean())return VISUAL_OFF;
+            if(enabled.getAsBoolean())return held?VISUAL_PAUSED:VISUAL_ON;
+            return COOLDOWN_PAUSE.equals(guardReason)?VISUAL_PAUSED:VISUAL_OFF;
+        }
     }
     void setStatus(String value) { status = value; }
     /** A guard reason (cooldown pause/refusal) is shown in place of a generic native status. */

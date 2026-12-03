@@ -3,16 +3,16 @@
   "tracked_files": 2406,
   "text_files": 1319,
   "remaining_files": 1213,
-  "remaining_occurrences": 34491,
+  "remaining_occurrences": 34511,
   "remaining_by_category": {
     "documentation": 1957,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26366,
-    "other": 3691,
+    "other": 3697,
     "release_history": 61,
-    "tests": 1487,
+    "tests": 1501,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -3985,7 +3985,7 @@
     {
       "path": "pgs/src/dev/pgs/Pad.java",
       "category": "other",
-      "occurrences": 27
+      "occurrences": 32
     },
     {
       "path": "pgs/src/dev/pgs/PgAssets.java",
@@ -3995,7 +3995,7 @@
     {
       "path": "pgs/src/dev/pgs/PgsAssetManager.java",
       "category": "other",
-      "occurrences": 21
+      "occurrences": 22
     },
     {
       "path": "pgs/src/dev/pgs/PgsLiveShareCapture.java",
@@ -4990,7 +4990,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 118
+      "occurrences": 132
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -6085,12 +6085,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 5974,
+      "camelcase": 5994,
       "lowercase": 4264,
       "uppercase": 16533
     },
     "remaining_files": 634,
-    "remaining_occurrences": 26771,
+    "remaining_occurrences": 26791,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -10691,16 +10691,16 @@
       },
       {
         "path": "pgs/src/dev/pgs/Pad.java",
-        "occurrences": 15,
+        "occurrences": 20,
         "by_form": {
-          "camelcase": 15
+          "camelcase": 20
         }
       },
       {
         "path": "pgs/src/dev/pgs/PgsAssetManager.java",
-        "occurrences": 11,
+        "occurrences": 12,
         "by_form": {
-          "camelcase": 11
+          "camelcase": 12
         }
       },
       {
@@ -10754,9 +10754,9 @@
       },
       {
         "path": "pgs/test/test_asset_manager_java.py",
-        "occurrences": 110,
+        "occurrences": 124,
         "by_form": {
-          "camelcase": 110
+          "camelcase": 124
         }
       },
       {

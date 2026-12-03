@@ -217,6 +217,11 @@ public final class Control {
         () -> Cooldown.remaining(), Control::cooldownAction,
         Control::event, Control::saveSettings);
     public static boolean vgpEnabled(){guardVgpCooldown();return vgpOverlay&&vgpEnabled;}
+    static int vgpVisualState(){
+        guardVgpCooldown();
+        boolean held=vgpEnabled&&(gameRoutesSpinProtected()||ShundoSniper.active()||AutoRaid.running()||AutoRocket.pausesVgp()||AutoMax.pausesVgp()||StampRally.pausesVgp()||SmartCatchSettings.vgpHeld());
+        return vgp.visualState(held);
+    }
     public static boolean vgpOverlay(){return vgpOverlay;}
     public static void setVgpOverlay(boolean value){vgp.setOverlay(value);}
     /** Presentation only: native menus must not toggle or suspend the VGP engine. */

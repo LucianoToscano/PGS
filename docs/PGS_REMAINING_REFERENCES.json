@@ -1,11 +1,11 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2384,
-  "text_files": 1297,
-  "remaining_files": 1201,
-  "remaining_occurrences": 34403,
+  "tracked_files": 2385,
+  "text_files": 1298,
+  "remaining_files": 1202,
+  "remaining_occurrences": 34416,
   "remaining_by_category": {
-    "documentation": 1955,
+    "documentation": 1968,
     "java": 145,
     "javascript": 9,
     "legal": 6,
@@ -381,6 +381,11 @@
       "path": "docs/PGS_VERSION_MONITOR.md",
       "category": "documentation",
       "occurrences": 11
+    },
+    {
+      "path": "docs/PGS_WIKI_INDEX.md",
+      "category": "documentation",
+      "occurrences": 13
     },
     {
       "path": "docs/ROOTED.md",
@@ -6027,10 +6032,10 @@
     "by_form": {
       "camelcase": 5932,
       "lowercase": 4261,
-      "uppercase": 16533
+      "uppercase": 16535
     },
-    "remaining_files": 633,
-    "remaining_occurrences": 26726,
+    "remaining_files": 634,
+    "remaining_occurrences": 26728,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -6051,6 +6056,7 @@
       "docs/PGS_V009_P0_BACKUP_INVENTORY.md",
       "docs/PGS_V039_LOCALIZATION.md",
       "docs/PGS_VERSION_MONITOR.md",
+      "docs/PGS_WIKI_INDEX.md",
       "docs/en/PGS_LANGUAGES.md",
       "docs/en/PGS_REPOSITORY_SETTINGS.md",
       "docs/en/PGS_TECHNICAL_MIGRATION.md",
@@ -6486,6 +6492,13 @@
         },
         "occurrences": 3,
         "path": "docs/PGS_VERSION_MONITOR.md"
+      },
+      {
+        "path": "docs/PGS_WIKI_INDEX.md",
+        "occurrences": 2,
+        "by_form": {
+          "uppercase": 2
+        }
       },
       {
         "by_form": {

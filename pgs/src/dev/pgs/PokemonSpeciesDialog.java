@@ -80,6 +80,7 @@ final class PokemonSpeciesDialog {
         private final List<Integer> shown = new ArrayList<>();
         private volatile JSONObject names;   // dex-id string -> name; filled off the main thread
         private Adapter adapter;
+        private ListView speciesList;
         private TextView count;
         private android.widget.Button categoryButton;
         private TextView categoryHelp;
@@ -88,11 +89,15 @@ final class PokemonSpeciesDialog {
         private AlertDialog dialog, categoryDialog;
         private boolean closed;
         private final android.os.Handler artHandler=new android.os.Handler(android.os.Looper.getMainLooper());
-        private long artRevision=-1;
+        private long artRevision=-1,nextArtRefresh;
         private final Runnable refreshArt=new Runnable(){public void run(){
             if(closed||activity.isFinishing()||activity.isDestroyed())return;
             long revision=PgsAssetManager.nativeRevision();
-            if(artRevision!=revision){artRevision=revision;if(adapter!=null)adapter.notifyDataSetChanged();}
+            long now=System.nanoTime();
+            if(PgsAssetManager.refreshDue(artRevision,revision,nextArtRefresh,now)){
+                artRevision=revision;nextArtRefresh=now+PgsAssetManager.ART_REFRESH_NS;
+                refreshVisibleArtwork();
+            }
             artHandler.postDelayed(this,750);
         }};
 
@@ -145,15 +150,11 @@ final class PokemonSpeciesDialog {
             body.addView(bulk);
 
             ListView list = new ListView(ui);
+            speciesList=list;
             adapter = new Adapter();
             list.setAdapter(adapter);
             list.setOnItemClickListener((parent, view, position, rowId) -> {
-                int id = shown.get(position);
-                if (!selected.remove(id)) {
-                    if(selected.size()>=max){android.widget.Toast.makeText(activity,I18n.format("Choose at most %1$s %2$s.", String.valueOf((Object)(max)), String.valueOf((Object)(noun))),android.widget.Toast.LENGTH_SHORT).show();return;}
-                    selected.add(id);
-                }
-                onSelectionChanged();
+                if(position>=0&&position<shown.size()&&shown.get(position)==rowId)toggleSpecies((int)rowId);
             });
             // Leave room for the category button, help and bulk row so the list and keyboard still fit.
             int reserve = dp(400);
@@ -207,6 +208,44 @@ final class PokemonSpeciesDialog {
             updateCount();
         }
 
+        /** All row interactions share the same detached, bounded selection. */
+        private void toggleSpecies(int id) {
+            if(closed||!shown.contains(id))return;
+            if(!selected.remove(id)){
+                if(selected.size()>=max){
+                    android.widget.Toast.makeText(activity,I18n.format("Choose at most %1$s %2$s.",String.valueOf((Object)max),String.valueOf((Object)noun)),android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                selected.add(id);
+            }
+            onSelectionChanged();
+        }
+
+        /** Retry and update attached icons without rebuilding the list or interrupting a tap. */
+        private void refreshVisibleArtwork(){
+            if(speciesList==null)return;
+            int first=speciesList.getFirstVisiblePosition();
+            for(int i=0;i<speciesList.getChildCount();i++){
+                View child=speciesList.getChildAt(i);int position=first+i;
+                if(child instanceof CheckBox&&position>=0&&position<shown.size()&&Integer.valueOf(shown.get(position)).equals(child.getTag()))
+                    bindArtwork((CheckBox)child,shown.get(position));
+            }
+        }
+
+        private void bindArtwork(CheckBox cb,int id){
+            android.graphics.Bitmap art=PgsAssetManager.species(ui,id);
+            android.graphics.drawable.Drawable existing=cb.getCompoundDrawablesRelative()[2];
+            if((art==null&&existing==null)||(existing instanceof android.graphics.drawable.BitmapDrawable&&((android.graphics.drawable.BitmapDrawable)existing).getBitmap()==art))return;
+            android.graphics.drawable.Drawable icon=null;
+            if(art!=null){
+                icon=new android.graphics.drawable.BitmapDrawable(ui.getResources(),art);
+                float scale=Math.min((float)dp(36)/art.getWidth(),(float)dp(36)/art.getHeight());
+                icon.setBounds(0,0,Math.max(1,Math.round(art.getWidth()*scale)),Math.max(1,Math.round(art.getHeight()*scale)));
+            }
+            cb.setCompoundDrawablePadding(dp(8));
+            cb.setCompoundDrawablesRelative(null,null,icon,null);
+        }
+
         /** Repaints after a selection change; the Selected view's membership is recomputed as it changes. */
         private void onSelectionChanged() {
             if (category == PokemonCategories.SELECTED) { refreshShown(); return; }
@@ -250,7 +289,7 @@ final class PokemonSpeciesDialog {
         private void updateCount() {
             String results = shown.isEmpty() ? I18n.t("No matches") : I18n.format("%1$s shown",shown.size());
             String picked = selected.isEmpty() && emptyLabel != null ? emptyLabel
-                : selected.size() + "/" + max + " " + noun + " selected";
+                : I18n.format("%1$s selected",selected.size()+"/"+max+" "+noun);
             count.setText(results + " \u00b7 " + picked);
         }
 
@@ -282,27 +321,22 @@ final class PokemonSpeciesDialog {
             public int getCount() { return shown.size(); }
             public Object getItem(int position) { return shown.get(position); }
             public long getItemId(int position) { return shown.get(position); }
+            @Override public boolean hasStableIds(){return true;}
             public View getView(int position, View convertView, ViewGroup parent) {
                 CheckBox cb = convertView instanceof CheckBox ? (CheckBox) convertView : new CheckBox(ui);
                 if (convertView == null) {
                     cb.setTextColor(MapTheme.ink());
                     cb.setButtonTintList(android.content.res.ColorStateList.valueOf(MapTheme.accent()));
-                    cb.setClickable(false); cb.setFocusable(false); // the row click owns the toggle
+                    cb.setClickable(true); cb.setFocusable(false); // the checkbox itself is an accessible tap target
                     cb.setMinHeight(dp(48)); cb.setPadding(dp(8), dp(8), dp(8), dp(8));
                 }
                 int id = shown.get(position);
                 String name = name(id);
                 cb.setText(name.isEmpty() ? ("#" + id) : (name + "  (#" + id + ")"));
+                cb.setTag(id);
                 cb.setChecked(selected.contains(id));
-                android.graphics.Bitmap art=PgsAssetManager.species(ui,id);
-                android.graphics.drawable.Drawable icon=null;
-                if(art!=null){
-                    icon=new android.graphics.drawable.BitmapDrawable(ui.getResources(),art);
-                    float scale=Math.min((float)dp(36)/art.getWidth(),(float)dp(36)/art.getHeight());
-                    icon.setBounds(0,0,Math.max(1,Math.round(art.getWidth()*scale)),Math.max(1,Math.round(art.getHeight()*scale)));
-                }
-                cb.setCompoundDrawablePadding(dp(8));
-                cb.setCompoundDrawablesRelative(null,null,icon,null);
+                cb.setOnClickListener(v->{toggleSpecies(id);cb.setChecked(selected.contains(id));});
+                bindArtwork(cb,id);
                 return cb;
             }
         }

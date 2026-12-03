@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2394,
-  "text_files": 1307,
-  "remaining_files": 1208,
-  "remaining_occurrences": 34447,
+  "tracked_files": 2395,
+  "text_files": 1308,
+  "remaining_files": 1209,
+  "remaining_occurrences": 34450,
   "remaining_by_category": {
     "documentation": 1957,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26366,
-    "other": 3660,
+    "other": 3662,
     "release_history": 61,
-    "tests": 1474,
+    "tests": 1475,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -4065,7 +4065,7 @@
     {
       "path": "pgs/src/dev/pgs/PokemonSpeciesDialog.java",
       "category": "other",
-      "occurrences": 5
+      "occurrences": 7
     },
     {
       "path": "pgs/src/dev/pgs/PreviewActivity.java",
@@ -5478,6 +5478,11 @@
       "occurrences": 14
     },
     {
+      "path": "pgs/test/test_species_picker_regressions.py",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/test_stamp_rally_java.py",
       "category": "tests",
       "occurrences": 5
@@ -6060,12 +6065,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 5949,
+      "camelcase": 5951,
       "lowercase": 4263,
       "uppercase": 16533
     },
     "remaining_files": 633,
-    "remaining_occurrences": 26745,
+    "remaining_occurrences": 26747,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -10692,11 +10697,11 @@
         "path": "pgs/src/dev/pgs/PogoFeedIcons.java"
       },
       {
+        "path": "pgs/src/dev/pgs/PokemonSpeciesDialog.java",
+        "occurrences": 4,
         "by_form": {
-          "camelcase": 2
-        },
-        "occurrences": 2,
-        "path": "pgs/src/dev/pgs/PokemonSpeciesDialog.java"
+          "camelcase": 4
+        }
       },
       {
         "by_form": {

@@ -1457,16 +1457,17 @@ final class SettingsPanel {
         for(CheckBox box:vgpChoices)SettingsUi.enabled(box,Control.vgpOverlay());
         SettingsUi.enabled(vgpCooldownStop,Control.vgpOverlay());smartRefresh.run();
         for(CheckBox box:transferProtection)SettingsUi.enabled(box,Control.autoTransferEnabled());
-        SettingsUi.enabled(transferKeepList,Control.autoTransferEnabled());
+        // Prepare protective lists without starting auto-transfer.
+        SettingsUi.enabled(transferKeepList,true);
         if(transferKeepIvRow!=null)SettingsUi.enabled(transferKeepIvRow,Control.autoTransferEnabled());
         SettingsUi.enabled((View)transferOverlaySwitch.getParent(),Control.autoTransferEnabled());
         // Evolve before transferring needs the auto-transfer master; its options need the feature on, and
-        // the selected-species list only matters in "Selected species only" mode.
+        // the list itself may be prepared before switching to selected-species mode.
         SettingsUi.enabled((View)evolveTransferSwitch.getParent(),Control.autoTransferEnabled());
         boolean evolveOn=Control.autoTransferEnabled()&&Control.evolveTransferEnabled();
         SettingsUi.enabled(evolveTransferStages,evolveOn);
         SettingsUi.enabled(evolveTransferMode,evolveOn);
-        SettingsUi.enabled(evolveTransferList,evolveOn&&Control.evolveTransferMode()==1);
+        SettingsUi.enabled(evolveTransferList,true);
         SettingsUi.enabled(incubatorPriority,Control.autoIncubate()&&Control.incubatorAvailable());
         SettingsUi.enabled(giftChoices[2],(Control.giftOptions()&2)!=0);
         SettingsUi.enabled((View)joystickSwitch.getParent(),Control.desiredEnabled());

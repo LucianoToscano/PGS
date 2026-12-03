@@ -124,6 +124,26 @@ inline bool valid_marker_layer(Bounds b){
     return std::isfinite(b.l)&&std::isfinite(b.t)&&std::isfinite(b.r)&&std::isfinite(b.b)&&
            b.l>=0&&b.t>=0&&b.r<=1&&b.b<=1&&b.r>b.l&&b.b>b.t;
 }
+inline bool valid_marker_anchor(float x,float y){
+    return std::isfinite(x)&&std::isfinite(y)&&x>=-1.f&&x<=2.f&&y>=-1.f&&y<=2.f;
+}
+inline bool pokemon_marker_height(float offset,float height,float ground,float scale,float &out){
+    if(!std::isfinite(offset)||!std::isfinite(height)||!std::isfinite(ground)||!std::isfinite(scale)||
+       std::fabs(offset)>100||height<=0||height>100||std::fabs(ground)>100||scale<=0||scale>100)return false;
+    float y=offset+(height+ground)*scale;
+    if(!std::isfinite(y)||std::fabs(y)>1000)return false;
+    out=y;return true;
+}
+// Observed native bafx: identity on screen; outside, clamp the viewport
+// anchors and turn about the measured pivot. Android uses the opposite sign.
+inline bool marker_direction(double x,double y,int w,int h,PgsExplorerTargetProjection &out){
+    if(w<1||h<1||w>16384||h>16384||!std::isfinite(x)||!std::isfinite(y)||
+       std::fabs(x)>1000||std::fabs(y)>1000)return false;
+    bool off=x<0||x>1||y<0||y>1;
+    double angle=off?-std::atan2(x*w-w/2,y*h-h/2)*180.0/3.14159265358979323846:0;
+    out={w,h,std::fmax(0.,std::fmin(1.,x)),std::fmax(0.,std::fmin(1.,y)),angle,off};
+    return std::isfinite(angle);
+}
 inline bool valid_marker_radial(Bounds b,float width,float height,int origin,int clockwise){
     if(!valid_marker_layer(b)||!std::isfinite(width)||!std::isfinite(height)||
        width<1||height<1||origin<0||origin>3||(clockwise!=0&&clockwise!=1))return false;

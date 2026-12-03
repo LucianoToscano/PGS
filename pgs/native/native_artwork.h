@@ -21,5 +21,8 @@ void reset(uint64_t epoch);
 // Separate presentation-only lease; no game actions or pointers cross JNI.
 bool explorer_handoff(uint64_t epoch,bool wanted,int width,int height,float left,float top,float right,float bottom,bool pulse=false);
 }
+// Optional owner-thread visual projection, independent of the gameplay marker ABI.
+struct PgsExplorerTargetProjection { int width=0,height=0;double x=0,y=0,angle=0;bool offscreen=false; };
+bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTargetProjection *out);
 void pgs_native_artwork_tick(uint64_t tid, const void *metadata);
 void pgs_native_artwork_stop(uint64_t tid);

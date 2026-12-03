@@ -37,6 +37,7 @@ final class VgpController {
     private volatile long targetAt;
     private volatile boolean targetSpin;
     private MarkerClock stagedClock,activeClock;
+    private MarkerPlacement stagedPlacement,activePlacement;
     private volatile Application application;
 
     private final BooleanSupplier enabled;
@@ -70,7 +71,7 @@ final class VgpController {
 
     /** The overlay toggle persists; turning it off also clears the runtime enable, target and guard. */
     void setOverlay(boolean value) {
-        synchronized(lock) { overlayWriter.accept(value); if(!value)enabledWriter.accept(false); targetAt=0; guardReason=""; }
+        synchronized(lock) { overlayWriter.accept(value); if(!value)enabledWriter.accept(false); targetAt=0; clearMarkerClock(); guardReason=""; }
         save.run();
     }
     /**
@@ -158,7 +159,49 @@ final class VgpController {
             return Math.max(0f,Math.min(1f,(float)(end-now)/(end-start)));
         }
     }
-    private void clearMarkerClock(){stagedClock=null;activeClock=null;}
+    static final class MarkerPlacement {
+        final long sample;
+        final boolean visible,spin,offscreen;
+        final double baseX,baseY;
+        final int width,height;
+        final float x,y,angle;
+        MarkerPlacement(long sample,boolean visible,boolean spin,double bx,double by,int w,int h,float x,float y,float angle,boolean off){
+            this.sample=sample;this.visible=visible;this.spin=spin;baseX=bx;baseY=by;width=w;height=h;this.x=x;this.y=y;this.angle=angle;offscreen=off;
+        }
+        static MarkerPlacement parse(String detail,long now){
+            if(detail==null||detail.length()>240)return null;
+            try{
+                String[] p=detail.split("\\|",-1);if(p.length!=11)return null;
+                long sample=Long.parseLong(p[0]);
+                int visible=Integer.parseInt(p[1]),spin=Integer.parseInt(p[2]),w=Integer.parseInt(p[5]),h=Integer.parseInt(p[6]),off=Integer.parseInt(p[10]);
+                double bx=Double.parseDouble(p[3]),by=Double.parseDouble(p[4]);
+                float x=Float.parseFloat(p[7]),y=Float.parseFloat(p[8]),angle=Float.parseFloat(p[9]);
+                if(sample<=0||sample>now||now-sample>250||visible<0||visible>1||spin<0||spin>1||off<0||off>1||
+                   !Double.isFinite(bx)||!Double.isFinite(by)||Math.abs(bx)>1000||Math.abs(by)>1000||
+                   (visible==1&&(bx<0||bx>1||by<0||by>1))||w<1||h<1||w>16384||h>16384||
+                   !Float.isFinite(x)||!Float.isFinite(y)||!Float.isFinite(angle)||x<0||x>1||y<0||y>1||
+                   Math.abs(angle)>180||(off==0&&angle!=0)||(off==1&&x>0&&x<1&&y>0&&y<1))return null;
+                return new MarkerPlacement(sample,visible==1,spin==1,bx,by,w,h,x,y,angle,off==1);
+            }catch(RuntimeException invalid){return null;}
+        }
+        boolean fresh(long now){return now>=sample&&now-sample<=250;}
+        boolean matches(boolean visible,double bx,double by,boolean spin,long now){
+            return fresh(now)&&this.visible==visible&&this.spin==spin&&Math.abs(baseX-bx)<=.000001&&Math.abs(baseY-by)<=.000001;
+        }
+    }
+    private void clearMarkerClock(){stagedClock=null;activeClock=null;stagedPlacement=null;activePlacement=null;}
+    void stageMarkerPlacement(String detail){
+        synchronized(lock){
+            stagedPlacement=MarkerPlacement.parse(detail,SystemClock.elapsedRealtime());
+            if(stagedPlacement==null)activePlacement=null;
+        }
+    }
+    MarkerPlacement targetPlacement(){
+        synchronized(lock){
+            return activePlacement!=null&&activePlacement.fresh(SystemClock.elapsedRealtime())&&
+                   overlay.getAsBoolean()&&enabled.getAsBoolean()&&foreground.getAsBoolean()?activePlacement:null;
+        }
+    }
     void stageMarkerClock(String detail){
         synchronized(lock){
             stagedClock=MarkerClock.parse(detail,SystemClock.elapsedRealtime());
@@ -175,7 +218,8 @@ final class VgpController {
     void setTarget(boolean visible,double x,double y,boolean spin) {
         synchronized(lock){
             long now=SystemClock.elapsedRealtime();
-            MarkerClock offered=stagedClock;clearMarkerClock();
+            MarkerClock offered=stagedClock;MarkerPlacement placement=stagedPlacement;clearMarkerClock();
+            if(placement!=null&&placement.matches(visible,x,y,spin,now)&&overlay.getAsBoolean()&&enabled.getAsBoolean()&&foreground.getAsBoolean())activePlacement=placement;
             if(!visible){if(targetAt>0)targetAt=Math.min(targetAt,now-600);return;}
             if(!Double.isFinite(x)||!Double.isFinite(y)||x<0||x>1||y<0||y>1){targetAt=0;return;}
             targetX=(float)x;targetY=(float)y;targetSpin=spin;targetAt=now;

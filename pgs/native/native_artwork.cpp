@@ -30,6 +30,9 @@ PulseLease pulse_lease;
 uint64_t pulse_retry=0;
 HandoffLease handoff_lease;
 uint64_t handoff_retry=0;
+// Set only after an original marker's measured anchor has been acquired.
+// Owner thread only; bridge epoch comparison revokes stale evidence.
+uint64_t marker_geometry_epoch=0;
 struct Work { uint64_t epoch=0; Key key; uintptr_t request=0; uint64_t deadline=0; };
 Work work;
 PgsBootBinding boot{};
@@ -434,6 +437,43 @@ void *marker_center_image(void *root){
     check((exact(image.get(),"UnityEngine.UI","Image")||exact(image.get(),"UnityEngine.UI","AddressablesImage"))&&unity_alive(image.get()));
     return image.get();
 }
+Vec2 marker_transform_screen(void *transform,Vec3 point){
+    void *world_args[]={&point};
+    Root world(invoke(method(klass(transform),"TransformPoint","UnityEngine.Vector3",{"UnityEngine.Vector3"}),transform,world_args));
+    Vec3 p=unbox<Vec3>(world.get(),"UnityEngine","Vector3");
+    check(std::isfinite(p.x)&&std::isfinite(p.y)&&std::isfinite(p.z));
+    void *args[]={nullptr,&p};
+    return unbox<Vec2>(invoke(method(class_of("UnityEngine","RectTransformUtility"),"WorldToScreenPoint","UnityEngine.Vector2",{"UnityEngine.Camera","UnityEngine.Vector3"},true),nullptr,args),"UnityEngine","Vector2");
+}
+bool marker_anchor(void *indicator,Bounds box,int w,int h,float &x,float &y){
+    validate_vector(class_of("UnityEngine","Vector3"),{"x","y","z"});
+    validate_vector(class_of("UnityEngine","Vector2"),{"x","y"});
+    Vec2 a=unbox<Vec2>(get(indicator,"get_anchorMin","UnityEngine.Vector2"),"UnityEngine","Vector2");
+    Vec2 b=unbox<Vec2>(get(indicator,"get_anchorMax","UnityEngine.Vector2"),"UnityEngine","Vector2");
+    Vec2 p=marker_transform_screen(indicator,{0,0,0});
+    if(!std::isfinite(a.x)||!std::isfinite(a.y)||!std::isfinite(b.x)||!std::isfinite(b.y)||
+       a.x<0||a.x>1||a.y<0||a.y>1||std::fabs(a.x-b.x)>.0001f||std::fabs(a.y-b.y)>.0001f||
+       std::fabs(p.x-a.x*w)>.5f||std::fabs(p.y-a.y*h)>.5f)return false;
+    x=(p.x-box.l)/(box.r-box.l);y=(h-p.y-box.t)/(box.b-box.t);
+    return valid_marker_anchor(x,y);
+}
+bool marker_can_rotate(void *controller,void *indicator,void *back,void *center,void *radial){
+    Root rotator(handoff_ref(controller,klass(controller),"rotator","UnityEngine.RectTransform"));
+    check(exact(rotator.get(),"UnityEngine","RectTransform")&&unity_alive(rotator.get())&&
+          same_or_child(rotator.get(),indicator)&&same_or_child(back,rotator.get())&&same_or_child(center,rotator.get())&&
+          (!radial||same_or_child(radial,rotator.get())));
+    Vec2 a=marker_transform_screen(indicator,{0,0,0}),b=marker_transform_screen(rotator.get(),{0,0,0});
+    check(std::fabs(a.x-b.x)<=.25f&&std::fabs(a.y-b.y)<=.25f);
+    Root parent(get(rotator.get(),"get_parent","UnityEngine.Transform"));
+    check(assignable(class_of("UnityEngine","Transform"),parent.get())&&unity_alive(parent.get()));
+    // Only uniform, axis-aligned parent transforms permit equivalent rotation
+    // of the measured pixels in Android. Never guess another pivot.
+    Vec2 o=marker_transform_screen(parent.get(),{0,0,0}),px=marker_transform_screen(parent.get(),{1,0,0}),
+         py=marker_transform_screen(parent.get(),{0,1,0});
+    float sx=px.x-o.x,sy=py.y-o.y;
+    return std::isfinite(sx)&&std::isfinite(sy)&&sx>0&&sy>0&&
+           std::fabs(px.y-o.y)<.001f&&std::fabs(py.x-o.x)<.001f&&std::fabs(sx-sy)<.001f*std::fmax(sx,sy);
+}
 struct MarkerLayer {Bounds box{};Crop crop{};int depth=0;std::vector<uint8_t> rgba;};
 MarkerLayer marker_layer(void *image,int w,int h,bool radial=false){
     check(unity_alive(image)&&boolean(image,"get_isActiveAndEnabled")&&(radial?radial_image(image):simple_image(image)));
@@ -512,6 +552,14 @@ bool read_explorer_marker(Crop &crop,std::vector<uint8_t> &bytes){
         check(a.depth<timer.depth&&timer.depth<b.depth&&valid_marker_radial(tr,bw,bh,origin,clockwise));
         has_timer=true;
     }catch(...){has_timer=false;}
+    float anchor_x=0,anchor_y=0;bool has_anchor=false,can_rotate=false;
+    try{has_anchor=marker_anchor(indicator.get(),box,w,h,anchor_x,anchor_y);}catch(...){has_anchor=false;}
+    if(has_anchor){
+        try{
+            Root radial(has_timer?handoff_ref(controller.get(),k,"timeLeftRadial","UnityEngine.UI.AddressablesImage"):nullptr);
+            can_rotate=marker_can_rotate(controller.get(),indicator.get(),backdrop.get(),center.get(),radial.get());
+        }catch(...){can_rotate=false;}
+    }
     // Original images plus measured relative rectangles, bounded as a unit.
     bytes.resize(12);
     auto write_float=[&](size_t at,float f){uint32_t bits=0;memcpy(&bits,&f,4);put32(bytes,at,bits);};
@@ -527,8 +575,91 @@ bool read_explorer_marker(Crop &crop,std::vector<uint8_t> &bytes){
         const size_t at=bytes.size();bytes.resize(at+8);
         put32(bytes,at,uint32_t(origin));put32(bytes,at+4,uint32_t(clockwise));append(timer,tr);
     }
+    if(has_anchor){
+        size_t at=bytes.size();bytes.resize(at+16);
+        put32(bytes,at,0x314f4547u);write_float(at+4,anchor_x);write_float(at+8,anchor_y);put32(bytes,at+12,can_rotate?1:0);
+    }
     check(bytes.size()<=kBytes);
+    if(has_anchor)marker_geometry_epoch=work.epoch;
     crop={0,0,w,h};return true;
+}
+void *visual_interface_call(void *obj,void *declaring,const char *name,const char *ret,
+                            std::initializer_list<const char*> params={},void **args=nullptr){
+    check(assignable(declaring,obj));
+    auto m=method(declaring,name,ret,params);
+    check(m!=nullptr);
+    auto impl=fn<void*(*)(void*,void*)>(symbol("object_get_virtual_method"))(obj,m);
+    return invoke(impl,obj,args);
+}
+float visual_float_field(void *obj,const char *name){
+    auto f=field(obj,name);
+    check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="System.Single");
+    float v=0;fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(obj,f,&v);
+    check(std::isfinite(v));return v;
+}
+std::string visual_enum_field(void *obj,const char *name,int32_t &value){
+    auto f=field(obj,name);
+    auto t=fn<const void*(*)(void*)>(boot.meta.field_get_type)(f);
+    auto k=fn<void*(*)(const void*)>(boot.meta.class_from_type)(t);
+    int align=0;
+    check(k&&fn<bool(*)(void*)>(boot.meta.class_is_enum)(k)&&
+          fn<int(*)(void*,int*)>(boot.meta.class_value_size)(k,&align)==4&&
+          name_of(fn<const void*(*)(void*)>(boot.meta.class_enum_basetype)(k))=="System.Int32");
+    fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(obj,f,&value);
+    check(enum_value(t,value));return name_of(t);
+}
+bool project_explorer_target(void *target,bool spin,PgsExplorerTargetProjection &out){
+    // These are read-only equivalents of the original baft geometry paths.
+    // The target is already rooted by the caller. No native marker controller
+    // action, server request, setter, discovery or retention of game objects.
+    Root ctrl(unique_live_visual("Niantic.Holoholo.Pgp","PgpMapMarkerGuiController"));
+    auto k=klass(ctrl.get());
+    Root rig(handoff_ref(ctrl.get(),k,"czov","Niantic.Holoholo.CameraRig.ICameraRig"));
+    Root camera(visual_interface_call(rig.get(),class_of("Niantic.Holoholo.Cameras","ICameraStack"),"get_MainCamera","UnityEngine.Camera"));
+    check(exact(camera.get(),"UnityEngine","Camera")&&unity_alive(camera.get())&&unity_alive(target));
+    validate_vector(class_of("UnityEngine","Vector3"),{"x","y","z"});
+    Vec3 point{};
+    if(spin){
+        auto iface=class_of("Niantic.Holoholo.Map","IMapPlace");
+        point=unbox<Vec3>(visual_interface_call(target,iface,"get_MapPlaceLocalPosition","UnityEngine.Vector3"),"UnityEngine","Vector3");
+        point.y=visual_float_field(ctrl.get(),"pokestopMarkerOffset");
+        check(std::fabs(point.y)<=100);
+    }else{
+        auto iface=class_of("Niantic.Holoholo.Map","IMapPokemon");
+        Root transform(visual_interface_call(target,iface,"get_transform","UnityEngine.Transform"));
+        Root holo(visual_interface_call(target,iface,"get_HoloCharacter","Niantic.Holoholo.Assets.Character.HoloCharacter"));
+        Root display(visual_interface_call(target,iface,"get_PokemonDisplay","Holoholo.Rpc.PokemonDisplayProto"));
+        int32_t id=unbox<int32_t>(visual_interface_call(target,iface,"get_PokemonId","System.Int32"),"System","Int32");
+        check(assignable(class_of("UnityEngine","Transform"),transform.get())&&unity_alive(transform.get())&&
+              assignable(class_of("Niantic.Holoholo.Assets.Character","HoloCharacter"),holo.get())&&unity_alive(holo.get())&&
+              exact(display.get(),"Holoholo.Rpc","PokemonDisplayProto")&&id>0&&id<=100000);
+        int32_t form=0,temp=0,modifier=0;
+        auto form_type=visual_enum_field(display.get(),"Form",form);
+        auto temp_type=visual_enum_field(display.get(),"CurrentTempEvolution",temp);
+        auto modifier_type=visual_enum_field(display.get(),"BreadModeEnum",modifier);
+        Root scale_service(handoff_ref(ctrl.get(),k,"czow","Niantic.Holoholo.Assets.Character.IPokemonScaleService"));
+        void *args[]={&id,&form,&temp,&modifier};
+        Root cylinder(visual_interface_call(scale_service.get(),class_of("Niantic.Holoholo.Assets.Character","IPokemonScaleService"),
+            "CameraCylinder","Niantic.Holoholo.Assets.Character.CameraCylinder",
+            {"System.Int32",form_type.c_str(),temp_type.c_str(),modifier_type.c_str()},args));
+        validate_vector(class_of("Niantic.Holoholo.Assets.Character","CameraCylinder"),{"radiusM","heightM","groundM"});
+        Vec3 size=unbox<Vec3>(cylinder.get(),"Niantic.Holoholo.Assets.Character","CameraCylinder");
+        float scale=unbox<float>(get(holo.get(),"get_OriginWorldScale","System.Single"),"System","Single");
+        point=unbox<Vec3>(get(transform.get(),"get_position","UnityEngine.Vector3"),"UnityEngine","Vector3");
+        check(pokemon_marker_height(visual_float_field(ctrl.get(),"pokemonMarkerOffset"),size.y,size.z,scale,point.y));
+    }
+    check(std::isfinite(point.x)&&std::isfinite(point.y)&&std::isfinite(point.z));
+    auto screen=class_of("UnityEngine","Screen");
+    int w=unbox<int32_t>(invoke(method(screen,"get_width","System.Int32",{},true),nullptr),"System","Int32");
+    int h=unbox<int32_t>(invoke(method(screen,"get_height","System.Int32",{},true),nullptr),"System","Int32");
+    check(w>0&&h>0&&w<=16384&&h<=16384);
+    validate_four_floats(class_of("UnityEngine","Rect"),"m_XMin","m_YMin","m_Width","m_Height");
+    Rect vp=unbox<Rect>(get(camera.get(),"get_pixelRect","UnityEngine.Rect"),"UnityEngine","Rect");
+    check(vp.x==0&&vp.y==0&&vp.w==w&&vp.h==h);
+    void *args[]={&point};
+    Vec3 p=unbox<Vec3>(invoke(method(klass(camera.get()),"WorldToViewportPoint","UnityEngine.Vector3",{"UnityEngine.Vector3"}),camera.get(),args),"UnityEngine","Vector3");
+    check(std::isfinite(p.z)&&p.z>0&&unity_alive(target)&&unity_alive(camera.get()));
+    return marker_direction(p.x,1.-p.y,w,h,out);
 }
 bool single_component(void *root,void *wanted_class,void *expected){
     Root type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(wanted_class)));
@@ -936,6 +1067,20 @@ bool explorer_handoff(uint64_t epoch,bool wanted,int w,int h,float l,float t,flo
     handoff_intent.until=now+900;handoff_intent.pulse=pulse;
     return handoff_ack==handoff_intent.serial&&now<handoff_ack_until;
 }
+}
+bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTargetProjection *out){
+    if(out)*out={};
+    if(!out||!target||!bound||inside||!owner||owner!=uint64_t(gettid())||!pgs_map_hud_visible)return false;
+    uint64_t epoch=0;{std::lock_guard<std::mutex> lock(mailbox);epoch=generation;}
+    if(!epoch||marker_geometry_epoch!=epoch)return false;
+    struct Guard{Guard(){inside=true;}~Guard(){inside=false;}}guard;
+    try{
+        check(fn<void*(*)()>(boot.runtime.thread_current)()!=nullptr&&pgs_map_hud_visible());
+        PgsExplorerTargetProjection value{};
+        if(!project_explorer_target(target,spin,value))return false;
+        {std::lock_guard<std::mutex> lock(mailbox);if(generation!=epoch)return false;}
+        *out=value;return true;
+    }catch(...){return false;}
 }
 void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
     if(!metadata||!tid||tid!=uint64_t(gettid())||(owner&&owner!=tid)||inside)return;

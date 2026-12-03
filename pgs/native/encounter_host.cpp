@@ -1215,7 +1215,8 @@ static void tick_vgp_controller(uint64_t tid, uint64_t now_ms, uint64_t lease_ms
   if (out.flags & PGS_VGC_EV_TRANSFER_READY) {
     handle_vgp_transfer_ready(out, tid, lease_ms);
   }
-  if (out.flags & PGS_VGC_EV_MARKER_UPDATE) {
+  // A terminal hide wins over a projection sampled earlier in this tick.
+  if ((out.flags & PGS_VGC_EV_MARKER_UPDATE) && !(out.flags & PGS_VGC_EV_MARKER_HIDE)) {
     const int phase = (out.phase == PGS_VGC_PH_SPIN) ? 1 : 0;
     // setVgpTarget below carries every position; the log keeps phase changes plus a 2 s heartbeat.
     if (phase != g_marker_log_phase || now_ms - g_marker_log_ms >= 2000) {

@@ -247,6 +247,16 @@ public class AssetManagerTest {
     check(PgsAssetManager.explorerTargetArt(740,1536).sweepAngle(.5f)==-180,"Counter-clockwise sweep");
     check(!(Boolean)accept.invoke(null,next,marker,java.util.Arrays.copyOf(timed,131)),"Reject truncated radial");
     check((Boolean)accept.invoke(null,next,marker,markerPacket)&&PgsAssetManager.explorerTargetArt(740,1536).radial!=null,"Static refresh preserves verified optional layer");
+    byte[] anchored=java.nio.ByteBuffer.allocate(148).order(java.nio.ByteOrder.LITTLE_ENDIAN).put(timed)
+        .putInt(0x314f4547).putFloat(.5f).putFloat(1.2f).putInt(1).array();
+    check((Boolean)accept.invoke(null,next,marker,anchored),"Read measured native pivot");
+    PgsAssetManager.ExplorerTargetArt measured=PgsAssetManager.explorerTargetArt(740,1536);
+    check(measured.hasAnchor&&measured.canRotate&&measured.anchorX==.5f&&measured.anchorY==1.2f,"Preserve exact external pivot");
+    java.nio.ByteBuffer.wrap(anchored).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(140,Float.NaN);
+    check(!(Boolean)accept.invoke(null,next,marker,anchored),"Reject invalid anchor");
+    java.nio.ByteBuffer.wrap(anchored).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(140,1.2f).putInt(144,2);
+    check(!(Boolean)accept.invoke(null,next,marker,anchored),"Reject unknown rotation flag");
+    check((Boolean)accept.invoke(null,next,marker,markerPacket)&&PgsAssetManager.explorerTargetArt(740,1536).canRotate,"Keep coherent verified geometry");
     check(PgsAssetManager.explorerTargetArt(1536,740)==null,"Reject different viewport");
     check(!(Boolean)accept.invoke(null,next,marker,java.util.Arrays.copyOf(markerPacket,95)),"Reject truncated marker packet");
     check(!PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.EXPLORER_TARGET_ART,"soft-marker-base",real),"Marker requires both layers");

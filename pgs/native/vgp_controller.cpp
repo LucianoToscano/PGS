@@ -8,6 +8,9 @@
 #include "vgp_discovery.h"
 #include "vgp_maintenance.h"
 #include "vgp_marker.h"
+#include "native_artwork.h"
+// Optional visual-only adapter; isolated host fixtures need not link artwork.
+bool pgs_native_explorer_marker_project(void*,bool,PgsExplorerTargetProjection*) __attribute__((weak));
 #include "items.h"
 #include "runtime_transport.h"
 #include "smart_catch.h"
@@ -250,6 +253,26 @@ void publish_marker_clock(const PgsVgpControllerOut *o){
     if(tr->emit(19,nullptr,0,strings,2)==0)marker_clock_sent=publish;
   }
 }
+void publish_marker_geometry(const PgsVgpControllerOut *o){
+    if(!pgs_native_explorer_marker_project||!pend.active||stopped.load()||
+       !(o->flags&PGS_VGC_EV_MARKER_UPDATE)||(o->flags&PGS_VGC_EV_MARKER_HIDE)||
+       !(o->marker_x>=-1000&&o->marker_x<=1000&&o->marker_y>=-1000&&o->marker_y<=1000))return;
+    PgsExplorerTargetProjection p{};
+    bool spin=pend.phase==PGS_VGC_PH_SPIN;
+    // Geometry is an optional receipt, not a replacement for the existing
+    // target event or controller's decisions. The caller's target stays rooted.
+    if(!pgs_native_explorer_marker_project(rootGet(pend.target),spin,&p))return;
+    const auto *tr=static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));
+    if(!tr)return;
+    const char kind[]="vgp-marker-geometry";char detail[240];
+    int n=snprintf(detail,sizeof(detail),"%llu|%u|%d|%.17g|%.17g|%d|%d|%.17g|%.17g|%.17g|%d",
+        (unsigned long long)nowMs(),o->marker_visible?1u:0u,spin?1:0,o->marker_x,o->marker_y,
+        p.width,p.height,p.x,p.y,p.angle,p.offscreen?1:0);
+    if(n>0&&size_t(n)<sizeof(detail)){
+        PgsRuntimeTransportString strings[]={{kind,sizeof(kind)-1},{detail,uint32_t(n)}};
+        tr->emit(19,nullptr,0,strings,2);
+    }
+}
 void finalize(PgsVgpControllerOut *o) {
   if (o->flags) o->event_serial = ++eventSerial;
   o->phase = currentPhase();
@@ -257,6 +280,7 @@ void finalize(PgsVgpControllerOut *o) {
   lastStatus = o->status;
   lastError = o->error;
   publish_marker_clock(o);
+  publish_marker_geometry(o);
 }
 
 // ---- root lifecycle -------------------------------------------------------------------------------

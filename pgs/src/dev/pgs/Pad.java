@@ -404,21 +404,39 @@ public final class Pad {
         private final RectF dst=new RectF();
         private PgsAssetManager.ExplorerTargetArt nativeArt;
         VgpMarker(Context context){super(context);setClickable(false);setFocusable(false);setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
-        void place(boolean preferNative){
+        boolean place(boolean preferNative,boolean legacyVisible){
             int w=parent.getWidth(),h=parent.getHeight();
-            if(getWidth()<1||getHeight()<1)return;
+            if(getWidth()<1||getHeight()<1)return false;
+            VgpController.MarkerPlacement p=preferNative?Control.vgpTargetPlacement():null;
+            if(!legacyVisible&&p==null){nativeArt=null;return false;}
             nativeArt=preferNative?PgsAssetManager.explorerTargetArt(w,h):null;
             Rect safe=UiViewport.bounds(parent);
             if(nativeArt!=null&&(nativeArt.width>safe.width()||nativeArt.height>safe.height()))nativeArt=null;
+            int[] origin=new int[2];overlays.getLocationOnScreen(origin);
+            boolean exact=nativeArt!=null&&nativeArt.hasAnchor&&p!=null&&p.width==w&&p.height==h&&
+                (!p.offscreen||nativeArt.canRotate)&&overlays.getWidth()==w&&overlays.getHeight()==h&&origin[0]==0&&origin[1]==0;
+            if(exact){
+                // Keep the original clamped anchor, measured native size and
+                // true rotation pivot. Do not move an indicator over system insets.
+                float ax=p.x*w,ay=p.y*h;
+                exact=ax>=safe.left&&ax<=safe.right&&ay>=safe.top&&ay<=safe.bottom;
+                if(exact){
+                    float px=nativeArt.anchorX*getWidth(),py=nativeArt.anchorY*getHeight();
+                    setPivotX(px);setPivotY(py);
+                    setScaleX(nativeArt.width/getWidth());setScaleY(nativeArt.height/getHeight());
+                    setRotation(p.angle);setX(ax-px);setY(ay-py);invalidate();return true;
+                }
+            }
+            if(!legacyVisible){nativeArt=null;return false;}
+            // Existing marker and projection remain the fallback, including
+            // map-tap catches with VGP disabled.
             float scale=UiViewportPolicy.fit(Control.uiScalePercent()/100f,getWidth(),getHeight(),safe.width(),safe.height());
-            setPivotX(0);setPivotY(0);
+            setRotation(0);setPivotX(0);setPivotY(0);
             setScaleX(nativeArt!=null?nativeArt.width/getWidth():scale);
             setScaleY(nativeArt!=null?nativeArt.height/getHeight():scale);
-            // Preserve the existing target anchor and lifetime. The native
-            // Pokemon-scale and Pokestop offsets are a separate evidence gate.
             setX(Control.vgpTargetX()*w-getWidth()*getScaleX()/2f);
             setY(Control.vgpTargetY()*h-dp(36)-getHeight()*getScaleY());
-            invalidate();
+            invalidate();return true;
         }
         private void drawLayer(Canvas canvas,PgsAssetManager.ExplorerTargetArt.Layer l){
             dst.set(l.l*getWidth(),l.t*getHeight(),l.r*getWidth(),l.b*getHeight());
@@ -572,7 +590,12 @@ public final class Pad {
         if(automationStatus!=null){automationStatus.setVisibility((OneShotAutomation.overlayVisible()||EzDailies.running()||AutoRaid.running()||AutoRocket.running()||AutoMax.running()||StampRally.running())&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(automationStatus,EzDailies.running()?I18n.t("Dailies")+" | "+EzDailies.status():AutoRaid.running()?I18n.t("Auto-Raid")+" | "+AutoRaid.status():AutoRocket.running()?I18n.t("Auto Rocket")+" | "+AutoRocket.status():AutoMax.running()?I18n.t("Auto Max")+" | "+AutoMax.status():StampRally.running()?I18n.t("PokéStop Tour")+" | "+StampRally.status():OneShotAutomation.overlayStatus());automationDrag.refreshBounds();}
         if(vgpActivity!=null){vgpActivity.setVisibility(showVgp?View.VISIBLE:View.GONE);setTextIfChanged(vgpActivity,I18n.format("VGP  |  %1$s",Control.vgpStatus()));}
         if(mapCatchBadge!=null)mapCatchBadge.refresh(!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())&&!Control.catchScreenVisible());
-        if(vgpMarker!=null){boolean show=mapOverlayAllowed&&Control.mapHudVisible()&&Control.vgpTargetVisible();vgpMarker.setVisibility(show?View.VISIBLE:View.GONE);if(show)vgpMarker.place(showVgp&&Control.vgpAllowed());else vgpMarker.nativeArt=null;}
+        if(vgpMarker!=null){
+            boolean hud=mapOverlayAllowed&&Control.mapHudVisible();
+            boolean show=hud&&vgpMarker.place(showVgp&&Control.vgpAllowed(),Control.vgpTargetVisible());
+            vgpMarker.setVisibility(show?View.VISIBLE:View.GONE);
+            if(!show){vgpMarker.nativeArt=null;vgpMarker.setRotation(0);}
+        }
         if(transferToggle!=null){transferToggle.setVisibility(Control.transferOverlayVisible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);transferToggle.setContentDescription(transferToggleDescription());transferToggle.invalidate();}
 
         String routeReward=Control.takeGameRoutesRewardNotice();

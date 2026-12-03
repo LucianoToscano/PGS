@@ -142,10 +142,12 @@ final class PgsAssetManager {
         final float width,height;
         final Layer backdrop,center,radial;
         final int origin;
-        final boolean clockwise;
-        private ExplorerTargetArt(int vw,int vh,float w,float h,Layer a,Layer b,Layer timer,int origin,boolean clockwise){
+        final boolean clockwise,hasAnchor,canRotate;
+        final float anchorX,anchorY;
+        private ExplorerTargetArt(int vw,int vh,float w,float h,Layer a,Layer b,Layer timer,int origin,boolean clockwise,boolean hasAnchor,float ax,float ay,boolean canRotate){
             viewportWidth=vw;viewportHeight=vh;width=w;height=h;backdrop=a;center=b;
             radial=timer;this.origin=origin;this.clockwise=clockwise;
+            this.hasAnchor=hasAnchor;anchorX=ax;anchorY=ay;this.canRotate=canRotate;
         }
         float startAngle(){return 90f-90f*origin;}
         float sweepAngle(float fraction){return (clockwise?360f:-360f)*Math.max(0,Math.min(1,fraction));}
@@ -165,8 +167,14 @@ final class PgsAssetManager {
                     float rw=(timer.r-timer.l)*w,rh=(timer.b-timer.t)*h;
                     if(rw<1||rh<1||Math.abs(rw-rh)>.25f)return null;
                 }
-                if(data.hasRemaining())return null;
-                return new ExplorerTargetArt(vw,vh,w,h,a,b,timer,origin,direction==1);
+                boolean anchor=false,rotation=false;float ax=0,ay=0;
+                if(data.hasRemaining()){
+                    if(data.remaining()!=16||data.getInt()!=0x314f4547)return null;
+                    ax=data.getFloat();ay=data.getFloat();int flags=data.getInt();
+                    if(!Float.isFinite(ax)||!Float.isFinite(ay)||ax<-1||ax>2||ay<-1||ay>2||flags<0||flags>1)return null;
+                    anchor=true;rotation=flags==1;
+                }
+                return new ExplorerTargetArt(vw,vh,w,h,a,b,timer,origin,direction==1,anchor,ax,ay,rotation);
             }catch(RuntimeException|OutOfMemoryError unavailable){return null;}
         }
         boolean matches(int w,int h){return viewportWidth==w&&viewportHeight==h&&!backdrop.image.isRecycled()&&!center.image.isRecycled()&&(radial==null||!radial.image.isRecycled());}
@@ -321,8 +329,13 @@ final class PgsAssetManager {
             ExplorerTargetArt marker=ExplorerTargetArt.decode(w,h,b);
             synchronized(PgsAssetManager.class){
                 if(session==null||session!=nativeSession||marker==null||!explorerHudVisible||req.hudGeneration!=explorerHudGeneration)return false;
-                // A static refresh must not discard an already verified radial layer in this viewport.
-                if(explorerTargetArt==null||!explorerTargetArt.matches(w,h)||explorerTargetArt.radial==null||marker.radial!=null){explorerTargetArt=marker;nativeRevision++;}
+                // Keep a coherent snapshot, never mix geometry from unrelated
+                // captures or discard a verified optional layer on a static reply.
+                ExplorerTargetArt previous=explorerTargetArt;
+                if(previous==null||!previous.matches(w,h)||
+                   ((previous.radial==null||marker.radial!=null)&&(!previous.hasAnchor||marker.hasAnchor)&&(!previous.canRotate||marker.canRotate))){
+                    explorerTargetArt=marker;nativeRevision++;
+                }
                 return true;
             }
         }
@@ -549,7 +562,7 @@ final class PgsAssetManager {
     static synchronized ExplorerTargetArt explorerTargetArt(int width,int height){
         if(nativeSession==null||!explorerHudVisible||width<1||height<1)return null;
         if(explorerTargetArt!=null&&explorerTargetArt.matches(width,height)){
-            if(explorerTargetArt.radial==null)offer(GameArt.EXPLORER_TARGET_ART,"soft-marker-base");
+            if(explorerTargetArt.radial==null||!explorerTargetArt.hasAnchor||!explorerTargetArt.canRotate)offer(GameArt.EXPLORER_TARGET_ART,"soft-marker-base");
             return explorerTargetArt;
         }
         offer(GameArt.EXPLORER_TARGET_ART,"soft-marker-base");return null;

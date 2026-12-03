@@ -107,6 +107,16 @@ public final class VgpControllerTest {
         check(VgpController.MarkerClock.parse("1100|1000|1800|NaN|0.75",1100)==null,"Reject invalid target");
         check(clock.matches(.25,.75,1100)&&!clock.matches(.3,.75,1100),"Clock requires matching target coordinates");
 
+        // A placement receipt must bind to the same baseline marker and viewport.
+        VgpController.MarkerPlacement place=VgpController.MarkerPlacement.parse("1100|0|1|1.1|0.5|740|1536|1|0.5|-90|1",1100);
+        check(place!=null&&place.offscreen&&place.spin&&place.angle==-90&&place.x==1,"Native right-edge placement");
+        check(place.matches(false,1.1,.5,true,1150)&&!place.matches(true,1.1,.5,true,1150)&&
+              !place.matches(false,1.1,.5,false,1150)&&!place.fresh(1351),"Bind geometry to current target");
+        check(VgpController.MarkerPlacement.parse("1100|1|0|.2|.3|740|1536|.2|.3|90|0",1100)==null,"Visible marker cannot rotate");
+        check(VgpController.MarkerPlacement.parse("1100|0|0|1.1|.5|740|1536|.5|.5|90|1",1100)==null,"Offscreen anchor must be on edge");
+        check(VgpController.MarkerPlacement.parse("1100|0|0|1.1|.5|740|1536|1|.5|NaN|1",1100)==null,"Reject non-finite angle");
+        check(VgpController.MarkerPlacement.parse("1100|0|0|1.1|.5|740|1536|1|.5|90|1",1099)==null,"Reject future geometry");
+
         // The option mask is a saved preference, independent of the runtime flag.
         Control.setVgpOptions(5);
         check(Control.vgpOptions()==5,"Option mask stored");

@@ -3,16 +3,16 @@
   "tracked_files": 2406,
   "text_files": 1319,
   "remaining_files": 1214,
-  "remaining_occurrences": 34554,
+  "remaining_occurrences": 34582,
   "remaining_by_category": {
     "documentation": 1958,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26383,
+    "native": 26406,
     "other": 3706,
     "release_history": 61,
-    "tests": 1517,
+    "tests": 1522,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -1555,7 +1555,7 @@
     {
       "path": "pgs/native/encounter_host.cpp",
       "category": "native",
-      "occurrences": 537
+      "occurrences": 538
     },
     {
       "path": "pgs/native/encounter_host.h",
@@ -1960,12 +1960,12 @@
     {
       "path": "pgs/native/native_artwork.cpp",
       "category": "native",
-      "occurrences": 21
+      "occurrences": 27
     },
     {
       "path": "pgs/native/native_artwork.h",
       "category": "native",
-      "occurrences": 3
+      "occurrences": 6
     },
     {
       "path": "pgs/native/native_artwork_jni.cpp",
@@ -1975,7 +1975,7 @@
     {
       "path": "pgs/native/native_artwork_policy.h",
       "category": "native",
-      "occurrences": 1
+      "occurrences": 2
     },
     {
       "path": "pgs/native/outgoing_gifts.cpp",
@@ -3025,7 +3025,7 @@
     {
       "path": "pgs/native/vgp_controller.cpp",
       "category": "native",
-      "occurrences": 334
+      "occurrences": 346
     },
     {
       "path": "pgs/native/vgp_controller.h",
@@ -4995,7 +4995,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 148
+      "occurrences": 151
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -5240,7 +5240,7 @@
     {
       "path": "pgs/test/test_native_artwork_native.py",
       "category": "tests",
-      "occurrences": 6
+      "occurrences": 8
     },
     {
       "path": "pgs/test/test_native_build.py",
@@ -6090,12 +6090,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 6022,
-      "lowercase": 4273,
-      "uppercase": 16538
+      "camelcase": 6037,
+      "lowercase": 4282,
+      "uppercase": 16542
     },
     "remaining_files": 634,
-    "remaining_occurrences": 26833,
+    "remaining_occurrences": 26861,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -7805,11 +7805,11 @@
       },
       {
         "path": "pgs/native/encounter_host.cpp",
-        "occurrences": 519,
+        "occurrences": 520,
         "by_form": {
           "camelcase": 109,
           "lowercase": 144,
-          "uppercase": 266
+          "uppercase": 267
         }
       },
       {
@@ -8478,18 +8478,19 @@
       },
       {
         "path": "pgs/native/native_artwork.cpp",
-        "occurrences": 18,
+        "occurrences": 24,
         "by_form": {
-          "camelcase": 5,
-          "lowercase": 12,
+          "camelcase": 8,
+          "lowercase": 15,
           "uppercase": 1
         }
       },
       {
         "path": "pgs/native/native_artwork.h",
-        "occurrences": 3,
+        "occurrences": 6,
         "by_form": {
-          "lowercase": 3
+          "camelcase": 2,
+          "lowercase": 4
         }
       },
       {
@@ -8502,8 +8503,9 @@
       },
       {
         "path": "pgs/native/native_artwork_policy.h",
-        "occurrences": 1,
+        "occurrences": 2,
         "by_form": {
+          "camelcase": 1,
           "lowercase": 1
         }
       },
@@ -10269,11 +10271,11 @@
       },
       {
         "path": "pgs/native/vgp_controller.cpp",
-        "occurrences": 332,
+        "occurrences": 344,
         "by_form": {
-          "camelcase": 78,
-          "lowercase": 33,
-          "uppercase": 221
+          "camelcase": 83,
+          "lowercase": 37,
+          "uppercase": 224
         }
       },
       {
@@ -10759,9 +10761,9 @@
       },
       {
         "path": "pgs/test/test_asset_manager_java.py",
-        "occurrences": 140,
+        "occurrences": 143,
         "by_form": {
-          "camelcase": 140
+          "camelcase": 143
         }
       },
       {
@@ -10823,9 +10825,10 @@
       },
       {
         "path": "pgs/test/test_native_artwork_native.py",
-        "occurrences": 5,
+        "occurrences": 7,
         "by_form": {
-          "lowercase": 5
+          "camelcase": 1,
+          "lowercase": 6
         }
       },
       {

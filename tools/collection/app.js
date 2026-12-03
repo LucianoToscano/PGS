@@ -60,12 +60,13 @@
     catch(e){el('expression').value='';status('Busca inválida: '+e.message,true);}
   });
   el('reset').addEventListener('click',()=>{
+    generation++;el('cancel').disabled=true;el('progress').value=0;
     for(const k of ['query','dex','expression'])el(k).value='';
     for(const k of ['iv','size'])el(k).value='any';
     for(const k of ['shiny','shadow','background','specialMove'])el(k).checked=false;
     clearDownload();status('Filtros limpos. Clique em Filtrar coleção para atualizar a prévia.');
   });
-  for(const k of ['query','dex','iv','size','shiny','shadow','background','specialMove','scope','format'])el(k).addEventListener('input',()=>{generation++;clearDownload();el('cancel').disabled=true;el('expression').value='';status('Seleção alterada. Atualize a prévia ou gere a busca novamente.');});
+  for(const k of ['query','dex','iv','size','shiny','shadow','background','specialMove','scope','format'])el(k).addEventListener('input',()=>{generation++;clearDownload();el('cancel').disabled=true;el('progress').value=0;el('expression').value='';status('Seleção alterada. Atualize a prévia ou gere a busca novamente.');});
   el('export').addEventListener('click',async()=>{
     if(rows===null){status('Carregue uma coleção primeiro.',true);return;}
     const op=begin(),format=el('format').value;status('Preparando arquivo em lotes…');

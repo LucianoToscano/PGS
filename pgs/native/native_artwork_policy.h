@@ -8,8 +8,10 @@
 namespace pgs_artwork {
 constexpr int kEdge = 512;
 constexpr size_t kBytes = 1024u*1024u;
-constexpr uint32_t kMagic = 0x54524150u; // PART, little endian.
-constexpr size_t kHeader = 24;
+constexpr uint32_t kMagic = 0x32524150u; // PAR2, little endian; exact named identity follows header.
+constexpr size_t kHeader = 28;
+constexpr size_t kNameMax = 96;
+constexpr size_t kFrameMax = kHeader+kNameMax+kBytes;
 struct Rect { float x,y,w,h; };
 struct Crop { int32_t x,y,w,h; };
 struct Color { float r,g,b,a; };
@@ -38,10 +40,11 @@ inline void put32(std::vector<uint8_t> &b,size_t offset,uint32_t n){
     for(unsigned i=0;i<4;i++)b[offset+i]=uint8_t(n>>(8*i));
 }
 inline bool valid_key(const Key &k){
-    if(k.name.size()>96)return false;
+    if(k.name.size()>kNameMax)return false;
     for(char c:k.name)if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))return false;
     switch(k.kind){
         case ITEM: case SOUVENIR: case EFFECT_BANNER:return k.id>0&&k.id<=100000&&k.flags==0&&k.name.empty();
+        case RAID_EGG:return k.id>0&&k.id<=100000&&k.flags==0&&k.name.empty();
         case SPECIES_BASE:return k.id>0&&k.id<=1025&&k.flags==0&&k.name.empty();
         case TYPE:return k.id>0&&k.id<=18&&k.flags>=0&&k.flags<=3&&k.name.empty();
         case EGG:case EGG_IN_INCUBATOR:return k.id>0&&k.id<=100&&k.flags==0&&k.name.empty();

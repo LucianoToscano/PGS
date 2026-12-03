@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2384,
-  "text_files": 1297,
-  "remaining_files": 1201,
-  "remaining_occurrences": 34403,
+  "tracked_files": 2395,
+  "text_files": 1308,
+  "remaining_files": 1209,
+  "remaining_occurrences": 34448,
   "remaining_by_category": {
-    "documentation": 1955,
+    "documentation": 1957,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26364,
-    "other": 3651,
+    "native": 26366,
+    "other": 3660,
     "release_history": 61,
-    "tests": 1443,
+    "tests": 1475,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -441,6 +441,11 @@
       "path": "docs/engineering/native-asset-manager-537.md",
       "category": "documentation",
       "occurrences": 11
+    },
+    {
+      "path": "docs/engineering/qa-release-map-regressions-2026-12-02.md",
+      "category": "documentation",
+      "occurrences": 2
     },
     {
       "path": "docs/engineering/quest-card-v017-foreground.md",
@@ -1960,7 +1965,7 @@
     {
       "path": "pgs/native/native_artwork_jni.cpp",
       "category": "native",
-      "occurrences": 8
+      "occurrences": 10
     },
     {
       "path": "pgs/native/native_artwork_policy.h",
@@ -3395,7 +3400,7 @@
     {
       "path": "pgs/src/dev/pgs/BerryOverlay.java",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 6
     },
     {
       "path": "pgs/src/dev/pgs/BerryPriority.java",
@@ -3405,7 +3410,7 @@
     {
       "path": "pgs/src/dev/pgs/BerryPriorityPicker.java",
       "category": "other",
-      "occurrences": 5
+      "occurrences": 7
     },
     {
       "path": "pgs/src/dev/pgs/BootstrapProvider.java",
@@ -3625,7 +3630,7 @@
     {
       "path": "pgs/src/dev/pgs/GymFeedOverlay.java",
       "category": "other",
-      "occurrences": 5
+      "occurrences": 7
     },
     {
       "path": "pgs/src/dev/pgs/Hotspots.java",
@@ -3705,7 +3710,7 @@
     {
       "path": "pgs/src/dev/pgs/ItemArtworkView.java",
       "category": "other",
-      "occurrences": 3
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/ItemRulePreview.java",
@@ -3845,7 +3850,7 @@
     {
       "path": "pgs/src/dev/pgs/MapPoiLayer.java",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/MapProjection.java",
@@ -4398,6 +4403,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/BattleSessionGateTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/BuddyEmotionPreferencesTest.java",
       "category": "tests",
       "occurrences": 1
@@ -4626,6 +4636,11 @@
       "path": "pgs/test/MapProjectionTest.java",
       "category": "tests",
       "occurrences": 1
+    },
+    {
+      "path": "pgs/test/MapTileCacheTest.java",
+      "category": "tests",
+      "occurrences": 2
     },
     {
       "path": "pgs/test/MapTileFileTest.java",
@@ -4975,7 +4990,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 97
+      "occurrences": 105
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -5006,6 +5021,16 @@
       "path": "pgs/test/test_battle_counter_native.py",
       "category": "tests",
       "occurrences": 2
+    },
+    {
+      "path": "pgs/test/test_battle_session_gate_java.py",
+      "category": "tests",
+      "occurrences": 5
+    },
+    {
+      "path": "pgs/test/test_buddy_display_regressions.py",
+      "category": "tests",
+      "occurrences": 1
     },
     {
       "path": "pgs/test/test_buddy_emotion_preferences_java.py",
@@ -5181,6 +5206,11 @@
       "path": "pgs/test/test_map_review_preview.py",
       "category": "tests",
       "occurrences": 7
+    },
+    {
+      "path": "pgs/test/test_map_tile_cache_java.py",
+      "category": "tests",
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_map_tile_file_java.py",
@@ -5363,6 +5393,11 @@
       "occurrences": 15
     },
     {
+      "path": "pgs/test/test_release_bundle_integrity_batch.py",
+      "category": "tests",
+      "occurrences": 10
+    },
+    {
       "path": "pgs/test/test_research_preferences_java.py",
       "category": "tests",
       "occurrences": 3
@@ -5461,6 +5496,11 @@
       "path": "pgs/test/test_ui_viewport_policy_java.py",
       "category": "tests",
       "occurrences": 3
+    },
+    {
+      "path": "pgs/test/test_update_center_compact.py",
+      "category": "tests",
+      "occurrences": 1
     },
     {
       "path": "pgs/test/test_vgp_trigger_preferences_java.py",
@@ -6025,12 +6065,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 5932,
-      "lowercase": 4261,
+      "camelcase": 5949,
+      "lowercase": 4263,
       "uppercase": 16533
     },
     "remaining_files": 633,
-    "remaining_occurrences": 26726,
+    "remaining_occurrences": 26745,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -8429,9 +8469,9 @@
       {
         "by_form": {
           "camelcase": 1,
-          "lowercase": 6
+          "lowercase": 8
         },
-        "occurrences": 7,
+        "occurrences": 9,
         "path": "pgs/native/native_artwork_jni.cpp"
       },
       {
@@ -10524,24 +10564,24 @@
       },
       {
         "by_form": {
-          "camelcase": 3
+          "camelcase": 5
         },
-        "occurrences": 3,
+        "occurrences": 5,
         "path": "pgs/src/dev/pgs/BerryOverlay.java"
       },
       {
         "by_form": {
-          "camelcase": 4
+          "camelcase": 6
         },
-        "occurrences": 4,
+        "occurrences": 6,
         "path": "pgs/src/dev/pgs/BerryPriorityPicker.java"
       },
       {
+        "path": "pgs/src/dev/pgs/BuddyEmotionSettings.java",
+        "occurrences": 1,
         "by_form": {
           "camelcase": 1
-        },
-        "occurrences": 1,
-        "path": "pgs/src/dev/pgs/BuddyEmotionSettings.java"
+        }
       },
       {
         "by_form": {
@@ -10552,16 +10592,16 @@
       },
       {
         "by_form": {
-          "camelcase": 4
+          "camelcase": 6
         },
-        "occurrences": 4,
+        "occurrences": 6,
         "path": "pgs/src/dev/pgs/GymFeedOverlay.java"
       },
       {
         "by_form": {
-          "camelcase": 2
+          "camelcase": 4
         },
-        "occurrences": 2,
+        "occurrences": 4,
         "path": "pgs/src/dev/pgs/ItemArtworkView.java"
       },
       {
@@ -10594,9 +10634,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/MapPoiLayer.java",
-        "occurrences": 2,
+        "occurrences": 3,
         "by_form": {
-          "camelcase": 2
+          "camelcase": 3
         }
       },
       {
@@ -10693,9 +10733,9 @@
       },
       {
         "by_form": {
-          "camelcase": 89
+          "camelcase": 97
         },
-        "occurrences": 89,
+        "occurrences": 97,
         "path": "pgs/test/test_asset_manager_java.py"
       },
       {

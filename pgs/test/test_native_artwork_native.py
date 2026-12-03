@@ -42,6 +42,8 @@ int main(){
     assert(valid({EGG_IN_INCUBATOR,12,0,""})&&valid({BEST_BUDDY,0,0,""}));
     assert(valid({QUEST_ICON,0,0,"Quest_Icon-1"})&&!valid({QUEST_ICON,0,0,"../icon"}));
     assert(valid({BADGE,4,0,"known_badge"})&&!valid({BADGE,5,0,"known_badge"}));
+    assert(valid({RAID_EGG,5,0,""})&&!valid({RAID_EGG,0,0,""}));
+    assert(!valid({RAID_EGG,5,1,""})&&!valid({RAID_EGG,5,0,"guess"}));
     assert(!start(0)&&start(1)&&start(1));
     assert(!submit(2,{ITEM,701,0,""}));
     assert(submit(1,{ITEM,701,0,""}));
@@ -51,7 +53,7 @@ int main(){
     // Missing boot metadata must produce an ordinary unavailable frame, never invoke the game.
     pgs_native_artwork_tick(uint64_t(gettid()),reinterpret_cast<void*>(1));
     assert(take(1,result)&&result.size()==kHeader);
-    assert(result[0]=='P'&&result[1]=='A'&&result[2]=='R'&&result[3]=='T');
+    assert(result[0]=='P'&&result[1]=='A'&&result[2]=='R'&&result[3]=='2');
     assert(result[4]==ITEM&&result[8]==(701&255)&&result[9]==(701>>8));
     assert(result[16]==0&&result[20]==0);
     assert(!take(1,result));

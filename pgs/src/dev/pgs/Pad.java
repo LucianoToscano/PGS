@@ -434,8 +434,17 @@ public final class Pad {
         if(gymAutomationStatus!=null){gymAutomationStatus.setVisibility(gymFeedOverlay.getVisibility());setTextIfChanged(gymAutomationStatus,GymAutomationSettings.overlayStatus());gymFeedDrag.refreshBounds();}
         if(vgpToggle!=null){vgpToggle.setVisibility(Control.vgpOverlayVisible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);vgpToggle.setContentDescription(I18n.format("Virtual Go Plus %1$s. %2$s",Control.vgpEnabled()?I18n.t("on; tap to turn off"):I18n.t("off; tap to turn on"),Control.vgpStatus()));vgpToggle.invalidate();}
 
-        // Pair the status line with the toggle so the cooldown shutoff reason is visible even when VGP is off.
-        if(buddyEmotionStatus!=null){buddyEmotionStatus.setVisibility(BuddyEmotionSettings.overlayEnabled()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(buddyEmotionStatus,BuddyEmotionSettings.status());}
+        // Clamp the Buddy overlay after it is measured and on subsequent viewport changes.
+        if(buddyEmotionStatus!=null){
+            boolean visible=BuddyEmotionSettings.overlayEnabled()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing());
+            buddyEmotionStatus.setVisibility(visible?View.VISIBLE:View.GONE);
+            if(visible){
+                String label=BuddyEmotionSettings.status();
+                setTextIfChanged(buddyEmotionStatus,label);
+                if(!label.contentEquals(String.valueOf(buddyEmotionStatus.getContentDescription())))buddyEmotionStatus.setContentDescription(label);
+                if(buddyEmotionDrag!=null)buddyEmotionDrag.refreshBounds();
+            }
+        }
         if(catchChance!=null){catchChance.setVisibility(CatchChance.visible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(catchChance,CatchChance.text());}
         if(automationStatus!=null){automationStatus.setVisibility((OneShotAutomation.overlayVisible()||EzDailies.running()||AutoRaid.running()||AutoRocket.running()||AutoMax.running()||StampRally.running())&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(automationStatus,EzDailies.running()?I18n.t("Dailies")+" | "+EzDailies.status():AutoRaid.running()?I18n.t("Auto-Raid")+" | "+AutoRaid.status():AutoRocket.running()?I18n.t("Auto Rocket")+" | "+AutoRocket.status():AutoMax.running()?I18n.t("Auto Max")+" | "+AutoMax.status():StampRally.running()?I18n.t("PokéStop Tour")+" | "+StampRally.status():OneShotAutomation.overlayStatus());automationDrag.refreshBounds();}
         if(vgpActivity!=null){vgpActivity.setVisibility(Control.vgpOverlayVisible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(vgpActivity,I18n.format("VGP  |  %1$s",Control.vgpStatus()));}

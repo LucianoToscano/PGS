@@ -56,17 +56,29 @@ public final class AutoRaidDialog {
         final CheckBox stopShiny = new CheckBox(ui);
         stopShiny.setText(I18n.t("Stop after catching a shiny (it still counts toward the maximum)")); body.addView(stopShiny);
         final CheckBox freePass = new CheckBox(ui);
-        freePass.setText(I18n.t("Use the free daily raid pass")); body.addView(freePass);
+        freePass.setText(I18n.t("Use the free daily raid pass")); ItemArtworkView freePassArt=new ItemArtworkView(ui,1401);
+        LinearLayout freePassRow=new LinearLayout(ui);freePassRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        freePassRow.addView(freePassArt,new LinearLayout.LayoutParams(MapTheme.dp(ui,32),MapTheme.dp(ui,32)));
+        freePassRow.addView(freePass,new LinearLayout.LayoutParams(0,-2,1f));body.addView(freePassRow);
         final CheckBox premiumPass = new CheckBox(ui);
-        premiumPass.setText(I18n.t("Use Premium Battle passes")); body.addView(premiumPass);
+        premiumPass.setText(I18n.t("Use Premium Battle passes")); ItemArtworkView premiumPassArt=new ItemArtworkView(ui,1402);
+        LinearLayout premiumPassRow=new LinearLayout(ui);premiumPassRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        premiumPassRow.addView(premiumPassArt,new LinearLayout.LayoutParams(MapTheme.dp(ui,32),MapTheme.dp(ui,32)));
+        premiumPassRow.addView(premiumPass,new LinearLayout.LayoutParams(0,-2,1f));body.addView(premiumPassRow);
         TextView passNote = new TextView(ui);
         passNote.setText(I18n.t("Uses an allowed free pass before a Premium Battle Pass. Remote Raid Passes are never used."));
         body.addView(passNote);
 
         final CheckBox razzBerry = new CheckBox(ui);
-        razzBerry.setText(I18n.t("Use a Razz Berry on bonus catches")); body.addView(razzBerry);
+        razzBerry.setText(I18n.t("Use a Razz Berry on bonus catches")); ItemArtworkView razzBerryArt=new ItemArtworkView(ui,701);
+        LinearLayout razzBerryRow=new LinearLayout(ui);razzBerryRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        razzBerryRow.addView(razzBerryArt,new LinearLayout.LayoutParams(MapTheme.dp(ui,32),MapTheme.dp(ui,32)));
+        razzBerryRow.addView(razzBerry,new LinearLayout.LayoutParams(0,-2,1f));body.addView(razzBerryRow);
         final CheckBox goldenRazzBerry = new CheckBox(ui);
-        goldenRazzBerry.setText(I18n.t("Use a Golden Razz Berry on bonus catches")); body.addView(goldenRazzBerry);
+        goldenRazzBerry.setText(I18n.t("Use a Golden Razz Berry on bonus catches")); ItemArtworkView goldenRazzBerryArt=new ItemArtworkView(ui,706);
+        LinearLayout goldenRazzBerryRow=new LinearLayout(ui);goldenRazzBerryRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        goldenRazzBerryRow.addView(goldenRazzBerryArt,new LinearLayout.LayoutParams(MapTheme.dp(ui,32),MapTheme.dp(ui,32)));
+        goldenRazzBerryRow.addView(goldenRazzBerry,new LinearLayout.LayoutParams(0,-2,1f));body.addView(goldenRazzBerryRow);
         TextView berryNote = new TextView(ui);
         berryNote.setText(I18n.t("Golden Razz takes priority and falls back to Razz when unavailable. Leave both unchecked to use no berries. "
             + "Auto-Raid uses Excellent curveballs with Always Hit (never miss). Pokémon can still break out."));
@@ -93,6 +105,7 @@ public final class AutoRaidDialog {
             premiumPass.setChecked(draft.premiumPass);
             razzBerry.setChecked(draft.razzBerry);
             goldenRazzBerry.setChecked(draft.goldenRazzBerry);
+            for (ItemArtworkView artwork:new ItemArtworkView[]{freePassArt,premiumPassArt,razzBerryArt,goldenRazzBerryArt})artwork.refresh();
             for (View v : config) SettingsUi.enabled(v, !running);
             start.setEnabled(!running);
             stop.setEnabled(running);

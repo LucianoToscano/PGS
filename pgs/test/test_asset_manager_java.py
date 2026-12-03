@@ -151,8 +151,8 @@ public class AssetManagerTest {
     check(request.invoke(null,PgsAssetManager.GameArt.SPECIES_VARIANT,"25-form-1")==null,"No guessed variants");
     java.lang.reflect.Method accept=PgsAssetManager.class.getDeclaredMethod("acceptPacket",PgsAssetManager.NativeSession.class,req.getClass(),byte[].class);
     accept.setAccessible(true);
-    byte[] packet=java.nio.ByteBuffer.allocate(28).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        .putInt(0x54524150).putInt(1).putInt(2).putInt(0).putInt(1).putInt(1)
+    byte[] packet=java.nio.ByteBuffer.allocate(32).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(1).putInt(2).putInt(0).putInt(1).putInt(1).putInt(0)
         .put(new byte[]{1,2,3,(byte)255}).array();
     check((Boolean)accept.invoke(null,next,req,packet),"Native packet reaches exact item");
     check(PgsAssetManager.item(c,2)!=null,"Native packet rendered");
@@ -160,6 +160,21 @@ public class AssetManagerTest {
     packet[8]=3;
     check(!(Boolean)accept.invoke(null,next,req,packet),"Wrong item rejected");
     check(!(Boolean)accept.invoke(null,next,req,new byte[23]),"Truncated header rejected");
+    Object named=request.invoke(null,PgsAssetManager.GameArt.REWARD,"Quest_A");
+    Object wrongNamed=request.invoke(null,PgsAssetManager.GameArt.REWARD,"Quest_B");
+    byte[] namedPacket=java.nio.ByteBuffer.allocate(28+7+4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(10).putInt(0).putInt(0).putInt(1).putInt(1).putInt(7)
+        .put("Quest_A".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).put(new byte[]{1,2,3,(byte)255}).array();
+    check((Boolean)accept.invoke(null,next,named,namedPacket),"Named native sprite");
+    check(!(Boolean)accept.invoke(null,next,wrongNamed,namedPacket),"No cross-name sprite substitution");
+    namedPacket[24]=(byte)127;
+    check(!(Boolean)accept.invoke(null,next,named,namedPacket),"Bad name length rejected");
+    check(request.invoke(null,PgsAssetManager.GameArt.RAID,"egg-5")!=null,"Local raid egg enum");
+    check(request.invoke(null,PgsAssetManager.GameArt.RAID,"egg-05")==null,"Noncanonical raid level");
+    check(request.invoke(null,PgsAssetManager.GameArt.RAID,"raid-active")==null,"No guessed active raid");
+    check(PgsAssetManager.refreshDue(3,4,1000,0),"Immediate revision refresh");
+    check(!PgsAssetManager.refreshDue(3,3,1000,999),"Throttle repeated artwork requests");
+    check(PgsAssetManager.refreshDue(3,3,1000,1000),"Retry even without successful publication");
     PgsAssetManager.endNativeSession(next);
     check(PgsAssetManager.berry(c,701)==stock,"Fallback on native shutdown");
   }

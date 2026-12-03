@@ -21,8 +21,8 @@ public final class BuddyEmotionSettings {
     private static volatile BuddyEmotionPreferences.StatusSnapshot snapshot=
         new BuddyEmotionPreferences.StatusSnapshot("", "EP: waiting", "Off", -1);
     public static String status(){
-        return snapshot.text(AccountProfiles::matchesAutomationIdentity,
-            I18n.t("EP: waiting")+"\n"+I18n.t(preferences.enabled()?"Waiting for buddy data":"Off"));
+        String fallback=I18n.t("EP: waiting")+"\n"+I18n.t(preferences.enabled()?"Waiting for buddy data":"Off");
+        return preferences.enabled()?snapshot.text(AccountProfiles::matchesAutomationIdentity,fallback):fallback;
     }
     public static String history(){return savedHistory;}
     public static void publish(String json){try{
@@ -34,7 +34,7 @@ public final class BuddyEmotionSettings {
         long seconds=event.optLong("maintenanceSeconds",0);
         if(seconds>0)metric+=" | Maintenance ~"+(seconds/60)+"m "+(seconds%60)+"s";
         int level=event.optInt("emotionLevel",-1);
-        snapshot=new BuddyEmotionPreferences.StatusSnapshot(account,metric,message,level);
+        if(preferences.enabled())snapshot=new BuddyEmotionPreferences.StatusSnapshot(account,metric,message,level);
         if(AccountProfiles.matchesAutomationIdentity(account)&&h.matches("[0-9]+(;[0-9]+){5}")&&!h.startsWith("0;")&&h.length()<=256){
             String next=account+"|"+h;if(!next.equals(savedHistory)){savedHistory=next;Control.saveSettings();}
         }
@@ -44,7 +44,11 @@ public final class BuddyEmotionSettings {
     public static String config(){return preferences.config();}
     public static boolean enabled(){return preferences.enabled();}
     public static boolean overlayEnabled(){return preferences.enabled()&&preferences.overlay();}
-    private static void set(String key,Object value){preferences.set(key,String.valueOf(value));persist();}
+    private static void set(String key,Object value){
+        preferences.set(key,String.valueOf(value));
+        if("Enabled".equals(key))snapshot=new BuddyEmotionPreferences.StatusSnapshot("","EP: waiting","Off",-1);
+        persist();
+    }
     private static void persist(){Control.saveSettings();}
     /** Builds the same account-aware form used inline and in the modal. */
     public static Runnable populate(Activity activity,LinearLayout body){
@@ -77,7 +81,7 @@ public final class BuddyEmotionSettings {
             progress.setCompoundDrawablesRelative(icon,null,null,null);
             priority.setText(I18n.format("Feeding priority: %1$s", String.valueOf((Object)(priorityLabel(preferences.berries())))));
             reserve.setText(I18n.format("Reserve per berry: %1$s", String.valueOf((Object)(preferences.reserve()))));
-            for(android.view.View v:new android.view.View[]{priority,reserve,gifts,overlay,explanation}){v.setEnabled(on);v.setAlpha(on?1f:0.45f);}
+            for(android.view.View v:new android.view.View[]{priority,reserve,gifts,explanation}){v.setEnabled(on);v.setAlpha(on?1f:0.45f);}
             refreshing[0]=false;
         };
         master.setOnCheckedChangeListener((v,on)->{if(!refreshing[0]){set("Enabled",on);refresh.run();}});
@@ -116,12 +120,15 @@ public final class BuddyEmotionSettings {
         if(!preferences.berries().isEmpty())java.util.Collections.addAll(order,preferences.berries().split(","));
         LinearLayout body=new LinearLayout(ui);body.setOrientation(LinearLayout.VERTICAL);
         TextView help=new TextView(ui);help.setText(I18n.t("Tap berries in the order to try them. Uncheck and reselect a berry to move it to the end. Premium berries require an explicit selection."));body.addView(help);
-        CheckBox[] rows=new CheckBox[BERRIES.length];boolean[] syncing={false};
+        CheckBox[] rows=new CheckBox[BERRIES.length];ItemArtworkView[] artwork=new ItemArtworkView[BERRIES.length];boolean[] syncing={false};
         Runnable redraw=()->{syncing[0]=true;for(int i=0;i<rows.length;i++){
             int position=order.indexOf(String.valueOf(BERRIES[i]));rows[i].setChecked(position>=0);
             rows[i].setText((position<0?"":(position+1)+". ")+I18n.t(BERRY_LABELS[i]));
         }syncing[0]=false;};
-        for(int i=0;i<rows.length;i++){final String id=String.valueOf(BERRIES[i]);rows[i]=new CheckBox(ui);body.addView(rows[i]);rows[i].setOnCheckedChangeListener((v,on)->{
+        for(int i=0;i<rows.length;i++){final String id=String.valueOf(BERRIES[i]);rows[i]=new CheckBox(ui);artwork[i]=new ItemArtworkView(ui,BERRIES[i]);
+            LinearLayout itemRow=new LinearLayout(ui);itemRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            itemRow.addView(artwork[i],new LinearLayout.LayoutParams(MapTheme.dp(ui,32),MapTheme.dp(ui,32)));
+            itemRow.addView(rows[i],new LinearLayout.LayoutParams(0,-2,1f));body.addView(itemRow);rows[i].setOnCheckedChangeListener((v,on)->{
             if(syncing[0])return;if(on){if(!order.contains(id))order.add(id);}else order.remove(id);redraw.run();
         });}
         LinearLayout actions=new LinearLayout(ui);actions.setOrientation(LinearLayout.HORIZONTAL);body.addView(actions);
@@ -134,7 +141,9 @@ public final class BuddyEmotionSettings {
         reset.setOnClickListener(v->{order.clear();java.util.Collections.addAll(order,"703","701","705");redraw.run();});
         redraw.run();ScrollView scroll=new ScrollView(ui);scroll.addView(body);
         AlertDialog d=new AlertDialog.Builder(ui).setTitle(I18n.t("Feeding priority")).setView(scroll).setPositiveButton(I18n.t("Save"),null).setNegativeButton(I18n.t("Cancel"),null).create();
-        DialogLifecycle.bind(activity,d,null);d.setOnShowListener(x->{MapTheme.style(body);MapTheme.styleButtons(d);d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        android.os.Handler artHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+        Runnable refreshArtwork=new Runnable(){public void run(){if(!d.isShowing())return;for(ItemArtworkView icon:artwork)icon.refresh();artHandler.postDelayed(this,1000);}};
+        DialogLifecycle.bind(activity,d,()->artHandler.removeCallbacks(refreshArtwork));d.setOnShowListener(x->{MapTheme.style(body);MapTheme.styleButtons(d);artHandler.post(refreshArtwork);d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             if(sameAccount(account)&&preferences.enabled())set("Berries",android.text.TextUtils.join(",",order));refresh.run();d.dismiss();
         });});d.show();
     }

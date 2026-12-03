@@ -3,14 +3,14 @@
   "tracked_files": 2404,
   "text_files": 1319,
   "remaining_files": 1214,
-  "remaining_occurrences": 34621,
+  "remaining_occurrences": 34627,
   "remaining_by_category": {
     "documentation": 1960,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26424,
-    "other": 3712,
+    "other": 3718,
     "release_history": 61,
     "tests": 1535,
     "workflows": 769
@@ -5785,7 +5785,7 @@
     {
       "path": "tools/pgs_build_request.py",
       "category": "other",
-      "occurrences": 13
+      "occurrences": 15
     },
     {
       "path": "tools/pgs_candidate_draft.py",
@@ -5915,12 +5915,12 @@
     {
       "path": "tools/test_pgs_build_request.py",
       "category": "other",
-      "occurrences": 7
+      "occurrences": 9
     },
     {
       "path": "tools/test_pgs_candidate_draft.py",
       "category": "other",
-      "occurrences": 21
+      "occurrences": 23
     },
     {
       "path": "tools/test_pgs_fork_watch.py",
@@ -6091,11 +6091,11 @@
   "abbreviations": {
     "by_form": {
       "camelcase": 6054,
-      "lowercase": 4297,
+      "lowercase": 4299,
       "uppercase": 16546
     },
     "remaining_files": 635,
-    "remaining_occurrences": 26897,
+    "remaining_occurrences": 26899,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -11264,9 +11264,9 @@
       },
       {
         "path": "tools/test_pgs_candidate_draft.py",
-        "occurrences": 13,
+        "occurrences": 15,
         "by_form": {
-          "lowercase": 4,
+          "lowercase": 6,
           "uppercase": 9
         }
       },

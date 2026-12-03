@@ -190,6 +190,44 @@ class CandidateDraftTests(unittest.TestCase):
                 draft.archive_superseded_draft("gh", {"GITHUB_SHA": self.commit}, request)
             gh.assert_not_called()
 
+    def test_distinct_version_verifies_old_receipt_and_unused_new_target(self):
+        from dataclasses import replace
+        request = replace(self.request, tag="v0.0.6", expected_code=self.request.expected_code+1,
+                          superseded_id=12, superseded_source="e"*40,
+                          superseded_digest="f"*64, superseded_code=self.request.expected_code,
+                          superseded_version="v0.0.5")
+        assets = [{"name": name, "id": i+1, "size": 185000000 if name == request.prior_draft_asset else 500,
+                   "digest": "sha256:" + (request.superseded_digest if name == request.prior_draft_asset else "b"*64),
+                   "state": "uploaded"} for i, name in enumerate((*request.prior_draft_names, *draft.ROOT_NAMES))]
+        row = {"id": 12, "tag_name": request.prior_draft_tag, "target_commitish": request.superseded_source,
+               "draft": True, "assets": assets}
+        archived = dict(row, tag_name=request.archive_tag)
+        receipt = {"pgs_version": request.prior_draft_tag, "release_asset": request.prior_draft_asset,
+                   "version_code": request.superseded_code, "sha256": request.superseded_digest,
+                   "bytes": 185000000, "signing_certificate_sha256": draft.SIGNER}
+        env = {"GITHUB_SHA": self.commit}
+        def response(cli, env, args, **kwargs):
+            if "--method" in args:
+                return json.dumps(archived)
+            return json.dumps(receipt if "/releases/assets/" in args[-1] else [])
+        with patch.object(draft, "releases", return_value=[row]), patch.object(draft, "run_gh", side_effect=response):
+            draft.check_build_target("gh", env, request)
+        for tag in (request.tag, "archive/v0.0.6-code-2026111610", "v0.0.7"):
+            with self.subTest(tag=tag), patch.object(draft, "releases", return_value=[row, {"tag_name":tag}]), patch.object(draft, "run_gh", side_effect=response):
+                with self.assertRaises(ValueError):
+                    draft.check_build_target("gh", env, request)
+        with patch.object(draft, "releases", side_effect=[[row], [archived]]), patch.object(
+                draft, "run_gh", side_effect=response) as gh:
+            draft.archive_superseded_draft("gh", env, request)
+            writes = [call.args[2] for call in gh.call_args_list if "--method" in call.args[2]]
+            self.assertEqual(len(writes), 1)
+            self.assertIn("tag_name=" + request.archive_tag, writes[0])
+            self.assertIn("name=ARCHIVED - v0.0.5 candidate 2026111608", writes[0])
+        with patch.object(draft, "releases", return_value=[row]), patch.object(draft, "run_gh",
+                side_effect=lambda cli, env, args, **kwargs: json.dumps(dict(receipt, pgs_version=request.tag) if "/releases/assets/" in args[-1] else [])):
+            with self.assertRaises(ValueError):
+                draft.check_build_target("gh", env, request)
+
     def test_receipt_resolution_pins_id_to_same_authorized_build(self):
         from dataclasses import replace
         request = replace(self.request, expected_code=self.request.expected_code + 1,

@@ -21,7 +21,7 @@ final class BerryPriorityPicker {
     private LinearLayout[] rows;
     private TextView[] labels,ranks;
     private ImageView[] imageViews;
-    private long artRevision = -1;
+    private long artRevision = -1, nextArtRefresh;
     private Context pickerContext;
     BerryPriorityPicker(Activity activity,Runnable changed){
         this.activity=activity;this.changed=changed;
@@ -67,8 +67,9 @@ final class BerryPriorityPicker {
     void refresh(){
         if(picker==null||rows==null)return;
         long revision=PgsAssetManager.nativeRevision();
-        if(artRevision!=revision){
-            artRevision=revision;
+        long now=System.nanoTime();
+        if(PgsAssetManager.refreshDue(artRevision,revision,nextArtRefresh,now)){
+            artRevision=revision;nextArtRefresh=now+PgsAssetManager.ART_REFRESH_NS;
             for(int i=1;i<IDS.length;i++){icons[i]=PgsAssetManager.berry(activity,IDS[i]);imageViews[i].setImageBitmap(icons[i]);}
         }
         int[] priority=BerryPriority.parse(Control.berryPriority());

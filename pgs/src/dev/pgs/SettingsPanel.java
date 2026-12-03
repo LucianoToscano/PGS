@@ -845,6 +845,8 @@ final class SettingsPanel {
         caption(language,"Takes effect after restarting the game.");
         refreshLanguageChoice();
         LinearLayout look = group(page, "Interface");
+        Button privacy=button(privacyText("Trainer privacy","Privacidade do treinador"));look.addView(privacy);
+        privacy.setOnClickListener(v->chooseTrainerPrivacy());
         darkSwitch = switchRow(look, "Dark theme"); darkSwitch.setChecked(Control.darkTheme());
         darkSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.darkTheme())return; Control.setDarkTheme(checked); host.applyTheme(); });
         uiScale=button("UI scale: "+Control.uiScalePercent()+"%");look.addView(uiScale);
@@ -907,6 +909,48 @@ final class SettingsPanel {
         String code=Control.pgsLanguage();
         String name=LanguagePrefs.SYSTEM.equals(code)?I18n.t("System"):LanguagePrefs.nativeName(code);
         set(languageChoice,I18n.t("PGS language")+": "+name);
+    }
+
+    private static String privacyText(String en,String pt){return "pt-BR".equals(I18n.language())?pt:I18n.t(en);}
+    private void chooseTrainerPrivacy(){
+        Context ui=dialogContext();TrainerPrivacyPolicy.State current=Control.trainerPrivacy();
+        LinearLayout form=new LinearLayout(ui);form.setOrientation(LinearLayout.VERTICAL);
+        int pad=MapTheme.dp(ui,16);form.setPadding(pad,0,pad,pad);
+        TextView note=new TextView(ui);note.setText(privacyText("Visual privacy only. It never changes your real trainer name, account ID or sign-in. Account labels and coordinates are hidden in this app when enabled.",
+            "Privacidade visual. Não altera seu nome real, ID da conta ou login. Nomes e coordenadas das contas ficam ocultos nos menus do aplicativo quando ativada."));form.addView(note);
+        RadioGroup modes=new RadioGroup(ui);String[] labels={privacyText("Original name","Nome original"),"*****",privacyText("Visual alias","Apelido visual")};
+        for(int i=0;i<labels.length;i++){RadioButton b=new RadioButton(ui);b.setId(100+i);b.setText(labels[i]);modes.addView(b);}
+        modes.check(100+current.mode);form.addView(modes);
+        EditText alias=new EditText(ui);alias.setSingleLine(true);alias.setText(current.alias);
+        alias.setFilters(new InputFilter[]{new InputFilter.LengthFilter(TrainerPrivacyPolicy.MAX_ALIAS)});
+        alias.setHint(privacyText("1–24 letters/digits, space, _, - or .","1–24 letras/dígitos, espaço, _, - ou ."));form.addView(alias);
+        Button random=new Button(ui);random.setText(privacyText("Generate random alias","Gerar apelido aleatório"));
+        random.setOnClickListener(v->{alias.setText(TrainerPrivacyPolicy.generate(new java.security.SecureRandom()));modes.check(102);});form.addView(random);
+        CheckBox unity=new CheckBox(ui);unity.setText(privacyText("Experimental game text masking","Ocultação experimental dos textos do jogo"));
+        unity.setChecked(current.game);form.addView(unity);
+        CheckBox phrases=new CheckBox(ui);phrases.setText(privacyText("Also mask name in whole words of phrases","Também ocultar o nome em palavras inteiras das frases"));
+        phrases.setChecked(current.phrases);form.addView(phrases);
+        Runnable enabled=()->{int mode=modes.getCheckedRadioButtonId()-100;alias.setEnabled(mode==2);unity.setEnabled(mode!=0);phrases.setEnabled(mode!=0&&unity.isChecked());};
+        modes.setOnCheckedChangeListener((g,i)->enabled.run());unity.setOnCheckedChangeListener((v,on)->enabled.run());enabled.run();
+        TextView limits=new TextView(ui);limits.setText(privacyText("Experimental: standard visible text only. New text may appear before the next scan. Other surfaces, login, friends, screenshots and game overlays may expose your name. Not a guarantee for streaming. Privacy settings stay on this device and are not included in profile backups.",
+            "Experimental: apenas textos visíveis compatíveis. Novos textos podem aparecer antes da próxima leitura. Outras telas, login, amigos, capturas e sobreposições podem mostrar seu nome. Não garante segurança para lives. A configuração de privacidade fica neste aparelho e não entra no backup de perfil."));form.addView(limits);
+        TextView status=new TextView(ui);int runtime=Control.trainerPrivacyRuntimeStatus();
+        String[] states={privacyText("Not confirmed","Não confirmado"),privacyText("Waiting for compatible text","Aguardando texto compatível"),privacyText("Text masked in last scan","Texto mascarado na última leitura"),privacyText("Text restoration attempted","Restauração de texto tentada"),privacyText("Unsupported or incomplete","Indisponível ou incompleto"),privacyText("Waiting for verified account","Aguardando conta verificada")};
+        status.setText(privacyText("Last experimental status: ","Último estado experimental: ")+states[Math.max(0,Math.min(states.length-1,runtime))]);form.addView(status);
+        ScrollView scroll=new ScrollView(ui);scroll.addView(form);
+        AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(privacyText("Trainer privacy","Privacidade do treinador")).setView(scroll)
+            .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),null).create();
+        DialogLifecycle.bind(activity,dialog,null);
+        dialog.setOnShowListener(d->{MapTheme.style(form);MapTheme.styleButtons(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                int mode=modes.getCheckedRadioButtonId()-100;
+                String value=mode==2?alias.getText().toString():current.alias;
+                if(!TrainerPrivacyPolicy.validAlias(value)){alias.setError(privacyText("Invalid visual alias","Apelido visual inválido"));return;}
+                if(!Control.setTrainerPrivacy(mode,value,unity.isChecked(),phrases.isChecked())){
+                    Toast.makeText(activity,privacyText("Could not save privacy settings","Não foi possível salvar a privacidade"),Toast.LENGTH_LONG).show();return;}
+                dialog.dismiss();host.refresh();
+            });
+        });dialog.show();
     }
 
     private void chooseLanguage(){

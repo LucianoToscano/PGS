@@ -1,0 +1,51 @@
+"""Pure policy and structural scope tests for visual privacy; not proof of game coverage."""
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from test_control_java import java_tools
+
+ROOT=Path(__file__).resolve().parents[1]
+
+class TrainerPrivacyTests(unittest.TestCase):
+    def test_policy(self):
+        compiler,runtime=java_tools()
+        with tempfile.TemporaryDirectory() as work:
+            fixture=Path(work)/"PrivacyFixture.java"
+            fixture.write_text("""package dev.pgs;
+import java.util.*;
+public class PrivacyFixture {
+    static void check(boolean yes){if(!yes)throw new AssertionError("privacy policy");}
+    public static void main(String[] args){
+        check(!TrainerPrivacyPolicy.defaults().privateMode());
+        check(TrainerPrivacyPolicy.recover().display("RealName",1).equals("***** · 1"));
+        for(String invalid:new String[]{""," ","abc|def","bad\\nname","bad  name"," trailing","trailing ","*****","é","1234567890123456789012345"})
+            check(!TrainerPrivacyPolicy.validAlias(invalid));
+        for(String valid:new String[]{"a","Alias-1","My name","PGS_Treinador1234","123456789012345678901234"})
+            check(TrainerPrivacyPolicy.validAlias(valid));
+        String random=TrainerPrivacyPolicy.generate(new Random(0));check(random.matches("PGS_Treinador[0-9]{4}"));
+        TrainerPrivacyPolicy.State s=new TrainerPrivacyPolicy.State(2,"My alias",true,true);
+        check(s.display("Secret",2).equals("My alias · 2"));
+        check(!s.display("Secret",2).contains("Secret"));
+        check(s.config(true).equals("P1|2|1|My alias")&&s.config(false).equals("P1|3|1|My alias"));
+        check(TrainerPrivacyPolicy.read(s.properties()).config(true).equals(s.config(true)));
+        check(TrainerPrivacyPolicy.read(new Properties()).mode==1);
+        check(new TrainerPrivacyPolicy.State(0,"a",true,true).config(true).equals("P1|0|1|a"));
+    }
+}
+""",encoding="utf-8")
+            result=subprocess.run([str(compiler),"-encoding","UTF-8","-d",work,str(ROOT/"src/dev/pgs/TrainerPrivacyPolicy.java"),str(fixture)],capture_output=True,text=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            result=subprocess.run([str(runtime),"-cp",work,"dev.pgs.PrivacyFixture"],capture_output=True,text=True,timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
+    def test_display_only(self):
+        accounts=(ROOT/"src/dev/pgs/AccountsDialog.java").read_text(encoding="utf-8")
+        control=(ROOT/"src/dev/pgs/Control.java").read_text(encoding="utf-8")
+        self.assertIn("privacy.display(names.get(id)",accounts)
+        self.assertIn("if(!privacy.privateMode())name.setText",accounts)
+        self.assertIn("if(!privacy.privateMode())try{",accounts)
+        self.assertIn("dismissChildren(children);dialog.dismiss()",accounts)
+        self.assertIn("trainerPrivacy.config(AccountProfiles.statisticsAllowed())",control)
+        self.assertIn('pgs-trainer-privacy-v1.properties',control)
+        self.assertNotIn('trainerPrivacy',control.split("private static Properties settingsSnapshot()",1)[1].split("return p;",1)[0])

@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2368,
-  "text_files": 1281,
-  "remaining_files": 1186,
-  "remaining_occurrences": 34284,
+  "tracked_files": 2370,
+  "text_files": 1283,
+  "remaining_files": 1188,
+  "remaining_occurrences": 34295,
   "remaining_by_category": {
     "documentation": 1955,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26328,
-    "other": 3638,
+    "other": 3641,
     "release_history": 61,
-    "tests": 1377,
+    "tests": 1385,
     "workflows": 765
   },
   "tracked_name_matches": [],
@@ -3435,7 +3435,7 @@
     {
       "path": "pgs/src/dev/pgs/Control.java",
       "category": "other",
-      "occurrences": 56
+      "occurrences": 57
     },
     {
       "path": "pgs/src/dev/pgs/Cooldown.java",
@@ -4244,6 +4244,11 @@
     },
     {
       "path": "pgs/src/dev/pgs/TimeZoneLookup.java",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
+      "path": "pgs/src/dev/pgs/TrainerPrivacyPolicy.java",
       "category": "other",
       "occurrences": 2
     },
@@ -5381,6 +5386,11 @@
       "path": "pgs/test/test_stamp_rally_java.py",
       "category": "tests",
       "occurrences": 5
+    },
+    {
+      "path": "pgs/test/test_trainer_privacy_java.py",
+      "category": "tests",
+      "occurrences": 8
     },
     {
       "path": "pgs/test/test_ui_viewport_policy_java.py",

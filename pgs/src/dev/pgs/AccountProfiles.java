@@ -62,7 +62,11 @@ final class AccountProfiles {
     static boolean statisticsAllowed(){return verified&&store!=null&&!switching&&!restarting;}
     static String command(){return commands.current();}
     static String[] commandSnapshot(){return commands.snapshot();}
-    static String status(){return message;}
+    static String status(){
+        if(!Control.trainerPrivacy().privateMode())return message;
+        if(switching||restarting||deleting)return I18n.t("Account transition in progress");
+        return verified?I18n.t("Account verified"):I18n.t("Account status private");
+    }
     static String currentId(){return startupId;}
     static boolean matchesAutomationIdentity(String id){return verified&&!switching&&!restarting&&id!=null&&id.equals(observed);}
     static AccountProfileStore store(){return store;}

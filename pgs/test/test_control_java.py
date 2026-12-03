@@ -121,6 +121,7 @@ public class AccountProfiles {
  public static java.io.File directory;
  public static void init(android.app.Application app){}
  public static boolean allowed(){return true;}
+ public static boolean statisticsAllowed(){return true;}
  public static java.io.File file(android.app.Application app,String name){return new java.io.File(directory==null?app.getFilesDir():directory,name);}
  public static String command(){return "";}
  public static String[] commandSnapshot(){return new String[]{"", "0"};}
@@ -265,7 +266,7 @@ class ControlJavaTests(unittest.TestCase):
             sources.extend(ROOT / 'src/dev/pgs' / name for name in (
                 'Control.java', 'MapCatchStatus.java', 'MotionEngine.java', 'LocationState.java', 'GameRoutesController.java',
                 'CameraHeadingState.java', 'CameraSteering.java', 'JoystickVisibilityState.java',
-                'BerryPriority.java', 'MapTapSequence.java', 'CooldownState.java', 'LanguagePrefs.java', 'I18n.java',
+                'BerryPriority.java', 'MapTapSequence.java', 'CooldownState.java', 'LanguagePrefs.java', 'TrainerPrivacyPolicy.java', 'I18n.java',
                 'VgpController.java', 'CatchOutcomeController.java', 'SettingsWriter.java', 'SmartCatchPreferences.java', 'GymAutomationPreferences.java', 'BuddyEmotionPreferences.java', 'ResearchPreferences.java'))
             sources.extend(sorted((ROOT / 'src/dev/pgs').glob('I18nCatalog*.java')))
             sources.extend([ROOT / 'test/ControlWildEventTest.java', ROOT / 'test/ControlEggInventoryTest.java', ROOT / 'test/ControlAdventureSyncTest.java', ROOT / 'test/ControlLogRetentionTest.java', ROOT / 'test/ControlQuickSummaryTest.java',ROOT / 'test/ControlQuickBallTest.java',

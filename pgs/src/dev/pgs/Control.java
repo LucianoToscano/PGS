@@ -450,7 +450,35 @@ public final class Control {
     private static final Object logLock = new Object();
     private static AtomicFile stateFile, settingsFile;
     // App-wide interface preference: deliberately outside AccountProfiles and profile snapshots.
-    private static AtomicFile pgsLanguageFile;
+    private static AtomicFile pgsLanguageFile,trainerPrivacyFile;
+    private static volatile TrainerPrivacyPolicy.State trainerPrivacy=TrainerPrivacyPolicy.defaults();
+    private static volatile int trainerPrivacyRuntimeStatus;
+    static TrainerPrivacyPolicy.State trainerPrivacy(){return trainerPrivacy;}
+    static int trainerPrivacyRuntimeStatus(){return trainerPrivacyRuntimeStatus;}
+    // No trainer name, account id or profile label is placed in the transport.
+    public static String trainerPrivacyConfig(){return trainerPrivacy.config(AccountProfiles.statisticsAllowed());}
+    static boolean setTrainerPrivacy(int mode,String alias,boolean game,boolean phrases){
+        final TrainerPrivacyPolicy.State value;
+        try{value=new TrainerPrivacyPolicy.State(mode,alias,game,phrases);}catch(IllegalArgumentException invalid){return false;}
+        synchronized(stateLock){
+            if(trainerPrivacyFile==null)return false;
+            FileOutputStream out=null;StrictMode.ThreadPolicy policy=StrictMode.allowThreadDiskWrites();
+            try{out=trainerPrivacyFile.startWrite();value.properties().store(out,"Visual privacy");trainerPrivacyFile.finishWrite(out);out=null;
+                trainerPrivacy=value;trainerPrivacyRuntimeStatus=0;return true;
+            }catch(IOException|RuntimeException failed){return false;}
+            finally{try{if(out!=null)trainerPrivacyFile.failWrite(out);}finally{StrictMode.setThreadPolicy(policy);}}
+        }
+    }
+    private static void loadTrainerPrivacy(Application app){
+        if(trainerPrivacyFile!=null)return;
+        trainerPrivacyFile=new AtomicFile(new File(app.getFilesDir(),"pgs-trainer-privacy-v1.properties"));
+        StrictMode.ThreadPolicy policy=StrictMode.allowThreadDiskReads();
+        try(FileInputStream in=trainerPrivacyFile.openRead()){
+            Properties p=new Properties();p.load(in);trainerPrivacy=TrainerPrivacyPolicy.read(p);
+        }catch(FileNotFoundException absent){trainerPrivacy=TrainerPrivacyPolicy.defaults();}
+        catch(IOException|RuntimeException invalid){trainerPrivacy=TrainerPrivacyPolicy.recover();}
+        finally{StrictMode.setThreadPolicy(policy);}
+    }
     private static volatile String pgsLanguage=LanguagePrefs.SYSTEM;
     private static String lastSaved;
     private static long lastCheckpoint;
@@ -1322,6 +1350,7 @@ public final class Control {
         BatchEvolutionSettings.reset();
         synchronized(stateLock) {
             loadPgsLanguage(app);
+            loadTrainerPrivacy(app);
             if(settingsFile==null) {
                 // Create the destination and its writer once so the sink can close over a stable
                 // target; only retargetSettings (deleting the main account) changes it within a process.
@@ -1685,6 +1714,12 @@ public final class Control {
     /** The current encounter's class (lowercased), for naming a hand-thrown catch's kind on the live map. */
     static String encounterClass(){return cooldownEncounter;}
     public static void event(String kind, String detail) {
+        if("trainer-privacy".equals(kind)){
+            // Only a small enum may reach this status, never native text or account data.
+            try{int value=Integer.parseInt(detail);if(value>=0&&value<=5)trainerPrivacyRuntimeStatus=value;}
+            catch(RuntimeException ignored){}
+            return;
+        }
         if("catch-record".equals(kind)){LiveShare.recordCatchJson(detail);return;}  // not logged: one per catch, sent on only when sharing
         if("joystick-menu".equals(kind)){
             long sampled=0;boolean clear=false;

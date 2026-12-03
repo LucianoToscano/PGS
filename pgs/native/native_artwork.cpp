@@ -158,9 +158,23 @@ bool enum_value(const void *t,int32_t value){
     }
     return false;
 }
-// Read-only phase 1: use the sprite from the unique existing visible map button.
+// Both routes borrow artwork from the unique existing, visible native button.
 // No service resolution/instantiation, activation, UI mutation or asset release.
-void *explorer_map_device(){
+bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes,const Color *tint=nullptr);
+bool unity_alive(void *o){
+    if(!o)return false;
+    void *a[]={o};
+    auto object=class_of("UnityEngine","Object");
+    return unbox<uint8_t>(invoke(method(object,"op_Implicit","System.Boolean",{"UnityEngine.Object"},true),nullptr,a),"System","Boolean")!=0;
+}
+Color explorer_color_field(void *view,const char *name){
+    auto f=field(view,name);
+    check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="UnityEngine.Color");
+    Color c{};
+    fn<void(*)(void*,void*,void*)>(boot.runtime.field_get_value)(view,f,&c);
+    check(color_unit(c));return c;
+}
+bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
     auto object=class_of("UnityEngine","Object");
     auto button=class_of("Niantic.Holoholo.UI","SoftSfidaMapButton");
     Root type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(button)));
@@ -179,22 +193,50 @@ void *explorer_map_device(){
     memcpy(&entry,static_cast<const uint8_t*>(arr.get())+offset,sizeof(entry));
     Root view(entry);
     check(view.get()&&klass(view.get())==button);
-    auto alive=[&](void *o){
-        if(!o)return false;
-        void *a[]={o};
-        return unbox<uint8_t>(invoke(method(object,"op_Implicit","System.Boolean",{"UnityEngine.Object"},true),nullptr,a),"System","Boolean")!=0;
-    };
-    check(alive(view.get())&&boolean(view.get(),"get_IsVisible"));
+    check(unity_alive(view.get())&&boolean(view.get(),"get_IsVisible"));
+    if(key.kind==EXPLORER_MAP_BACKGROUND){
+        // Exact serialized UI.Image field of SoftSfidaMapButton, not a guessed
+        // sprite name or a newly loaded resource. Verify the existing palette
+        // in the running scene before selecting a color from the VGP state.
+        auto f=field(view.get(),"background");
+        check(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f))=="UnityEngine.UI.Image");
+        Root image(ref_field(view.get(),"background"));
+        check(exact(image.get(),"UnityEngine.UI","Image")&&unity_alive(image.get()));
+        // Only simple, rectangular, non-mesh Image presentation is supported
+        // by this snapshot path; reject layouts requiring slicing or tiling.
+        Root type_value(get(image.get(),"get_type","UnityEngine.UI.Image.Type"));
+        check(type_value.get()!=nullptr);
+        auto type_class=klass(type_value.get());
+        check(fn<bool(*)(void*)>(boot.meta.class_is_enum)(type_class)&&
+              name_of(fn<const void*(*)(void*)>(boot.meta.class_enum_basetype)(type_class))=="System.Int32");
+        auto simple=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(type_class,"Simple");
+        check(simple&&(fn<int(*)(void*)>(boot.meta.field_get_flags)(simple)&0x8050)==0x8050);
+        int32_t simple_value=0;
+        fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(simple,&simple_value);
+        int alignment=0;check(fn<int(*)(void*,int*)>(boot.meta.class_value_size)(type_class,&alignment)==sizeof(int32_t));
+        auto raw=fn<void*(*)(void*)>(boot.runtime.object_unbox)(type_value.get());
+        check(raw!=nullptr);int32_t current_type=0;memcpy(&current_type,raw,sizeof(current_type));
+        check(current_type==simple_value&&!boolean(image.get(),"get_useSpriteMesh"));
+        validate_four_floats(class_of("UnityEngine","Color"),"r","g","b","a");
+        const Color active=explorer_color_field(view.get(),"dzxj");
+        const Color inactive=explorer_color_field(view.get(),"dzxk");
+        const Color current=unbox<Color>(get(image.get(),"get_color","UnityEngine.Color"),"UnityEngine","Color");
+        check(explorer_palette(active,inactive,current));
+        const Color tint=key.flags==1?active:inactive;
+        Root sprite(get(image.get(),"get_overrideSprite","UnityEngine.Sprite"));
+        check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
+        return read_sprite(sprite.get(),crop,bytes,&tint);
+    }
+    check(key.kind==EXPLORER_MAP_DEVICE);
     Root sprite(get(view.get(),"get_CurrentIconSprite","UnityEngine.Sprite"));
-    check(exact(sprite.get(),"UnityEngine","Sprite")&&alive(sprite.get()));
+    check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
     Root name(get(sprite.get(),"get_name","System.String"),true);
     check(exact(name.get(),"System","String"));
     const int32_t length=fn<int32_t(*)(void*)>(symbol("string_length"))(name.get());
     const uint16_t *chars=fn<const uint16_t*(*)(void*)>(symbol("string_chars"))(name.get());
     check(explorer_device_name(chars,length));
-    // The caller immediately roots this borrowed Sprite and reads only its
-    // verified rectangular readable pixels. Never release the game's asset.
-    return sprite.get();
+    // Keep the borrowed object rooted until the bounded snapshot completes.
+    return read_sprite(sprite.get(),crop,bytes);
 }
 constexpr const char *kRequest="Niantic.Holoholo.AssetRequests.IAssetRequest`1<UnityEngine.Sprite>";
 // Acquire individual requests, never GetCachedSprite or ReleaseCachedSprites.
@@ -202,7 +244,6 @@ void *request(const PgsSharedMetadataOutput &md,const Key &key,bool &direct){
     const char *ns=nullptr,*cls=nullptr,*name=nullptr;
     int32_t id=key.id;float km=float(id);uint8_t b0=key.flags&1,b1=(key.flags>>1)&1;
     void *args[4]={};void *method_info=nullptr;direct=false;
-    if(key.kind==EXPLORER_MAP_DEVICE){direct=true;return explorer_map_device();}
     switch(key.kind){
       case ITEM: ns="Niantic.Holoholo.Items";cls="IItemSpriteLookup";name="GetSprite";break;
       case TYPE: ns="Niantic.Holoholo.Items";cls="IItemSpriteLookup";name="GetTypeIconSprite";break;
@@ -263,7 +304,7 @@ void *loaded(void *req){
     if(!bool_field(promise.get(),"completeCalled"))return nullptr;
     void *sprite=ref_field(promise.get(),"completedValue");check(exact(sprite,"UnityEngine","Sprite"));return sprite;
 }
-bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes){
+bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes,const Color *tint){
     Root s(sprite);check(exact(s.get(),"UnityEngine","Sprite"));
     // Only full rectangular, unrotated sprites. Tight meshes/rotation fall back.
     if(boolean(s.get(),"get_packed")){
@@ -297,7 +338,7 @@ bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes){
     check(offset>=16&&offset<=128&&offset%alignof(Color)==0);
     bytes.resize(n*4);
     auto *src=reinterpret_cast<const Color*>(static_cast<const uint8_t*>(arr.get())+offset);
-    return pixels(src,n,bytes.data(),bytes.size());
+    return pixels(src,n,bytes.data(),bytes.size(),tint);
 }
 void finish(const Crop &r,const std::vector<uint8_t> &bytes){
     release_request();
@@ -361,6 +402,10 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
         }
         check(fn<void*(*)()>(boot.runtime.thread_current)()!=nullptr);
         if(now>=work.deadline){finish({},{});return;}
+        if(work.key.kind==EXPLORER_MAP_DEVICE||work.key.kind==EXPLORER_MAP_BACKGROUND){
+            Crop c{};std::vector<uint8_t> out;
+            check(read_explorer(work.key,c,out));finish(c,out);return;
+        }
         if(!work.request){
             bool direct=false;Root req(request(*static_cast<const PgsSharedMetadataOutput*>(metadata),work.key,direct));
             if(!req.get()){finish({},{});return;}

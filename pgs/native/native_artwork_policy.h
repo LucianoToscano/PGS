@@ -26,11 +26,29 @@ inline bool crop(Rect texture,Rect logical,int tw,int th,Crop &out){
     out={int32_t(texture.x),int32_t(texture.y),int32_t(texture.w),int32_t(texture.h)};return true;
 }
 inline uint8_t channel(float f){return uint8_t(std::lround(std::fmin(1.f,std::fmax(0.f,f))*255.f));}
-inline bool pixels(const Color *src,size_t count,uint8_t *dst,size_t size){
-    if(!src||!dst||count==0||count>kBytes/4||size!=count*4)return false;
+inline bool color_unit(Color c){
+    return std::isfinite(c.r)&&std::isfinite(c.g)&&std::isfinite(c.b)&&std::isfinite(c.a)&&
+        c.r>=0&&c.r<=1&&c.g>=0&&c.g<=1&&c.b>=0&&c.b<=1&&c.a>=0&&c.a<=1;
+}
+inline bool color_equal(Color a,Color b){
+    constexpr float eps=0.0001f;
+    return color_unit(a)&&color_unit(b)&&std::fabs(a.r-b.r)<eps&&std::fabs(a.g-b.g)<eps&&
+        std::fabs(a.b-b.b)<eps&&std::fabs(a.a-b.a)<eps;
+}
+// The active and inactive fields were traced to the original 0.439.0
+// button's Graphic.color setter. Reject a changed palette/layout; never
+// substitute a synthetic circle or copy the official device's active state.
+inline bool explorer_palette(Color active,Color inactive,Color current){
+    return color_equal(active,{1.f,1.f,1.f,.8f})&&
+        color_equal(inactive,{.2f,.2f,.2f,.6f})&&
+        (color_equal(current,active)||color_equal(current,inactive));
+}
+inline bool pixels(const Color *src,size_t count,uint8_t *dst,size_t size,const Color *tint=nullptr){
+    if(!src||!dst||count==0||count>kBytes/4||size!=count*4||(tint&&!color_unit(*tint)))return false;
     for(size_t i=0;i<count;i++){
-        const Color &c=src[i];
+        Color c=src[i];
         if(!std::isfinite(c.r)||!std::isfinite(c.g)||!std::isfinite(c.b)||!std::isfinite(c.a))return false;
+        if(tint){c.r*=tint->r;c.g*=tint->g;c.b*=tint->b;c.a*=tint->a;}
         const uint8_t a=channel(c.a);dst[i*4+3]=a;
         dst[i*4]=a?channel(c.r):0;dst[i*4+1]=a?channel(c.g):0;dst[i*4+2]=a?channel(c.b):0;
     }
@@ -58,6 +76,7 @@ inline bool valid_key(const Key &k){
         case EGG:case EGG_IN_INCUBATOR:return k.id>0&&k.id<=100&&k.flags==0&&k.name.empty();
         case BUDDY_EMOTION:return k.id>=0&&k.id<=100&&k.flags==0&&k.name.empty();
         case BEST_BUDDY:case EXPLORER_MAP_DEVICE:return k.id==0&&k.flags==0&&k.name.empty();
+        case EXPLORER_MAP_BACKGROUND:return k.id==0&&(k.flags==0||k.flags==1)&&k.name.empty();
         case GYM_BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&k.name.empty();
         case QUEST_ICON:return k.id==0&&k.flags==0&&!k.name.empty();
         case BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&!k.name.empty();

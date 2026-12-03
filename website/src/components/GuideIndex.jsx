@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { featureGuides, guideHref, homeHref } from './guideData.js';
 import { ui } from '../uiText.js';
+import { links } from '../content.js';
+import { locale } from '../locale.js';
 
 // The feature-guide index: a short explainer, an optional text filter, and the
 // guides grouped by their category. Every card is an ordinary link to
@@ -38,6 +40,11 @@ export default function GuideIndex() {
         </h1>
         <p className="section__lead">
           {ui.guide.lead}
+        </p>
+        <p>
+          <a href={`${links.github}/blob/main/docs/PGS_WIKI_INDEX.md#${locale === 'pt-BR' ? 'portugu%C3%AAs' : 'english'}`}>
+            {ui.guide.documentationIndex}
+          </a>
         </p>
       </div>
 

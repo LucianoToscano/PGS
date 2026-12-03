@@ -134,3 +134,20 @@ test('Portuguese guide details and screenshot captions remain localized', async 
   await expect(page.locator('.guide-detail__crumbs a[href*="lang=pt-BR"]').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
+
+
+test('documentation index is localized and keyboard focusable on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const [lang, label, anchor] of [
+    ['en', 'Documentation index (GitHub)', 'english'],
+    ['pt-BR', 'Índice de documentação (GitHub)', 'portugu%C3%AAs'],
+  ]) {
+    await page.goto(`./?guide=all&lang=${lang}`);
+    const link = page.getByRole('link', { name: label, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', `https://github.com/LucianoToscano/PGS/blob/main/docs/PGS_WIKI_INDEX.md#${anchor}`);
+    await link.focus();
+    await expect(link).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  }
+});

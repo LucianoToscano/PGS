@@ -2,15 +2,15 @@
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
   "tracked_files": 2385,
   "text_files": 1298,
-  "remaining_files": 1202,
-  "remaining_occurrences": 34416,
+  "remaining_files": 1203,
+  "remaining_occurrences": 34419,
   "remaining_by_category": {
     "documentation": 1968,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26364,
-    "other": 3651,
+    "other": 3654,
     "release_history": 61,
     "tests": 1443,
     "workflows": 769
@@ -5953,6 +5953,11 @@
       "occurrences": 2
     },
     {
+      "path": "website/src/components/GuideIndex.jsx",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "website/src/components/Header.jsx",
       "category": "other",
       "occurrences": 4
@@ -6015,7 +6020,7 @@
     {
       "path": "website/tests/guides.spec.js",
       "category": "other",
-      "occurrences": 6
+      "occurrences": 8
     },
     {
       "path": "website/tests/site.spec.js",
@@ -6032,10 +6037,10 @@
     "by_form": {
       "camelcase": 5932,
       "lowercase": 4261,
-      "uppercase": 16535
+      "uppercase": 16537
     },
-    "remaining_files": 634,
-    "remaining_occurrences": 26728,
+    "remaining_files": 636,
+    "remaining_occurrences": 26730,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -11242,6 +11247,20 @@
         },
         "occurrences": 2,
         "path": "tools/test_pgs_version_monitor.py"
+      },
+      {
+        "path": "website/src/components/GuideIndex.jsx",
+        "occurrences": 1,
+        "by_form": {
+          "uppercase": 1
+        }
+      },
+      {
+        "path": "website/tests/guides.spec.js",
+        "occurrences": 1,
+        "by_form": {
+          "uppercase": 1
+        }
       }
     ]
   }

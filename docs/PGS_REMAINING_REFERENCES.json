@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2368,
-  "text_files": 1281,
-  "remaining_files": 1186,
-  "remaining_occurrences": 34284,
+  "tracked_files": 2371,
+  "text_files": 1284,
+  "remaining_files": 1189,
+  "remaining_occurrences": 34296,
   "remaining_by_category": {
     "documentation": 1955,
-    "java": 145,
+    "java": 148,
     "javascript": 9,
     "legal": 6,
     "native": 26328,
-    "other": 3638,
+    "other": 3640,
     "release_history": 61,
-    "tests": 1377,
+    "tests": 1384,
     "workflows": 765
   },
   "tracked_name_matches": [],
@@ -3395,7 +3395,7 @@
     {
       "path": "pgs/src/dev/pgs/BootstrapProvider.java",
       "category": "java",
-      "occurrences": 40
+      "occurrences": 43
     },
     {
       "path": "pgs/src/dev/pgs/BuddyEmotionPreferences.java",
@@ -3941,6 +3941,11 @@
       "path": "pgs/src/dev/pgs/Pad.java",
       "category": "other",
       "occurrences": 16
+    },
+    {
+      "path": "pgs/src/dev/pgs/PermissionRequestTrace.java",
+      "category": "other",
+      "occurrences": 2
     },
     {
       "path": "pgs/src/dev/pgs/PgAssets.java",
@@ -4603,6 +4608,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/PermissionRequestTraceTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/PlaceSearchClientTest.java",
       "category": "tests",
       "occurrences": 1
@@ -5181,6 +5191,11 @@
       "path": "pgs/test/test_packaging.py",
       "category": "tests",
       "occurrences": 12
+    },
+    {
+      "path": "pgs/test/test_permission_request_trace_java.py",
+      "category": "tests",
+      "occurrences": 6
     },
     {
       "path": "pgs/test/test_pgs_build_options.py",

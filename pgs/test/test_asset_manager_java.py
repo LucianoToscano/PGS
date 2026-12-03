@@ -10,6 +10,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class AssetManagerJavaTests(unittest.TestCase):
+    def test_explorer_legacy_toggle_removed(self):
+        pad = (ROOT/'src/dev/pgs/Pad.java').read_text(encoding='utf-8')
+        toggle = pad.split('class VgpToggle extends View', 1)[1].split('class VgpBadge extends View', 1)[0]
+        self.assertNotIn('drawRoundRect', toggle)
+        self.assertNotIn('vgpActivity', pad)
+        self.assertIn('explorerMapDevice()', toggle)
+        self.assertIn('VGP+ !', toggle)
+        self.assertIn('OverlayDrag.attach(overlays,vgpToggle,"vgp")', pad)
+        for name in ('vgp-connected.png', 'vgp-disconnected.png'):
+            self.assertNotIn(name, pad)
+            self.assertFalse((ROOT/'assets/map-icons'/name).exists())
+            self.assertNotIn(name, (ROOT/'assets/map-icons/provenance.json').read_text(encoding='utf-8'))
+
     def test_asset_identity_cache_and_fallback(self):
         compiler, runtime = java_tools()
         fixtures = {

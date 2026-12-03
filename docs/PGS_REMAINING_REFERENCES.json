@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2406,
+  "tracked_files": 2404,
   "text_files": 1319,
   "remaining_files": 1214,
-  "remaining_occurrences": 34605,
+  "remaining_occurrences": 34607,
   "remaining_by_category": {
-    "documentation": 1958,
+    "documentation": 1960,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26424,
-    "other": 3711,
+    "other": 3710,
     "release_history": 61,
-    "tests": 1522,
+    "tests": 1523,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -490,7 +490,7 @@
     {
       "path": "docs/engineering/vgp-explorer-native-496.md",
       "category": "documentation",
-      "occurrences": 1
+      "occurrences": 3
     },
     {
       "path": "docs/pt-BR/BUILDING.md",
@@ -3990,7 +3990,7 @@
     {
       "path": "pgs/src/dev/pgs/Pad.java",
       "category": "other",
-      "occurrences": 41
+      "occurrences": 40
     },
     {
       "path": "pgs/src/dev/pgs/PgAssets.java",
@@ -4995,7 +4995,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 151
+      "occurrences": 152
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -6090,12 +6090,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 6042,
+      "camelcase": 6041,
       "lowercase": 4296,
       "uppercase": 16546
     },
     "remaining_files": 634,
-    "remaining_occurrences": 26884,
+    "remaining_occurrences": 26883,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -10698,9 +10698,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/Pad.java",
-        "occurrences": 29,
+        "occurrences": 28,
         "by_form": {
-          "camelcase": 29
+          "camelcase": 28
         }
       },
       {

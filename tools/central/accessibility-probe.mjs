@@ -5,6 +5,8 @@ export function inspectSnapshot(snapshot){
  for(const id of snapshot.ids){if(id)counts.set(id,(counts.get(id)||0)+1)}
  for(const n of counts.values())if(n>1)issues.push({kind:"duplicate-id",count:n});
  snapshot.controls.forEach((c,index)=>{
+  if(c.hiddenFromAT&&c.visuallyAvailable&&!c.nativeDisabled&&c.tabIndex>=0)
+   issues.push({kind:"aria-hidden-tab-stop",index});
   if(c.hidden||c.disabled)return;
   if(c.refs.some(id=>!counts.has(id)))issues.push({kind:"broken-label-reference",index});
   // A present ID does not guarantee a meaningful label. Older synthetic callers
@@ -19,18 +21,22 @@ export function inspectDocument(doc){
  const ids=Array.from(doc.querySelectorAll('[id]'),e=>e.id);
  const controls=Array.from(doc.querySelectorAll('button,input:not([type="hidden"]),select,textarea,a[href],[role="button"],[role="checkbox"],[role="switch"],[role="tab"]'),e=>{
   const style=doc.defaultView.getComputedStyle(e);
-  const hidden=!!e.closest('[hidden],[aria-hidden="true"],[inert]')||!e.getClientRects().length||style.visibility==='hidden'||style.visibility==='collapse';
+  const hiddenFromAT=!!e.closest('[aria-hidden="true"]');
+  const visuallyAvailable=!e.closest('[hidden],[inert]')&&e.getClientRects().length>0&&style.visibility!=='hidden'&&style.visibility!=='collapse';
+  const hidden=hiddenFromAT||!visuallyAvailable;
+  const nativeDisabled=e.matches(':disabled');
   const refs=(e.getAttribute('aria-labelledby')||'').trim().split(/\s+/).filter(Boolean);
   const labels=Array.from(e.labels||[],l=>l.textContent||'').join(' ');
   const imgAlt=Array.from(e.querySelectorAll('img[alt]'),i=>i.alt).join(' ');
   const text=e.matches('button,a,[role]')?e.textContent:'';
   const buttonValue=e.matches('input[type="button"],input[type="submit"],input[type="reset"]')?e.value:'';
-  const name=[e.getAttribute('aria-label'),labels,text,imgAlt,buttonValue,e.getAttribute('title')].filter(Boolean).join(' ');
+  const imageInputAlt=e.matches('input[type="image"]')?e.getAttribute('alt'):'';
+  const name=[e.getAttribute('aria-label'),labels,text,imgAlt,buttonValue,imageInputAlt,e.getAttribute('title')].filter(Boolean).join(' ');
   const refName=refs.map(id=>{
    const target=doc.getElementById(id);
    return target?[target.getAttribute('aria-label'),target.textContent,...Array.from(target.querySelectorAll('img[alt]'),i=>i.alt)].filter(Boolean).join(' '):'';
   }).join(' ');
-  return {hidden,disabled:e.matches(':disabled,[aria-disabled="true"]'),refs,name,refName,tabIndex:e.tabIndex};
+  return {hidden,hiddenFromAT,visuallyAvailable,nativeDisabled,disabled:nativeDisabled||e.matches('[aria-disabled="true"]'),refs,name,refName,tabIndex:e.tabIndex};
  });
  // Only issue categories and numeric positions leave the function; never DOM content or IDs.
  return inspectSnapshot({ids,controls});
@@ -42,5 +48,8 @@ export function selfTest(){
  const base={hidden:false,disabled:false,name:'',refs:['private-label'],tabIndex:0};
  const labels=inspectSnapshot({ids:['private-label'],controls:[{...base,refName:'  '},{...base,refName:'Private content'},{...base,refName:'',disabled:true},{...base,refName:'',hidden:true},{...base,refName:'',name:'Fallback'}]});
  if(JSON.stringify(labels)!==JSON.stringify({controls:5,issues:[{kind:'possible-missing-name',index:0}]}))throw Error('label content fixture failed');
+ const hiddenBase={...base,hidden:true,hiddenFromAT:true,visuallyAvailable:true,nativeDisabled:false};
+ const stops=inspectSnapshot({ids:[],controls:[hiddenBase,{...hiddenBase,tabIndex:-1},{...hiddenBase,nativeDisabled:true},{...hiddenBase,visuallyAvailable:false},{...hiddenBase,disabled:true}]});
+ if(JSON.stringify(stops)!==JSON.stringify({controls:5,issues:[{kind:'aria-hidden-tab-stop',index:0},{kind:'aria-hidden-tab-stop',index:4}]}))throw Error('hidden keyboard stop fixture failed');
  return result;
 }

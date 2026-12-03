@@ -3,14 +3,14 @@
   "tracked_files": 2385,
   "text_files": 1298,
   "remaining_files": 1203,
-  "remaining_occurrences": 34425,
+  "remaining_occurrences": 34447,
   "remaining_by_category": {
-    "documentation": 1974,
+    "documentation": 1994,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26364,
-    "other": 3654,
+    "other": 3656,
     "release_history": 61,
     "tests": 1443,
     "workflows": 769
@@ -385,7 +385,7 @@
     {
       "path": "docs/PGS_WIKI_INDEX.md",
       "category": "documentation",
-      "occurrences": 19
+      "occurrences": 39
     },
     {
       "path": "docs/ROOTED.md",
@@ -6020,7 +6020,7 @@
     {
       "path": "website/tests/guides.spec.js",
       "category": "other",
-      "occurrences": 8
+      "occurrences": 10
     },
     {
       "path": "website/tests/site.spec.js",

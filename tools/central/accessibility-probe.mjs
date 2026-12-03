@@ -7,7 +7,10 @@ export function inspectSnapshot(snapshot){
  snapshot.controls.forEach((c,index)=>{
   if(c.hidden||c.disabled)return;
   if(c.refs.some(id=>!counts.has(id)))issues.push({kind:"broken-label-reference",index});
-  if(!c.name.trim()&&!c.refs.some(id=>counts.has(id)))issues.push({kind:"possible-missing-name",index});
+  // A present ID does not guarantee a meaningful label. Older synthetic callers
+  // may omit refName; retain their previous heuristic in that case.
+  const referencedName=typeof c.refName==='string'?c.refName.trim():c.refs.some(id=>counts.has(id));
+  if(!c.name.trim()&&!referencedName)issues.push({kind:"possible-missing-name",index});
   if(c.tabIndex>0)issues.push({kind:"positive-tabindex",index});
  });
  return {controls:snapshot.controls.length,issues};
@@ -16,14 +19,18 @@ export function inspectDocument(doc){
  const ids=Array.from(doc.querySelectorAll('[id]'),e=>e.id);
  const controls=Array.from(doc.querySelectorAll('button,input:not([type="hidden"]),select,textarea,a[href],[role="button"],[role="checkbox"],[role="switch"],[role="tab"]'),e=>{
   const style=doc.defaultView.getComputedStyle(e);
-  const hidden=!!e.closest('[hidden],[aria-hidden="true"],[inert]')||!e.getClientRects().length||style.visibility==='hidden';
+  const hidden=!!e.closest('[hidden],[aria-hidden="true"],[inert]')||!e.getClientRects().length||style.visibility==='hidden'||style.visibility==='collapse';
   const refs=(e.getAttribute('aria-labelledby')||'').trim().split(/\s+/).filter(Boolean);
   const labels=Array.from(e.labels||[],l=>l.textContent||'').join(' ');
   const imgAlt=Array.from(e.querySelectorAll('img[alt]'),i=>i.alt).join(' ');
   const text=e.matches('button,a,[role]')?e.textContent:'';
   const buttonValue=e.matches('input[type="button"],input[type="submit"],input[type="reset"]')?e.value:'';
   const name=[e.getAttribute('aria-label'),labels,text,imgAlt,buttonValue,e.getAttribute('title')].filter(Boolean).join(' ');
-  return {hidden,disabled:e.matches(':disabled,[aria-disabled="true"]'),refs,name,tabIndex:e.tabIndex};
+  const refName=refs.map(id=>{
+   const target=doc.getElementById(id);
+   return target?[target.getAttribute('aria-label'),target.textContent,...Array.from(target.querySelectorAll('img[alt]'),i=>i.alt)].filter(Boolean).join(' '):'';
+  }).join(' ');
+  return {hidden,disabled:e.matches(':disabled,[aria-disabled="true"]'),refs,name,refName,tabIndex:e.tabIndex};
  });
  // Only issue categories and numeric positions leave the function; never DOM content or IDs.
  return inspectSnapshot({ids,controls});
@@ -32,5 +39,8 @@ export function selfTest(){
  const fixture={"ids":["a","a","b"],"controls":[{"hidden":false,"disabled":false,"name":"","refs":["missing"],"tabIndex":2},{"hidden":false,"disabled":false,"name":"Save","refs":[],"tabIndex":0},{"hidden":true,"disabled":false,"name":"","refs":[],"tabIndex":0}]};
  const result=inspectSnapshot(fixture);
  if(result.controls!==3||result.issues.length!==4)throw Error('synthetic accessibility fixture failed');
+ const base={hidden:false,disabled:false,name:'',refs:['private-label'],tabIndex:0};
+ const labels=inspectSnapshot({ids:['private-label'],controls:[{...base,refName:'  '},{...base,refName:'Private content'},{...base,refName:'',disabled:true},{...base,refName:'',hidden:true},{...base,refName:'',name:'Fallback'}]});
+ if(JSON.stringify(labels)!==JSON.stringify({controls:5,issues:[{kind:'possible-missing-name',index:0}]}))throw Error('label content fixture failed');
  return result;
 }

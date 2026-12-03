@@ -8,6 +8,10 @@
 #include "vgp_discovery.h"
 #include "vgp_maintenance.h"
 #include "vgp_marker.h"
+#include "native_artwork.h"
+// Optional visual-only adapter; isolated host fixtures need not link artwork.
+bool pgs_native_explorer_marker_project(void*,bool,PgsExplorerTargetProjection*) __attribute__((weak));
+void pgs_native_explorer_outcome_detail(void*,void*,void*,bool,bool,uint64_t) __attribute__((weak));
 #include "items.h"
 #include "runtime_transport.h"
 #include "smart_catch.h"
@@ -108,7 +112,7 @@ struct Pending {
   char key[PGS_VC_KEY_CAPACITY]{};
   bool smart=false,berry_done=false;
   uint32_t attempts=0;
-  uint64_t item_bag=0,next_throw=0;
+  uint64_t item_bag=0,next_throw=0,throw_wait_started=0;
   std::string smart_config;
 } pend;
 int32_t smartEscapeStatus=-1;
@@ -228,12 +232,56 @@ uint32_t currentPhase() {
   if (pend.active) return pend.phase;
   return PGS_VGC_PH_NONE;
 }
+// Optional, ephemeral timing receipt; existing marker opcode and controller ABI
+// stay unchanged. Publish immediately before the host emits the matching target.
+bool marker_clock_sent=false;
+void publish_marker_clock(const PgsVgpControllerOut *o){
+  const uint64_t now=nowMs();
+  const bool waiting=pend.active&&pend.phase==PGS_VGC_PH_SMART_WAIT&&pend.throw_wait_started>0&&
+      now>=pend.throw_wait_started&&now<pend.next_throw&&pend.next_throw-pend.throw_wait_started<=1800;
+  const bool visible=(o->flags&PGS_VGC_EV_MARKER_UPDATE)&&!(o->flags&PGS_VGC_EV_MARKER_HIDE)&&
+      o->marker_visible&&o->marker_x>=0&&o->marker_x<=1&&o->marker_y>=0&&o->marker_y<=1;
+  const bool publish=waiting&&visible;
+  if(!publish&&(!marker_clock_sent||(waiting&&!(o->flags&(PGS_VGC_EV_MARKER_UPDATE|PGS_VGC_EV_MARKER_HIDE)))))return;
+  const auto *tr=static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));
+  if(!tr)return;
+  const char kind[]="vgp-marker-clock";
+  char detail[160];int n=publish?snprintf(detail,sizeof(detail),"%llu|%llu|%llu|%.9g|%.9g",
+      (unsigned long long)now,(unsigned long long)pend.throw_wait_started,
+      (unsigned long long)pend.next_throw,o->marker_x,o->marker_y):snprintf(detail,sizeof(detail),"0");
+  if(n>0&&size_t(n)<sizeof(detail)){
+    PgsRuntimeTransportString strings[]={{kind,sizeof(kind)-1},{detail,uint32_t(n)}};
+    if(tr->emit(19,nullptr,0,strings,2)==0)marker_clock_sent=publish;
+  }
+}
+void publish_marker_geometry(const PgsVgpControllerOut *o){
+    if(!pgs_native_explorer_marker_project||!pend.active||stopped.load()||
+       !(o->flags&PGS_VGC_EV_MARKER_UPDATE)||(o->flags&PGS_VGC_EV_MARKER_HIDE)||
+       !(o->marker_x>=-1000&&o->marker_x<=1000&&o->marker_y>=-1000&&o->marker_y<=1000))return;
+    PgsExplorerTargetProjection p{};
+    bool spin=pend.phase==PGS_VGC_PH_SPIN;
+    // Geometry is an optional receipt, not a replacement for the existing
+    // target event or controller's decisions. The caller's target stays rooted.
+    if(!pgs_native_explorer_marker_project(rootGet(pend.target),spin,&p))return;
+    const auto *tr=static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));
+    if(!tr)return;
+    const char kind[]="vgp-marker-geometry";char detail[240];
+    int n=snprintf(detail,sizeof(detail),"%llu|%u|%d|%.17g|%.17g|%d|%d|%.17g|%.17g|%.17g|%d",
+        (unsigned long long)nowMs(),o->marker_visible?1u:0u,spin?1:0,o->marker_x,o->marker_y,
+        p.width,p.height,p.x,p.y,p.angle,p.offscreen?1:0);
+    if(n>0&&size_t(n)<sizeof(detail)){
+        PgsRuntimeTransportString strings[]={{kind,sizeof(kind)-1},{detail,uint32_t(n)}};
+        tr->emit(19,nullptr,0,strings,2);
+    }
+}
 void finalize(PgsVgpControllerOut *o) {
   if (o->flags) o->event_serial = ++eventSerial;
   o->phase = currentPhase();
   publishedPhase.store(o->phase);
   lastStatus = o->status;
   lastError = o->error;
+  publish_marker_clock(o);
+  publish_marker_geometry(o);
 }
 
 // ---- root lifecycle -------------------------------------------------------------------------------
@@ -438,6 +486,7 @@ void smartWait(uint64_t now){
   rootFree(pend.promise);rootFree(pend.reflection);
   pend.phase=PGS_VGC_PH_SMART_WAIT;pend.berry_done=false;
   const int speed=smartSpeed(pend.smart_config);
+  pend.throw_wait_started=now;
   pend.next_throw=now+pgs_smart_throw_base_ms(speed)+(now%pgs_smart_throw_jitter_ms(speed));pend.deadline=now+20000;
 }
 void tickSmartWait(const PgsVgpControllerTick *in,PgsVgpControllerOut *o,uint64_t now,bool stale){
@@ -625,6 +674,11 @@ void tickPending(const PgsVgpControllerTick *in, PgsVgpControllerOut *o, uint64_
     int cr = MNT->cooldown(rootGet(pend.target), rootGet(value), owner, PGS_VGC_MAX_LEASE_MS);
     if (cr < 0) { if (value) rootFree(value); pauseError(o, cr); return; }
   }
+  // This owner-thread tick finalizes exactly once and the result flag below
+  // guarantees its next event_serial. Bind the visual detail to that same
+  // serial before the existing response/target roots can be released.
+  // No changes to the action, inventory, transfer or result ABI.
+  if(pgs_native_explorer_outcome_detail)pgs_native_explorer_outcome_detail(rootGet(value),rootGet(pend.target),rootGet(pend.bag),!isCatch,success,eventSerial+1);
   // The game leaves a spawn caught from the map standing for a while (lure and incense ones until they
   // expire), as map tap-to-catch found; remove a caught one the same way, wild spawns included.
   if (isCatch && success) {

@@ -175,7 +175,103 @@ public class AssetManagerTest {
     check(PgsAssetManager.refreshDue(3,4,1000,0),"Immediate revision refresh");
     check(!PgsAssetManager.refreshDue(3,3,1000,999),"Throttle repeated artwork requests");
     check(PgsAssetManager.refreshDue(3,3,1000,1000),"Retry even without successful publication");
+    PgsAssetManager.setExplorerHudVisible(true);
+    Object geometry=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"map-layout");
+    check(geometry!=null&&request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"guess")==null,"Exact native layout route");
+    byte[] layoutPacket=java.nio.ByteBuffer.allocate(60).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(16).putInt(0).putInt(0).putInt(740).putInt(1536).putInt(0)
+        .putFloat(640).putFloat(120).putFloat(712).putFloat(192)
+        .putFloat(649).putFloat(127).putFloat(703).putFloat(184).array();
+    check(!((Boolean)accept.invoke(null,session,geometry,layoutPacket)),"Reject stale layout session");
+    check((Boolean)accept.invoke(null,next,geometry,layoutPacket),"Decode typed geometry");
+    PgsAssetManager.ExplorerLayout layout=PgsAssetManager.explorerMapLayout(740,1536);
+    check(layout!=null&&layout.boxWidth()==72&&layout.iconLeft-layout.left==9,"Native proportions");
+    check(PgsAssetManager.explorerMapLayout(1536,740)==null,"Reject changed viewport");
+    check(!layout.fresh(740,1536,layout.received+8_000_000_000L),"Reject expired geometry");
+    PgsAssetManager.setExplorerHudVisible(false);
+    check(PgsAssetManager.explorerMapLayout(740,1536)==null,"Hide invalidates geometry immediately");
+    check(!(Boolean)accept.invoke(null,next,geometry,layoutPacket),"Reject packet while HUD hidden");
+    PgsAssetManager.setExplorerHudVisible(true);
+    check(!(Boolean)accept.invoke(null,next,geometry,layoutPacket),"Reject late packet from prior HUD");
+    geometry=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"map-layout");
+    check((Boolean)accept.invoke(null,next,geometry,layoutPacket),"New map requires new layout measurement");
+    check(!(Boolean)accept.invoke(null,next,geometry,java.util.Arrays.copyOf(layoutPacket,59)),"Reject truncated geometry");
+    java.nio.ByteBuffer.wrap(layoutPacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(44,Float.NaN);
+    check(!(Boolean)accept.invoke(null,next,geometry,layoutPacket),"Reject NaN geometry");
+    check(!PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"map-layout",real),"Geometry is never artwork");
+    Object pause=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_BADGE,"pause");
+    Object on=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_BADGE,"on");
+    check(pause!=null&&on!=null&&request.invoke(null,PgsAssetManager.GameArt.EXPLORER_BADGE,"guess")==null,"Exact badge keys");
+    byte[] badgePacket=java.nio.ByteBuffer.allocate(56).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(17).putInt(0).putInt(2).putInt(1).putInt(1).putInt(0)
+        .putInt(740).putInt(1536).putFloat(.8f).putFloat(.7f).putFloat(1.15f).putFloat(1.05f)
+        .put(new byte[]{1,2,3,(byte)255}).array();
+    check((Boolean)accept.invoke(null,next,pause,badgePacket),"Read exact native pause snapshot");
+    check(!(Boolean)accept.invoke(null,next,on,badgePacket),"Cannot substitute pause artwork for on");
+    PgsAssetManager.ExplorerBadge badge=PgsAssetManager.explorerMapBadge(2,740,1536);
+    check(badge!=null&&badge.right>1&&badge.image.getWidth()==1,"Badge can extend past button");
+    check(PgsAssetManager.explorerMapBadge(1,740,1536)==null&&PgsAssetManager.explorerMapBadge(2,1536,740)==null,"State and viewport isolation");
+    check(!PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.EXPLORER_BADGE,"pause",real),"Badge requires measured geometry");
+    check(!(Boolean)accept.invoke(null,next,pause,java.util.Arrays.copyOf(badgePacket,55)),"Reject truncated badge");
+    PgsAssetManager.setExplorerHudVisible(false);
+    PgsAssetManager.setExplorerHudVisible(true);
+    check(PgsAssetManager.explorerMapBadge(2,740,1536)==null,"Clear old HUD badge");
+    check(!(Boolean)accept.invoke(null,next,pause,badgePacket),"Reject previous HUD badge packet");
+    pause=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_BADGE,"pause");
+    check((Boolean)accept.invoke(null,next,pause,badgePacket),"New HUD exact badge");
+    java.nio.ByteBuffer.wrap(badgePacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(36,Float.NaN);
+    check(!(Boolean)accept.invoke(null,next,pause,badgePacket),"Reject invalid badge placement");
+    Object marker=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_TARGET_ART,"soft-marker-base");
+    check(marker!=null&&request.invoke(null,PgsAssetManager.GameArt.EXPLORER_TARGET_ART,"guess")==null,"Exact target graphic key");
+    byte[] markerPacket=java.nio.ByteBuffer.allocate(96).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(18).putInt(0).putInt(0).putInt(740).putInt(1536).putInt(0)
+        .putFloat(80).putFloat(90).putInt(2)
+        .putFloat(0).putFloat(0).putFloat(1).putFloat(.9f).putInt(1).putInt(1).put(new byte[]{1,2,3,(byte)255})
+        .putFloat(.2f).putFloat(.1f).putFloat(.8f).putFloat(1).putInt(1).putInt(1).put(new byte[]{4,5,6,(byte)255}).array();
+    check((Boolean)accept.invoke(null,next,marker,markerPacket),"Read two original base layers");
+    PgsAssetManager.ExplorerTargetArt target=PgsAssetManager.explorerTargetArt(740,1536);
+    check(target!=null&&target.width==80&&target.height==90&&target.center.b==1&&target.radial==null,"Native target dimensions and layer order");
+    byte[] timed=java.nio.ByteBuffer.allocate(132).order(java.nio.ByteOrder.LITTLE_ENDIAN).put(markerPacket)
+        .putInt(1).putInt(1)
+        .putFloat(.125f).putFloat(0).putFloat(.875f).putFloat(60f/90f).putInt(1).putInt(1).put(new byte[]{7,8,9,(byte)255}).array();
+    java.nio.ByteBuffer.wrap(timed).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(36,3);
+    check((Boolean)accept.invoke(null,next,marker,timed),"Read optional original Radial360 sprite");
+    PgsAssetManager.ExplorerTargetArt radial=PgsAssetManager.explorerTargetArt(740,1536);
+    check(radial.radial!=null&&radial.startAngle()==0&&radial.sweepAngle(.25f)==90,"Measured fill origin and direction");
+    java.nio.ByteBuffer.wrap(timed).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(96,4);
+    check(!(Boolean)accept.invoke(null,next,marker,timed),"Reject unsupported fill origin");
+    java.nio.ByteBuffer.wrap(timed).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(96,1).putInt(100,2);
+    check(!(Boolean)accept.invoke(null,next,marker,timed),"Reject unsupported fill direction");
+    java.nio.ByteBuffer.wrap(timed).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(100,0);
+    check((Boolean)accept.invoke(null,next,marker,timed),"Counter-clockwise native timer");
+    check(PgsAssetManager.explorerTargetArt(740,1536).sweepAngle(.5f)==-180,"Counter-clockwise sweep");
+    check(!(Boolean)accept.invoke(null,next,marker,java.util.Arrays.copyOf(timed,131)),"Reject truncated radial");
+    check((Boolean)accept.invoke(null,next,marker,markerPacket)&&PgsAssetManager.explorerTargetArt(740,1536).radial!=null,"Static refresh preserves verified optional layer");
+    byte[] anchored=java.nio.ByteBuffer.allocate(148).order(java.nio.ByteOrder.LITTLE_ENDIAN).put(timed)
+        .putInt(0x314f4547).putFloat(.5f).putFloat(1.2f).putInt(1).array();
+    check((Boolean)accept.invoke(null,next,marker,anchored),"Read measured native pivot");
+    PgsAssetManager.ExplorerTargetArt measured=PgsAssetManager.explorerTargetArt(740,1536);
+    check(measured.hasAnchor&&measured.canRotate&&measured.anchorX==.5f&&measured.anchorY==1.2f,"Preserve exact external pivot");
+    java.nio.ByteBuffer.wrap(anchored).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(140,Float.NaN);
+    check(!(Boolean)accept.invoke(null,next,marker,anchored),"Reject invalid anchor");
+    java.nio.ByteBuffer.wrap(anchored).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(140,1.2f).putInt(144,2);
+    check(!(Boolean)accept.invoke(null,next,marker,anchored),"Reject unknown rotation flag");
+    check((Boolean)accept.invoke(null,next,marker,markerPacket)&&PgsAssetManager.explorerTargetArt(740,1536).canRotate,"Keep coherent verified geometry");
+    check(PgsAssetManager.explorerTargetArt(1536,740)==null,"Reject different viewport");
+    check(!(Boolean)accept.invoke(null,next,marker,java.util.Arrays.copyOf(markerPacket,95)),"Reject truncated marker packet");
+    check(!PgsAssetManager.publishNativeArt(next,PgsAssetManager.GameArt.EXPLORER_TARGET_ART,"soft-marker-base",real),"Marker requires both layers");
+    java.nio.ByteBuffer.wrap(markerPacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(40,Float.NaN);
+    check(!(Boolean)accept.invoke(null,next,marker,markerPacket),"Reject invalid bounds");
+    java.nio.ByteBuffer.wrap(markerPacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(40,0);
+    PgsAssetManager.setExplorerHudVisible(false);PgsAssetManager.setExplorerHudVisible(true);
+    check(PgsAssetManager.explorerTargetArt(740,1536)==null,"Clear old map marker art");
+    check(!(Boolean)accept.invoke(null,next,marker,markerPacket),"Reject late map marker art");
+    marker=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_TARGET_ART,"soft-marker-base");
+    check((Boolean)accept.invoke(null,next,marker,markerPacket),"New map marker art");
     PgsAssetManager.endNativeSession(next);
+    check(PgsAssetManager.explorerTargetArt(740,1536)==null,"Clear marker art on session end");
+    check(PgsAssetManager.explorerMapBadge(2,740,1536)==null,"Clear badge on session end");
+    check(PgsAssetManager.explorerMapLayout(740,1536)==null,"Clear geometry on session end");
     check(PgsAssetManager.berry(c,701)==stock,"Fallback on native shutdown");
   }
 }""",

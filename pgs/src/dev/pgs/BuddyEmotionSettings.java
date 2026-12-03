@@ -17,30 +17,38 @@ public final class BuddyEmotionSettings {
     private static final BuddyEmotionPreferences preferences=new BuddyEmotionPreferences();
     private static final int[] BERRIES={701,703,705,706,708};
     private static final String[] BERRY_LABELS={"Razz Berry","Nanab Berry","Pinap Berry","Golden Razz Berry (premium)","Silver Pinap Berry (premium)"};
-    private static volatile String status="Off", savedHistory="", metric="EP: waiting";
-    private static volatile int emotionLevel=-1;
-    private static volatile String emotionAccount="";
-    public static String status(){return metric+"\n"+status;}
+    private static volatile String savedHistory="";
+    private static volatile BuddyEmotionPreferences.StatusSnapshot snapshot=
+        new BuddyEmotionPreferences.StatusSnapshot("", "EP: waiting", "Off", -1);
+    public static String status(){
+        String fallback=I18n.t("EP: waiting")+"\n"+I18n.t(preferences.enabled()?"Waiting for buddy data":"Off");
+        return preferences.enabled()?snapshot.text(AccountProfiles::matchesAutomationIdentity,fallback):fallback;
+    }
     public static String history(){return savedHistory;}
     public static void publish(String json){try{
-        org.json.JSONObject event=new org.json.JSONObject(json);status=event.optString("message","Waiting");
-        int ep=event.optInt("ep",-1);metric=ep<0?"EP: waiting":"EP: "+ep+(event.optBoolean("excited",false)?" | Excited":"");
+        org.json.JSONObject event=new org.json.JSONObject(json);
+        String account=event.optString("account",""), h=event.optString("history","");
+        if(account.isEmpty()||!AccountProfiles.matchesAutomationIdentity(account))return;
+        String message=event.optString("message","Waiting");
+        int ep=event.optInt("ep",-1);String metric=ep<0?"EP: waiting":"EP: "+ep+(event.optBoolean("excited",false)?" | Excited":"");
         long seconds=event.optLong("maintenanceSeconds",0);
         if(seconds>0)metric+=" | Maintenance ~"+(seconds/60)+"m "+(seconds%60)+"s";
-        String account=event.optString("account",""), h=event.optString("history","");
         int level=event.optInt("emotionLevel",-1);
-        emotionLevel=AccountProfiles.matchesAutomationIdentity(account)&&level>=0&&level<=100?level:-1;
-        emotionAccount=account;
+        if(preferences.enabled())snapshot=new BuddyEmotionPreferences.StatusSnapshot(account,metric,message,level);
         if(AccountProfiles.matchesAutomationIdentity(account)&&h.matches("[0-9]+(;[0-9]+){5}")&&!h.startsWith("0;")&&h.length()<=256){
             String next=account+"|"+h;if(!next.equals(savedHistory)){savedHistory=next;Control.saveSettings();}
         }
     }catch(Exception ignored){}}
-    public static void read(Properties p){preferences.read(p);String h=p.getProperty("buddyEmotionHistory","");savedHistory=h.length()<=256?h:"";status="Waiting for buddy data";metric="EP: waiting";emotionLevel=-1;emotionAccount="";}
+    public static void read(Properties p){preferences.read(p);String h=p.getProperty("buddyEmotionHistory","");savedHistory=h.length()<=256?h:"";snapshot=new BuddyEmotionPreferences.StatusSnapshot("","EP: waiting","Waiting for buddy data",-1);}
     public static void write(Properties p){preferences.write(p);p.setProperty("buddyEmotionHistory",savedHistory);}
     public static String config(){return preferences.config();}
     public static boolean enabled(){return preferences.enabled();}
     public static boolean overlayEnabled(){return preferences.enabled()&&preferences.overlay();}
-    private static void set(String key,Object value){preferences.set(key,String.valueOf(value));persist();}
+    private static void set(String key,Object value){
+        preferences.set(key,String.valueOf(value));
+        if("Enabled".equals(key))snapshot=new BuddyEmotionPreferences.StatusSnapshot("","EP: waiting","Off",-1);
+        persist();
+    }
     private static void persist(){Control.saveSettings();}
     /** Builds the same account-aware form used inline and in the modal. */
     public static Runnable populate(Activity activity,LinearLayout body){
@@ -61,8 +69,8 @@ public final class BuddyEmotionSettings {
             boolean on=preferences.enabled();master.setChecked(on);gifts.setChecked(preferences.gifts());
             overlay.setChecked(preferences.overlay());
             progress.setText(status());
-            int level=emotionLevel;
-            android.graphics.Bitmap art=on&&level>=0&&AccountProfiles.matchesAutomationIdentity(emotionAccount)?PgsAssetManager.buddyEmotion(level):null;
+            int level=snapshot.visibleLevel(AccountProfiles::matchesAutomationIdentity);
+            android.graphics.Bitmap art=on&&level>=0?PgsAssetManager.buddyEmotion(level):null;
             android.graphics.drawable.Drawable icon=null;
             if(art!=null){
                 icon=new android.graphics.drawable.BitmapDrawable(ui.getResources(),art);
@@ -73,7 +81,7 @@ public final class BuddyEmotionSettings {
             progress.setCompoundDrawablesRelative(icon,null,null,null);
             priority.setText(I18n.format("Feeding priority: %1$s", String.valueOf((Object)(priorityLabel(preferences.berries())))));
             reserve.setText(I18n.format("Reserve per berry: %1$s", String.valueOf((Object)(preferences.reserve()))));
-            for(android.view.View v:new android.view.View[]{priority,reserve,gifts,overlay,explanation}){v.setEnabled(on);v.setAlpha(on?1f:0.45f);}
+            for(android.view.View v:new android.view.View[]{priority,reserve,gifts,explanation}){v.setEnabled(on);v.setAlpha(on?1f:0.45f);}
             refreshing[0]=false;
         };
         master.setOnCheckedChangeListener((v,on)->{if(!refreshing[0]){set("Enabled",on);refresh.run();}});

@@ -1,9 +1,9 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2394,
-  "text_files": 1307,
-  "remaining_files": 1208,
-  "remaining_occurrences": 34447,
+  "tracked_files": 2395,
+  "text_files": 1308,
+  "remaining_files": 1209,
+  "remaining_occurrences": 34448,
   "remaining_by_category": {
     "documentation": 1957,
     "java": 145,
@@ -12,7 +12,7 @@
     "native": 26366,
     "other": 3660,
     "release_history": 61,
-    "tests": 1474,
+    "tests": 1475,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -5026,6 +5026,11 @@
       "path": "pgs/test/test_battle_session_gate_java.py",
       "category": "tests",
       "occurrences": 5
+    },
+    {
+      "path": "pgs/test/test_buddy_display_regressions.py",
+      "category": "tests",
+      "occurrences": 1
     },
     {
       "path": "pgs/test/test_buddy_emotion_preferences_java.py",
@@ -10572,11 +10577,11 @@
         "path": "pgs/src/dev/pgs/BerryPriorityPicker.java"
       },
       {
+        "path": "pgs/src/dev/pgs/BuddyEmotionSettings.java",
+        "occurrences": 1,
         "by_form": {
           "camelcase": 1
-        },
-        "occurrences": 1,
-        "path": "pgs/src/dev/pgs/BuddyEmotionSettings.java"
+        }
       },
       {
         "by_form": {

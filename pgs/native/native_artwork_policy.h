@@ -39,6 +39,14 @@ inline bool pixels(const Color *src,size_t count,uint8_t *dst,size_t size){
 inline void put32(std::vector<uint8_t> &b,size_t offset,uint32_t n){
     for(unsigned i=0;i<4;i++)b[offset+i]=uint8_t(n>>(8*i));
 }
+// The 0.439.0 catalog has this exact map-device identity; do not accept
+// an inventory item, another wearable, a badge or a translated name.
+inline bool explorer_device_name(const uint16_t *name,int32_t length){
+    constexpr char expected[]="softsfida_device_map";
+    if(!name||length!=int32_t(sizeof(expected)-1))return false;
+    for(int32_t i=0;i<length;i++)if(name[i]!=uint16_t(expected[i]))return false;
+    return true;
+}
 inline bool valid_key(const Key &k){
     if(k.name.size()>kNameMax)return false;
     for(char c:k.name)if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))return false;
@@ -49,7 +57,7 @@ inline bool valid_key(const Key &k){
         case TYPE:return k.id>0&&k.id<=18&&k.flags>=0&&k.flags<=3&&k.name.empty();
         case EGG:case EGG_IN_INCUBATOR:return k.id>0&&k.id<=100&&k.flags==0&&k.name.empty();
         case BUDDY_EMOTION:return k.id>=0&&k.id<=100&&k.flags==0&&k.name.empty();
-        case BEST_BUDDY:return k.id==0&&k.flags==0&&k.name.empty();
+        case BEST_BUDDY:case EXPLORER_MAP_DEVICE:return k.id==0&&k.flags==0&&k.name.empty();
         case GYM_BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&k.name.empty();
         case QUEST_ICON:return k.id==0&&k.flags==0&&!k.name.empty();
         case BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&!k.name.empty();

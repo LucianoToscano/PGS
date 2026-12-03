@@ -44,6 +44,13 @@ int main(){
     assert(valid({BADGE,4,0,"known_badge"})&&!valid({BADGE,5,0,"known_badge"}));
     assert(valid({RAID_EGG,5,0,""})&&!valid({RAID_EGG,0,0,""}));
     assert(!valid({RAID_EGG,5,1,""})&&!valid({RAID_EGG,5,0,"guess"}));
+    assert(valid({EXPLORER_MAP_DEVICE,0,0,""}));
+    assert(!valid({EXPLORER_MAP_DEVICE,1,0,""})&&!valid({EXPLORER_MAP_DEVICE,0,1,""})&&!valid({EXPLORER_MAP_DEVICE,0,0,"guess"}));
+    std::string device_name="softsfida_device_map";
+    std::vector<uint16_t> identity(device_name.begin(),device_name.end());
+    assert(explorer_device_name(identity.data(),identity.size()));
+    assert(!explorer_device_name(nullptr,identity.size())&&!explorer_device_name(identity.data(),identity.size()-1));
+    identity[0]='S';assert(!explorer_device_name(identity.data(),identity.size()));
     assert(!start(0)&&start(1)&&start(1));
     assert(!submit(2,{ITEM,701,0,""}));
     assert(submit(1,{ITEM,701,0,""}));

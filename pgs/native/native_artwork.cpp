@@ -158,12 +158,51 @@ bool enum_value(const void *t,int32_t value){
     }
     return false;
 }
+// Read-only phase 1: use the sprite from the unique existing visible map button.
+// No service resolution/instantiation, activation, UI mutation or asset release.
+void *explorer_map_device(){
+    auto object=class_of("UnityEngine","Object");
+    auto button=class_of("Niantic.Holoholo.UI","SoftSfidaMapButton");
+    Root type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(button)));
+    check(type.get()!=nullptr);
+    void *args[]={type.get()};
+    Root arr(invoke(method(object,"FindObjectsOfType","UnityEngine.Object[]",{"System.Type"},true),nullptr,args),true);
+    check(arr.get()!=nullptr);
+    auto ak=klass(arr.get());
+    check(fn<int(*)(void*)>(symbol("class_get_rank"))(ak)==1&&
+          fn<void*(*)(void*)>(symbol("class_get_element_class"))(ak)==object&&
+          fn<uintptr_t(*)(void*)>(symbol("array_length"))(arr.get())==1&&
+          fn<uint32_t(*)(void*)>(symbol("array_get_byte_length"))(arr.get())==sizeof(void*));
+    auto offset=fn<uint32_t(*)()>(symbol("array_object_header_size"))();
+    check(offset>=16&&offset<=128&&offset%alignof(void*)==0);
+    void *entry=nullptr;
+    memcpy(&entry,static_cast<const uint8_t*>(arr.get())+offset,sizeof(entry));
+    Root view(entry);
+    check(view.get()&&klass(view.get())==button);
+    auto alive=[&](void *o){
+        if(!o)return false;
+        void *a[]={o};
+        return unbox<uint8_t>(invoke(method(object,"op_Implicit","System.Boolean",{"UnityEngine.Object"},true),nullptr,a),"System","Boolean")!=0;
+    };
+    check(alive(view.get())&&boolean(view.get(),"get_IsVisible"));
+    Root sprite(get(view.get(),"get_CurrentIconSprite","UnityEngine.Sprite"));
+    check(exact(sprite.get(),"UnityEngine","Sprite")&&alive(sprite.get()));
+    Root name(get(sprite.get(),"get_name","System.String"),true);
+    check(exact(name.get(),"System","String"));
+    const int32_t length=fn<int32_t(*)(void*)>(symbol("string_length"))(name.get());
+    const uint16_t *chars=fn<const uint16_t*(*)(void*)>(symbol("string_chars"))(name.get());
+    check(explorer_device_name(chars,length));
+    // The caller immediately roots this borrowed Sprite and reads only its
+    // verified rectangular readable pixels. Never release the game's asset.
+    return sprite.get();
+}
 constexpr const char *kRequest="Niantic.Holoholo.AssetRequests.IAssetRequest`1<UnityEngine.Sprite>";
 // Acquire individual requests, never GetCachedSprite or ReleaseCachedSprites.
 void *request(const PgsSharedMetadataOutput &md,const Key &key,bool &direct){
     const char *ns=nullptr,*cls=nullptr,*name=nullptr;
     int32_t id=key.id;float km=float(id);uint8_t b0=key.flags&1,b1=(key.flags>>1)&1;
     void *args[4]={};void *method_info=nullptr;direct=false;
+    if(key.kind==EXPLORER_MAP_DEVICE){direct=true;return explorer_map_device();}
     switch(key.kind){
       case ITEM: ns="Niantic.Holoholo.Items";cls="IItemSpriteLookup";name="GetSprite";break;
       case TYPE: ns="Niantic.Holoholo.Items";cls="IItemSpriteLookup";name="GetTypeIconSprite";break;

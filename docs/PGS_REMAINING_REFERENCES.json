@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2405,
-  "text_files": 1318,
+  "tracked_files": 2406,
+  "text_files": 1319,
   "remaining_files": 1213,
-  "remaining_occurrences": 34466,
+  "remaining_occurrences": 34467,
   "remaining_by_category": {
     "documentation": 1957,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26366,
-    "other": 3679,
+    "other": 3680,
     "release_history": 61,
     "tests": 1474,
     "workflows": 769
@@ -3985,7 +3985,7 @@
     {
       "path": "pgs/src/dev/pgs/Pad.java",
       "category": "other",
-      "occurrences": 16
+      "occurrences": 17
     },
     {
       "path": "pgs/src/dev/pgs/PgAssets.java",
@@ -6085,12 +6085,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 5949,
+      "camelcase": 5950,
       "lowercase": 4264,
       "uppercase": 16533
     },
     "remaining_files": 634,
-    "remaining_occurrences": 26746,
+    "remaining_occurrences": 26747,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -8472,20 +8472,20 @@
         "path": "pgs/native/menu_visibility_test.cpp"
       },
       {
+        "path": "pgs/native/native_artwork.cpp",
+        "occurrences": 13,
         "by_form": {
           "camelcase": 5,
           "lowercase": 7,
           "uppercase": 1
-        },
-        "occurrences": 13,
-        "path": "pgs/native/native_artwork.cpp"
+        }
       },
       {
+        "path": "pgs/native/native_artwork.h",
+        "occurrences": 3,
         "by_form": {
           "lowercase": 3
-        },
-        "occurrences": 3,
-        "path": "pgs/native/native_artwork.h"
+        }
       },
       {
         "by_form": {
@@ -8496,11 +8496,11 @@
         "path": "pgs/native/native_artwork_jni.cpp"
       },
       {
+        "path": "pgs/native/native_artwork_policy.h",
+        "occurrences": 1,
         "by_form": {
           "lowercase": 1
-        },
-        "occurrences": 1,
-        "path": "pgs/native/native_artwork_policy.h"
+        }
       },
       {
         "by_form": {
@@ -10691,17 +10691,17 @@
       },
       {
         "path": "pgs/src/dev/pgs/Pad.java",
-        "occurrences": 4,
+        "occurrences": 5,
         "by_form": {
-          "camelcase": 4
+          "camelcase": 5
         }
       },
       {
+        "path": "pgs/src/dev/pgs/PgsAssetManager.java",
+        "occurrences": 10,
         "by_form": {
           "camelcase": 10
-        },
-        "occurrences": 10,
-        "path": "pgs/src/dev/pgs/PgsAssetManager.java"
+        }
       },
       {
         "by_form": {
@@ -10817,11 +10817,11 @@
         }
       },
       {
+        "path": "pgs/test/test_native_artwork_native.py",
+        "occurrences": 5,
         "by_form": {
           "lowercase": 5
-        },
-        "occurrences": 5,
-        "path": "pgs/test/test_native_artwork_native.py"
+        }
       },
       {
         "by_form": {

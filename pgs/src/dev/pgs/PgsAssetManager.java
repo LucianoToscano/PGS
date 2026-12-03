@@ -31,7 +31,7 @@ final class PgsAssetManager {
     // before touching a game resource. Unavailable artwork always falls back.
     enum GameArt {
         ITEM, SPECIES_BASE, SPECIES_VARIANT, EGG, INCUBATOR, MEDAL, TYPE,
-        BUDDY, REWARD, TEAM, GYM, MAP_OBJECT, RAID, EFFECT_FRAME, MODEL_THUMBNAIL
+        BUDDY, REWARD, TEAM, GYM, MAP_OBJECT, RAID, EFFECT_FRAME, MODEL_THUMBNAIL, EXPLORER_DEVICE
     }
     static final class NativeSession {
         private NativeSession() {}
@@ -100,6 +100,7 @@ final class PgsAssetManager {
                     if(!identity.startsWith("egg-"))return null;
                     kind=13;id=Integer.parseInt(identity.substring(4));
                     if(id<1||id>100000||!identity.equals("egg-"+id))return null;break;
+                case EXPLORER_DEVICE:if(!identity.equals("map-device"))return null;kind=14;break;
                 // No guessed identities for form, team, map or 3D thumbnails.
                 default:return null;
             }
@@ -234,6 +235,7 @@ final class PgsAssetManager {
     private static String nativeKey(GameArt kind, String identity) {
         if (kind == null || identity == null || identity.length() > 128 ||
             !identity.matches("[A-Za-z0-9_-]+")) return null;
+        if (kind == GameArt.EXPLORER_DEVICE && !"map-device".equals(identity)) return null;
         if (kind == GameArt.ITEM || kind == GameArt.SPECIES_BASE) {
             try {
                 int id = Integer.parseInt(identity);
@@ -357,6 +359,9 @@ final class PgsAssetManager {
     static Bitmap effectBanner(int move){return nativeArt(GameArt.EFFECT_FRAME,Integer.toString(move));}
     /** Raw RaidLevel from the verified local game snapshot, never a feed star count. */
     static Bitmap raidEgg(int raidLevel){return raidLevel<=0?null:nativeArt(GameArt.RAID,"egg-"+raidLevel);}
+
+    /** Borrowed, exact native Explorer Gadget map sprite only; not a gameplay state. */
+    static Bitmap explorerMapDevice(){return nativeArt(GameArt.EXPLORER_DEVICE,"map-device");}
 
     /** Even if no artwork ever arrives, visible controls can retry after queue pressure/cooldown. */
     static boolean refreshDue(long previousRevision,long currentRevision,long nextRefresh,long now){

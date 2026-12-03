@@ -2,14 +2,14 @@
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
   "tracked_files": 2328,
   "text_files": 1241,
-  "remaining_files": 1148,
-  "remaining_occurrences": 33958,
+  "remaining_files": 1149,
+  "remaining_occurrences": 33959,
   "remaining_by_category": {
     "documentation": 1935,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26291,
+    "native": 26292,
     "other": 3543,
     "release_history": 61,
     "tests": 1238,
@@ -1126,6 +1126,11 @@
       "path": "pgs/native/battery.h",
       "category": "native",
       "occurrences": 4
+    },
+    {
+      "path": "pgs/native/battery_policy.h",
+      "category": "native",
+      "occurrences": 1
     },
     {
       "path": "pgs/native/battle_counter.h",

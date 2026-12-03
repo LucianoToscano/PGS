@@ -39,6 +39,8 @@ final class PgsAssetManager {
     private static NativeSession nativeSession;
     private static long nativeRevision;
     private static ExplorerLayout explorerLayout;
+    private static boolean explorerHudVisible;
+    private static long explorerHudGeneration;
     private static final long LAYOUT_TTL_NS=8_000_000_000L,LAYOUT_REFRESH_NS=2_000_000_000L;
     private static final String NATIVE_PREFIX = "native:";
     private static final int MAX_NATIVE_EDGE = 512;
@@ -59,9 +61,11 @@ final class PgsAssetManager {
     private static final class ArtRequest {
         final GameArt art; final String identity, key, name;
         final int kind, id, flags;
+        final long hudGeneration;
         ArtRequest(GameArt art,String identity,int kind,int id,int flags,String name){
             this.art=art;this.identity=identity;this.key=nativeKey(art,identity);
             this.kind=kind;this.id=id;this.flags=flags;this.name=name;
+            this.hudGeneration=explorerHudGeneration;
         }
     }
 
@@ -137,7 +141,7 @@ final class PgsAssetManager {
     }
 
     private static void offer(GameArt art,String identity){
-        if(!bridgeEnabled||nativeSession==null)return;
+        if(!bridgeEnabled||nativeSession==null||(art==GameArt.EXPLORER_LAYOUT&&!explorerHudVisible))return;
         ArtRequest req=requestFor(art,identity);if(req==null)return;
         long now=System.nanoTime();Long until=retry.get(req.key);
         if(until!=null&&now-until<0)return;
@@ -199,7 +203,7 @@ final class PgsAssetManager {
                 }
                 boolean ok=acceptPacket(session,flight,packet);
                 synchronized(PgsAssetManager.class){
-                    if(bridgeEpoch==epoch&&bridgeEnabled)cooldown(flight,ok?2_000_000_000L:flight.art==GameArt.EXPLORER_LAYOUT?5_000_000_000L:RETRY_NS);
+                    if(bridgeEpoch==epoch&&bridgeEnabled&&(flight.art!=GameArt.EXPLORER_LAYOUT||flight.hudGeneration==explorerHudGeneration))cooldown(flight,ok?2_000_000_000L:flight.art==GameArt.EXPLORER_LAYOUT?5_000_000_000L:RETRY_NS);
                 }
                 return;
             }
@@ -232,7 +236,7 @@ final class PgsAssetManager {
         if(req.art==GameArt.EXPLORER_LAYOUT){
             ExplorerLayout layout=ExplorerLayout.decode(w,h,b,System.nanoTime());
             synchronized(PgsAssetManager.class){
-                if(session==null||session!=nativeSession||layout==null)return false;
+                if(session==null||session!=nativeSession||layout==null||!explorerHudVisible||req.hudGeneration!=explorerHudGeneration)return false;
                 explorerLayout=layout;return true;
             }
         }
@@ -261,7 +265,7 @@ final class PgsAssetManager {
     }
 
     private static void clearNative() {
-        explorerLayout=null;
+        explorerLayout=null;explorerHudGeneration++;
         for (String key : CACHE.snapshot().keySet())
             if (key.startsWith(NATIVE_PREFIX)) CACHE.remove(key);
     }
@@ -401,8 +405,16 @@ final class PgsAssetManager {
     /** Borrowed, exact native Explorer Gadget map sprite only; not a gameplay state. */
     static Bitmap explorerMapDevice(){return nativeArt(GameArt.EXPLORER_DEVICE,"map-device");}
     static Bitmap explorerMapBackground(boolean on){return nativeArt(GameArt.EXPLORER_BACKGROUND,on?"map-on":"map-off");}
+    static synchronized void setExplorerHudVisible(boolean visible){
+        if(explorerHudVisible==visible)return;
+        explorerHudVisible=visible;explorerHudGeneration++;explorerLayout=null;
+        String key=nativeKey(GameArt.EXPLORER_LAYOUT,"map-layout");
+        pending.remove(key);retry.remove(key);
+        // Never let a packet submitted before a menu transition become the
+        // new map's geometry. The shared in-flight worker drains normally.
+    }
     static synchronized ExplorerLayout explorerMapLayout(int width,int height){
-        if(nativeSession==null||width<1||height<1)return null;
+        if(nativeSession==null||!explorerHudVisible||width<1||height<1)return null;
         long now=System.nanoTime();ExplorerLayout v=explorerLayout;
         if(v==null||!v.fresh(width,height,now)||now-v.received>=LAYOUT_REFRESH_NS)offer(GameArt.EXPLORER_LAYOUT,"map-layout");
         return v!=null&&v.fresh(width,height,now)?v:null;

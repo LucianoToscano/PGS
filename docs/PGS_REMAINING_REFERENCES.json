@@ -3,16 +3,16 @@
   "tracked_files": 2406,
   "text_files": 1319,
   "remaining_files": 1213,
-  "remaining_occurrences": 34483,
+  "remaining_occurrences": 34491,
   "remaining_by_category": {
     "documentation": 1957,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26366,
-    "other": 3688,
+    "other": 3691,
     "release_history": 61,
-    "tests": 1482,
+    "tests": 1487,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -3985,7 +3985,7 @@
     {
       "path": "pgs/src/dev/pgs/Pad.java",
       "category": "other",
-      "occurrences": 24
+      "occurrences": 27
     },
     {
       "path": "pgs/src/dev/pgs/PgAssets.java",
@@ -4990,7 +4990,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 113
+      "occurrences": 118
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -6085,12 +6085,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 5966,
+      "camelcase": 5974,
       "lowercase": 4264,
       "uppercase": 16533
     },
     "remaining_files": 634,
-    "remaining_occurrences": 26763,
+    "remaining_occurrences": 26771,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -10691,9 +10691,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/Pad.java",
-        "occurrences": 12,
+        "occurrences": 15,
         "by_form": {
-          "camelcase": 12
+          "camelcase": 15
         }
       },
       {
@@ -10754,9 +10754,9 @@
       },
       {
         "path": "pgs/test/test_asset_manager_java.py",
-        "occurrences": 105,
+        "occurrences": 110,
         "by_form": {
-          "camelcase": 105
+          "camelcase": 110
         }
       },
       {

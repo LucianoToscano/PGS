@@ -175,6 +175,7 @@ public class AssetManagerTest {
     check(PgsAssetManager.refreshDue(3,4,1000,0),"Immediate revision refresh");
     check(!PgsAssetManager.refreshDue(3,3,1000,999),"Throttle repeated artwork requests");
     check(PgsAssetManager.refreshDue(3,3,1000,1000),"Retry even without successful publication");
+    PgsAssetManager.setExplorerHudVisible(true);
     Object geometry=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"map-layout");
     check(geometry!=null&&request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"guess")==null,"Exact native layout route");
     byte[] layoutPacket=java.nio.ByteBuffer.allocate(60).order(java.nio.ByteOrder.LITTLE_ENDIAN)
@@ -187,6 +188,13 @@ public class AssetManagerTest {
     check(layout!=null&&layout.boxWidth()==72&&layout.iconLeft-layout.left==9,"Native proportions");
     check(PgsAssetManager.explorerMapLayout(1536,740)==null,"Reject changed viewport");
     check(!layout.fresh(740,1536,layout.received+8_000_000_000L),"Reject expired geometry");
+    PgsAssetManager.setExplorerHudVisible(false);
+    check(PgsAssetManager.explorerMapLayout(740,1536)==null,"Hide invalidates geometry immediately");
+    check(!(Boolean)accept.invoke(null,next,geometry,layoutPacket),"Reject packet while HUD hidden");
+    PgsAssetManager.setExplorerHudVisible(true);
+    check(!(Boolean)accept.invoke(null,next,geometry,layoutPacket),"Reject late packet from prior HUD");
+    geometry=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"map-layout");
+    check((Boolean)accept.invoke(null,next,geometry,layoutPacket),"New map requires new layout measurement");
     check(!(Boolean)accept.invoke(null,next,geometry,java.util.Arrays.copyOf(layoutPacket,59)),"Reject truncated geometry");
     java.nio.ByteBuffer.wrap(layoutPacket).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(44,Float.NaN);
     check(!(Boolean)accept.invoke(null,next,geometry,layoutPacket),"Reject NaN geometry");

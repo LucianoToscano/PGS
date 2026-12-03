@@ -39,6 +39,8 @@ final class VgpController {
     private MarkerClock stagedClock,activeClock;
     private MarkerPlacement stagedPlacement,activePlacement;
     private volatile Application application;
+    private long outcomeSerial;
+    private OutcomeNotice outcome;
 
     private final BooleanSupplier enabled;
     private final Consumer<Boolean> enabledWriter;
@@ -71,7 +73,7 @@ final class VgpController {
 
     /** The overlay toggle persists; turning it off also clears the runtime enable, target and guard. */
     void setOverlay(boolean value) {
-        synchronized(lock) { overlayWriter.accept(value); if(!value)enabledWriter.accept(false); targetAt=0; clearMarkerClock(); guardReason=""; }
+        synchronized(lock) { overlayWriter.accept(value); if(!value)enabledWriter.accept(false); targetAt=0; clearMarkerClock(); outcome=null; guardReason=""; }
         save.run();
     }
     /**
@@ -79,7 +81,7 @@ final class VgpController {
      * armed and a cooldown is live is refused with a visible reason; turning it off clears the guard.
      */
     void setEnabled(boolean value) {
-        if(!value){synchronized(lock){enabledWriter.accept(false);targetAt=0;clearMarkerClock();guardReason="";status="Off";}return;}
+        if(!value){synchronized(lock){enabledWriter.accept(false);targetAt=0;clearMarkerClock();outcome=null;guardReason="";status="Off";}return;}
         // Read Cooldown before taking the lock so the two locks are never nested.
         boolean cooldownActive=stopOnCooldown.getAsBoolean()&&cooldownRemaining.getAsLong()>0;
         boolean refused=false,on=false;
@@ -236,18 +238,46 @@ final class VgpController {
     float targetY() { return targetY; }
     boolean targetSpin() { return targetSpin; }
 
+    static final class OutcomeNotice {
+        final long serial,sample;
+        final String key;
+        OutcomeNotice(long serial,long sample,String key){this.serial=serial;this.sample=sample;this.key=key;}
+        boolean fresh(long now){return sample>0&&now>=sample&&now-sample<=600;}
+        static String key(String action,boolean success){
+            if("catch".equals(action))return success?"Pokémon caught":"Pokémon not caught";
+            if("spin".equals(action))return success?"PokéStop spun":"Spin unsuccessful";
+            return null;
+        }
+    }
+    OutcomeNotice outcomeNotice(){
+        synchronized(lock){
+            if(outcome==null||!outcome.fresh(SystemClock.elapsedRealtime())||!enabled.getAsBoolean()||
+               !overlay.getAsBoolean()||!foreground.getAsBoolean()){outcome=null;return null;}
+            return outcome;
+        }
+    }
+    void discardOutcome(){synchronized(lock){outcome=null;}}
+    void consumeOutcome(long serial){synchronized(lock){if(outcome!=null&&outcome.serial==serial)outcome=null;}}
     void result(String action,boolean success) {
-        if(success&&action.equals("spin"))cooldownAction.accept("Pokestop spin");
+        String key=OutcomeNotice.key(action,success);
+        if(key==null)return;
+        if(success&&"spin".equals(action))cooldownAction.accept("Pokestop spin");
+        synchronized(lock){
+            if(enabled.getAsBoolean()&&overlay.getAsBoolean()&&foreground.getAsBoolean()){
+                if(++outcomeSerial<=0)outcomeSerial=1;
+                outcome=new OutcomeNotice(outcomeSerial,SystemClock.elapsedRealtime(),key);
+            }else outcome=null;
+        }
         Application app=application;if(!enabled.getAsBoolean()||(options.getAsInt()&4)==0||app==null)return;
         if(android.os.Build.VERSION.SDK_INT>=33&&app.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
         try{android.app.NotificationManager manager=(android.app.NotificationManager)app.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
             manager.createNotificationChannel(new android.app.NotificationChannel("pgs-vgp",I18n.t("PGS VGP"),android.app.NotificationManager.IMPORTANCE_LOW));
-            String message=action.equals("catch")?(success?"Pokémon caught":"Pokémon not caught"):(success?"PokéStop spun":"Spin unsuccessful");
+            String message=key;
             manager.notify(7301,new android.app.Notification.Builder(app,"pgs-vgp").setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle(I18n.t("PGS VGP")).setContentText(I18n.t(message)).setAutoCancel(true).build());
         }catch(RuntimeException error){event.accept("vgp-notification-error",error.toString());}
     }
     /** Losing the foreground switches VGP off, clears any target, and never auto-resumes. */
     void suspend() {
-        synchronized(lock){enabledWriter.accept(false);targetAt=0;clearMarkerClock();guardReason="App left foreground; tap VGP to start";}
+        synchronized(lock){enabledWriter.accept(false);targetAt=0;clearMarkerClock();outcome=null;guardReason="App left foreground; tap VGP to start";}
     }
 }

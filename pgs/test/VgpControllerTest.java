@@ -117,6 +117,15 @@ public final class VgpControllerTest {
         check(VgpController.MarkerPlacement.parse("1100|0|0|1.1|.5|740|1536|1|.5|NaN|1",1100)==null,"Reject non-finite angle");
         check(VgpController.MarkerPlacement.parse("1100|0|0|1.1|.5|740|1536|1|.5|90|1",1099)==null,"Reject future geometry");
 
+        // Outcome presentation is independent of notification permission and never invents success.
+        check("Pokémon caught".equals(VgpController.OutcomeNotice.key("catch",true))&&
+              "Pokémon not caught".equals(VgpController.OutcomeNotice.key("catch",false)),"Confirmed catch outcomes");
+        check("PokéStop spun".equals(VgpController.OutcomeNotice.key("spin",true))&&
+              "Spin unsuccessful".equals(VgpController.OutcomeNotice.key("spin",false)),"Confirmed spin outcomes");
+        check(VgpController.OutcomeNotice.key("unknown",true)==null,"No notice for unknown action");
+        VgpController.OutcomeNotice notice=new VgpController.OutcomeNotice(1,1000,"Pokémon caught");
+        check(notice.fresh(1600)&&!notice.fresh(1601)&&!notice.fresh(999),"Bounded outcome lifetime");
+
         // The option mask is a saved preference, independent of the runtime flag.
         Control.setVgpOptions(5);
         check(Control.vgpOptions()==5,"Option mask stored");

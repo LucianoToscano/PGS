@@ -266,6 +266,9 @@ public final class Control {
 
     public static boolean vgpAllowed(){if(!locationKnown())return false;guardVgpCooldown();return !gameRoutesSpinProtected()&&vgpEnabled&&vgpReady&&itemAccessAllowed()&&!ShundoSniper.active()&&!AutoRaid.running()&&!AutoRocket.pausesVgp()&&!AutoMax.pausesVgp()&&!StampRally.pausesVgp()&&!SmartCatchSettings.vgpHeld();}  // Shundo Sniper pauses VGP+; walking Auto Rocket and Auto Max run it between stops; the VGP+ auto off trigger holds it off
     public static void vgpResult(String action,boolean success){vgp.result(action,success);}
+    static VgpController.OutcomeNotice vgpOutcomeNotice(){return vgp.outcomeNotice();}
+    static void discardVgpOutcome(){vgp.discardOutcome();}
+    static void consumeVgpOutcome(long serial){vgp.consumeOutcome(serial);}
     private static volatile boolean autoIncubate, incubateLongest, incubatorReady;
     private static volatile String incubatorStatus="Waiting for incubation support";
     public static boolean autoIncubate(){return autoIncubate;}

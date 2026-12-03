@@ -20,6 +20,8 @@ bool take(uint64_t epoch, std::vector<uint8_t>&);
 void reset(uint64_t epoch);
 // Separate presentation-only lease; no game actions or pointers cross JNI.
 bool explorer_handoff(uint64_t epoch,bool wanted,int width,int height,float left,float top,float right,float bottom,bool pulse=false);
+// One bounded, confirmed result notice; no native UI calls on the submitter.
+bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std::vector<uint16_t> &text);
 }
 // Optional owner-thread visual projection, independent of the gameplay marker ABI.
 struct PgsExplorerTargetProjection { int width=0,height=0;double x=0,y=0,angle=0;bool offscreen=false; };

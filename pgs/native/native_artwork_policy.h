@@ -22,6 +22,22 @@ inline bool valid_bounds(Bounds b,int w,int h){
     return std::isfinite(b.l)&&std::isfinite(b.t)&&std::isfinite(b.r)&&std::isfinite(b.b)&&
         b.l>=0&&b.t>=0&&b.r<=w&&b.b<=h&&b.r-b.l>=1&&b.b-b.t>=1;
 }
+inline bool valid_outcome_text(const std::vector<uint16_t> &s){
+    if(s.empty()||s.size()>120)return false;
+    for(size_t i=0;i<s.size();++i){
+        uint16_t c=s[i];
+        if(c<32||c==127||c=='<'||c=='>')return false;
+        if(c>=0xd800&&c<=0xdbff){
+            if(++i>=s.size()||s[i]<0xdc00||s[i]>0xdfff)return false;
+        }else if(c>=0xdc00&&c<=0xdfff)return false;
+    }
+    return true;
+}
+inline bool fresh_outcome(uint64_t now,uint64_t sample){return sample&&now>=sample&&now-sample<=600;}
+inline bool valid_toast_parameters(float duration,float offset,float scale){
+    return std::isfinite(duration)&&duration>=.2f&&duration<=5.f&&
+           std::isfinite(offset)&&std::fabs(offset)<=512&&std::isfinite(scale)&&scale>=.25f&&scale<=3.f;
+}
 inline bool valid_handoff_slot(Bounds b,int w,int h){
     return w>0&&h>0&&w<=16384&&h<=16384&&valid_bounds(b,w,h)&&b.r-b.l<=w*.4f&&b.b-b.t<=h*.4f;
 }

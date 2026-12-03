@@ -583,6 +583,12 @@ public final class Pad {
         PgsAssetManager.setExplorerHudVisible(showVgp);
         if(vgpToggle!=null){vgpToggle.setVisibility(showVgp?View.VISIBLE:View.GONE);vgpToggle.setContentDescription(I18n.format("Virtual Go Plus %1$s. %2$s",Control.vgpEnabled()?I18n.t("on; tap to turn off"):I18n.t("off; tap to turn on"),Control.vgpStatus()));vgpToggle.refreshNativeLayout();vgpToggle.invalidate();}
         if(vgpBadge!=null){vgpBadge.setVisibility(showVgp?View.VISIBLE:View.GONE);if(showVgp)vgpBadge.invalidate();}
+        // Render only confirmed recent outcomes at a currently acknowledged native slot.
+        if(!showVgp||!Control.vgpEnabled())Control.discardVgpOutcome();
+        else if(vgpDrag!=null&&vgpDrag.isPinned()&&!vgpDrag.isDragging()){
+            VgpController.OutcomeNotice notice=Control.vgpOutcomeNotice();
+            if(notice!=null&&PgsAssetManager.explorerOutcome(notice.serial,notice.sample,I18n.t(notice.key)))Control.consumeVgpOutcome(notice.serial);
+        }
 
         // Pair the status line with the toggle so the cooldown shutoff reason is visible even when VGP is off.
         if(buddyEmotionStatus!=null){buddyEmotionStatus.setVisibility(BuddyEmotionSettings.overlayEnabled()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(buddyEmotionStatus,BuddyEmotionSettings.status());}

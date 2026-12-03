@@ -30,6 +30,11 @@ PulseLease pulse_lease;
 uint64_t pulse_retry=0;
 HandoffLease handoff_lease;
 uint64_t handoff_retry=0;
+struct OutcomeIntent {uint64_t epoch=0,lease=0,serial=0,sample=0;std::vector<uint16_t> text;};
+OutcomeIntent outcome_intent;
+uint64_t outcome_seen=0;
+struct OutcomeLease {uintptr_t receipt=0;uint64_t until=0;};
+OutcomeLease outcome_lease;
 // Set only after an original marker's measured anchor has been acquired.
 // Owner thread only; bridge epoch comparison revokes stale evidence.
 uint64_t marker_geometry_epoch=0;
@@ -827,11 +832,136 @@ void tick_pulse(const HandoffIntent &intent,void *source,uint64_t now){
         pulse_retry=now+5000;acquire_pulse(source,intent.serial);
     }catch(...){release_pulse();pulse_retry=now+5000;}
 }
+// Original anchored toast presentation. Only the independently allocated
+// parameter object is written. Never invoke SoftSfidaMapButton.ShowMessage,
+// append to its error/message queue, or issue a reward/device action.
+void *toast_field(void *obj,void *declaring,const char *name,const char *type){
+    check(assignable(declaring,obj));
+    auto f=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name)(declaring,name);
+    check(f&&!(fn<int(*)(void*)>(boot.meta.field_get_flags)(f)&16)&&
+          same_type(name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(f)),type));
+    return f;
+}
+template<class T>void toast_value(void *obj,void *declaring,const char *name,const char *type,T value){
+    auto f=toast_field(obj,declaring,name,type);
+    auto t=fn<const void*(*)(void*)>(boot.meta.field_get_type)(f);
+    auto k=fn<void*(*)(const void*)>(boot.meta.class_from_type)(t);
+    int align=0;
+    check(k&&fn<bool(*)(void*)>(boot.meta.class_is_valuetype)(k)&&
+          fn<int(*)(void*,int*)>(boot.meta.class_value_size)(k,&align)==sizeof(T));
+    fn<void(*)(void*,void*,void*)>(boot.runtime.field_set_value)(obj,f,&value);
+}
+void toast_ref(void *obj,void *declaring,const char *name,const char *type,void *value){
+    auto f=toast_field(obj,declaring,name,type);
+    auto t=fn<const void*(*)(void*)>(boot.meta.field_get_type)(f);
+    auto k=fn<void*(*)(const void*)>(boot.meta.class_from_type)(t);
+    check(k&&!fn<bool(*)(void*)>(boot.meta.class_is_valuetype)(k)&&(!value||assignable(k,value)));
+    fn<void(*)(void*,void*,void*)>(symbol("field_set_value_object"))(obj,f,value);
+}
+void toast_duration(void *obj,void *base,float duration){
+    // Nullable<Single> layout is verified from the running metadata; no
+    // assumed managed object offset or raw write to the original device.
+    auto f=toast_field(obj,base,"DisplaySecondsOverride","System.Nullable`1<System.Single>");
+    auto t=fn<const void*(*)(void*)>(boot.meta.field_get_type)(f);
+    auto k=fn<void*(*)(const void*)>(boot.meta.class_from_type)(t);
+    int align=0;
+    check(k&&fn<bool(*)(void*)>(boot.meta.class_is_valuetype)(k)&&
+          fn<int(*)(void*,int*)>(boot.meta.class_value_size)(k,&align)==8);
+    auto find=fn<void*(*)(void*,const char*)>(boot.meta.class_get_field_from_name);
+    auto has=find(k,"hasValue"),value=find(k,"value");
+    check(has&&value&&!(fn<int(*)(void*)>(boot.meta.field_get_flags)(has)&16)&&
+          !(fn<int(*)(void*)>(boot.meta.field_get_flags)(value)&16)&&
+          name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(has))=="System.Boolean"&&
+          name_of(fn<const void*(*)(void*)>(boot.meta.field_get_type)(value))=="System.Single");
+    auto off=fn<size_t(*)(void*)>(boot.meta.field_get_offset);
+    size_t h=off(has),v=off(value);
+    check((h==0||h==16)&&v==h+4);
+    uint8_t data[8]={1,0,0,0,0,0,0,0};memcpy(data+4,&duration,sizeof(duration));
+    fn<void(*)(void*,void*,void*)>(boot.runtime.field_set_value)(obj,f,data);
+}
+void release_outcome(){
+    auto old=outcome_lease;outcome_lease={};
+    if(!old.receipt)return;
+    // The game may pool or dismiss controllers. Dismiss only when the exact
+    // currently visible anchored controller still owns our receipt.
+    try{
+        auto receipt=handoff_target(old.receipt);
+        Root toast(unique_live_visual("Niantic.Holoholo.UI","AnchoredPgoToastGuiController"));
+        if(receipt&&boolean(toast.get(),"get_IsVisible")&&
+           get(toast.get(),"get_Receipt","Niantic.Holoholo.UI.IToastReceipt")==receipt){
+            visual_interface_call(receipt,class_of("Niantic.Holoholo.UI","IToastReceipt"),"DismissToastImmediately","System.Void");
+        }
+    }catch(...){}
+    reinterpret_cast<void(*)(uintptr_t)>(boot.runtime.gchandle_free)(old.receipt);
+}
+void tick_outcome(const HandoffIntent &intent,void *view,uint64_t now){
+    if(outcome_lease.receipt&&now>=outcome_lease.until)release_outcome();
+    OutcomeIntent item;
+    {std::lock_guard<std::mutex> lock(mailbox);
+     if(!outcome_intent.serial)return;
+     item=std::move(outcome_intent);outcome_intent={};}
+    if(item.epoch!=intent.epoch||item.lease!=intent.serial||!fresh_outcome(now,item.sample)||
+       !valid_outcome_text(item.text)||outcome_lease.receipt)return;
+    try{
+        check(unity_alive(view)&&boolean(view,"get_IsVisible")&&!boolean(view,"get_IsActivated"));
+        auto cls=klass(view);
+        Root service(handoff_ref(view,cls,"dzyj","Niantic.Holoholo.UI.IToastService"));
+        auto iface=class_of("Niantic.Holoholo.UI","IToastService");
+        check(service.get()&&assignable(iface,service.get())&&
+              !unbox<uint8_t>(visual_interface_call(service.get(),iface,"get_AreAnyToastsActive","System.Boolean"),"System","Boolean"));
+        // Preserve the game's own pending/visible toast receipt and queue.
+        check(!handoff_ref(view,cls,"dzyo","Niantic.Holoholo.UI.IToastReceipt"));
+        Root anchor(handoff_ref(view,cls,"mapButtonToastAnchor","UnityEngine.RectTransform"));
+        check(exact(anchor.get(),"UnityEngine","RectTransform")&&unity_alive(anchor.get()));
+        Root anchor_obj(get(anchor.get(),"get_gameObject","UnityEngine.GameObject"));
+        check(unity_alive(anchor_obj.get())&&boolean(anchor_obj.get(),"get_activeInHierarchy"));
+        float duration=visual_float_field(view,"messageDisplayTimeS"),
+              offset=visual_float_field(view,"mapButtonToastHorizontalOffset"),scale=visual_float_field(view,"mapButtonToastScale");
+        check(valid_toast_parameters(duration,offset,scale));
+        auto base=class_of("Niantic.Holoholo.UI","ToastParams");
+        auto params_class=class_of("Niantic.Holoholo.UI","AnchoredPgoToastParams");
+        auto receipt_class=class_of("Niantic.Holoholo.UI","IToastReceipt");
+        check(method(iface,"AnchoredOneLine","Niantic.Holoholo.UI.IToastReceipt",{"System.String","Niantic.Holoholo.UI.AnchoredPgoToastParams"})&&
+              method(receipt_class,"DismissToastImmediately","System.Void",{}));
+        Root params(fn<void*(*)(void*)>(boot.runtime.object_new)(params_class));
+        check(params.get()&&klass(params.get())==params_class&&assignable(base,params.get()));
+        invoke(method(params_class,".ctor","System.Void",{}),params.get());
+        validate_vector(class_of("UnityEngine","Vector2"),{"x","y"});
+        validate_four_floats(class_of("UnityEngine","Color"),"r","g","b","a");
+        // Configured original anchor branch of ShowMessage: (1, 0.5).
+        // Native toast service owns its own parent/zone, fonts and rendering.
+        toast_ref(params.get(),params_class,"ToastTarget","UnityEngine.RectTransform",anchor.get());
+        toast_value(params.get(),params_class,"TargetAnchor","UnityEngine.Vector2",Vec2{1.f,.5f});
+        toast_value(params.get(),params_class,"FollowTarget","System.Boolean",uint8_t(1));
+        toast_value(params.get(),params_class,"Scale","System.Single",scale);
+        toast_value(params.get(),base,"HorizontalOffset","System.Single",offset);
+        toast_value(params.get(),base,"TextColor","UnityEngine.Color",Color{1,1,1,1});
+        toast_value(params.get(),base,"AutoDismiss","System.Boolean",uint8_t(1));
+        toast_value(params.get(),base,"DismissOnClick","System.Boolean",uint8_t(0));
+        toast_value(params.get(),base,"TransitionsBlockInput","System.Boolean",uint8_t(0));
+        toast_duration(params.get(),base,duration);
+        check(!handoff_ref(params.get(),base,"OnClick","System.Action")&&
+              !handoff_ref(params.get(),base,"OnDismissalAction","System.Action"));
+        Root message(fn<void*(*)(const uint16_t*,int32_t)>(symbol("string_new_utf16"))(item.text.data(),int32_t(item.text.size())));
+        check(exact(message.get(),"System","String"));
+        toast_ref(params.get(),base,"Message","System.String",message.get());
+        // Recheck ownership before the only presentation call.
+        {std::lock_guard<std::mutex> lock(mailbox);
+         check(generation==intent.epoch&&handoff_intent.serial==intent.serial&&now<handoff_intent.until);}
+        check(pgs_map_hud_visible&&pgs_map_hud_visible());
+        void *args[]={message.get(),params.get()};
+        Root receipt(visual_interface_call(service.get(),iface,"AnchoredOneLine","Niantic.Holoholo.UI.IToastReceipt",
+            {"System.String","Niantic.Holoholo.UI.AnchoredPgoToastParams"},args));
+        check(receipt.get()&&assignable(receipt_class,receipt.get()));
+        outcome_lease={receipt.detach(),now+uint64_t(duration*1000.f)+250};
+    }catch(...){/* Optional native notice; existing status/notification stays. */}
+}
 void clear_handoff_ack(){
     std::lock_guard<std::mutex> lock(mailbox);handoff_ack=handoff_ack_until=0;
 }
 void release_handoff(){
-    clear_handoff_ack();release_pulse();
+    clear_handoff_ack();release_pulse();release_outcome();
+    {std::lock_guard<std::mutex> lock(mailbox);outcome_intent={};}
     if(!handoff_lease.group)return;
     auto old=handoff_lease;handoff_lease=HandoffLease{};
     // Restore only our own values on the same surviving native group. If its
@@ -915,7 +1045,7 @@ void tick_handoff(uint64_t current,uint64_t now){
         {std::lock_guard<std::mutex> lock(mailbox);
          current_intent=generation==current&&handoff_intent.serial==intent.serial&&now<handoff_intent.until;
          if(current_intent){handoff_ack=intent.serial;handoff_ack_until=now+350;}}
-        if(!current_intent)release_handoff();else tick_pulse(intent,p,now);
+        if(!current_intent)release_handoff();else{tick_pulse(intent,p,now);tick_outcome(intent,v,now);}
     }catch(...){release_handoff();handoff_retry=now+1000;}
 }
 constexpr const char *kRequest="Niantic.Holoholo.AssetRequests.IAssetRequest`1<UnityEngine.Sprite>";
@@ -1039,7 +1169,7 @@ bool valid(const Key &key){return valid_key(key);}
 bool start(uint64_t epoch){
     if(!epoch)return false;std::lock_guard<std::mutex> lock(mailbox);
     if(epoch==generation)return true;
-    generation=epoch;pending=running=false;queued=Key{};result.clear();handoff_intent={};handoff_ack=handoff_ack_until=0;return true;
+    generation=epoch;pending=running=false;queued=Key{};result.clear();handoff_intent={};outcome_intent={};outcome_seen=0;handoff_ack=handoff_ack_until=0;return true;
 }
 bool submit(uint64_t epoch,const Key &key){
     if(!valid(key))return false;std::lock_guard<std::mutex> lock(mailbox);
@@ -1054,18 +1184,25 @@ bool take(uint64_t epoch,std::vector<uint8_t> &out){
 void reset(uint64_t epoch){
     std::lock_guard<std::mutex> lock(mailbox);
     if(generation!=epoch)return;
-    generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};handoff_ack=handoff_ack_until=0;
+    generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};outcome_intent={};outcome_seen=0;handoff_ack=handoff_ack_until=0;
 }
 bool explorer_handoff(uint64_t epoch,bool wanted,int w,int h,float l,float t,float r,float b,bool pulse){
     uint64_t now=now_ms();Bounds slot{l,t,r,b};std::lock_guard<std::mutex> lock(mailbox);
     if(!epoch||epoch!=generation)return false;
-    if(!wanted||!now||!valid_handoff_slot(slot,w,h)){handoff_intent={};handoff_ack=handoff_ack_until=0;return false;}
+    if(!wanted||!now||!valid_handoff_slot(slot,w,h)){handoff_intent={};outcome_intent={};handoff_ack=handoff_ack_until=0;return false;}
     if(handoff_intent.epoch!=epoch||now>=handoff_intent.until||handoff_intent.w!=w||handoff_intent.h!=h||!same_handoff_slot(handoff_intent.slot,slot)){
         if(++handoff_serial==0)++handoff_serial;
-        handoff_intent={epoch,handoff_serial,0,w,h,slot};handoff_ack=handoff_ack_until=0;
+        handoff_intent={epoch,handoff_serial,0,w,h,slot};outcome_intent={};handoff_ack=handoff_ack_until=0;
     }
     handoff_intent.until=now+900;handoff_intent.pulse=pulse;
     return handoff_ack==handoff_intent.serial&&now<handoff_ack_until;
+}
+bool explorer_outcome(uint64_t epoch,uint64_t serial,uint64_t sampled,const std::vector<uint16_t> &text){
+    uint64_t now=now_ms();if(!serial||!fresh_outcome(now,sampled)||!valid_outcome_text(text))return false;
+    std::lock_guard<std::mutex> lock(mailbox);
+    if(!epoch||epoch!=generation||handoff_intent.epoch!=epoch||!handoff_intent.serial||
+       now>=handoff_intent.until||handoff_ack!=handoff_intent.serial||now>=handoff_ack_until||serial<=outcome_seen)return false;
+    outcome_seen=serial;outcome_intent={epoch,handoff_intent.serial,serial,sampled,text};return true;
 }
 }
 bool pgs_native_explorer_marker_project(void *target,bool spin,PgsExplorerTargetProjection *out){
@@ -1132,5 +1269,5 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
 }
 void pgs_native_artwork_stop(uint64_t tid){
     if(!tid||tid!=uint64_t(gettid())||(owner&&owner!=tid)||inside)return;
-    release_handoff();cancel();std::lock_guard<std::mutex> lock(mailbox);generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};handoff_ack=handoff_ack_until=0;
+    release_handoff();cancel();std::lock_guard<std::mutex> lock(mailbox);generation=0;pending=running=false;queued=Key{};result.clear();handoff_intent={};outcome_intent={};outcome_seen=0;handoff_ack=handoff_ack_until=0;
 }

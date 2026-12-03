@@ -54,6 +54,12 @@ int main(){
     assert(!valid_marker_pair({.1f,0,1,.9f},{.2f,.1f,.8f,1}));
     assert(!valid_marker_layer({0,0,2,1})&&!valid_marker_layer({.2f,0,.1f,1}));
     assert(!valid_marker_layer({0,0,std::numeric_limits<float>::quiet_NaN(),1}));
+    assert(valid_outcome_text({'O','K'})&&valid_outcome_text({0x00e9,0xd83d,0xde00}));
+    assert(!valid_outcome_text({})&&!valid_outcome_text({'<','b','>'})&&!valid_outcome_text({0xd800})&&!valid_outcome_text({0xdc00}));
+    assert(!valid_outcome_text(std::vector<uint16_t>(121,'x')));
+    assert(fresh_outcome(1000,400)&&!fresh_outcome(1000,399)&&!fresh_outcome(1000,1001));
+    assert(valid_toast_parameters(2,-20,1)&&!valid_toast_parameters(6,0,1)&&!valid_toast_parameters(2,0,0));
+    assert(!explorer_outcome(1,1,1000,{'O','K'})); // no acknowledged native lease
     assert(valid_marker_anchor(.5f,1.f)&&valid_marker_anchor(.5f,1.4f));
     assert(!valid_marker_anchor(.5f,2.01f)&&!valid_marker_anchor(std::numeric_limits<float>::quiet_NaN(),0));
     float marker_y=0;

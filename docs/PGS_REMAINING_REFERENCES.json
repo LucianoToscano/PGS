@@ -3,14 +3,14 @@
   "tracked_files": 2406,
   "text_files": 1319,
   "remaining_files": 1214,
-  "remaining_occurrences": 34582,
+  "remaining_occurrences": 34586,
   "remaining_by_category": {
     "documentation": 1958,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26406,
-    "other": 3706,
+    "native": 26409,
+    "other": 3707,
     "release_history": 61,
     "tests": 1522,
     "workflows": 769
@@ -1960,7 +1960,7 @@
     {
       "path": "pgs/native/native_artwork.cpp",
       "category": "native",
-      "occurrences": 27
+      "occurrences": 29
     },
     {
       "path": "pgs/native/native_artwork.h",
@@ -1970,7 +1970,7 @@
     {
       "path": "pgs/native/native_artwork_jni.cpp",
       "category": "native",
-      "occurrences": 11
+      "occurrences": 12
     },
     {
       "path": "pgs/native/native_artwork_policy.h",
@@ -3990,7 +3990,7 @@
     {
       "path": "pgs/src/dev/pgs/Pad.java",
       "category": "other",
-      "occurrences": 40
+      "occurrences": 41
     },
     {
       "path": "pgs/src/dev/pgs/PgAssets.java",
@@ -6090,12 +6090,12 @@
   ],
   "abbreviations": {
     "by_form": {
-      "camelcase": 6037,
-      "lowercase": 4282,
+      "camelcase": 6038,
+      "lowercase": 4285,
       "uppercase": 16542
     },
     "remaining_files": 634,
-    "remaining_occurrences": 26861,
+    "remaining_occurrences": 26865,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -8478,10 +8478,10 @@
       },
       {
         "path": "pgs/native/native_artwork.cpp",
-        "occurrences": 24,
+        "occurrences": 26,
         "by_form": {
           "camelcase": 8,
-          "lowercase": 15,
+          "lowercase": 17,
           "uppercase": 1
         }
       },
@@ -8495,10 +8495,10 @@
       },
       {
         "path": "pgs/native/native_artwork_jni.cpp",
-        "occurrences": 10,
+        "occurrences": 11,
         "by_form": {
           "camelcase": 1,
-          "lowercase": 9
+          "lowercase": 10
         }
       },
       {
@@ -10698,9 +10698,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/Pad.java",
-        "occurrences": 28,
+        "occurrences": 29,
         "by_form": {
-          "camelcase": 28
+          "camelcase": 29
         }
       },
       {

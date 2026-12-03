@@ -20,6 +20,16 @@ public final class BuddyEmotionPreferencesTest {
   legacy.setProperty("buddyBerry","0");p.read(legacy);eq(false,p.enabled());eq("",p.berries());
   legacy.setProperty("buddyEmotionEnabled","false");legacy.setProperty("buddyEmotionBerry","705");legacy.setProperty("buddyEmotionReserve","37");p.read(legacy);eq("2;0;705;0;0;0;0;37;0",p.config());
   legacy.setProperty("buddyEmotionBerries","708,706,703,701,705");p.read(legacy);eq("708,706,703,701,705",p.berries());
-  System.out.println("BuddyEmotionPreferences: ordered berries, migration, account reset, reserves and invalid settings passed");
+  BuddyEmotionPreferences.StatusSnapshot event=new BuddyEmotionPreferences.StatusSnapshot("A","EP: 20","Ready",35);
+  eq("EP: 20\nReady",event.text("A"::equals,"waiting"));
+  eq(35,event.visibleLevel("A"::equals));
+  eq("waiting",event.text("B"::equals,"waiting"));
+  eq(-1,event.visibleLevel("B"::equals));
+  eq("waiting",event.text(id->false,"waiting"));
+  BuddyEmotionPreferences.StatusSnapshot anonymous=new BuddyEmotionPreferences.StatusSnapshot("","EP: 20","Ready",35);
+  eq("waiting",anonymous.text(id->true,"waiting"));eq(-1,anonymous.visibleLevel(id->true));
+  BuddyEmotionPreferences.StatusSnapshot invalid=new BuddyEmotionPreferences.StatusSnapshot("A","EP: 20","Ready",101);
+  eq(-1,invalid.visibleLevel("A"::equals));
+  System.out.println("BuddyEmotionPreferences: ordered berries, migration, account reset, reserves, invalid settings and account-bound status passed");
  }
 }

@@ -222,6 +222,12 @@ public class SettingsBackupRulesTest {
         favoriteGroup.put("places",places.replace("Home","\u00A0"));rejects(v);
         favoriteGroup.put("places",places.substring(0,places.length()-2)+",\"createdAtMs\":-1}]");rejects(v);
         favoriteGroup.put("places",places.substring(0,places.length()-2)+",\"createdAtMs\":1796000000000}]");SettingsBackupRules.validate(v);
+        // Unknown fields cannot smuggle an oversized UTF-8 document past the same local-storage bound.
+        String padding = new String(new char[23000]).replace('\0','\u0800');
+        String largePlaces = places.substring(0,places.length()-2)+",\"padding\":\""+padding+"\"}]";
+        if(largePlaces.length()>=65536)throw new AssertionError("Fixture must fit the old character bound");
+        favoriteGroup.put("places",largePlaces);rejects(v);
+        favoriteGroup.put("places",places);SettingsBackupRules.validate(v);
         System.out.println("PASS settings backup: valid settings/favorites, schema, credential and VGP exclusion, bounds, IV display booleans, transfer keep list/Keep All/overlay validation, evolve-before-transfer enable/mode/stages/species validation and preference types");
     }
 }

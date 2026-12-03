@@ -1,4 +1,5 @@
 import dev.pgs.SavedPlaces;
+import dev.pgs.SavedPlacesBounds;
 
 public final class SavedPlacesValidationTest {
     static void invalid(String name, double latitude, double longitude) {
@@ -18,6 +19,11 @@ public final class SavedPlacesValidationTest {
         invalid("Invalid", 90.01, 0); invalid("Invalid", -90.01, 0);
         invalid("Invalid", 0, 180.01); invalid("Invalid", 0, -180.01);
         if (SavedPlaces.LIMIT != 50 || SavedPlaces.NAME_LIMIT != 40) throw new AssertionError("Library bounds changed");
+        String ascii = new String(new char[65536]).replace('\0','a');
+        String unicode = new String(new char[21845]).replace('\0','\u0800');
+        if (!SavedPlacesBounds.withinLimit(ascii) || SavedPlacesBounds.withinLimit(ascii+"a")
+                || !SavedPlacesBounds.withinLimit(unicode+"a") || SavedPlacesBounds.withinLimit(unicode+"ab")
+                || SavedPlacesBounds.withinLimit(null)) throw new AssertionError("UTF-8 storage bounds");
         System.out.println("PASS: saved-place names, coordinate boundaries, non-finite rejection, bounds");
     }
 }

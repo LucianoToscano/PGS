@@ -18,7 +18,6 @@ import org.json.JSONObject;
 public final class SavedPlaces {
     public static final int LIMIT = 50;
     public static final int NAME_LIMIT = 40;
-    private static final int JSON_LIMIT = 64 * 1024;
     static final Object LOCK = new Object();
     private final SharedPreferences preferences;
 
@@ -57,7 +56,7 @@ public final class SavedPlaces {
         boolean damaged = false;
         try {
             String raw = preferences.getString("places", "[]");
-            if (raw == null || raw.length() > JSON_LIMIT) return new Snapshot(entries, true);
+            if (!SavedPlacesBounds.withinLimit(raw)) return new Snapshot(entries, true);
             JSONArray array = new JSONArray(raw);
             Set<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER), ids = new HashSet<>();
             if (array.length() > LIMIT) damaged = true;
@@ -136,13 +135,13 @@ public final class SavedPlaces {
             }
         } catch (JSONException e) { throw new IOException("Could not encode favorites.", e); }
         String encoded = array.toString();
-        if (encoded.length() > JSON_LIMIT) throw new IOException("Favorites exceed the storage limit.");
+        if (!SavedPlacesBounds.withinLimit(encoded)) throw new IOException("Favorites exceed the storage limit.");
         SharedPreferences.Editor editor = preferences.edit();
         // Preserve one bounded copy of a damaged document before replacing it with salvaged valid entries.
         if (read().damaged) {
             try {
                 String raw = preferences.getString("places", "[]");
-                if (raw == null || raw.length() > JSON_LIMIT) throw new IOException("Favorites could not be read.");
+                if (!SavedPlacesBounds.withinLimit(raw)) throw new IOException("Favorites could not be read.");
                 String earlier=preferences.getString("recovered-from",null);
                 if(earlier!=null&&!earlier.equals(raw))throw new IOException("Favorites could not be read.");
                 editor.putString("recovered-from", raw);

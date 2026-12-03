@@ -46,8 +46,8 @@ final class SettingsPanel {
     private View closeIcon, themeIcon, backIcon;
     private TextView title, versionLabel, discord;
     private SettingsUi.Dot homeDot;
-    private LinearLayout updateRow, updateCheckRow;
-    private TextView updateTitle, updateDetail, updateCheckTitle, updateCheckDetail;
+    private LinearLayout updateRow, updateCheckRow, updateCenter;
+    private TextView updateTitle, updateDetail, updateCheckTitle, updateCheckDetail, updateSummary;
     private Switch darkSwitch, updateStartupSwitch, updateAutomaticSwitch;
     // Settings search: the index is built once on first use, after every page has painted its labels.
     private SettingsSearch searchIndex;
@@ -1025,9 +1025,25 @@ final class SettingsPanel {
         return out.length()==0?I18n.t("All off"):out.toString();
     }
     private void summary(int index,String value){TextView view=pageSummaries.get(index);String translated=I18n.t(value);if(!translated.contentEquals(view.getText()))view.setText(translated);}
-    /** First on the home screen and hidden until a newer release is found: one tap downloads and installs it. */
+    /** Keep preferences and diagnostics behind one compact header; never hide an available update. */
     private void buildUpdateRow(){
-        LinearLayout center=group(home,"Update center");
+        LinearLayout center=section(home,"Update center",false);
+        updateCenter=center;
+        LinearLayout card=(LinearLayout)center.getParent();
+        LinearLayout.LayoutParams cardParams=(LinearLayout.LayoutParams)card.getLayoutParams();
+        cardParams.topMargin=dp(8);cardParams.bottomMargin=dp(10);card.setLayoutParams(cardParams);
+        LinearLayout header=(LinearLayout)center.getTag(SettingsUi.TAG_SECTION_HEAD);
+        TextView heading=(TextView)header.getChildAt(0);
+        header.removeViewAt(0);
+        LinearLayout labels=new LinearLayout(activity);labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setPadding(0,dp(8),dp(6),dp(8));
+        heading.setTypeface(SettingsUi.medium());
+        labels.addView(heading,new LinearLayout.LayoutParams(-1,-2));
+        updateSummary=text("",12,muted());
+        updateSummary.setMaxLines(2);updateSummary.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labels.addView(updateSummary,new LinearLayout.LayoutParams(-1,-2));captions.add(updateSummary);
+        header.addView(labels,0,new LinearLayout.LayoutParams(0,-2,1f));
+        header.setFocusable(true);
         updateStartupSwitch=switchRow(center,"Check for updates on startup");
         updateStartupSwitch.setChecked(Updater.startupEnabled(activity));
         updateStartupSwitch.setOnCheckedChangeListener((v,checked)->Updater.setStartupEnabled(activity,checked));
@@ -1041,7 +1057,7 @@ final class SettingsPanel {
         updateRow.setBackground(SettingsUi.ripple(SettingsUi.rounded(activity,SettingsUi.accentSoft(),12)));
         updateTitle=text("",14,accent());updateTitle.setTypeface(SettingsUi.medium());updateRow.addView(updateTitle);
         updateDetail=text("",12,muted());updateDetail.setMaxLines(2);updateRow.addView(updateDetail);captions.add(updateDetail);
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(12);center.addView(updateRow,params);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(10);home.addView(updateRow,params);
         updateRow.setOnClickListener(v->Updater.tap(activity));
         // The manual check is separate from download and install.
         updateCheckRow=new LinearLayout(activity);updateCheckRow.setOrientation(LinearLayout.VERTICAL);
@@ -1056,6 +1072,13 @@ final class SettingsPanel {
     }
     private void refreshUpdate(){
         if(updateRow==null)return;
+        if(updateSummary!=null){
+            String summary=Updater.checkSummary(activity);
+            if(!summary.contentEquals(updateSummary.getText()))updateSummary.setText(summary);
+            updateSummary.setTextColor(muted());
+            View header=(View)updateCenter.getTag(SettingsUi.TAG_SECTION_HEAD);
+            header.setContentDescription(I18n.t("Update center")+". "+summary);
+        }
         if(updateCheckRow!=null){
             boolean allowed=Updater.canCheckNow();
             if(updateCheckRow.isEnabled()!=allowed){updateCheckRow.setEnabled(allowed);updateCheckRow.setClickable(allowed);}
@@ -1092,7 +1115,12 @@ final class SettingsPanel {
     View view(){return panel;}
     boolean isVisible(){return panel.getVisibility()==View.VISIBLE;}
     /** Bring the full-screen panel up; Pad applies current insets immediately after. */
-    void show(){homeScroll=0;open(-1);panel.setVisibility(View.VISIBLE);panel.bringToFront();panel.requestApplyInsets();syncSystemBars();}
+    void show(){
+        homeScroll=0;
+        if(updateCenter!=null&&updateCenter.getVisibility()==View.VISIBLE)
+            ((View)updateCenter.getTag(SettingsUi.TAG_SECTION_HEAD)).performClick();
+        open(-1);panel.setVisibility(View.VISIBLE);panel.bringToFront();panel.requestApplyInsets();syncSystemBars();
+    }
     /**
      * Applies the bar glyphs now and once more after layout. Unity re-applies its own window
      * appearance while it is starting up, so a single call during show() can be undone before the

@@ -354,6 +354,12 @@ final class PgsAssetManager {
         if(ok)noteExplorerFailure(session,req,0);
         return ok;
     }
+    private static boolean explorerFailureStage(GameArt art,int code){
+        if(!explorerArt(art)||code<1)return false;
+        if(code<=16)return true;
+        if(art==GameArt.EXPLORER_DEVICE)return code<=23;
+        return (art==GameArt.EXPLORER_BACKGROUND||art==GameArt.EXPLORER_LAYOUT||art==GameArt.EXPLORER_BADGE)&&code>=24&&code<=29;
+    }
     private static boolean decodePacket(NativeSession session,ArtRequest req,byte[] packet){
         if(packet.length<NATIVE_HEADER||packet.length>MAX_NATIVE_BYTES+NATIVE_HEADER+MAX_NATIVE_NAME)return false;
         ByteBuffer b=ByteBuffer.wrap(packet).order(ByteOrder.LITTLE_ENDIAN);
@@ -363,7 +369,7 @@ final class PgsAssetManager {
         for(int i=0;i<nameSize;i++)if((b.get()&255)!=req.name.charAt(i))return false;
         // A zero-width, payload-free frame is an unavailable result, never pixels.
         // The native worker uses its height slot for a bounded failure stage only on Explorer routes.
-        if(explorerArt(req.art)&&w==0&&h>=1&&h<=(req.art==GameArt.EXPLORER_DEVICE?20:16)&&!b.hasRemaining()){
+        if(w==0&&explorerFailureStage(req.art,h)&&!b.hasRemaining()){
             noteExplorerFailure(session,req,h);return false;
         }
         if(req.art==GameArt.EXPLORER_TARGET_ART){
@@ -397,6 +403,12 @@ final class PgsAssetManager {
         }
         if(w<1||h<1||w>MAX_NATIVE_EDGE||h>MAX_NATIVE_EDGE||b.remaining()!=w*h*4)return false;
         byte[] rgba=new byte[b.remaining()];b.get(rgba);
+        // A completely transparent device sprite is not evidence of visible art.
+        if(req.art==GameArt.EXPLORER_DEVICE){
+            boolean visible=false;
+            for(int i=3;i<rgba.length;i+=4)if(rgba[i]!=0){visible=true;break;}
+            if(!visible){noteExplorerFailure(session,req,30);return false;}
+        }
         return publishNativePixels(session,req.art,req.identity,w,h,true,rgba);
     }
     private static native boolean nativeArtworkStart(long epoch);

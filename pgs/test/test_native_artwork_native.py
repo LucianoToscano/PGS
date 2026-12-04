@@ -45,6 +45,16 @@ int main(){
     assert(valid({RAID_EGG,5,0,""})&&!valid({RAID_EGG,0,0,""}));
     assert(!valid({RAID_EGG,5,1,""})&&!valid({RAID_EGG,5,0,"guess"}));
     assert(valid({EXPLORER_MAP_DEVICE,0,0,kExplorerDeviceGuid}));
+    assert(std::string(kExplorerDeviceAddress)=="softsfida_device_map");
+    int alias_checks=0;
+    assert(choose_explorer_address([&](ExplorerAddress a){
+        ++alias_checks;assert(a==ExplorerAddress::primary);return true;
+    })==ExplorerAddress::primary&&alias_checks==1);
+    alias_checks=0;
+    assert(choose_explorer_address([&](ExplorerAddress a){
+        ++alias_checks;return a==ExplorerAddress::guid;
+    })==ExplorerAddress::guid&&alias_checks==2);
+    assert(choose_explorer_address([](ExplorerAddress){return false;})==ExplorerAddress::unavailable);
     assert(!valid({EXPLORER_MAP_DEVICE,0,0,""})&&!valid({EXPLORER_MAP_DEVICE,0,0,"softsfida_device_map"}));
     assert(!valid({EXPLORER_MAP_DEVICE,0,0,"93ff76bc5ce504144a88b28571ce724c"}));
     assert(valid({EXPLORER_MAP_LAYOUT,0,0,""}));
@@ -276,7 +286,13 @@ class NativeArtworkTest(unittest.TestCase):
         self.assertIn('"MakeGenericMethod"', resolver)
         self.assertIn('class_of("UnityEngine","Sprite")', resolver)
         self.assertIn('same_type(name_of(rt),kRequest)', resolver)
-        self.assertIn('void *args[]={address.get(),nullptr}', resolver)
+        self.assertIn('choose_explorer_address', resolver)
+        self.assertIn('kExplorerDeviceAddress', resolver)
+        self.assertIn('"IsAddressValid"', resolver)
+        self.assertIn('check(choice!=ExplorerAddress::unavailable)', resolver)
+        self.assertIn('void *args[]={choice==ExplorerAddress::primary?primary.get():guid.get(),nullptr}', resolver)
+        self.assertIn('if(length!=1){stage(length==0?26:27);check(false);}', source)
+        self.assertIn('Root view(explorer_button(true));', source)
         self.assertNotIn('explorer_button()', resolver)
         self.assertNotIn('get_CurrentIconSprite', resolver)
         self.assertIn('if(key.kind==EXPLORER_MAP_DEVICE)return explorer_sprite_request(md,key);', source)

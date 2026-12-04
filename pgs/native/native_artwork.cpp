@@ -288,31 +288,37 @@ Bounds explorer_bounds(void *image,int h,void *expected_sprite=nullptr,bool addr
     return {p[0].x,float(h)-p[1].y,p[2].x,float(h)-p[0].y};
 }
 // Exact class, unique live object, never a guessed UI label.
-void *unique_live_visual(const char *ns,const char *name){
+void *unique_live_visual(const char *ns,const char *name,bool diagnose=false){
+    auto stage=[&](int value){if(diagnose)work.explorerFailure=value;};
+    stage(24);
     auto object=class_of("UnityEngine","Object");
     auto button=class_of(ns,name);
     Root type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(button)));
     check(type.get()!=nullptr);
+    stage(25);
     void *args[]={type.get()};
     Root arr(invoke(method(object,"FindObjectsOfType","UnityEngine.Object[]",{"System.Type"},true),nullptr,args),true);
     check(arr.get()!=nullptr);
+    stage(28);
     auto ak=klass(arr.get());
     check(fn<int(*)(void*)>(symbol("class_get_rank"))(ak)==1&&
-          fn<void*(*)(void*)>(symbol("class_get_element_class"))(ak)==object&&
-          fn<uintptr_t(*)(void*)>(symbol("array_length"))(arr.get())==1&&
-          fn<uint32_t(*)(void*)>(symbol("array_get_byte_length"))(arr.get())==sizeof(void*));
+          fn<void*(*)(void*)>(symbol("class_get_element_class"))(ak)==object);
+    auto length=fn<uintptr_t(*)(void*)>(symbol("array_length"))(arr.get());
+    if(length!=1){stage(length==0?26:27);check(false);}
+    check(fn<uint32_t(*)(void*)>(symbol("array_get_byte_length"))(arr.get())==sizeof(void*));
     auto offset=fn<uint32_t(*)()>(symbol("array_object_header_size"))();
     check(offset>=16&&offset<=128&&offset%alignof(void*)==0);
     void *entry=nullptr;
     memcpy(&entry,static_cast<const uint8_t*>(arr.get())+offset,sizeof(entry));
+    stage(29);
     Root view(entry);
     check(view.get()&&klass(view.get())==button&&unity_alive(view.get()));
     return view.get();
 }
-void *explorer_button(){return unique_live_visual("Niantic.Holoholo.UI","SoftSfidaMapButton");}
+void *explorer_button(bool diagnose=false){return unique_live_visual("Niantic.Holoholo.UI","SoftSfidaMapButton",diagnose);}
 bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
     work.explorerFailure=3;
-    Root view(explorer_button());
+    Root view(explorer_button(true));
     work.explorerFailure=4;
     check(unity_alive(view.get())&&boolean(view.get(),"get_IsVisible"));
     if(key.kind==EXPLORER_MAP_BACKGROUND){
@@ -1409,12 +1415,22 @@ void *explorer_sprite_request(const PgsSharedMetadataOutput &md,const Key &key){
     work.explorerFailure=17;
     Root svc(service(md,"Niantic.Holoholo.Assets","IAddressablesService"));
     check(exact(svc.get(),"Niantic.Holoholo.Assets","AddressablesService"));
-    work.explorerFailure=18;
+    work.explorerFailure=21;
     check(boolean(svc.get(),"get_AddressablesInitializedSuccessfully"));
-    Root address(fn<void*(*)(const char*)>(boot.runtime.string_new)(key.name.c_str()));
-    check(exact(address.get(),"System","String"));
-    void *valid_args[]={address.get()};
-    check(unbox<uint8_t>(invoke(method(klass(svc.get()),"IsAddressValid","System.Boolean",{"System.String"}),svc.get(),valid_args),"System","Boolean")!=0);
+    work.explorerFailure=22;
+    auto string_new=fn<void*(*)(const char*)>(boot.runtime.string_new);
+    Root primary(string_new(kExplorerDeviceAddress)),guid(string_new(key.name.c_str()));
+    check(exact(primary.get(),"System","String")&&exact(guid.get(),"System","String"));
+    auto validator=method(klass(svc.get()),"IsAddressValid","System.Boolean",{"System.String"});
+    check(validator);
+    // The original catalog independently proves the primary key and GUID
+    // identify the same Sprite location. Never accept an unvalidated alias.
+    auto choice=choose_explorer_address([&](ExplorerAddress alias){
+        void *valid_args[]={alias==ExplorerAddress::primary?primary.get():guid.get()};
+        return unbox<uint8_t>(invoke(validator,svc.get(),valid_args),"System","Boolean")!=0;
+    });
+    work.explorerFailure=23;
+    check(choice!=ExplorerAddress::unavailable);
     work.explorerFailure=19;
     auto k=klass(svc.get());void *iter=nullptr,*definition=nullptr;
     unsigned count=0;
@@ -1475,7 +1491,7 @@ void *explorer_sprite_request(const PgsSharedMetadataOutput &md,const Key &key){
     work.explorerFailure=20;
     // Null previous request allocates our own request, exactly as the species
     // loader does. It is rooted, polled and released by the shared mailbox.
-    void *args[]={address.get(),nullptr};
+    void *args[]={choice==ExplorerAddress::primary?primary.get():guid.get(),nullptr};
     return invoke(m,svc.get(),args);
 }
 // Acquire individual requests, never GetCachedSprite or ReleaseCachedSprites.

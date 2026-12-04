@@ -54,6 +54,10 @@ public final class LogExport {
             events.put("go_wild_november_2026.vgp_plus_safari",dev.pgs.events.EventSettings.wildVgpSafari(context));
             events.put("go_wild_november_2026.auto_ball_safari",dev.pgs.events.EventSettings.wildAutoBallSafari(context));
             groups.put("pgs-events-v1",events);
+            JSONObject art=new JSONObject();
+            // Bounded status codes only; no coordinates, account, or image data.
+            art.put("lastObserved",PgsAssetManager.explorerDiagnostic());
+            groups.put("pgs-explorer-artwork",art);
             return groups;
         } catch(JSONException error) { throw new IOException("Cannot capture preferences",error); }
     }

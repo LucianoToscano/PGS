@@ -17,6 +17,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
+import java.text.SimpleDateFormat;
 
 /**
  * The Session stats card under the coordinates on the Settings home page. Collapsed it shows the last
@@ -26,6 +28,8 @@ import java.util.Locale;
 final class SessionStatsCard {
     private static final long[] WINDOWS = {SessionStatsHistory.HOUR_MS, SessionStatsHistory.DAY_MS};
     private static final String[] TITLES = {"Last hour", "Last 24 hours"};
+    private static final int MONTH_PAGE = WINDOWS.length;
+    private static final int PAGE_COUNT = MONTH_PAGE + 1;
     private static final int[] TILES = {SessionStatsHistory.XP, SessionStatsHistory.DUST, SessionStatsHistory.CAUGHT,
         SessionStatsHistory.SEEN, SessionStatsHistory.STOPS, SessionStatsHistory.KM, SessionStatsHistory.HATCHED};
     private static final String[] LABELS = {"XP", "stardust gained", "caught", "seen", "PokéStops", "walked", "hatched"};
@@ -38,8 +42,8 @@ final class SessionStatsCard {
     private final TextView title, summary, copy;
     private final View chevron;
     private final FrameLayout pager;
-    private final Page[] pages = new Page[2];
-    private final View[] dots = new View[2];
+    private final Page[] pages = new Page[PAGE_COUNT];
+    private final View[] dots = new View[PAGE_COUNT];
     private long refreshedAt;
     private boolean animating;
 
@@ -95,18 +99,19 @@ final class SessionStatsCard {
         body = new LinearLayout(activity); body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(14), 0, dp(14), dp(12));
         pager = new FrameLayout(activity); pager.setClipChildren(true);
-        for (int i = 0; i < 2; i++) {
-            pages[i] = new Page(TITLES[i]);
+        for (int i = 0; i < PAGE_COUNT; i++) {
+            pages[i] = new Page(i == MONTH_PAGE ? monthTitle() : TITLES[i]);
             pager.addView(pages[i].view, new FrameLayout.LayoutParams(-1, -2));
             pages[i].view.setVisibility(i == page ? View.VISIBLE : View.INVISIBLE);
         }
         body.addView(pager);
         LinearLayout dotRow = new LinearLayout(activity); dotRow.setGravity(Gravity.CENTER);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < PAGE_COUNT; i++) {
             final int target = i;
             dots[i] = new View(activity);
             LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(dp(6), dp(6)); dp.leftMargin = dp(4); dp.rightMargin = dp(4);
             dotRow.addView(dots[i], dp);
+            dots[i].setFocusable(true);
             dots[i].setOnClickListener(v -> show(target));
         }
         LinearLayout.LayoutParams dr = new LinearLayout.LayoutParams(-1, dp(22)); dr.topMargin = dp(8);
@@ -119,10 +124,10 @@ final class SessionStatsCard {
         body.addView(copy, new LinearLayout.LayoutParams(-1, -2));
         GestureDetector swipe = new GestureDetector(activity, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
-            @Override public boolean onSingleTapUp(MotionEvent e) { show(1 - page); return true; }
+            @Override public boolean onSingleTapUp(MotionEvent e) { show((page + 1) % PAGE_COUNT); return true; }
             @Override public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
                 if (Math.abs(vx) < Math.abs(vy) || Math.abs(vx) < dp(300)) return false;
-                show(vx < 0 ? Math.min(1, page + 1) : Math.max(0, page - 1));
+                show(vx < 0 ? Math.min(PAGE_COUNT - 1, page + 1) : Math.max(0, page - 1));
                 return true;
             }
         });
@@ -142,12 +147,24 @@ final class SessionStatsCard {
     private int dp(float x) { return SettingsUi.dp(activity, x); }
     private TextView text(String s, int size, int color) { return SettingsUi.text(activity, s, size, color); }
 
+    private String monthTitle() {
+        Locale locale = Locale.forLanguageTag(I18n.language().replace('_', '-'));
+        SimpleDateFormat format = new SimpleDateFormat("MMMM yyyy", locale);
+        format.setTimeZone(TimeZone.getDefault());
+        return format.format(new Date());
+    }
+    private long monthWindow(long now) {
+        return Math.max(1, now - CalendarMonthWindow.at(now, TimeZone.getDefault(), 0, 0).startMs);
+    }
+
     private void copyCurrentSummary() {
         if (animating) return;
-        long window = WINDOWS[page];
+        boolean monthly = page == MONTH_PAGE;
+        long window = monthly ? monthWindow(System.currentTimeMillis()) : WINDOWS[page];
         // Read a fresh snapshot through the existing verified-account gate, not cached view text.
-        String report = SessionStatsHistory.exportSummary(SessionStats.change(window), window,
-            I18n.t("Session stats"), I18n.t(TITLES[page]), I18n.options(LABELS));
+        SessionStatsHistory.Change change = monthly ? SessionStats.monthChange() : SessionStats.change(window);
+        String report = SessionStatsHistory.exportSummary(change, window,
+            I18n.t("Session stats"), monthly ? monthTitle() : I18n.t(TITLES[page]), I18n.options(LABELS));
         if (report == null) {
             android.widget.Toast.makeText(activity, I18n.t("Waiting for the game"),
                 android.widget.Toast.LENGTH_SHORT).show();
@@ -191,7 +208,7 @@ final class SessionStatsCard {
     }
     // Slides the current card out and the other one in from the side it comes from.
     private void show(int target) {
-        if (target == page || animating) return;
+        if (target < 0 || target >= PAGE_COUNT || target == page || animating) return;
         View out = pages[page].view, in = pages[target].view;
         float shift = pager.getWidth() > 0 ? pager.getWidth() : dp(300);
         int dir = target > page ? 1 : -1;
@@ -204,7 +221,9 @@ final class SessionStatsCard {
             .withEndAction(() -> animating = false).start();
     }
     private void updateDots() {
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < PAGE_COUNT; i++) {
+            dots[i].setSelected(i == page);
+            dots[i].setContentDescription(i == MONTH_PAGE ? monthTitle() : I18n.t(TITLES[i]));
             dots[i].setBackground(SettingsUi.rounded(activity, i == page ? SettingsUi.accent() : SettingsUi.border(), 3));
         }
     }
@@ -221,11 +240,23 @@ final class SessionStatsCard {
             summary.setText(I18n.format("+%,d XP · +%,d dust · last hour", (long) hour.get(SessionStatsHistory.XP), (long) hour.get(SessionStatsHistory.DUST)));
         }
         if (!expanded && !now) return;
-        for (int p = 0; p < 2; p++) fill(pages[p], p == 0 ? hour : SessionStats.change(WINDOWS[p]), WINDOWS[p]);
+        for (int p = 0; p < WINDOWS.length; p++) fill(pages[p], p == 0 ? hour : SessionStats.change(WINDOWS[p]), WINDOWS[p]);
+        Page monthly = pages[MONTH_PAGE];
+        monthly.heading.setText(monthTitle());
+        dots[MONTH_PAGE].setContentDescription(monthTitle());
+        SessionStatsHistory.Change month = SessionStats.monthChange();
+        fill(monthly, month == null || month.coveredMs <= 0 ? null : month, monthWindow(System.currentTimeMillis()));
+        if (month != null && month.coveredMs > 0) {
+            // Endpoints represent observed account counters, not uninterrupted play.
+            java.text.DateFormat date = DateFormat.getDateFormat(activity);
+            monthly.note.setText(date.format(new Date(month.updatedAt - month.coveredMs)) + " – " + date.format(new Date(month.updatedAt)));
+            if (!month.dustObserved) monthly.values[1].setText("–");
+        }
     }
     private void fill(Page p, SessionStatsHistory.Change c, long window) {
         if (c == null) {
             for (TextView v : p.values) v.setText("–");
+            p.labels[3].setText(I18n.t("seen"));
             p.note.setText(I18n.t("Waiting for the game"));
             return;
         }

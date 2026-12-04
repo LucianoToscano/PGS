@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2406,
-  "text_files": 1321,
-  "remaining_files": 1217,
-  "remaining_occurrences": 34745,
+  "tracked_files": 2408,
+  "text_files": 1323,
+  "remaining_files": 1219,
+  "remaining_occurrences": 34751,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26425,
-    "other": 3740,
+    "other": 3741,
     "release_history": 61,
-    "tests": 1539,
+    "tests": 1544,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -3443,6 +3443,11 @@
       "occurrences": 2
     },
     {
+      "path": "pgs/src/dev/pgs/CalendarMonthWindow.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/CameraHeadingState.java",
       "category": "other",
       "occurrences": 1
@@ -5053,6 +5058,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/test/test_calendar_month_window_java.py",
+      "category": "tests",
+      "occurrences": 4
+    },
+    {
       "path": "pgs/test/test_catch_chance_java.py",
       "category": "tests",
       "occurrences": 3
@@ -5460,7 +5470,7 @@
     {
       "path": "pgs/test/test_session_stats_history_java.py",
       "category": "tests",
-      "occurrences": 12
+      "occurrences": 13
     },
     {
       "path": "pgs/test/test_settings_search_java.py",

@@ -78,7 +78,11 @@ public final class SessionStatsProfileTest {
     static final class Store extends Context implements SharedPreferences {
         final HashMap<String, Object> data = new HashMap<>();
         boolean fail, failRead;
+        final Store monthly;
+        Store() { this(true); }
+        Store(boolean root) { monthly = root ? new Store(false) : null; }
         public SharedPreferences getSharedPreferences(String name, int mode) {
+            if ("session-stats-calendar-month".equals(name) && monthly != null) return monthly;
             check("pgs-session-stats".equals(name), "legacy namespace unchanged");
             return this;
         }
@@ -102,6 +106,10 @@ public final class SessionStatsProfileTest {
         SessionStatsHistory.Change value = SessionStats.change(SessionStatsHistory.HOUR_MS);
         return value == null ? -1 : value.get(SessionStatsHistory.XP);
     }
+    private static double monthDelta() {
+        SessionStatsHistory.Change value = SessionStats.monthChange();
+        return value == null ? -1 : value.get(SessionStatsHistory.XP);
+    }
     public static void main(String[] args) throws Exception {
         Store store = new Store();
         store.data.put("unknown", "preserved");
@@ -118,6 +126,7 @@ public final class SessionStatsProfileTest {
         AccountProfiles.id = "a";
         reading(1000); reading(1300);
         check(delta() == 300, "first profile history");
+        check(monthDelta() == 300, "first profile monthly history");
         store.fail = true;
         SessionStats.flush();
         boolean failed = false;
@@ -125,6 +134,7 @@ public final class SessionStatsProfileTest {
         check(failed, "durable failure reported");
         AccountProfiles.id = "b";
         check(delta() == -1, "failed outgoing save blocks other profile");
+        check(monthDelta() == -1, "failed outgoing save hides monthly history");
         reading(9999);
         store.fail = false;
         AccountProfiles.id = "a";
@@ -134,12 +144,16 @@ public final class SessionStatsProfileTest {
         check(delta() == -1, "new profile starts empty");
         reading(9000); reading(9050);
         check(delta() == 50, "second profile independent");
+        check(monthDelta() == 50, "second profile monthly independent");
         SessionStats.flushAccountWrites();
         AccountProfiles.id = "a";
         check(delta() == 300, "return restores first history");
+        check(monthDelta() == 300, "return restores first monthly history");
+        check(store.monthly.data.containsKey("a") && store.monthly.data.containsKey("b"), "monthly store independent");
         AccountProfiles.verified = false;
         reading(2000);
         check(delta() == -1, "transition hides stats");
+        check(monthDelta() == -1, "transition hides monthly stats");
         AccountProfiles.verified = true;
         check(delta() == 300, "unverified event not recorded");
         SessionStats.publish(null);
@@ -156,13 +170,35 @@ public final class SessionStatsProfileTest {
         check(delta() == 50, "failed read uses memory");
         SessionStats.flushAccountWrites();
         check(!store.data.containsKey("unavailable"), "failed read never overwritten");
+        store.failRead = false;
+        AccountProfiles.id = "monthly-failure";
+        reading(100); reading(200);
+        SessionStats.flushAccountWrites();
+        Object oldRolling = store.data.get("monthly-failure");
+        Object oldMonthly = store.monthly.data.get("monthly-failure");
+        reading(250);
+        store.monthly.fail = true;
+        boolean monthlyFailed = false;
+        try { SessionStats.flushAccountWrites(); } catch (IOException expected) { monthlyFailed = true; }
+        check(monthlyFailed, "monthly durable failure reported");
+        check(!oldRolling.equals(store.data.get("monthly-failure")), "rolling save survives monthly failure");
+        check(oldMonthly.equals(store.monthly.data.get("monthly-failure")), "failed monthly write preserved");
+        AccountProfiles.id = "other-after-failure";
+        check(delta() == -1 && monthDelta() == -1, "failed monthly save blocks profile switch");
+        store.monthly.fail = false;
+        AccountProfiles.id = "monthly-failure";
+        check(delta() == 150 && monthDelta() == 150, "pending month data retained");
+        SessionStats.flushAccountWrites();
+        check(!oldMonthly.equals(store.monthly.data.get("monthly-failure")), "monthly retry saved");
+        AccountProfiles.id = "other-after-failure";
+        check(delta() == -1 && monthDelta() == -1, "new profile independent after retry");
         System.out.println("SessionStatsProfile: all checks passed");
     }
 }
 """,
         }
         with tempfile.TemporaryDirectory(prefix='pgs-session-profile-') as work:
-            sources = [ROOT / 'src/dev/pgs/SessionStatsHistory.java', ROOT / 'src/dev/pgs/SessionStats.java']
+            sources = [ROOT / 'src/dev/pgs/SessionStatsHistory.java', ROOT / 'src/dev/pgs/SessionStats.java', ROOT / 'src/dev/pgs/CalendarMonthWindow.java']
             for name, content in fixtures.items():
                 path = Path(work) / name
                 path.parent.mkdir(parents=True, exist_ok=True)

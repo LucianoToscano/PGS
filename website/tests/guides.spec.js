@@ -160,6 +160,9 @@ test('wiki module links cover matching canonical destinations in both languages'
   const markdown = readFileSync(new URL('../../docs/PGS_WIKI_INDEX.md', import.meta.url), 'utf8');
   const links = [...markdown.matchAll(/\]\((https:\/\/lucianotoscano\.github\.io\/PGS\/\?guide=[^)]+)\)/g)]
     .map(match => new URL(match[1]));
+  // Both languages must point to the current official Central, not its contingency host.
+  const centralLinks = [...markdown.matchAll(/\]\((https:\/\/pgs-central\.[^)]+)\)/g)].map(match => match[1]);
+  expect(centralLinks).toEqual(Array(2).fill('https://pgs-central.appwrite.network/'));
   const translations = { ...guidesA, ...guidesB, ...guidesC, ...guidesD };
   const routes = new Map();
   for (const lang of ['en', 'pt-BR']) {

@@ -3,14 +3,14 @@
   "tracked_files": 2403,
   "text_files": 1316,
   "remaining_files": 1214,
-  "remaining_occurrences": 34561,
+  "remaining_occurrences": 34563,
   "remaining_by_category": {
     "documentation": 2048,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26366,
-    "other": 3683,
+    "other": 3685,
     "release_history": 61,
     "tests": 1474,
     "workflows": 769
@@ -6075,7 +6075,7 @@
     {
       "path": "website/tests/guides.spec.js",
       "category": "other",
-      "occurrences": 10
+      "occurrences": 12
     },
     {
       "path": "website/tests/site.spec.js",

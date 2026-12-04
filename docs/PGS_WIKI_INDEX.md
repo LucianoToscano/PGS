@@ -14,7 +14,7 @@ Primeira etapa da tarefa Central #490. / Initial stage of Central task #490.
 ### Mapa funcional
 - [Arquitetura técnica](ARCHITECTURE.md) (EN): controles Java, transporte e runtime.
 - [Índice pesquisável de guias](https://lucianotoscano.github.io/PGS/?guide=all&lang=pt-BR): catálogo existente da interface web.
-- [Central PGS](https://pgs-central.lucianotoscano.workers.dev/): requisitos, tarefas e situação de implementação.
+- [Central PGS](https://pgs-central.appwrite.network/): requisitos, tarefas e situação de implementação.
 - [CI](https://github.com/LucianoToscano/PGS/actions): evidências de compilação e testes.
 
 ### Guias por módulo
@@ -79,7 +79,7 @@ Exporte apenas dados autorizados, mantenha o backup em local privado e nunca com
 ### Functional map
 - [Technical architecture](ARCHITECTURE.md): Java controls, transport and runtime.
 - [Searchable guide index](https://lucianotoscano.github.io/PGS/?guide=all&lang=en): existing web guide catalog.
-- [PGS Central](https://pgs-central.lucianotoscano.workers.dev/): requirements, tasks and implementation status.
+- [PGS Central](https://pgs-central.appwrite.network/): requirements, tasks and implementation status.
 - [CI](https://github.com/LucianoToscano/PGS/actions): build and test evidence.
 
 ### Module guides

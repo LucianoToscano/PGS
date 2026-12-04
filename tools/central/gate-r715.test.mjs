@@ -27,3 +27,17 @@ test('scope edit of certified task requires reopen',async()=>{const e=env(),h=pr
 test('undo restores previous snapshot and original receipt',async()=>{const e=env(),h=promote(fixture());await grant(e,h);const t=await gate.recertify(e.db,row(10,h),h),d=done(t);await gate.apply(e.db,row(11,t),d,t,browser,true);e.history.set(11,JSON.stringify([t]));const prior={...t,manualStage:mark('homolog','review','undo'),updated:new Date().toISOString()};assert.equal((await gate.apply(e.db,row(12,d),prior,d,browser,true)).undo,true);assert.equal(prior.gate512Receipt,t.gate512Receipt);assert.equal(prior.gate512Acceptance,undefined)});
 test('forged undo fails',async()=>{const e=env(),h=promote(fixture());await grant(e,h);const t=await gate.recertify(e.db,row(10,h),h),d=done(t);await gate.apply(e.db,row(11,t),d,t,browser,true);e.history.set(11,JSON.stringify([t]));await assert.rejects(gate.apply(e.db,row(12,d),{...t,title:'different',manualStage:mark('homolog','review','undo')},d,browser,true),{status:422})});
 test('Android needs signed artifact and exact CI',()=>{assert.equal(gate.verifyDelivery({...delivery(),scope:'android'}),false);assert.equal(gate.verifyDelivery(delivery()),true)});
+test('versioned Appwrite evidence and historical Worker evidence are accepted',()=>{
+ const path='/api/arquivos?caminho=auditorias%2Ffixture.json&versao=36b3014d-ac46-4ff8-b91c-73923699c36b';
+ const current='https://pgs-central.appwrite.network'+path;
+ const historical='https://pgs-central.lucianotoscano.workers.dev'+path;
+ for(const evidence of [current,historical]){
+  const d=delivery();
+  d.evidence=evidence;
+  d.test.evidence=evidence;
+  d.deployment.evidence=evidence;
+  assert.equal(gate.verifyDelivery(d),true);
+ }
+ assert.equal(gate.verifyDelivery({...delivery(),evidence:current.split('&')[0]}),false);
+ assert.equal(gate.verifyDelivery({...delivery(),evidence:'https://pgs-central.appwrite.network.example.com'+path}),false);
+});

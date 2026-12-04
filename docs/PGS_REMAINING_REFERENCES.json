@@ -1,19 +1,19 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2406,
-  "text_files": 1321,
-  "remaining_files": 1217,
-  "remaining_occurrences": 34745,
+  "tracked_files": 2405,
+  "text_files": 1320,
+  "remaining_files": 1216,
+  "remaining_occurrences": 34750,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26425,
-    "other": 3740,
+    "other": 3746,
     "release_history": 61,
     "tests": 1539,
-    "workflows": 769
+    "workflows": 768
   },
   "tracked_name_matches": [],
   "files": [
@@ -46,11 +46,6 @@
       "path": ".github/workflows/liveshare-ci.yml",
       "category": "workflows",
       "occurrences": 19
-    },
-    {
-      "path": ".github/workflows/liveshare-runtime-once.yml",
-      "category": "workflows",
-      "occurrences": 1
     },
     {
       "path": ".github/workflows/map-review-preview.yml",
@@ -215,7 +210,7 @@
     {
       "path": "AGENTS.md",
       "category": "other",
-      "occurrences": 13
+      "occurrences": 15
     },
     {
       "path": "CHANGELOG.md",
@@ -5565,12 +5560,12 @@
     {
       "path": "tools/central/gate-r715.mjs",
       "category": "other",
-      "occurrences": 5
+      "occurrences": 6
     },
     {
       "path": "tools/central/gate-r715.test.mjs",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 7
     },
     {
       "path": "tools/central/install-automation-activity.mjs",

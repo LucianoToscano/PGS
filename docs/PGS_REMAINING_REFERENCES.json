@@ -3,14 +3,14 @@
   "tracked_files": 2404,
   "text_files": 1319,
   "remaining_files": 1215,
-  "remaining_occurrences": 34631,
+  "remaining_occurrences": 34637,
   "remaining_by_category": {
     "documentation": 1960,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26424,
-    "other": 3722,
+    "other": 3728,
     "release_history": 61,
     "tests": 1535,
     "workflows": 769
@@ -5565,7 +5565,7 @@
     {
       "path": "tools/central/gate-r715.test.mjs",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 10
     },
     {
       "path": "tools/central/install-automation-activity.mjs",

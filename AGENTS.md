@@ -19,3 +19,25 @@ Melhorar, corrigir, aprimorar e enriquecer cada projeto a cada entrega. Preserva
 - Trabalho comprovadamente iniciado permanece em Andamento enquanto houver integração ou teste pendente. Prontas identifica código pronto para inclusão. Validar exige prova de entrega individual. Concluídas exige o aceite aplicável.
 - Cada retorno para etapa anterior deve ter ID, etapa anterior e nova, motivo concreto, evidência e próximo passo. Registrar a decisão técnica ou a linha “Motivo do retorno — …” nas notas. Preservar o progresso demonstrado e os aceites no histórico.
 - Mostrar mudanças no histórico em linguagem simples e com data e hora. Conferir os totais com as transições reais antes de anunciar progresso.
+
+## Endereços públicos do PGS
+
+| Interface | Endereço oficial |
+| --- | --- |
+| Central PGS · tarefas e histórico | https://pgs-central.appwrite.network/ |
+| Central PGS · prévia de efeitos | https://pgs-central.appwrite.network/efeitos-preview |
+| PGS Automation Studio · editor de fluxos | https://pgs-automation-studio.appwrite.network/ |
+
+Use os três endereços da tabela em menus, atalhos, documentação e mensagens das rotinas. O Automation Studio tem endereço próprio. Use a URL sem parâmetros de rastreamento como referência oficial.
+
+Os Workers do Cloudflare continuam atendendo suas rotinas e contratos de API. Para encaminhar visitantes dos endereços antigos, limite o redirecionamento à navegação de página por `GET` ou `HEAD` nestes pares exatos de host e caminho:
+
+| Host do Worker | Caminho | Destino |
+| --- | --- | --- |
+| `pgs-central.lucianotoscano.workers.dev` | `/` | https://pgs-central.appwrite.network/ |
+| `pgs-central.lucianotoscano.workers.dev` | `/efeitos-preview` | https://pgs-central.appwrite.network/efeitos-preview |
+| `pgs-automation-studio.lucianotoscano.workers.dev` | `/` | https://pgs-automation-studio.appwrite.network/ |
+
+Mantenha as chamadas de API, OAuth, MCP, webhooks, arquivos versionados, automações internas e referências históricas nas rotas que já as atendem. Antes de alterar a navegação no Cloudflare, confirme nos logs se as três rotas candidatas também recebem tráfego de integração. Valide o destino de cada página e confirme que as rotas de integração continuam atendendo os mesmos contratos.
+
+O catálogo de tarefas da Central grava pelo serviço oficial do Appwrite. Preserve a proteção de escrita do D1. Confirme alterações de roteamento do conector com uma gravação autenticada e releitura do histórico na revisão retornada.

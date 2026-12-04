@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2405,
-  "text_files": 1320,
-  "remaining_files": 1216,
-  "remaining_occurrences": 34727,
+  "tracked_files": 2407,
+  "text_files": 1322,
+  "remaining_files": 1218,
+  "remaining_occurrences": 34732,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26425,
-    "other": 3725,
+    "other": 3726,
     "release_history": 61,
-    "tests": 1536,
+    "tests": 1540,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -3403,6 +3403,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/src/dev/pgs/BackupPreviewCounts.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/BatchEvolutionSettings.java",
       "category": "other",
       "occurrences": 1
@@ -5026,6 +5031,11 @@
       "path": "pgs/test/test_backup_inventory_safety_java.py",
       "category": "tests",
       "occurrences": 6
+    },
+    {
+      "path": "pgs/test/test_backup_preview_counts_java.py",
+      "category": "tests",
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_battle_counter_native.py",

@@ -268,7 +268,11 @@ class NativeArtworkTest(unittest.TestCase):
         source = (NATIVE / 'native_artwork.cpp').read_text(encoding='utf-8')
         resolver = source.split('void *explorer_sprite_request(', 1)[1].split('// Acquire individual requests', 1)[0]
         self.assertIn('IAddressablesService', resolver)
-        self.assertIn('0x06000f2a', resolver)
+        self.assertNotIn('0x06000f2a', resolver)
+        self.assertIn('token(m)==token(definition)', resolver)
+        self.assertIn('"GetGenericArguments"', resolver)
+        self.assertIn('param!=ret', resolver)
+        self.assertIn('check(!definition);definition=m;', resolver)
         self.assertIn('"MakeGenericMethod"', resolver)
         self.assertIn('class_of("UnityEngine","Sprite")', resolver)
         self.assertIn('same_type(name_of(rt),kRequest)', resolver)

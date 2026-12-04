@@ -1422,18 +1422,29 @@ void *explorer_sprite_request(const PgsSharedMetadataOutput &md,const Key &key){
         check(++count<=4096);
         const char *n=fn<const char*(*)(void*)>(boot.meta.method_get_name)(m);
         if(!n||strcmp(n,"RequestAsset")||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=2||
-           !fn<bool(*)(void*)>(boot.meta.method_is_generic)(m)||
-           fn<uint32_t(*)(void*)>(symbol("method_get_token"))(m)!=0x06000f2a)continue;
+           !fn<bool(*)(void*)>(boot.meta.method_is_generic)(m))continue;
         uint32_t impl=0;
-        check(!(fn<uint32_t(*)(void*,uint32_t*)>(boot.meta.method_get_flags)(m,&impl)&16)&&
-              fn<void*(*)(void*)>(boot.meta.method_get_class)(m)==k&&!definition);
+        if((fn<uint32_t(*)(void*,uint32_t*)>(boot.meta.method_get_flags)(m,&impl)&16)||
+           fn<void*(*)(void*)>(boot.meta.method_get_class)(m)!=k)continue;
         auto first=fn<const void*(*)(void*,unsigned)>(boot.meta.method_get_param)(m,0);
-        check(first&&!fn<bool(*)(const void*)>(symbol("type_is_byref"))(first)&&name_of(first)=="System.Object");
-        definition=m;
+        auto second=fn<const void*(*)(void*,unsigned)>(boot.meta.method_get_param)(m,1);
+        auto result_type=fn<const void*(*)(void*)>(boot.meta.method_get_return_type)(m);
+        auto byref=fn<bool(*)(const void*)>(symbol("type_is_byref"));
+        if(!first||!second||!result_type||byref(first)||byref(second)||byref(result_type)||
+           name_of(first)!="System.Object")continue;
+        // Select a single generic request overload by its actual metadata
+        // signature. A metadata token from another game build is not identity.
+        const std::string param=name_of(second),ret=name_of(result_type);
+        const std::string prefix="Niantic.Holoholo.AssetRequests.IAssetRequest";
+        if(param!=ret||param.compare(0,prefix.size(),prefix)!=0)continue;
+        check(!definition);definition=m;
     }
     check(definition);
     Root reflected(fn<void*(*)(void*,void*)>(symbol("method_get_object"))(definition,k));
     check(assignable(class_of("System.Reflection","MethodInfo"),reflected.get())&&boolean(reflected.get(),"get_IsGenericMethodDefinition"));
+    Root generic_args(get(reflected.get(),"GetGenericArguments","System.Type[]"));
+    check(generic_args.get()!=nullptr&&fn<uintptr_t(*)(void*)>(symbol("array_length"))(generic_args.get())==1&&
+          fn<void*(*)(void*)>(symbol("class_get_element_class"))(klass(generic_args.get()))==class_of("System","Type"));
     auto sprite_class=class_of("UnityEngine","Sprite");
     Root sprite_type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(sprite_class)));
     auto type_class=class_of("System","Type");
@@ -1448,8 +1459,10 @@ void *explorer_sprite_request(const PgsSharedMetadataOutput &md,const Key &key){
     check(assignable(class_of("System.Reflection","MethodInfo"),closed.get())&&
           !boolean(closed.get(),"get_ContainsGenericParameters"));
     auto m=fn<void*(*)(void*)>(symbol("method_get_from_reflection"))(closed.get());
+    const auto token=fn<uint32_t(*)(void*)>(symbol("method_get_token"));
     check(m&&fn<bool(*)(void*)>(symbol("method_is_inflated"))(m)&&
-          fn<uint32_t(*)(void*)>(symbol("method_get_token"))(m)==0x06000f2a&&
+          fn<void*(*)(void*)>(boot.meta.method_get_class)(m)==k&&
+          token(definition)!=0&&token(m)==token(definition)&&
           fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)==2);
     auto rt=fn<const void*(*)(void*)>(boot.meta.method_get_return_type)(m);
     auto p0=fn<const void*(*)(void*,unsigned)>(boot.meta.method_get_param)(m,0);

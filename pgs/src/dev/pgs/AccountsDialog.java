@@ -22,6 +22,11 @@ final class AccountsDialog {
         Switch global=new Switch(ui);global.setContentDescription(I18n.t("Global settings"));global.setChecked(AccountProfiles.globalSettings());globalRow.addView(global);body.addView(globalRow);
         TextView globalNote=new TextView(ui);globalNote.setText(I18n.t("Every account uses the main account's settings. Each account's own settings come back when this is off."));
         globalNote.setPadding(0,0,0,pad/2);body.addView(globalNote);
+        EditText search=new EditText(ui);search.setSingleLine(true);search.setHint(I18n.t("Search"));
+        search.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        if(android.os.Build.VERSION.SDK_INT>=26)search.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+        body.addView(search);body.setFocusableInTouchMode(true);body.requestFocus();
         ScrollView scroll=new ScrollView(ui);LinearLayout rows=new LinearLayout(ui);rows.setOrientation(1);scroll.addView(rows);body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         AccountProfileStore store=AccountProfiles.store();
         java.util.ArrayList<Button> switches=new java.util.ArrayList<>();
@@ -31,11 +36,25 @@ final class AccountsDialog {
         java.util.LinkedHashMap<String,String> names=new java.util.LinkedHashMap<>();
         java.util.LinkedHashMap<String,Integer> ordinals=new java.util.LinkedHashMap<>();
         java.util.function.Function<String,String> display=id->privacy.display(names.get(id),ordinals.getOrDefault(id,0));
+        java.util.LinkedHashMap<String,LinearLayout> accountRows=new java.util.LinkedHashMap<>();
+        Runnable filter=()->{
+            if(Control.trainerPrivacy()!=privacy)return;
+            String query=search.getText().toString().trim().toLowerCase(Locale.ROOT);
+            for(java.util.Map.Entry<String,LinearLayout> e:accountRows.entrySet()){
+                String visible=display.apply(e.getKey());
+                e.getValue().setVisibility(query.isEmpty()||visible.toLowerCase(Locale.ROOT).contains(query)?android.view.View.VISIBLE:android.view.View.GONE);
+            }
+        };
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){filter.run();}
+            public void afterTextChanged(android.text.Editable s){}
+        });
         Runnable marks=()->{if(Control.trainerPrivacy()!=privacy)return;for(java.util.Map.Entry<String,TextView> e:labels.entrySet())e.getValue().setText(title(e.getKey(),display.apply(e.getKey())));
             for(java.util.Map.Entry<String,Button> e:mains.entrySet())e.getValue().setVisibility(e.getKey().equals(AccountProfiles.mainId())?android.view.View.GONE:android.view.View.VISIBLE);};
         if(store!=null)for(AccountProfileStore.Profile profile:store.list()){
             LinearLayout row=new LinearLayout(ui);row.setOrientation(1);row.setPadding(0,pad/2,0,pad/2);
-            names.put(profile.id,profile.label);ordinals.put(profile.id,ordinals.size()+1);
+            names.put(profile.id,profile.label);ordinals.put(profile.id,ordinals.size()+1);accountRows.put(profile.id,row);
             TextView label=new TextView(ui);label.setText(title(profile.id,display.apply(profile.id)));label.setTextSize(17);row.addView(label);
             labels.put(profile.id,label);
             if(!privacy.privateMode())try{android.util.AtomicFile f=new android.util.AtomicFile(store.dataFile(profile.id,"pgs-location-state-v1.txt"));
@@ -52,7 +71,11 @@ final class AccountsDialog {
                     .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Save"),(d,w)->{
                         if(Control.trainerPrivacy()!=privacy)return;
                         String value=name.getText().toString();
-                        AccountProfiles.rename(profile.id,value,()->{names.put(profile.id,value);if(Control.trainerPrivacy()==privacy)label.setText(title(profile.id,display.apply(profile.id)));});
+                        AccountProfiles.rename(profile.id,value,()->{
+                            AccountProfileStore.Profile saved=store.get(profile.id);
+                            if(saved==null||Control.trainerPrivacy()!=privacy)return;
+                            names.put(profile.id,saved.label);label.setText(title(profile.id,display.apply(profile.id)));filter.run();
+                        });
                     }).create());
             });
             Button makeMain=new Button(ui);makeMain.setText(I18n.t("Make main"));actions.addView(makeMain);mains.put(profile.id,makeMain);
@@ -70,7 +93,7 @@ final class AccountsDialog {
                         AccountProfiles.deleteTakesSettings(profile.id)?"\n\n"+display.apply(AccountProfiles.currentId())+" becomes the main account and keeps the global settings in use now, replacing its own saved settings.":""))
                     .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Delete"),(d,w)->{
                         if(Control.trainerPrivacy()!=privacy)return;
-                        AccountProfiles.delete(activity,profile.id,()->{switches.remove(change);deletions.remove(delete);rows.removeView(row);labels.remove(profile.id);mains.remove(profile.id);marks.run();});
+                        AccountProfiles.delete(activity,profile.id,()->{switches.remove(change);deletions.remove(delete);rows.removeView(row);accountRows.remove(profile.id);names.remove(profile.id);labels.remove(profile.id);mains.remove(profile.id);marks.run();filter.run();});
                     }).create());
             });
         }

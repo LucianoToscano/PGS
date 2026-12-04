@@ -192,19 +192,25 @@ public class AssetManagerTest {
     check(PgsAssetManager.artworkRetryDelay(PgsAssetManager.GameArt.EXPLORER_DEVICE)==5_000_000_000L,"Explorer device retry bounded");
     check(PgsAssetManager.artworkRetryDelay(PgsAssetManager.GameArt.EXPLORER_BACKGROUND)==5_000_000_000L,"Explorer background retry bounded");
     Object device=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_DEVICE,"map-device");
-    byte[] unreadable=java.nio.ByteBuffer.allocate(28).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        .putInt(0x32524150).putInt(14).putInt(0).putInt(0).putInt(0).putInt(10).putInt(0).array();
+    byte[] guid="37d25b9bd408745ed91fcecaa87e51c0".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+    byte[] unreadable=java.nio.ByteBuffer.allocate(28+guid.length).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(14).putInt(0).putInt(0).putInt(0).putInt(10).putInt(guid.length).put(guid).array();
     check(!(Boolean)accept.invoke(null,next,device,unreadable),"Failure frame cannot publish pixels");
     check(PgsAssetManager.explorerDiagnostic().contains("icon=D10"),"Specific failure stage retained");
-    unreadable[20]=17;
+    unreadable[20]=19;
+    check(!(Boolean)accept.invoke(null,next,device,unreadable),"Generic binding unavailable cannot publish pixels");
+    check(PgsAssetManager.explorerDiagnostic().contains("icon=D19"),"Direct loader binding stage retained");
+    unreadable[20]=21;
     check(!(Boolean)accept.invoke(null,next,device,unreadable),"Invalid failure code rejected");
     check(PgsAssetManager.explorerDiagnostic().contains("icon=D90"),"Invalid stage reported as invalid frame");
     unreadable[20]=10;
     check(!(Boolean)accept.invoke(null,session,device,unreadable),"Stale failure rejected");
     check(PgsAssetManager.explorerDiagnostic().contains("icon=D90"),"Stale failure cannot replace current diagnostic");
-    byte[] devicePacket=java.nio.ByteBuffer.allocate(32).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        .putInt(0x32524150).putInt(14).putInt(0).putInt(0).putInt(1).putInt(1).putInt(0)
+    byte[] devicePacket=java.nio.ByteBuffer.allocate(32+guid.length).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(14).putInt(0).putInt(0).putInt(1).putInt(1).putInt(guid.length).put(guid)
         .put(new byte[]{1,2,3,(byte)255}).array();
+    byte[] wrongGuid=devicePacket.clone();wrongGuid[28]=(byte)'0';
+    check(!(Boolean)accept.invoke(null,next,device,wrongGuid),"Different original asset GUID rejected");
     check((Boolean)accept.invoke(null,next,device,devicePacket),"Verified device pixels accepted");
     check(PgsAssetManager.explorerDiagnostic().contains("icon=OK"),"Successful receipt replaces failure");
     PgsAssetManager.setExplorerHudVisible(true);

@@ -3,16 +3,16 @@
   "tracked_files": 2405,
   "text_files": 1320,
   "remaining_files": 1216,
-  "remaining_occurrences": 34725,
+  "remaining_occurrences": 34727,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26424,
+    "native": 26425,
     "other": 3725,
     "release_history": 61,
-    "tests": 1535,
+    "tests": 1536,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -1965,7 +1965,7 @@
     {
       "path": "pgs/native/native_artwork.cpp",
       "category": "native",
-      "occurrences": 40
+      "occurrences": 41
     },
     {
       "path": "pgs/native/native_artwork.h",
@@ -5000,7 +5000,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 163
+      "occurrences": 164
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -6100,9 +6100,9 @@
   ],
   "abbreviations": {
     "remaining_files": 638,
-    "remaining_occurrences": 26904,
+    "remaining_occurrences": 26906,
     "by_form": {
-      "camelcase": 6054,
+      "camelcase": 6056,
       "lowercase": 4299,
       "uppercase": 16551
     },
@@ -8496,9 +8496,9 @@
       },
       {
         "path": "pgs/native/native_artwork.cpp",
-        "occurrences": 37,
+        "occurrences": 38,
         "by_form": {
-          "camelcase": 12,
+          "camelcase": 13,
           "lowercase": 24,
           "uppercase": 1
         }
@@ -10786,9 +10786,9 @@
       },
       {
         "path": "pgs/test/test_asset_manager_java.py",
-        "occurrences": 154,
+        "occurrences": 155,
         "by_form": {
-          "camelcase": 154
+          "camelcase": 155
         }
       },
       {

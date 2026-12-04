@@ -181,8 +181,8 @@ bool enum_value(const void *t,int32_t value){
     }
     return false;
 }
-// Explorer routes read the unique existing, visible native button.
-// No service resolution/instantiation, activation, UI mutation or asset release.
+// Explorer geometry, background and badge routes read the existing native button.
+// The device sprite itself is independently requested by its exact catalog GUID.
 bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes,const Color *tint=nullptr);
 bool unity_alive(void *o){
     if(!o)return false;
@@ -331,7 +331,7 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
         check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
         return read_sprite(sprite.get(),crop,bytes,&tint);
     }
-    check(key.kind==EXPLORER_MAP_DEVICE||key.kind==EXPLORER_MAP_LAYOUT||key.kind==EXPLORER_MAP_BADGE);
+    check(key.kind==EXPLORER_MAP_LAYOUT||key.kind==EXPLORER_MAP_BADGE);
     work.explorerFailure=7;
     Root sprite(get(view.get(),"get_CurrentIconSprite","UnityEngine.Sprite"));
     check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
@@ -395,8 +395,7 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
         for(size_t i=0;i<8;i++){uint32_t bits=0;memcpy(&bits,&values[i],4);put32(bytes,i*4,bits);}
         crop={0,0,w,h};return true;
     }
-    // Keep the borrowed object rooted until the bounded snapshot completes.
-    return read_sprite(sprite.get(),crop,bytes);
+    return false; // Device art never depends on a live button or its getter.
 }
 // Exact metadata chain: BaseInteractiveMapButton.animIconVisibilityController
 // -> MapGridIconAnimVisibilityController.canvasGroup. This lease is distinct
@@ -1400,8 +1399,76 @@ void tick_handoff(uint64_t current,uint64_t now,const PgsSharedMetadataOutput &m
     }catch(...){release_handoff();handoff_retry=now+1000;}
 }
 constexpr const char *kRequest="Niantic.Holoholo.AssetRequests.IAssetRequest`1<UnityEngine.Sprite>";
+// Exact 0.439.0 catalog: the GUID maps to one Sprite and one Texture2D.
+// Resolve the game's own RequestAsset<Sprite>(Object,IAssetRequest<Sprite>),
+// not the item SKU lookup, a generic texture, or the current visible widget.
+// The method is closed through the managed reflection API; no guessed offsets,
+// generic code pointer, or arbitrary addressable key is accepted.
+void *explorer_sprite_request(const PgsSharedMetadataOutput &md,const Key &key){
+    check(key.kind==EXPLORER_MAP_DEVICE&&valid_key(key));
+    work.explorerFailure=17;
+    Root svc(service(md,"Niantic.Holoholo.Assets","IAddressablesService"));
+    check(exact(svc.get(),"Niantic.Holoholo.Assets","AddressablesService"));
+    work.explorerFailure=18;
+    check(boolean(svc.get(),"get_AddressablesInitializedSuccessfully"));
+    Root address(fn<void*(*)(const char*)>(boot.runtime.string_new)(key.name.c_str()));
+    check(exact(address.get(),"System","String"));
+    void *valid_args[]={address.get()};
+    check(unbox<uint8_t>(invoke(method(klass(svc.get()),"IsAddressValid","System.Boolean",{"System.String"}),svc.get(),valid_args),"System","Boolean")!=0);
+    work.explorerFailure=19;
+    auto k=klass(svc.get());void *iter=nullptr,*definition=nullptr;
+    unsigned count=0;
+    while(auto m=fn<void*(*)(void*,void**)>(boot.meta.class_get_methods)(k,&iter)){
+        check(++count<=4096);
+        const char *n=fn<const char*(*)(void*)>(boot.meta.method_get_name)(m);
+        if(!n||strcmp(n,"RequestAsset")||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=2||
+           !fn<bool(*)(void*)>(boot.meta.method_is_generic)(m)||
+           fn<uint32_t(*)(void*)>(symbol("method_get_token"))(m)!=0x06000f2a)continue;
+        uint32_t impl=0;
+        check(!(fn<uint32_t(*)(void*,uint32_t*)>(boot.meta.method_get_flags)(m,&impl)&16)&&
+              fn<void*(*)(void*)>(boot.meta.method_get_class)(m)==k&&!definition);
+        auto first=fn<const void*(*)(void*,unsigned)>(boot.meta.method_get_param)(m,0);
+        check(first&&!fn<bool(*)(const void*)>(symbol("type_is_byref"))(first)&&name_of(first)=="System.Object");
+        definition=m;
+    }
+    check(definition);
+    Root reflected(fn<void*(*)(void*,void*)>(symbol("method_get_object"))(definition,k));
+    check(assignable(class_of("System.Reflection","MethodInfo"),reflected.get())&&boolean(reflected.get(),"get_IsGenericMethodDefinition"));
+    auto sprite_class=class_of("UnityEngine","Sprite");
+    Root sprite_type(fn<void*(*)(void*)>(symbol("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(sprite_class)));
+    auto type_class=class_of("System","Type");
+    check(assignable(type_class,sprite_type.get()));
+    Root types(fn<void*(*)(void*,uintptr_t)>(symbol("array_new"))(type_class,1));
+    check(types.get()!=nullptr&&fn<uintptr_t(*)(void*)>(symbol("array_length"))(types.get())==1&&
+          fn<void*(*)(void*)>(symbol("class_get_element_class"))(klass(types.get()))==type_class);
+    int32_t index=0;void *set_args[]={sprite_type.get(),&index};
+    invoke(method(klass(types.get()),"SetValue","System.Void",{"System.Object","System.Int32"}),types.get(),set_args);
+    void *close_args[]={types.get()};
+    Root closed(invoke(method(klass(reflected.get()),"MakeGenericMethod","System.Reflection.MethodInfo",{"System.Type[]"}),reflected.get(),close_args));
+    check(assignable(class_of("System.Reflection","MethodInfo"),closed.get())&&
+          !boolean(closed.get(),"get_ContainsGenericParameters"));
+    auto m=fn<void*(*)(void*)>(symbol("method_get_from_reflection"))(closed.get());
+    check(m&&fn<bool(*)(void*)>(symbol("method_is_inflated"))(m)&&
+          fn<uint32_t(*)(void*)>(symbol("method_get_token"))(m)==0x06000f2a&&
+          fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)==2);
+    auto rt=fn<const void*(*)(void*)>(boot.meta.method_get_return_type)(m);
+    auto p0=fn<const void*(*)(void*,unsigned)>(boot.meta.method_get_param)(m,0);
+    auto p1=fn<const void*(*)(void*,unsigned)>(boot.meta.method_get_param)(m,1);
+    check(rt&&p0&&p1&&!fn<bool(*)(const void*)>(symbol("type_is_byref"))(rt)&&
+          !fn<bool(*)(const void*)>(symbol("type_is_byref"))(p0)&&!fn<bool(*)(const void*)>(symbol("type_is_byref"))(p1)&&
+          same_type(name_of(rt),kRequest)&&name_of(p0)=="System.Object"&&same_type(name_of(p1),kRequest));
+    auto rc=fn<void*(*)(const void*)>(boot.meta.class_from_type)(rt);
+    check(rc&&method(rc,"Release","System.Void",{})&&method(rc,"get_Released","System.Boolean",{}));
+    work.explorerFailure=20;
+    // Null previous request allocates our own request, exactly as the species
+    // loader does. It is rooted, polled and released by the shared mailbox.
+    void *args[]={address.get(),nullptr};
+    return invoke(m,svc.get(),args);
+}
 // Acquire individual requests, never GetCachedSprite or ReleaseCachedSprites.
 void *request(const PgsSharedMetadataOutput &md,const Key &key,bool &direct){
+    direct=false;
+    if(key.kind==EXPLORER_MAP_DEVICE)return explorer_sprite_request(md,key);
     const char *ns=nullptr,*cls=nullptr,*name=nullptr;
     int32_t id=key.id;float km=float(id);uint8_t b0=key.flags&1,b1=(key.flags>>1)&1;
     void *args[4]={};void *method_info=nullptr;direct=false;
@@ -1667,7 +1734,7 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
             Crop c{};std::vector<uint8_t> out;
             check(pgs_map_hud_visible&&pgs_map_hud_visible()&&read_explorer_marker(c,out));finish(c,out);return;
         }
-        if(work.key.kind==EXPLORER_MAP_DEVICE||work.key.kind==EXPLORER_MAP_BACKGROUND||work.key.kind==EXPLORER_MAP_LAYOUT||work.key.kind==EXPLORER_MAP_BADGE){
+        if(work.key.kind==EXPLORER_MAP_BACKGROUND||work.key.kind==EXPLORER_MAP_LAYOUT||work.key.kind==EXPLORER_MAP_BADGE){
             Crop c{};std::vector<uint8_t> out;
             check(read_explorer(work.key,c,out));finish(c,out);return;
         }
@@ -1677,8 +1744,15 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
             if(direct){Crop c{};std::vector<uint8_t> out;check(read_sprite(req.get(),c,out));finish(c,out);return;}
             work.request=req.detach();
         }
+        if(work.key.kind==EXPLORER_MAP_DEVICE)work.explorerFailure=20;
         void *sprite=loaded(target(work.request));
-        if(sprite){Crop c{};std::vector<uint8_t> out;check(read_sprite(sprite,c,out));finish(c,out);}
+        if(sprite){
+            // Identity derives from the exact typed catalog request, not from
+            // the display name of whichever widget happens to be visible.
+            Root art(sprite);
+            if(work.key.kind==EXPLORER_MAP_DEVICE)check(unity_alive(art.get()));
+            Crop c{};std::vector<uint8_t> out;check(read_sprite(art.get(),c,out));finish(c,out);
+        }
     }catch(...){
         if(work.epoch){try{finish({},{});}catch(...){cancel();std::lock_guard<std::mutex> lock(mailbox);running=false;}}
     }

@@ -1,7 +1,7 @@
 package dev.pgs;
 
-import java.util.Calendar;
-import java.util.GregorianCalendar;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.TimeZone;
 import java.util.Objects;
 
@@ -17,14 +17,10 @@ final class CalendarMonthWindow {
      */
     static CalendarMonthWindow at(long now, TimeZone zone, long observedFrom, long observedTo) {
         if (now<=0) throw new IllegalArgumentException("Invalid time");
-        Calendar c=new GregorianCalendar((TimeZone)Objects.requireNonNull(zone).clone());
-        c.setTimeInMillis(now);
-        c.set(Calendar.DAY_OF_MONTH,1);
-        c.set(Calendar.HOUR_OF_DAY,0);
-        c.set(Calendar.MINUTE,0);
-        c.set(Calendar.SECOND,0);
-        c.set(Calendar.MILLISECOND,0);
-        long start=c.getTimeInMillis();
+        // atStartOfDay selects the first valid instant, including an overlapping or missing midnight.
+        ZoneId zoneId=Objects.requireNonNull(zone).toZoneId();
+        long start=Instant.ofEpochMilli(now).atZone(zoneId).toLocalDate().withDayOfMonth(1)
+            .atStartOfDay(zoneId).toInstant().toEpochMilli();
         long covered=0;
         if (observedFrom>0 && observedTo>=observedFrom && observedTo<=now) {
             covered=Math.max(0, observedTo-Math.max(start,observedFrom));

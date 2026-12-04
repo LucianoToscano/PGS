@@ -27,6 +27,15 @@ public final class PocketModePolicyTest {
         check(p.shouldDim(13500));
         p.reset();
         check(!p.shouldDim(15000));
+        int requested = 0b0111;
+        int prior = 0b1001;
+        int added = PocketModePolicy.addedUiFlags(prior, requested);
+        check(added == 0b0110);
+        check(PocketModePolicy.restoreUiFlags(prior | requested, added) == prior);
+        check(PocketModePolicy.restoreUiFlags(0b10111, added) == 0b10001);
+        check(PocketModePolicy.restoreUiFlags(0b1001, added) == prior);
+        check(PocketModePolicy.addedUiFlags(requested, requested) == 0);
+        check(PocketModePolicy.restoreUiFlags(requested, 0) == requested);
         System.out.println("PocketModePolicyTest: PASS");
     }
 }

@@ -59,6 +59,7 @@ const en = {
   guide: {
     number: 'Guides', title: 'Feature guides',
     lead: "Step-by-step how-tos for PGS’s catching, location, automation, and personalisation features. Open any guide to find the option and learn how to use it.",
+    documentationIndex: 'Documentation index (GitHub)',
     preparing: 'The feature guides are being prepared. In the meantime,',
     returnHome: 'return to the homepage', searchLabel: 'Search guides',
     searchPlaceholder: 'Search by name or topic', one: 'guide', many: 'guides',
@@ -135,6 +136,7 @@ const ptBR = {
   guide: {
     number: 'Guias', title: 'Guias de recursos',
     lead: 'Instruções passo a passo para captura, localização, automação e personalização do PGS. Abra um guia para localizar a opção e aprender a usá-la.',
+    documentationIndex: 'Índice de documentação (GitHub)',
     preparing: 'Os guias estão sendo preparados. Enquanto isso,',
     returnHome: 'volte à página inicial', searchLabel: 'Buscar guias',
     searchPlaceholder: 'Pesquise por nome ou assunto', one: 'guia', many: 'guias',

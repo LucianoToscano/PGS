@@ -220,7 +220,7 @@ final class PgsAssetManager {
                     if(!identity.startsWith("egg-"))return null;
                     kind=13;id=Integer.parseInt(identity.substring(4));
                     if(id<1||id>100000||!identity.equals("egg-"+id))return null;break;
-                case EXPLORER_DEVICE:if(!identity.equals("map-device"))return null;kind=14;break;
+                case EXPLORER_DEVICE:if(!identity.equals("map-device"))return null;kind=14;name="37d25b9bd408745ed91fcecaa87e51c0";break;
                 case EXPLORER_BACKGROUND:
                     if(!identity.equals("map-on")&&!identity.equals("map-off"))return null;
                     kind=15;flags=identity.equals("map-on")?1:0;break;
@@ -363,7 +363,7 @@ final class PgsAssetManager {
         for(int i=0;i<nameSize;i++)if((b.get()&255)!=req.name.charAt(i))return false;
         // A zero-width, payload-free frame is an unavailable result, never pixels.
         // The native worker uses its height slot for a bounded failure stage only on Explorer routes.
-        if(explorerArt(req.art)&&w==0&&h>=1&&h<=16&&!b.hasRemaining()){
+        if(explorerArt(req.art)&&w==0&&h>=1&&h<=(req.art==GameArt.EXPLORER_DEVICE?20:16)&&!b.hasRemaining()){
             noteExplorerFailure(session,req,h);return false;
         }
         if(req.art==GameArt.EXPLORER_TARGET_ART){

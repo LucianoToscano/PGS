@@ -3,6 +3,14 @@ const id = v => typeof v === 'string' && /^[a-zA-Z0-9_.:-]{1,128}$/.test(v);
 const plainText = (v, max = 160) => typeof v === 'string' && v.length >= 1 && v.length <= max && !/[\x00-\x1f\x7f]/.test(v);
 const number = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 const integer = (v, lo, hi) => Number.isInteger(v) && number(v, lo, hi);
+// Array.every skips holes; require each index to be present before canonicalizing.
+const denseIntegers = (v, min, max, lo, hi) => {
+  if (!Array.isArray(v) || v.length < min || v.length > max) return false;
+  for (let i = 0; i < v.length; i++) {
+    if (!Object.prototype.hasOwnProperty.call(v, i) || !integer(v[i], lo, hi)) return false;
+  }
+  return true;
+};
 const fields = (v, names) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => names.includes(k));
 const COMMON = ['kind','id','source','observedAt','expiresAt','lat','lon'];
 const QUEST_REWARDS = new Set(['pokemon','item','stardust','mega_energy','candy','pokecoin']);
@@ -21,7 +29,7 @@ export function normalizeRadar(record, {now, approvedSources} = {}) {
   if (record.kind === 'spawn') {
     if (!fields(record,[...COMMON,'dex','form','iv','precision','cp','level']) || !integer(record.dex,1,1025) || !['encounter','spot'].includes(record.precision)) return null;
     if (record.form !== undefined && record.form !== null && !integer(record.form,0,65535)) return null;
-    if (record.iv !== undefined && record.iv !== null && (!Array.isArray(record.iv) || record.iv.length !== 3 || !record.iv.every(v => integer(v,0,15)))) return null;
+    if (record.iv !== undefined && record.iv !== null && !denseIntegers(record.iv,3,3,0,15)) return null;
     if (record.cp !== undefined && record.cp !== null && !integer(record.cp,10,10000)) return null;
     if (record.level !== undefined && record.level !== null && (!number(record.level,1,55) || !Number.isInteger(record.level * 2))) return null;
     const out = {...base,dex:record.dex,form:record.form ?? null,iv:record.iv ? [...record.iv] : null,precision:record.precision};
@@ -59,7 +67,7 @@ export function normalizeRadar(record, {now, approvedSources} = {}) {
   }
   if (record.kind === 'rocket') {
     if (!fields(record,[...COMMON,'stopId','category','characterId','lineupDex']) || !id(record.stopId) || !ROCKET_CATEGORIES.has(record.category) || !id(record.characterId)) return null;
-    if (record.lineupDex !== undefined && record.lineupDex !== null && (!Array.isArray(record.lineupDex) || record.lineupDex.length < 1 || record.lineupDex.length > 3 || !record.lineupDex.every(v => integer(v,1,1025)))) return null;
+    if (record.lineupDex !== undefined && record.lineupDex !== null && !denseIntegers(record.lineupDex,1,3,1,1025)) return null;
     return {...base,stopId:record.stopId,category:record.category,characterId:record.characterId,lineupDex:record.lineupDex ? [...record.lineupDex] : null};
   }
   if (record.kind === 'power_spot') {

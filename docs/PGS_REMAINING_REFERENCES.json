@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2404,
-  "text_files": 1319,
-  "remaining_files": 1214,
-  "remaining_occurrences": 34627,
+  "tracked_files": 2405,
+  "text_files": 1320,
+  "remaining_files": 1216,
+  "remaining_occurrences": 34725,
   "remaining_by_category": {
-    "documentation": 1960,
+    "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26424,
-    "other": 3718,
+    "other": 3725,
     "release_history": 61,
     "tests": 1535,
     "workflows": 769
@@ -381,6 +381,11 @@
       "path": "docs/PGS_VERSION_MONITOR.md",
       "category": "documentation",
       "occurrences": 11
+    },
+    {
+      "path": "docs/PGS_WIKI_INDEX.md",
+      "category": "documentation",
+      "occurrences": 91
     },
     {
       "path": "docs/ROOTED.md",
@@ -6013,6 +6018,11 @@
       "occurrences": 2
     },
     {
+      "path": "website/src/components/GuideIndex.jsx",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "website/src/components/Header.jsx",
       "category": "other",
       "occurrences": 4
@@ -6075,7 +6085,7 @@
     {
       "path": "website/tests/guides.spec.js",
       "category": "other",
-      "occurrences": 6
+      "occurrences": 12
     },
     {
       "path": "website/tests/site.spec.js",
@@ -6089,13 +6099,13 @@
     }
   ],
   "abbreviations": {
+    "remaining_files": 638,
+    "remaining_occurrences": 26904,
     "by_form": {
       "camelcase": 6054,
       "lowercase": 4299,
-      "uppercase": 16546
+      "uppercase": 16551
     },
-    "remaining_files": 635,
-    "remaining_occurrences": 26899,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -6116,6 +6126,7 @@
       "docs/PGS_V009_P0_BACKUP_INVENTORY.md",
       "docs/PGS_V039_LOCALIZATION.md",
       "docs/PGS_VERSION_MONITOR.md",
+      "docs/PGS_WIKI_INDEX.md",
       "docs/en/PGS_LANGUAGES.md",
       "docs/en/PGS_REPOSITORY_SETTINGS.md",
       "docs/en/PGS_TECHNICAL_MIGRATION.md",
@@ -6552,6 +6563,13 @@
         },
         "occurrences": 3,
         "path": "docs/PGS_VERSION_MONITOR.md"
+      },
+      {
+        "path": "docs/PGS_WIKI_INDEX.md",
+        "occurrences": 2,
+        "by_form": {
+          "uppercase": 2
+        }
       },
       {
         "by_form": {
@@ -11312,6 +11330,20 @@
         },
         "occurrences": 2,
         "path": "tools/test_pgs_version_monitor.py"
+      },
+      {
+        "path": "website/src/components/GuideIndex.jsx",
+        "occurrences": 1,
+        "by_form": {
+          "uppercase": 1
+        }
+      },
+      {
+        "path": "website/tests/guides.spec.js",
+        "occurrences": 2,
+        "by_form": {
+          "uppercase": 2
+        }
       }
     ]
   }

@@ -3,16 +3,16 @@
   "tracked_files": 2405,
   "text_files": 1320,
   "remaining_files": 1216,
-  "remaining_occurrences": 34727,
+  "remaining_occurrences": 34732,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26425,
-    "other": 3725,
+    "other": 3727,
     "release_history": 61,
-    "tests": 1536,
+    "tests": 1539,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -3820,7 +3820,7 @@
     {
       "path": "pgs/src/dev/pgs/LogExport.java",
       "category": "other",
-      "occurrences": 13
+      "occurrences": 15
     },
     {
       "path": "pgs/src/dev/pgs/LogTail.java",
@@ -5000,7 +5000,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 164
+      "occurrences": 167
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -6099,10 +6099,10 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 638,
-    "remaining_occurrences": 26906,
+    "remaining_files": 639,
+    "remaining_occurrences": 26910,
     "by_form": {
-      "camelcase": 6056,
+      "camelcase": 6060,
       "lowercase": 4299,
       "uppercase": 16551
     },
@@ -10679,6 +10679,13 @@
         "path": "pgs/src/dev/pgs/LiveShareDialog.java"
       },
       {
+        "path": "pgs/src/dev/pgs/LogExport.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
+      },
+      {
         "path": "pgs/src/dev/pgs/MapPoiLayer.java",
         "occurrences": 3,
         "by_form": {
@@ -10786,9 +10793,9 @@
       },
       {
         "path": "pgs/test/test_asset_manager_java.py",
-        "occurrences": 155,
+        "occurrences": 158,
         "by_form": {
-          "camelcase": 155
+          "camelcase": 158
         }
       },
       {

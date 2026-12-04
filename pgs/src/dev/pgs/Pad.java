@@ -331,7 +331,7 @@ public final class Pad {
         @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
             return hasNativeSlot() && super.dispatchTouchEvent(event);
         }
-        protected void onDraw(Canvas canvas){super.onDraw(canvas);if(!hasNativeSlot())return;canvas.save();canvas.scale(getWidth()/54f,getHeight()/54f);
+        protected void onDraw(Canvas canvas){super.onDraw(canvas);
             // Native-first: both palette variants have independent session-scoped keys.
             // Select by VGP state, never the official device's gameplay state.
             Bitmap original=PgsAssetManager.explorerMapDevice();
@@ -340,6 +340,8 @@ public final class Pad {
             // Prefetch the other exact native palette only while this HUD is visible.
             // The shared bounded mailbox deduplicates pending requests.
             if(getVisibility()==View.VISIBLE)PgsAssetManager.explorerMapBackground(!active);
+            if(!hasNativeSlot())return;
+            canvas.save();canvas.scale(getWidth()/54f,getHeight()/54f);
             boolean nativeBackground=original!=null&&background!=null&&background.getWidth()>0&&background.getHeight()>0;
             PgsAssetManager.ExplorerLayout v=nativeLayout;
             if(nativeBackground&&v!=null&&v.fresh(parent.getWidth(),parent.getHeight(),System.nanoTime())){

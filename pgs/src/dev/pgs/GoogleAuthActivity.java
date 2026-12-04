@@ -19,25 +19,23 @@ public final class GoogleAuthActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        handleRedirect(getIntent());
-        returnToGame();
+        if (handleRedirect(getIntent())) returnToGame();
         finish();
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        handleRedirect(intent);
-        returnToGame();
+        if (handleRedirect(intent)) returnToGame();
         finish();
     }
 
-    // Only the expected callback is acted on; GoogleBrowserAuth validates the scheme, path, and state
+    // Only a recognized callback may bring the game forward; GoogleBrowserAuth validates scheme, path, and state
     // and ignores anything unrelated. The URI is deliberately not logged.
-    private void handleRedirect(Intent intent) {
-        if (intent == null) return;
+    private boolean handleRedirect(Intent intent) {
+        if (intent == null) return false;
         Uri data = intent.getData();
-        if (data != null) GoogleBrowserAuth.handleRedirect(data);
+        return data != null && GoogleBrowserAuth.handleRedirect(data);
     }
 
     // Brings the existing game task to the front without clearing its state. In the instrumented host

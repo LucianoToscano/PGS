@@ -17,7 +17,7 @@ import tempfile
 import zipfile
 
 from game_update import current_profile
-from pgs_build_request import REPOSITORY, authorize, load_request
+from pgs_build_request import REPOSITORY, TAG, authorize, load_request
 
 
 def github_env():
@@ -81,8 +81,19 @@ def releases(cli, env):
 
 
 def require_unused_target(cli, env, request):
-    if any(row.get("tag_name") == request.tag for row in releases(cli, env)):
-        raise ValueError("Candidate release already exists; never overwrite a previous candidate")
+    target = tuple(map(int, TAG.fullmatch(request.tag).groups()))
+    for row in releases(cli, env):
+        tag = row.get("tag_name")
+        if not isinstance(tag, str):
+            raise ValueError("Unexpected candidate release tag")
+        archived = re.fullmatch(r"archive/(v[0-9]+\.[0-9]+\.[0-9]+)-code-[0-9]+", tag)
+        parsed = TAG.fullmatch(archived.group(1) if archived else tag)
+        if parsed and tuple(map(int, parsed.groups())) >= target:
+            # Legacy same-version archival is parseable for historical tests;
+            # authorize() no longer permits another such build.
+            if archived and tag == request.archive_tag and not request.superseded_version:
+                continue
+            raise ValueError("Candidate version is already allocated or a newer version exists")
     refs = parse_json(run_gh(cli, env, ["api", f"repos/{REPOSITORY}/git/matching-refs/tags/{request.tag}"]))
     if not isinstance(refs, list) or any(not isinstance(row, dict) for row in refs):
         raise ValueError("Unexpected tag metadata")
@@ -114,31 +125,31 @@ def superseded_draft(cli, env, request):
     if not request.superseded_id or request.superseded_source == env.get("GITHUB_SHA"):
         raise ValueError("Superseding source must be a distinct commit")
     rows = releases(cli, env)
-    matches = [r for r in rows if r.get("tag_name") in (request.tag, request.archive_tag)]
+    matches = [r for r in rows if r.get("tag_name") in (request.prior_draft_tag, request.archive_tag)]
     if len(matches) != 1:
         raise ValueError("Supersession draft is missing or ambiguous")
     row = matches[0]
     if (row.get("id") != request.superseded_id or row.get("draft") is not True
             or row.get("target_commitish") != request.superseded_source):
         raise ValueError("Supersession cannot alter a public or different release")
-    for tag in (request.tag, request.archive_tag):
+    for tag in (request.prior_draft_tag, request.archive_tag):
         refs = parse_json(run_gh(cli, env, ["api", f"repos/{REPOSITORY}/git/matching-refs/tags/{tag}"]))
         if not isinstance(refs, list) or any(not isinstance(r, dict) for r in refs):
             raise ValueError("Unexpected tag metadata")
         if any(r.get("ref") == "refs/tags/" + tag for r in refs):
             raise ValueError("A real Git tag must never be reused or archived by this flow")
     assets = retained_asset_identity(row)
-    if (set(assets) != set(request.names) | set(ROOT_NAMES)
-            or assets[request.asset][1] <= 100_000_000
-            or assets[request.asset][2] != "sha256:" + request.superseded_digest):
+    if (set(assets) != set(request.prior_draft_names) | set(ROOT_NAMES)
+            or assets[request.prior_draft_asset][1] <= 100_000_000
+            or assets[request.prior_draft_asset][2] != "sha256:" + request.superseded_digest):
         raise ValueError("Superseded draft assets do not match the requested candidate")
     receipt = parse_json(run_gh(cli, env, ["api", "-H", "Accept: application/octet-stream",
                          f"repos/{REPOSITORY}/releases/assets/{assets['PGS.json'][0]}"]))
-    if (not isinstance(receipt, dict) or receipt.get("pgs_version") != request.tag
-            or receipt.get("release_asset") != request.asset
+    if (not isinstance(receipt, dict) or receipt.get("pgs_version") != request.prior_draft_tag
+            or receipt.get("release_asset") != request.prior_draft_asset
             or receipt.get("version_code") != request.superseded_code
             or receipt.get("sha256") != request.superseded_digest
-            or receipt.get("bytes") != assets[request.asset][1]
+            or receipt.get("bytes") != assets[request.prior_draft_asset][1]
             or receipt.get("signing_certificate_sha256") != SIGNER):
         raise ValueError("Superseded receipt does not match the verified draft")
     return row, assets
@@ -166,7 +177,7 @@ def bind_superseded_id(cli, env, request, *, preflight):
         if env.get(key):
             raise ValueError("Unexpected pre-existing draft pin")
         matches = [r for r in releases(cli, env)
-                   if r.get("tag_name") in (request.tag, request.archive_tag)]
+                   if r.get("tag_name") in (request.prior_draft_tag, request.archive_tag)]
         if len(matches) != 1:
             raise ValueError("Draft identity is missing or ambiguous")
         release_id = matches[0].get("id")
@@ -194,19 +205,21 @@ def check_build_target(cli, env, request):
         raise ValueError("Resolve and verify the exact draft ID before proceeding")
     if request.superseded_id:
         superseded_draft(cli, env, request)
+        if request.superseded_version:
+            require_unused_target(cli, env, request)
     else:
         require_unused_target(cli, env, request)
 
 
 def archive_superseded_draft(cli, env, request):
     row, assets = superseded_draft(cli, env, request)
-    if row["tag_name"] == request.tag:
+    if row["tag_name"] == request.prior_draft_tag:
         # Only metadata changes. Preserve the original commit, asset IDs and bytes.
         # Do not delete, clobber, publish, or move any real Git tag.
         result = parse_json(run_gh(cli, env, ["api", "--method", "PATCH",
             f"repos/{REPOSITORY}/releases/{request.superseded_id}",
             "-f", "tag_name=" + request.archive_tag,
-            "-f", "name=ARCHIVED - " + request.tag + " candidate " + str(request.superseded_code),
+            "-f", "name=ARCHIVED - " + request.prior_draft_tag + " candidate " + str(request.superseded_code),
             "-f", "body=" + (row.get("body") or "") +
             "\n\nSuperseded by a new signed candidate; preserve all original receipts and assets. Do not publish."]))
         if (result.get("id") != request.superseded_id or result.get("draft") is not True

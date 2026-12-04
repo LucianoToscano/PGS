@@ -662,7 +662,7 @@ final class SettingsPanel {
         }
         vgpCooldownStop=new CheckBox(activity);label(vgpCooldownStop,"Stop on cooldown (estimated)");vgpCooldownStop.setContentDescription(I18n.t("Stop Virtual Go Plus during the estimated action cooldown"));vgpCooldownStop.setChecked(Control.vgpStopOnCooldown());vgpC.addView(vgpCooldownStop);
         vgpCooldownStop.setOnClickListener(v->{if(vgpCooldownStop.isChecked()!=Control.vgpStopOnCooldown())Control.setVgpStopOnCooldown(vgpCooldownStop.isChecked());host.refresh();});
-        vgpStatus=caption(vgpC,Control.vgpStatus());
+        vgpStatus=caption(vgpC,vgpStatusText());
         smartRefresh=SmartCatchSettings.populate(activity,vgpC);
 
         LinearLayout stops = group(page, "PokéStops"); summaryGated.add((View)stops.getParent());
@@ -1603,8 +1603,9 @@ final class SettingsPanel {
         status(transferStatus,Control.transferStatus());
     }
 
+    private String vgpStatusText(){return Control.vgpStatus()+(Control.vgpOverlay()?"\n"+PgsAssetManager.explorerDiagnostic():"");}
     private void refreshVgpStatus() {
-        vgpSwitch.setChecked(Control.vgpOverlay());status(vgpStatus,Control.vgpStatus());
+        vgpSwitch.setChecked(Control.vgpOverlay());status(vgpStatus,vgpStatusText());
     }
 
     private void refreshIncubation() {

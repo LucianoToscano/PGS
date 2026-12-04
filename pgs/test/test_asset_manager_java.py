@@ -10,6 +10,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class AssetManagerJavaTests(unittest.TestCase):
+    def test_explorer_legacy_toggle_removed(self):
+        pad = (ROOT/'src/dev/pgs/Pad.java').read_text(encoding='utf-8')
+        toggle = pad.split('class VgpToggle extends View', 1)[1].split('class VgpBadge extends View', 1)[0]
+        self.assertNotIn('drawRoundRect', toggle)
+        self.assertNotIn('vgpActivity', pad)
+        self.assertIn('explorerMapDevice()', toggle)
+        self.assertIn('VGP+ !', toggle)
+        self.assertIn('OverlayDrag.attach(overlays,vgpToggle,"vgp")', pad)
+        for name in ('vgp-connected.png', 'vgp-disconnected.png'):
+            self.assertNotIn(name, pad)
+            self.assertFalse((ROOT/'assets/map-icons'/name).exists())
+            self.assertNotIn(name, (ROOT/'assets/map-icons/provenance.json').read_text(encoding='utf-8'))
+
     def test_asset_identity_cache_and_fallback(self):
         compiler, runtime = java_tools()
         fixtures = {
@@ -175,6 +188,25 @@ public class AssetManagerTest {
     check(PgsAssetManager.refreshDue(3,4,1000,0),"Immediate revision refresh");
     check(!PgsAssetManager.refreshDue(3,3,1000,999),"Throttle repeated artwork requests");
     check(PgsAssetManager.refreshDue(3,3,1000,1000),"Retry even without successful publication");
+    check(PgsAssetManager.artworkRetryDelay(PgsAssetManager.GameArt.ITEM)==60_000_000_000L,"Ordinary retry unchanged");
+    check(PgsAssetManager.artworkRetryDelay(PgsAssetManager.GameArt.EXPLORER_DEVICE)==5_000_000_000L,"Explorer device retry bounded");
+    check(PgsAssetManager.artworkRetryDelay(PgsAssetManager.GameArt.EXPLORER_BACKGROUND)==5_000_000_000L,"Explorer background retry bounded");
+    Object device=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_DEVICE,"map-device");
+    byte[] unreadable=java.nio.ByteBuffer.allocate(28).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(14).putInt(0).putInt(0).putInt(0).putInt(10).putInt(0).array();
+    check(!(Boolean)accept.invoke(null,next,device,unreadable),"Failure frame cannot publish pixels");
+    check(PgsAssetManager.explorerDiagnostic().contains("icon=D10"),"Specific failure stage retained");
+    unreadable[20]=17;
+    check(!(Boolean)accept.invoke(null,next,device,unreadable),"Invalid failure code rejected");
+    check(PgsAssetManager.explorerDiagnostic().contains("icon=D90"),"Invalid stage reported as invalid frame");
+    unreadable[20]=10;
+    check(!(Boolean)accept.invoke(null,session,device,unreadable),"Stale failure rejected");
+    check(PgsAssetManager.explorerDiagnostic().contains("icon=D90"),"Stale failure cannot replace current diagnostic");
+    byte[] devicePacket=java.nio.ByteBuffer.allocate(32).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        .putInt(0x32524150).putInt(14).putInt(0).putInt(0).putInt(1).putInt(1).putInt(0)
+        .put(new byte[]{1,2,3,(byte)255}).array();
+    check((Boolean)accept.invoke(null,next,device,devicePacket),"Verified device pixels accepted");
+    check(PgsAssetManager.explorerDiagnostic().contains("icon=OK"),"Successful receipt replaces failure");
     PgsAssetManager.setExplorerHudVisible(true);
     Object geometry=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"map-layout");
     check(geometry!=null&&request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"guess")==null,"Exact native layout route");

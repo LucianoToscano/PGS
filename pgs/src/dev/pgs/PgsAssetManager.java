@@ -54,6 +54,9 @@ final class PgsAssetManager {
     // offer bounded identity keys and immediately use the existing fallback.
     private static final int MAX_PENDING = 96;
     private static final long RETRY_NS = 60_000_000_000L;
+    private static final long EXPLORER_RETRY_NS = 5_000_000_000L;
+    private static long bridgeRetryAfterNs;
+    private static final LinkedHashMap<String,Integer> explorerFailures=new LinkedHashMap<>();
     private static final LinkedHashMap<String,ArtRequest> pending = new LinkedHashMap<>();
     private static final LinkedHashMap<String,Long> retry = new LinkedHashMap<>();
     private static boolean bridgeEnabled;
@@ -231,6 +234,28 @@ final class PgsAssetManager {
         }catch(RuntimeException invalid){return null;}
     }
 
+    private static boolean explorerArt(GameArt art){
+        return art==GameArt.EXPLORER_DEVICE||art==GameArt.EXPLORER_BACKGROUND||hudScoped(art);
+    }
+    static long artworkRetryDelay(GameArt art){return explorerArt(art)?EXPLORER_RETRY_NS:RETRY_NS;}
+    private static synchronized void noteExplorerFailure(NativeSession session,ArtRequest req,int code){
+        if(!explorerArt(req.art)||session==null||session!=nativeSession||
+           (hudScoped(req.art)&&req.hudGeneration!=explorerHudGeneration))return;
+        if(code==0)explorerFailures.remove(req.key);else explorerFailures.put(req.key,code);
+    }
+    private static String explorerReadState(GameArt art,String identity,boolean ready){
+        if(ready)return "OK";
+        Integer failure=explorerFailures.get(nativeKey(art,identity));
+        return failure==null?"--":"D"+failure;
+    }
+    static synchronized String explorerDiagnostic(){
+        String bridge=bridgeEnabled?(startedEpoch!=0&&startedEpoch==bridgeEpoch?"OK":"--"):"OFF";
+        return "Explorer: bridge="+bridge+
+            " / icon="+explorerReadState(GameArt.EXPLORER_DEVICE,"map-device",CACHE.get(nativeKey(GameArt.EXPLORER_DEVICE,"map-device"))!=null)+
+            " / bg-off="+explorerReadState(GameArt.EXPLORER_BACKGROUND,"map-off",CACHE.get(nativeKey(GameArt.EXPLORER_BACKGROUND,"map-off"))!=null)+
+            " / bg-on="+explorerReadState(GameArt.EXPLORER_BACKGROUND,"map-on",CACHE.get(nativeKey(GameArt.EXPLORER_BACKGROUND,"map-on"))!=null)+
+            " / layout="+explorerReadState(GameArt.EXPLORER_LAYOUT,"map-layout",explorerLayout!=null);
+    }
     private static void offer(GameArt art,String identity){
         if(!bridgeEnabled||nativeSession==null||(hudScoped(art)&&!explorerHudVisible))return;
         ArtRequest req=requestFor(art,identity);if(req==null)return;
@@ -246,8 +271,8 @@ final class PgsAssetManager {
 
     /** Called from the production transport worker, never from a view. */
     static synchronized void startNativeBridge(){
-        if(bridgeEnabled)return;
-        bridgeEnabled=true;resetNativeBridge();
+        if(bridgeEnabled||(bridgeRetryAfterNs!=0&&System.nanoTime()-bridgeRetryAfterNs<0))return;
+        bridgeRetryAfterNs=0;bridgeEnabled=true;resetNativeBridge();
     }
     static synchronized void resetNativeBridge(){
         if(!bridgeEnabled)return;
@@ -264,6 +289,10 @@ final class PgsAssetManager {
         }
         if(previous!=0)try{nativeArtworkReset(previous);}catch(RuntimeException|LinkageError ignored){}
     }
+    private static void deferNativeBridge(){
+        synchronized(PgsAssetManager.class){bridgeRetryAfterNs=System.nanoTime()+EXPLORER_RETRY_NS;}
+        stopNativeBridge();
+    }
     static void pumpNativeBridge(){
         long epoch,previous;NativeSession session;ArtRequest flight;
         synchronized(PgsAssetManager.class){
@@ -273,7 +302,7 @@ final class PgsAssetManager {
         try{
             if(previous!=epoch){
                 if(previous!=0)nativeArtworkReset(previous);
-                if(!nativeArtworkStart(epoch)){stopNativeBridge();return;}
+                if(!nativeArtworkStart(epoch)){deferNativeBridge();return;}
                 synchronized(PgsAssetManager.class){
                     if(bridgeEpoch!=epoch||!bridgeEnabled){nativeArtworkReset(epoch);return;}
                     startedEpoch=epoch;
@@ -286,7 +315,8 @@ final class PgsAssetManager {
                     if(packet==null){
                         if(System.nanoTime()-flightDeadline<0)return;
                         // Lost/unavailable worker: discard the old mailbox epoch.
-                        if(!hudScoped(flight.art)||flight.hudGeneration==explorerHudGeneration)cooldown(flight,hudScoped(flight.art)?5_000_000_000L:RETRY_NS);
+                        noteExplorerFailure(session,flight,91);
+                        if(!hudScoped(flight.art)||flight.hudGeneration==explorerHudGeneration)cooldown(flight,artworkRetryDelay(flight.art));
                         inFlight=null;flightDeadline=0;
                         if(++bridgeEpoch<=0)bridgeEpoch=1;
                         return;
@@ -295,7 +325,7 @@ final class PgsAssetManager {
                 }
                 boolean ok=acceptPacket(session,flight,packet);
                 synchronized(PgsAssetManager.class){
-                    if(bridgeEpoch==epoch&&bridgeEnabled&&(!hudScoped(flight.art)||flight.hudGeneration==explorerHudGeneration))cooldown(flight,ok?2_000_000_000L:hudScoped(flight.art)?5_000_000_000L:RETRY_NS);
+                    if(bridgeEpoch==epoch&&bridgeEnabled&&(!hudScoped(flight.art)||flight.hudGeneration==explorerHudGeneration))cooldown(flight,ok?2_000_000_000L:artworkRetryDelay(flight.art));
                 }
                 return;
             }
@@ -311,20 +341,31 @@ final class PgsAssetManager {
             boolean accepted=nativeArtworkSubmit(epoch,req.kind,req.id,req.flags,req.name);
             synchronized(PgsAssetManager.class){
                 if(bridgeEpoch!=epoch||!bridgeEnabled)return;
-                if(!accepted&&inFlight==req){inFlight=null;flightDeadline=0;if(!hudScoped(req.art)||req.hudGeneration==explorerHudGeneration)cooldown(req,hudScoped(req.art)?5_000_000_000L:RETRY_NS);}
+                if(!accepted&&inFlight==req){inFlight=null;flightDeadline=0;noteExplorerFailure(session,req,92);if(!hudScoped(req.art)||req.hudGeneration==explorerHudGeneration)cooldown(req,artworkRetryDelay(req.art));}
             }
         }catch(RuntimeException|LinkageError|OutOfMemoryError unavailable){
-            // Optional visual provider, not a gameplay transport failure.
-            stopNativeBridge();
+            // Optional visual provider, not a gameplay transport failure. Retry with a bounded delay.
+            deferNativeBridge();
         }
     }
     private static boolean acceptPacket(NativeSession session,ArtRequest req,byte[] packet){
+        noteExplorerFailure(session,req,90);
+        boolean ok=decodePacket(session,req,packet);
+        if(ok)noteExplorerFailure(session,req,0);
+        return ok;
+    }
+    private static boolean decodePacket(NativeSession session,ArtRequest req,byte[] packet){
         if(packet.length<NATIVE_HEADER||packet.length>MAX_NATIVE_BYTES+NATIVE_HEADER+MAX_NATIVE_NAME)return false;
         ByteBuffer b=ByteBuffer.wrap(packet).order(ByteOrder.LITTLE_ENDIAN);
         if(b.getInt()!=0x32524150||b.getInt()!=req.kind||b.getInt()!=req.id||b.getInt()!=req.flags)return false;
         int w=b.getInt(),h=b.getInt(),nameSize=b.getInt();
         if(nameSize<0||nameSize>MAX_NATIVE_NAME||nameSize!=req.name.length()||b.remaining()<nameSize)return false;
         for(int i=0;i<nameSize;i++)if((b.get()&255)!=req.name.charAt(i))return false;
+        // A zero-width, payload-free frame is an unavailable result, never pixels.
+        // The native worker uses its height slot for a bounded failure stage only on Explorer routes.
+        if(explorerArt(req.art)&&w==0&&h>=1&&h<=16&&!b.hasRemaining()){
+            noteExplorerFailure(session,req,h);return false;
+        }
         if(req.art==GameArt.EXPLORER_TARGET_ART){
             ExplorerTargetArt marker=ExplorerTargetArt.decode(w,h,b);
             synchronized(PgsAssetManager.class){
@@ -395,6 +436,7 @@ final class PgsAssetManager {
     }
 
     private static void clearNative() {
+        explorerFailures.clear();
         explorerLayout=null;explorerTargetArt=null;explorerHudGeneration++;java.util.Arrays.fill(explorerBadges,null);
         for (String key : CACHE.snapshot().keySet())
             if (key.startsWith(NATIVE_PREFIX)) CACHE.remove(key);

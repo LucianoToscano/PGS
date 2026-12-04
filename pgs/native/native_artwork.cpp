@@ -40,7 +40,7 @@ OutcomeLease outcome_lease;
 // Set only after an original marker's measured anchor has been acquired.
 // Owner thread only; bridge epoch comparison revokes stale evidence.
 uint64_t marker_geometry_epoch=0;
-struct Work { uint64_t epoch=0; Key key; uintptr_t request=0; uint64_t deadline=0; };
+struct Work { uint64_t epoch=0; Key key; uintptr_t request=0; uint64_t deadline=0; int explorerFailure=1; };
 Work work;
 PgsBootBinding boot{};
 uint64_t owner=0, next_tick=0;
@@ -311,13 +311,17 @@ void *unique_live_visual(const char *ns,const char *name){
 }
 void *explorer_button(){return unique_live_visual("Niantic.Holoholo.UI","SoftSfidaMapButton");}
 bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
+    work.explorerFailure=3;
     Root view(explorer_button());
+    work.explorerFailure=4;
     check(unity_alive(view.get())&&boolean(view.get(),"get_IsVisible"));
     if(key.kind==EXPLORER_MAP_BACKGROUND){
         // Exact serialized Image, not a guessed sprite name.
+        work.explorerFailure=5;
         Root image(explorer_image(view.get(),"background"));
         check(exact(image.get(),"UnityEngine.UI","Image")&&unity_alive(image.get())&&simple_image(image.get()));
         validate_four_floats(class_of("UnityEngine","Color"),"r","g","b","a");
+        work.explorerFailure=6;
         const Color active=explorer_color_field(view.get(),"dzxj");
         const Color inactive=explorer_color_field(view.get(),"dzxk");
         const Color current=unbox<Color>(get(image.get(),"get_color","UnityEngine.Color"),"UnityEngine","Color");
@@ -328,6 +332,7 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
         return read_sprite(sprite.get(),crop,bytes,&tint);
     }
     check(key.kind==EXPLORER_MAP_DEVICE||key.kind==EXPLORER_MAP_LAYOUT||key.kind==EXPLORER_MAP_BADGE);
+    work.explorerFailure=7;
     Root sprite(get(view.get(),"get_CurrentIconSprite","UnityEngine.Sprite"));
     check(exact(sprite.get(),"UnityEngine","Sprite")&&unity_alive(sprite.get()));
     Root name(get(sprite.get(),"get_name","System.String"),true);
@@ -336,6 +341,7 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
     const uint16_t *chars=fn<const uint16_t*(*)(void*)>(symbol("string_chars"))(name.get());
     check(explorer_device_name(chars,length));
     if(key.kind==EXPLORER_MAP_BADGE){
+        work.explorerFailure=14;
         Root badge(explorer_image(view.get(),"badge"));
         check(exact(badge.get(),"UnityEngine.UI","Image")&&unity_alive(badge.get())&&
               boolean(badge.get(),"get_isActiveAndEnabled")&&simple_image(badge.get()));
@@ -372,6 +378,7 @@ bool read_explorer(const Key &key,Crop &crop,std::vector<uint8_t> &bytes){
         return true;
     }
     if(key.kind==EXPLORER_MAP_LAYOUT){
+        work.explorerFailure=13;
         auto screen=class_of("UnityEngine","Screen");
         Root width(invoke(method(screen,"get_width","System.Int32",{},true),nullptr));
         Root height(invoke(method(screen,"get_height","System.Int32",{},true),nullptr));
@@ -1461,6 +1468,7 @@ void *loaded(void *req){
 bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes,const Color *tint){
     Root s(sprite);check(exact(s.get(),"UnityEngine","Sprite"));
     // Only full rectangular, unrotated sprites. Tight meshes/rotation fall back.
+    work.explorerFailure=8;
     if(boolean(s.get(),"get_packed")){
         Root mode(get(s.get(),"get_packingMode","UnityEngine.SpritePackingMode"));
         Root rotation(get(s.get(),"get_packingRotation","UnityEngine.SpritePackingRotation"));
@@ -1468,8 +1476,10 @@ bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes,const Color *t
               enum_literal(rotation.get(),"UnityEngine","SpritePackingRotation","None"));
     }
     // Separate alpha textures require a verified compositor, not an opaque copy.
+    work.explorerFailure=9;
     auto split=method(klass(s.get()),"get_associatedAlphaSplitTexture","UnityEngine.Texture2D",{});
     if(split)check(!invoke(split,s.get()));
+    work.explorerFailure=10;
     validate_four_floats(class_of("UnityEngine","Rect"),"m_XMin","m_YMin","m_Width","m_Height");
     Rect tr=unbox<Rect>(get(s.get(),"get_textureRect","UnityEngine.Rect"),"UnityEngine","Rect");
     Rect lr=unbox<Rect>(get(s.get(),"get_rect","UnityEngine.Rect"),"UnityEngine","Rect");
@@ -1477,7 +1487,9 @@ bool read_sprite(void *sprite,Crop &r,std::vector<uint8_t> &bytes,const Color *t
     check(boolean(texture.get(),"get_isReadable"));
     int32_t tw=unbox<int32_t>(get(texture.get(),"get_width","System.Int32"),"System","Int32");
     int32_t th=unbox<int32_t>(get(texture.get(),"get_height","System.Int32"),"System","Int32");
+    work.explorerFailure=11;
     check(crop(tr,lr,tw,th,r));
+    work.explorerFailure=12;
     int32_t mip=0;void *args[]={&r.x,&r.y,&r.w,&r.h,&mip};
     auto m=method(klass(texture.get()),"GetPixels","UnityEngine.Color[]",{"System.Int32","System.Int32","System.Int32","System.Int32","System.Int32"});
     Root arr(invoke(m,texture.get(),args),true);check(arr.get()!=nullptr);
@@ -1498,7 +1510,12 @@ void finish(const Crop &r,const std::vector<uint8_t> &bytes){
     release_request();
     std::vector<uint8_t> frame(kHeader+work.key.name.size()+bytes.size());
     put32(frame,0,kMagic);put32(frame,4,uint32_t(work.key.kind));put32(frame,8,uint32_t(work.key.id));
-    put32(frame,12,uint32_t(work.key.flags));put32(frame,16,uint32_t(r.w));put32(frame,20,uint32_t(r.h));
+    put32(frame,12,uint32_t(work.key.flags));put32(frame,16,uint32_t(r.w));
+    // Only Explorer requests can carry the bounded stage in an empty error frame.
+    // Ordinary artwork and every successful payload keep the original wire contract.
+    const bool explorer=work.key.kind==EXPLORER_MAP_DEVICE||work.key.kind==EXPLORER_MAP_BACKGROUND||
+        work.key.kind==EXPLORER_MAP_LAYOUT||work.key.kind==EXPLORER_MAP_BADGE||work.key.kind==EXPLORER_TARGET_ART;
+    put32(frame,20,uint32_t(explorer&&r.w==0&&r.h==0&&bytes.empty()?work.explorerFailure:r.h));
     put32(frame,24,uint32_t(work.key.name.size()));
     if(!work.key.name.empty())memcpy(frame.data()+kHeader,work.key.name.data(),work.key.name.size());
     if(!bytes.empty())memcpy(frame.data()+kHeader+work.key.name.size(),bytes.data(),bytes.size());
@@ -1642,9 +1659,11 @@ void pgs_native_artwork_tick(uint64_t tid,const void *metadata){
             check(api&&api->snapshot(&boot)==0&&boot.handle&&boot.runtime.gchandle_new&&boot.runtime.gchandle_free);
             bound=true;
         }
+        work.explorerFailure=2;
         check(fn<void*(*)()>(boot.runtime.thread_current)()!=nullptr);
-        if(now>=work.deadline){finish({},{});return;}
+        if(now>=work.deadline){work.explorerFailure=15;finish({},{});return;}
         if(work.key.kind==EXPLORER_TARGET_ART){
+            work.explorerFailure=16;
             Crop c{};std::vector<uint8_t> out;
             check(pgs_map_hud_visible&&pgs_map_hud_visible()&&read_explorer_marker(c,out));finish(c,out);return;
         }

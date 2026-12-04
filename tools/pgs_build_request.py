@@ -30,14 +30,27 @@ class BuildRequest:
     superseded_digest: str = ""
     superseded_code: int = 0
     resolve_superseded_id: bool = False
+    superseded_version: str = ""
 
     @property
     def build_floor(self):
         return max(self.previous_code, self.superseded_code)
 
     @property
+    def prior_draft_tag(self):
+        return self.superseded_version or self.tag
+
+    @property
+    def prior_draft_asset(self):
+        return "PGS." + self.prior_draft_tag + ".apk"
+
+    @property
+    def prior_draft_names(self):
+        return (self.prior_draft_asset, "PGS.json", "build-info.json", "SHA256SUMS.txt")
+
+    @property
     def archive_tag(self):
-        return f"archive/{self.tag}-code-{self.superseded_code}"
+        return f"archive/{self.prior_draft_tag}-code-{self.superseded_code}"
 
     @property
     def asset(self):
@@ -73,8 +86,6 @@ def parse_request(data, previous_version, ledger, profile):
         raise ValueError("Invalid previous PGS version")
     major, minor, patch = map(int, previous.groups())
     target = f"v{major}.{minor}.{patch + 1}"
-    if data["version"] != target:
-        raise ValueError("Requested version must be the next patch after the verified ledger version")
     code = data["previous_version_code"]
     game_code = data["game_version_code"]
     if (type(code) is not int or code != ledger or not 1 <= code < MAX_CODE
@@ -88,9 +99,11 @@ def parse_request(data, previous_version, ledger, profile):
     if not isinstance(digest, str) or not SHA256.fullmatch(digest):
         raise ValueError("Previous verified APK digest is required")
     old_id, old_source, old_digest, old_code, resolve_id = 0, "", "", 0, False
+    old_version = ""
     if "supersede_draft" in data:
         old = data["supersede_draft"]
-        if (not isinstance(old, dict) or set(old) != {"release_id", "source", "sha256", "version_code"}
+        if (not isinstance(old, dict) or set(old) not in ({"release_id", "source", "sha256", "version_code"},
+                                                         {"release_id", "source", "sha256", "version_code", "version"})
                 or not ((type(old["release_id"]) is int and old["release_id"] > 0)
                         or old["release_id"] == "from-verified-receipt")
                 or not isinstance(old["source"], str) or not re.fullmatch(r"[0-9a-f]{40}", old["source"])
@@ -98,14 +111,25 @@ def parse_request(data, previous_version, ledger, profile):
                 or type(old["version_code"]) is not int or not code < old["version_code"] < MAX_CODE
                 or data["retain_authorized_candidate"] is not True):
             raise ValueError("Supersession requires an exact retained draft identity")
+        if "version" in old:
+            old_version = old["version"]
+            prior = TAG.fullmatch(old_version) if isinstance(old_version, str) else None
+            if not prior:
+                raise ValueError("Superseded candidate version must be a canonical tag")
+            old_major, old_minor, old_patch = map(int, prior.groups())
+            if (old_major, old_minor) != (major, minor) or old_patch <= patch:
+                raise ValueError("Superseded candidate must be newer than the public ledger in the same release line")
+            target = f"v{major}.{minor}.{old_patch + 1}"
         resolve_id = old["release_id"] == "from-verified-receipt"
         old_id, old_source, old_digest, old_code = (0 if resolve_id else old["release_id"],
                                                    old["source"], old["sha256"], old["version_code"])
+    if data["version"] != target:
+        raise ValueError("Requested version must be the next patch after the verified release or explicit draft")
     expected = max(code + 1, old_code + 1, game_code)
     if expected >= MAX_CODE:
         raise ValueError("Android versionCode limit reached")
     return BuildRequest(target, previous_tag, code, expected, digest,
-                        data["retain_authorized_candidate"], old_id, old_source, old_digest, old_code, resolve_id)
+                        data["retain_authorized_candidate"], old_id, old_source, old_digest, old_code, resolve_id, old_version)
 
 
 def load_request(root=ROOT):
@@ -120,6 +144,10 @@ def authorize(request, env):
             or env.get("GITHUB_REF") != "refs/heads/main"
             or not re.fullmatch(r"[0-9a-f]{40}", env.get("GITHUB_SHA", ""))):
         raise ValueError("Build requires an explicit request on the canonical PGS main branch")
+    # Historical requests remain parseable for source reproducibility, but a
+    # new signed supersession must advance the visible version as well as code.
+    if request.superseded_code and not request.superseded_version:
+        raise ValueError("New supersessions require the explicit previous draft version and a distinct next patch")
     event = env.get("GITHUB_EVENT_NAME")
     if event == "push":
         return request.retain

@@ -170,6 +170,28 @@ public final class SessionStatsProfileTest {
         check(delta() == 50, "failed read uses memory");
         SessionStats.flushAccountWrites();
         check(!store.data.containsKey("unavailable"), "failed read never overwritten");
+        store.failRead = false;
+        AccountProfiles.id = "monthly-failure";
+        reading(100); reading(200);
+        SessionStats.flushAccountWrites();
+        Object oldRolling = store.data.get("monthly-failure");
+        Object oldMonthly = store.monthly.data.get("monthly-failure");
+        reading(250);
+        store.monthly.fail = true;
+        boolean monthlyFailed = false;
+        try { SessionStats.flushAccountWrites(); } catch (IOException expected) { monthlyFailed = true; }
+        check(monthlyFailed, "monthly durable failure reported");
+        check(!oldRolling.equals(store.data.get("monthly-failure")), "rolling save survives monthly failure");
+        check(oldMonthly.equals(store.monthly.data.get("monthly-failure")), "failed monthly write preserved");
+        AccountProfiles.id = "other-after-failure";
+        check(delta() == -1 && monthDelta() == -1, "failed monthly save blocks profile switch");
+        store.monthly.fail = false;
+        AccountProfiles.id = "monthly-failure";
+        check(delta() == 150 && monthDelta() == 150, "pending month data retained");
+        SessionStats.flushAccountWrites();
+        check(!oldMonthly.equals(store.monthly.data.get("monthly-failure")), "monthly retry saved");
+        AccountProfiles.id = "other-after-failure";
+        check(delta() == -1 && monthDelta() == -1, "new profile independent after retry");
         System.out.println("SessionStatsProfile: all checks passed");
     }
 }

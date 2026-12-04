@@ -110,35 +110,43 @@ public final class SessionStats {
     // Normal sampling uses asynchronous apply. Keep dirty until a durable account-transition save
     // succeeds; apply alone cannot report a disk write failure.
     private static boolean persist(long now, boolean durable) {
+        boolean saved = true;
+        // Try both stores independently. A failed monthly write must not prevent
+        // the original rolling history from reaching disk, or vice versa.
         if (monthDirty) {
-            if (monthStore == null || !writableMonth || account.isEmpty()) return false;
-            try {
-                SharedPreferences.Editor monthly = monthStore.edit().putString(account, month.save());
-                if (durable) {
-                    if (!monthly.commit()) return false;
-                    monthDirty = false;
-                } else monthly.apply();
-                savedAt = now;
-            } catch (RuntimeException unavailable) {
-                // Do not allow a failed month write to suppress the existing rolling history.
-                if (durable) return false;
-            }
-        }
-        if (!dirty) return true;
-        if (store == null || !writableHistory || account.isEmpty()) return false;
-        try {
-            SharedPreferences.Editor editor = store.edit().putString(account, history.save());
-            if (durable) {
-                if (!editor.commit()) return false;
-                dirty = false;
+            if (monthStore == null || !writableMonth || account.isEmpty()) {
+                saved = false;
             } else {
-                editor.apply();
+                try {
+                    SharedPreferences.Editor monthly = monthStore.edit().putString(account, month.save());
+                    if (durable) {
+                        if (monthly.commit()) monthDirty = false;
+                        else saved = false;
+                    } else monthly.apply();
+                } catch (RuntimeException unavailable) {
+                    saved = false;
+                }
             }
-            savedAt = now;
-            return true;
-        } catch (RuntimeException unavailable) {
-            return false;
         }
+        if (dirty) {
+            if (store == null || !writableHistory || account.isEmpty()) {
+                saved = false;
+            } else {
+                try {
+                    SharedPreferences.Editor editor = store.edit().putString(account, history.save());
+                    if (durable) {
+                        if (editor.commit()) dirty = false;
+                        else saved = false;
+                    } else editor.apply();
+                } catch (RuntimeException unavailable) {
+                    saved = false;
+                }
+            }
+        }
+        // A partial failure must be retried, without allowing a profile switch
+        // until all dirty writable stores have completed their durable saves.
+        if (saved) savedAt = now;
+        return saved;
     }
     static void flush() {
         synchronized (LOCK) { persist(System.currentTimeMillis(), false); }

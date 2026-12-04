@@ -52,6 +52,46 @@ class BuildRequestTests(unittest.TestCase):
                 self.parse(dict(self.data, supersede_draft=invalid))
         with self.assertRaises(ValueError):
             self.parse(dict(self.data, supersede_draft=old, retain_authorized_candidate=False))
+        # Explicit receipt-bound resolution retains every anti-downgrade
+        # constraint and does not turn a replacement into a fresh allocation.
+        resolved = self.parse(dict(self.data, supersede_draft=dict(old, release_id="from-verified-receipt")))
+        self.assertTrue(resolved.resolve_superseded_id)
+        self.assertEqual(resolved.superseded_id, 0)
+        self.assertEqual(resolved.superseded_source, old["source"])
+        self.assertEqual(resolved.superseded_digest, old["sha256"])
+        self.assertEqual(resolved.build_floor, request.build_floor)
+        self.assertEqual(resolved.expected_code, request.expected_code)
+        for invalid in (None, 0, -1, True, "123", "auto"):
+            with self.subTest(release_id=invalid), self.assertRaises(ValueError):
+                self.parse(dict(self.data, supersede_draft=dict(old, release_id=invalid)))
+
+    def test_supersession_allocates_distinct_visible_version(self):
+        old = {"release_id": 123, "source": "e" * 40, "sha256": "f" * 64,
+               "version_code": self.previous + 3, "version": "v0.0.5"}
+        request = self.parse(dict(self.data, version="v0.0.6", supersede_draft=old))
+        self.assertEqual(request.previous_tag, "v0.0.4")
+        self.assertEqual(request.prior_draft_tag, "v0.0.5")
+        self.assertEqual(request.prior_draft_asset, "PGS.v0.0.5.apk")
+        self.assertEqual(request.tag, "v0.0.6")
+        self.assertEqual(request.asset, "PGS.v0.0.6.apk")
+        self.assertEqual(request.archive_tag, "archive/v0.0.5-code-2026111610")
+        self.assertEqual(request.expected_code, self.previous + 4)
+        self.assertTrue(build.authorize(request, self.env))
+        next_request = self.parse(dict(self.data, version="v0.0.7",
+                                       supersede_draft=dict(old, version="v0.0.6", version_code=self.previous+4)))
+        self.assertEqual(next_request.expected_code, self.previous+5)
+        for version in ("v0.0.5", "v0.0.7", "v1.0.0"):
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                self.parse(dict(self.data, version=version, supersede_draft=old))
+        for previous in ("v0.0.4", "v0.1.5", "0.0.5", "", None, True):
+            with self.subTest(previous=previous), self.assertRaises(ValueError):
+                self.parse(dict(self.data, version="v0.0.6",
+                                supersede_draft=dict(old, version=previous)))
+        legacy = dict(old)
+        legacy.pop("version")
+        historical = self.parse(dict(self.data, supersede_draft=legacy))
+        with self.assertRaises(ValueError):
+            build.authorize(historical, self.env)
 
     def test_invalid_requests_fail_closed(self):
         for override in ({"enabled": False}, {"schema": True}, {"authorized_input": False},

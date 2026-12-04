@@ -12,7 +12,7 @@ final class ItemArtworkView extends FrameLayout {
     private final int itemId;
     private final ImageView image;
     private final MenuIcon placeholder;
-    private long lastRevision = -1;
+    private long lastRevision = -1, nextRefresh;
     private boolean lastRoot;
     private Bitmap displayed;
 
@@ -36,8 +36,9 @@ final class ItemArtworkView extends FrameLayout {
     void refresh() {
         long revision = PgsAssetManager.nativeRevision();
         boolean root = PgAssets.rooted();
-        if (lastRevision == revision && lastRoot == root) return;
-        lastRevision = revision;
+        long now=System.nanoTime();
+        if(lastRoot==root&&!PgsAssetManager.refreshDue(lastRevision,revision,nextRefresh,now))return;
+        lastRevision = revision;nextRefresh=now+PgsAssetManager.ART_REFRESH_NS;
         lastRoot = root;
         Bitmap next = PgsAssetManager.item(getContext(), itemId);
         if (next != displayed) {

@@ -18,7 +18,7 @@ public final class GymFeedOverlay extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Bitmap gymIcon;
     private Bitmap berryIcon;
-    private long artRevision=-1;
+    private long artRevision=-1,nextArtRefresh;
 
     public GymFeedOverlay(Context context){
         super(context);
@@ -37,7 +37,8 @@ public final class GymFeedOverlay extends View {
     public void refresh(boolean visible){
         boolean on=GymAutomationSettings.running();
         long revision=PgsAssetManager.nativeRevision();
-        if(artRevision!=revision){artRevision=revision;berryIcon=PgsAssetManager.berry(getContext(),701);}
+        long now=System.nanoTime();
+        if(visible&&GymAutomationSettings.overlayEnabled()&&PgsAssetManager.refreshDue(artRevision,revision,nextArtRefresh,now)){artRevision=revision;nextArtRefresh=now+PgsAssetManager.ART_REFRESH_NS;berryIcon=PgsAssetManager.berry(getContext(),701);}
         setVisibility(visible&&GymAutomationSettings.overlayEnabled()?VISIBLE:GONE);
         setContentDescription(I18n.format("Gym Slotter and Berry Feeder %1$s. Drag to reposition. %2$s", String.valueOf((Object)((on?I18n.t("on; tap to stop"):I18n.t("off; tap to start")))), String.valueOf((Object)(GymAutomationSettings.status()))));
         invalidate();

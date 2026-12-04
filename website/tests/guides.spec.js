@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 test('PGS Root guide works in English and Brazilian Portuguese', async ({ page }) => {
   await page.goto('./?guide=pgs-root');
@@ -133,4 +134,56 @@ test('Portuguese guide details and screenshot captions remain localized', async 
   await expect(page.locator('.guide-screenshots').getByText('Configurações VGP+')).toBeVisible();
   await expect(page.locator('.guide-detail__crumbs a[href*="lang=pt-BR"]').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+});
+
+
+test('documentation index is localized and keyboard focusable on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const [lang, label, anchor] of [
+    ['en', 'Documentation index (GitHub)', 'english'],
+    ['pt-BR', 'Índice de documentação (GitHub)', 'portugu%C3%AAs'],
+  ]) {
+    await page.goto(`./?guide=all&lang=${lang}`);
+    const link = page.getByRole('link', { name: label, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', `https://github.com/LucianoToscano/PGS/blob/main/docs/PGS_WIKI_INDEX.md#${anchor}`);
+    await link.focus();
+    await expect(link).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  }
+});
+
+
+test('wiki module links cover matching canonical destinations in both languages', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const markdown = readFileSync(new URL('../../docs/PGS_WIKI_INDEX.md', import.meta.url), 'utf8');
+  const links = [...markdown.matchAll(/\]\((https:\/\/lucianotoscano\.github\.io\/PGS\/\?guide=[^)]+)\)/g)]
+    .map(match => new URL(match[1]));
+  // Both languages must point to the current official Central, not its contingency host.
+  const centralLinks = [...markdown.matchAll(/\]\((https:\/\/pgs-central\.[^)]+)\)/g)].map(match => match[1]);
+  expect(centralLinks).toEqual(Array(2).fill('https://pgs-central.appwrite.network/'));
+  const translations = { ...guidesA, ...guidesB, ...guidesC, ...guidesD };
+  const routes = new Map();
+  for (const lang of ['en', 'pt-BR']) {
+    const ids = links.filter(link => link.searchParams.get('lang') === lang)
+      .map(link => link.searchParams.get('guide'));
+    expect(ids.length).toBe(featureGuides.length + 1);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain('all');
+    routes.set(lang, ids.filter(id => id !== 'all').sort());
+  }
+  expect(routes.get('pt-BR')).toEqual(routes.get('en'));
+  for (const [lang, ids] of routes) {
+    for (const id of ids) {
+      const canonical = featureGuides.find(guide => guide.id === id);
+      expect(canonical, id).toBeTruthy();
+      const localized = lang === 'pt-BR' ? translations[id] : canonical;
+      expect(localized, id).toBeTruthy();
+      await page.goto('./?guide=' + encodeURIComponent(id) + '&lang=' + lang);
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await expect(page.getByRole('heading', { level: 1, name: localized.title, exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    }
+  }
 });

@@ -33,6 +33,15 @@ public class PlaceSearchClientTest {
         many.append("]}");check(PlaceSearchClient.parse(many.toString()).size()==20,"Results capped");
         check(PlaceSearchClient.readBounded(new ByteArrayInputStream(new byte[16])).length==16,"Bounded body read");
         rejects(()->PlaceSearchClient.readBounded(new ByteArrayInputStream(new byte[PlaceSearchClient.MAX_BYTES+1])));
+        Thread.currentThread().interrupt();
+        try {
+            rejects(()->PlaceSearchClient.readBounded(new ByteArrayInputStream(new byte[0])));
+        } finally { Thread.interrupted(); }
+        java.io.InputStream interruptedEof=new java.io.InputStream(){
+            public int read(){Thread.currentThread().interrupt();return -1;}
+        };
+        try { rejects(()->PlaceSearchClient.readBounded(interruptedEof)); }
+        finally { Thread.interrupted(); }
         PlaceSearchClient closed=new PlaceSearchClient();closed.close();rejects(()->closed.search("park",0,0));
         System.out.println("PASS: place search validation, URL encoding, coordinate order, malformed results, dedupe, limits and cancellation");
     }

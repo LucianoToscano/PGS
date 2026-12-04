@@ -2,15 +2,15 @@
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
   "tracked_files": 2406,
   "text_files": 1319,
-  "remaining_files": 1214,
-  "remaining_occurrences": 34605,
+  "remaining_files": 1215,
+  "remaining_occurrences": 34608,
   "remaining_by_category": {
     "documentation": 1958,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26424,
-    "other": 3711,
+    "other": 3714,
     "release_history": 61,
     "tests": 1522,
     "workflows": 769
@@ -211,6 +211,11 @@
       "path": ".gitignore",
       "category": "other",
       "occurrences": 4
+    },
+    {
+      "path": "AGENTS.md",
+      "category": "other",
+      "occurrences": 3
     },
     {
       "path": "CHANGELOG.md",

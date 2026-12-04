@@ -81,11 +81,11 @@ public final class GpxCodecTest {
         check(split.get(0).name.contains("segment 1") && split.get(1).name.contains("segment 2"), "Split routes are numbered by segment");
 
         // Keep the segment number even when the source name reaches the name limit.
-        StringBuilder longName = new StringBuilder();
-        for (int i = 0; i < GpxRoute.NAME_LIMIT; i++) longName.append('A');
+        StringBuilder segmentLimitName = new StringBuilder();
+        for (int i = 0; i < GpxRoute.NAME_LIMIT; i++) segmentLimitName.append('A');
         String segmentXml = "<trkseg><trkpt lat='1' lon='1'/></trkseg>"
             + "<trkseg><trkpt lat='2' lon='2'/></trkseg>";
-        List<GpxRoute> longSplit = read("<gpx><trk><name>" + longName + "</name>" + segmentXml + "</trk></gpx>");
+        List<GpxRoute> longSplit = read("<gpx><trk><name>" + segmentLimitName + "</name>" + segmentXml + "</trk></gpx>");
         check(longSplit.size() == 2, "Long names keep both segments");
         check(longSplit.get(0).name.endsWith(" (segment 1)") && longSplit.get(1).name.endsWith(" (segment 2)"),
             "Long names keep distinct segment numbers");

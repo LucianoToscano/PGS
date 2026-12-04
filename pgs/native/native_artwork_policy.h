@@ -11,6 +11,8 @@ constexpr size_t kBytes = 1024u*1024u;
 constexpr uint32_t kMagic = 0x32524150u; // PAR2, little endian; exact named identity follows header.
 constexpr size_t kHeader = 28;
 constexpr size_t kNameMax = 96;
+// Actual Sprite entry 2221 from the audited 0.439.0 Addressables catalog.
+constexpr char kExplorerDeviceGuid[]="37d25b9bd408745ed91fcecaa87e51c0";
 constexpr size_t kFrameMax = kHeader+kNameMax+kBytes;
 struct Rect { float x,y,w,h; };
 struct Crop { int32_t x,y,w,h; };
@@ -327,7 +329,8 @@ inline bool valid_key(const Key &k){
         case TYPE:return k.id>0&&k.id<=18&&k.flags>=0&&k.flags<=3&&k.name.empty();
         case EGG:case EGG_IN_INCUBATOR:return k.id>0&&k.id<=100&&k.flags==0&&k.name.empty();
         case BUDDY_EMOTION:return k.id>=0&&k.id<=100&&k.flags==0&&k.name.empty();
-        case BEST_BUDDY:case EXPLORER_MAP_DEVICE:case EXPLORER_MAP_LAYOUT:case EXPLORER_TARGET_ART:return k.id==0&&k.flags==0&&k.name.empty();
+        case EXPLORER_MAP_DEVICE:return k.id==0&&k.flags==0&&k.name==kExplorerDeviceGuid;
+        case BEST_BUDDY:case EXPLORER_MAP_LAYOUT:case EXPLORER_TARGET_ART:return k.id==0&&k.flags==0&&k.name.empty();
         case EXPLORER_MAP_BACKGROUND:return k.id==0&&(k.flags==0||k.flags==1)&&k.name.empty();
         case EXPLORER_MAP_BADGE:return k.id==0&&k.flags>=0&&k.flags<=2&&k.name.empty();
         case GYM_BADGE:return k.id>=0&&k.id<=4&&k.flags==0&&k.name.empty();

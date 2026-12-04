@@ -44,7 +44,9 @@ int main(){
     assert(valid({BADGE,4,0,"known_badge"})&&!valid({BADGE,5,0,"known_badge"}));
     assert(valid({RAID_EGG,5,0,""})&&!valid({RAID_EGG,0,0,""}));
     assert(!valid({RAID_EGG,5,1,""})&&!valid({RAID_EGG,5,0,"guess"}));
-    assert(valid({EXPLORER_MAP_DEVICE,0,0,""}));
+    assert(valid({EXPLORER_MAP_DEVICE,0,0,kExplorerDeviceGuid}));
+    assert(!valid({EXPLORER_MAP_DEVICE,0,0,""})&&!valid({EXPLORER_MAP_DEVICE,0,0,"softsfida_device_map"}));
+    assert(!valid({EXPLORER_MAP_DEVICE,0,0,"93ff76bc5ce504144a88b28571ce724c"}));
     assert(valid({EXPLORER_MAP_LAYOUT,0,0,""}));
     assert(valid({EXPLORER_TARGET_ART,0,0,""}));
     assert(!valid({EXPLORER_TARGET_ART,0,1,""})&&!valid({EXPLORER_TARGET_ART,1,0,""})&&!valid({EXPLORER_TARGET_ART,0,0,"guess"}));
@@ -212,7 +214,7 @@ int main(){
     assert(tinted[0]==51&&tinted[1]==51&&tinted[2]==51&&tinted[3]==153&&tinted[7]==77&&tinted[11]==0);
     Color bad{1,1,1,std::numeric_limits<float>::quiet_NaN()};
     assert(!pixels(white,3,tinted,sizeof(tinted),&bad));
-    assert(!valid({EXPLORER_MAP_DEVICE,1,0,""})&&!valid({EXPLORER_MAP_DEVICE,0,1,""})&&!valid({EXPLORER_MAP_DEVICE,0,0,"guess"}));
+    assert(!valid({EXPLORER_MAP_DEVICE,1,0,kExplorerDeviceGuid})&&!valid({EXPLORER_MAP_DEVICE,0,1,kExplorerDeviceGuid})&&!valid({EXPLORER_MAP_DEVICE,0,0,"guess"}));
     std::string device_name="softsfida_device_map";
     std::vector<uint16_t> identity(device_name.begin(),device_name.end());
     assert(explorer_device_name(identity.data(),identity.size()));
@@ -235,13 +237,15 @@ int main(){
     assert(result[4]==ITEM&&result[8]==(701&255)&&result[9]==(701>>8));
     assert(result[16]==0&&result[20]==0);
     assert(!take(1,result));
-    assert(submit(1,{EXPLORER_MAP_DEVICE,0,0,""}));
+    assert(!submit(1,{EXPLORER_MAP_DEVICE,0,0,""}));
+    assert(submit(1,{EXPLORER_MAP_DEVICE,0,0,kExplorerDeviceGuid}));
     bool explorer_error=false;
     for(int i=0;i<30&&!explorer_error;i++){
         usleep(10000);pgs_native_artwork_tick(uint64_t(gettid()),reinterpret_cast<void*>(1));
         explorer_error=take(1,result);
     }
-    assert(explorer_error&&result.size()==kHeader&&result[4]==EXPLORER_MAP_DEVICE);
+    assert(explorer_error&&result.size()==kHeader+32&&result[4]==EXPLORER_MAP_DEVICE&&result[24]==32);
+    assert(std::string(result.begin()+kHeader,result.end())==kExplorerDeviceGuid);
     assert(result[16]==0&&result[20]==1); // bootstrap unavailable, no invented pixels
     assert(submit(1,{ITEM,1,0,""}));
     assert(start(2));
@@ -260,6 +264,25 @@ int main(){
 
 @unittest.skipUnless(sys.platform.startswith('linux') and COMPILER, 'Requires Linux C++17')
 class NativeArtworkTest(unittest.TestCase):
+    def test_device_requests_exact_catalog_sprite_without_widget(self):
+        source = (NATIVE / 'native_artwork.cpp').read_text(encoding='utf-8')
+        resolver = source.split('void *explorer_sprite_request(', 1)[1].split('// Acquire individual requests', 1)[0]
+        self.assertIn('IAddressablesService', resolver)
+        self.assertNotIn('0x06000f2a', resolver)
+        self.assertIn('token(m)==token(definition)', resolver)
+        self.assertIn('"GetGenericArguments"', resolver)
+        self.assertIn('param!=ret', resolver)
+        self.assertIn('check(!definition);definition=m;', resolver)
+        self.assertIn('"MakeGenericMethod"', resolver)
+        self.assertIn('class_of("UnityEngine","Sprite")', resolver)
+        self.assertIn('same_type(name_of(rt),kRequest)', resolver)
+        self.assertIn('void *args[]={address.get(),nullptr}', resolver)
+        self.assertNotIn('explorer_button()', resolver)
+        self.assertNotIn('get_CurrentIconSprite', resolver)
+        self.assertIn('if(key.kind==EXPLORER_MAP_DEVICE)return explorer_sprite_request(md,key);', source)
+        self.assertNotIn('if(work.key.kind==EXPLORER_MAP_DEVICE||work.key.kind==EXPLORER_MAP_BACKGROUND', source)
+        self.assertIn('release_request();', source)
+
     def test_real_worker_and_policy(self):
         with tempfile.TemporaryDirectory(prefix='pgs-native-artwork-') as folder:
             root=Path(folder)

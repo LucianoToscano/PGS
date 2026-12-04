@@ -61,6 +61,22 @@ public final class SessionStatsHistory {
         return out.toString();
     }
 
+    /** Informational only: below a confirmed quota is not a statement about account safety. */
+    enum QuotaBand { UNKNOWN, BELOW, NEAR, VERY_NEAR, REACHED }
+
+    /** Initial display bands at 80/90/100 percent. The caller must establish current official
+     * quota, complete fresh observation, and matching action, account and period. No extrapolation. */
+    static QuotaBand quotaBand(long observed, long limit, boolean officialCurrent,
+                               boolean completeFresh, boolean sameScope) {
+        if (!officialCurrent || !completeFresh || !sameScope || observed < 0 || limit <= 0)
+            return QuotaBand.UNKNOWN;
+        if (observed >= limit) return QuotaBand.REACHED;
+        // ceil(90% of limit), ceil(80% of limit), without multiplication overflow or rounding.
+        if (observed >= limit - limit / 10) return QuotaBand.VERY_NEAR;
+        if (observed >= limit - limit / 5) return QuotaBand.NEAR;
+        return QuotaBand.BELOW;
+    }
+
     private static boolean finite(double x) { return !Double.isNaN(x) && !Double.isInfinite(x); }
     /** Records a reading taken at {@code now}. A game counter that went down means a reset or another
      *  account, so the history starts again. Returns false for an unusable reading. */

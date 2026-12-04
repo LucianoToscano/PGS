@@ -12,14 +12,17 @@ export function inspectSnapshot(snapshot){
   // A present ID does not guarantee a meaningful label. Older synthetic callers
   // may omit refName; retain their previous heuristic in that case.
   const referencedName=typeof c.refName==='string'?c.refName.trim():c.refs.some(id=>counts.has(id));
-  if(!c.name.trim()&&!referencedName)issues.push({kind:"possible-missing-name",index});
+  if(c.nameRelevant!==false&&!c.name.trim()&&!referencedName)issues.push({kind:"possible-missing-name",index});
   if(c.tabIndex>0)issues.push({kind:"positive-tabindex",index});
  });
  return {controls:snapshot.controls.length,issues};
 }
 export function inspectDocument(doc){
  const ids=Array.from(doc.querySelectorAll('[id]'),e=>e.id);
- const controls=Array.from(doc.querySelectorAll('button,input:not([type="hidden"]),select,textarea,a[href],[role="button"],[role="checkbox"],[role="switch"],[role="tab"]'),e=>{
+ const controlSelector='button,input:not([type="hidden"]),select,textarea,a[href],[role="button"],[role="checkbox"],[role="switch"],[role="tab"]';
+ // Custom tab stops can also expose hidden content. Avoid treating generic
+ // focusable layout containers as controls that necessarily require a name.
+ const controls=Array.from(doc.querySelectorAll(controlSelector+',[tabindex]')).filter(e=>e.matches(controlSelector)||e.tabIndex>=0).map(e=>{
   const style=doc.defaultView.getComputedStyle(e);
   const hiddenFromAT=!!e.closest('[aria-hidden="true"]');
   const visuallyAvailable=!e.closest('[hidden],[inert]')&&e.getClientRects().length>0&&style.visibility!=='hidden'&&style.visibility!=='collapse';
@@ -36,7 +39,7 @@ export function inspectDocument(doc){
    const target=doc.getElementById(id);
    return target?[target.getAttribute('aria-label'),target.textContent,...Array.from(target.querySelectorAll('img[alt]'),i=>i.alt)].filter(Boolean).join(' '):'';
   }).join(' ');
-  return {hidden,hiddenFromAT,visuallyAvailable,nativeDisabled,disabled:nativeDisabled||e.matches('[aria-disabled="true"]'),refs,name,refName,tabIndex:e.tabIndex};
+  return {hidden,hiddenFromAT,visuallyAvailable,nativeDisabled,disabled:nativeDisabled||e.matches('[aria-disabled="true"]'),refs,name,refName,nameRelevant:e.matches(controlSelector),tabIndex:e.tabIndex};
  });
  // Only issue categories and numeric positions leave the function; never DOM content or IDs.
  return inspectSnapshot({ids,controls});
@@ -51,5 +54,7 @@ export function selfTest(){
  const hiddenBase={...base,hidden:true,hiddenFromAT:true,visuallyAvailable:true,nativeDisabled:false};
  const stops=inspectSnapshot({ids:[],controls:[hiddenBase,{...hiddenBase,tabIndex:-1},{...hiddenBase,nativeDisabled:true},{...hiddenBase,visuallyAvailable:false},{...hiddenBase,disabled:true}]});
  if(JSON.stringify(stops)!==JSON.stringify({controls:5,issues:[{kind:'aria-hidden-tab-stop',index:0},{kind:'aria-hidden-tab-stop',index:4}]}))throw Error('hidden keyboard stop fixture failed');
+ const generic=inspectSnapshot({ids:[],controls:[{...base,refs:[],nameRelevant:false},{...base,refs:[],nameRelevant:false,tabIndex:2},{...hiddenBase,refs:[],nameRelevant:false}]});
+ if(JSON.stringify(generic)!==JSON.stringify({controls:3,issues:[{kind:'positive-tabindex',index:1},{kind:'aria-hidden-tab-stop',index:2}]}))throw Error('custom keyboard stop fixture failed');
  return result;
 }

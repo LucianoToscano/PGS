@@ -3,6 +3,7 @@
 No game invocation, extraction of artwork or hook generation. Fails closed on other builds.
 """
 import argparse
+import base64
 import hashlib
 import json
 import mmap
@@ -11,6 +12,78 @@ from pathlib import Path
 
 MD_HASH = '7463b16e774d8e3f8316b8e5b0142d5a5839cbd5688427766bbc67ce6f105986'
 ELF_HASH = '5d1c398ae58becffe204cd470b51fb4277f439acac897f7aeb80c0b481f33ed5'
+CATALOG_HASH = '869068a028b75670fff7eb52010d554a6591a3f03ed671080523f7aa94f4d4dc'
+EXPLORER_BUNDLE = 'softsfida_assets_all_32943f3448a4a412c88fe59f533ced97.bundle'
+EXPLORER_KEYS = {
+    'softsfida_device_map': ('37d25b9bd408745ed91fcecaa87e51c0', 2221),
+    'softSfida_ERROR': ('2e5cca69fbfe043dd93b735d0fcf92e6', 2223),
+    'softSfida_OFF': ('72ed955e2eac54dad8514c658b12f4b0', 2225),
+    'softSfida_ON': ('93ff76bc5ce504144a88b28571ce724c', 2227),
+    'softSfida_PAUSE': ('b8a1d6b50996e45b98dc7fe6a413651e', 2229),
+    'softSfida_SwitchWarn': ('04bba20b5c34c4195af1c976baa4b54f', 2231),
+    'softSfida_timerCircle': ('c547cde26e8c54b4f83c9e0a12c5f5d1', 2233),
+    'softSfida_WARN': ('3a1536a5428fe4457b7234ea6ff66cf6', 2235),
+}
+
+
+def inspect_catalog(catalog):
+    """Verify exact primary/GUID equivalence in the pinned original catalog."""
+    raw = catalog.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != CATALOG_HASH:
+        raise ValueError('Unsupported catalog identity')
+    c = json.loads(raw)
+    keys, buckets, entries = [base64.b64decode(c[n], validate=True) for n in
+                             ('m_KeyDataString', 'm_BucketDataString', 'm_EntryDataString')]
+    count, locations = u32(keys, 0), u32(entries, 0)
+    if count != 8850 or u32(buckets, 0) != count or locations != 5904 or len(entries) != 4 + locations * 28:
+        raise ValueError('Unexpected catalog table sizes')
+    if len(c['m_InternalIds']) != 4592:
+        raise ValueError('Unexpected internal ID count')
+    aliases, names = {}, []
+    pos = 4
+    for _ in range(count):
+        off, n = struct.unpack_from('<II', buckets, pos)
+        pos += 8
+        if off >= len(keys) or n > locations or pos + 4 * n > len(buckets):
+            raise ValueError('Invalid catalog bucket')
+        indices = struct.unpack_from('<' + 'I' * n, buckets, pos)
+        pos += 4 * n
+        name = None
+        if keys[off] == 0:
+            length = u32(keys, off + 1)
+            end = off + 5 + length
+            if end > len(keys):
+                raise ValueError('Invalid catalog key')
+            name = keys[off + 5:end].decode('ascii')
+            if name in aliases:
+                raise ValueError('Duplicate string key')
+            aliases[name] = indices
+        names.append(name)
+    if pos != len(buckets):
+        raise ValueError('Unexpected catalog bucket tail')
+    result = {}
+    for name, (guid, sprite_index) in EXPLORER_KEYS.items():
+        expected = (sprite_index - 1, sprite_index)
+        if aliases.get(name) != expected or aliases.get(guid) != expected:
+            raise ValueError('Original alias/GUID mismatch: ' + name)
+        types = []
+        internals = []
+        for index in expected:
+            internal, provider, dependency, _, extra, primary, resource = struct.unpack_from('<7i', entries, 4 + 28 * index)
+            if not (0 <= internal < len(c['m_InternalIds']) and 0 <= dependency < count and
+                    0 <= primary < count and 0 <= resource < len(c['m_resourceTypes'])):
+                raise ValueError('Invalid Explorer location')
+            if names[primary] != name or names[dependency] != EXPLORER_BUNDLE:
+                raise ValueError('Unexpected primary key or bundle: ' + name)
+            types.append(c['m_resourceTypes'][resource]['m_ClassName'])
+            internals.append(c['m_InternalIds'][internal])
+        if types != ['UnityEngine.Texture2D', 'UnityEngine.Sprite'] or internals[0] != internals[1]:
+            raise ValueError('Unexpected typed locations: ' + name)
+        result[name] = {'guid': guid, 'sprite_entry': sprite_index, 'texture_entry': sprite_index - 1,
+                        'internal_id': internals[1], 'resource_types': types, 'bundle': EXPLORER_BUNDLE}
+    return {'sha256': CATALOG_HASH, 'keys': count, 'locations': locations,
+            'internal_ids': len(c['m_InternalIds']), 'explorer': result}
+
 
 TARGETS = {
     'Niantic.Holoholo.Inventory.EggListAdapter': ['CreateView'],
@@ -198,5 +271,9 @@ if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('metadata',type=Path)
     parser.add_argument('library',type=Path)
+    parser.add_argument('--catalog',type=Path,help='Optional pinned original Addressables catalog.json')
     args=parser.parse_args()
-    print(json.dumps(inspect(args.metadata,args.library),indent=2,ensure_ascii=True))
+    report=inspect(args.metadata,args.library)
+    if args.catalog is not None:
+        report['catalog']=inspect_catalog(args.catalog)
+    print(json.dumps(report,indent=2,ensure_ascii=True))

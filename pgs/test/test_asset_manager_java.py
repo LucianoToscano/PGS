@@ -200,8 +200,13 @@ public class AssetManagerTest {
     unreadable[20]=19;
     check(!(Boolean)accept.invoke(null,next,device,unreadable),"Generic binding unavailable cannot publish pixels");
     check(PgsAssetManager.explorerDiagnostic().contains("icon=D19"),"Direct loader binding stage retained");
-    unreadable[20]=21;
-    check(!(Boolean)accept.invoke(null,next,device,unreadable),"Invalid failure code rejected");
+    for(int stage=21;stage<=23;stage++){
+      unreadable[20]=(byte)stage;
+      check(!(Boolean)accept.invoke(null,next,device,unreadable),"Unavailable original address cannot publish pixels");
+      check(PgsAssetManager.explorerDiagnostic().contains("icon=D"+stage),"Address failure stage retained");
+    }
+    unreadable[20]=24;
+    check(!(Boolean)accept.invoke(null,next,device,unreadable),"Invalid device failure code rejected");
     check(PgsAssetManager.explorerDiagnostic().contains("icon=D90"),"Invalid stage reported as invalid frame");
     unreadable[20]=10;
     check(!(Boolean)accept.invoke(null,session,device,unreadable),"Stale failure rejected");
@@ -211,11 +216,20 @@ public class AssetManagerTest {
         .put(new byte[]{1,2,3,(byte)255}).array();
     byte[] wrongGuid=devicePacket.clone();wrongGuid[28]=(byte)'0';
     check(!(Boolean)accept.invoke(null,next,device,wrongGuid),"Different original asset GUID rejected");
+    byte[] transparent=devicePacket.clone();transparent[transparent.length-1]=0;
+    check(!(Boolean)accept.invoke(null,next,device,transparent),"Transparent device frame is not success");
+    check(PgsAssetManager.explorerDiagnostic().contains("icon=D30"),"Transparent frame diagnostic");
     check((Boolean)accept.invoke(null,next,device,devicePacket),"Verified device pixels accepted");
     check(PgsAssetManager.explorerDiagnostic().contains("icon=OK"),"Successful receipt replaces failure");
     PgsAssetManager.setExplorerHudVisible(true);
     Object geometry=request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"map-layout");
     check(geometry!=null&&request.invoke(null,PgsAssetManager.GameArt.EXPLORER_LAYOUT,"guess")==null,"Exact native layout route");
+    for(int stage=24;stage<=29;stage++){
+      byte[] discovery=java.nio.ByteBuffer.allocate(28).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+          .putInt(0x32524150).putInt(16).putInt(0).putInt(0).putInt(0).putInt(stage).putInt(0).array();
+      check(!(Boolean)accept.invoke(null,next,geometry,discovery),"Discovery failure cannot publish layout");
+      check(PgsAssetManager.explorerDiagnostic().contains("layout=D"+stage),"Discovery stage retained");
+    }
     byte[] layoutPacket=java.nio.ByteBuffer.allocate(60).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         .putInt(0x32524150).putInt(16).putInt(0).putInt(0).putInt(740).putInt(1536).putInt(0)
         .putFloat(640).putFloat(120).putFloat(712).putFloat(192)

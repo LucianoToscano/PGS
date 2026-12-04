@@ -11,8 +11,16 @@ constexpr size_t kBytes = 1024u*1024u;
 constexpr uint32_t kMagic = 0x32524150u; // PAR2, little endian; exact named identity follows header.
 constexpr size_t kHeader = 28;
 constexpr size_t kNameMax = 96;
-// Actual Sprite entry 2221 from the audited 0.439.0 Addressables catalog.
+// Both keys point to the same typed catalog locations (2220, 2221).
+// The primary address is the logical key; the GUID remains the wire identity.
+constexpr char kExplorerDeviceAddress[]="softsfida_device_map";
 constexpr char kExplorerDeviceGuid[]="37d25b9bd408745ed91fcecaa87e51c0";
+enum class ExplorerAddress { unavailable, primary, guid };
+template<class Validate> ExplorerAddress choose_explorer_address(Validate validate){
+    if(validate(ExplorerAddress::primary))return ExplorerAddress::primary;
+    if(validate(ExplorerAddress::guid))return ExplorerAddress::guid;
+    return ExplorerAddress::unavailable;
+}
 constexpr size_t kFrameMax = kHeader+kNameMax+kBytes;
 struct Rect { float x,y,w,h; };
 struct Crop { int32_t x,y,w,h; };

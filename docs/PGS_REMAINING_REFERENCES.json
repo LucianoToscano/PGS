@@ -6491,11 +6491,11 @@
         "path": "docs/PGS_AUTO_BACKUP.md"
       },
       {
+        "path": "docs/PGS_AUTO_BUILD.md",
+        "occurrences": 3,
         "by_form": {
           "lowercase": 3
-        },
-        "occurrences": 3,
-        "path": "docs/PGS_AUTO_BUILD.md"
+        }
       },
       {
         "by_form": {
@@ -6565,11 +6565,11 @@
         "path": "docs/PGS_VERSION_MONITOR.md"
       },
       {
+        "path": "docs/PGS_WIKI_INDEX.md",
+        "occurrences": 2,
         "by_form": {
           "uppercase": 2
-        },
-        "occurrences": 2,
-        "path": "docs/PGS_WIKI_INDEX.md"
+        }
       },
       {
         "by_form": {
@@ -6780,12 +6780,12 @@
         "path": "pgs/diagnostics/camera-probe.js"
       },
       {
+        "path": "pgs/native/CMakeLists.txt",
+        "occurrences": 15,
         "by_form": {
           "lowercase": 12,
           "uppercase": 3
-        },
-        "occurrences": 15,
-        "path": "pgs/native/CMakeLists.txt"
+        }
       },
       {
         "by_form": {
@@ -7822,13 +7822,13 @@
         "path": "pgs/native/encounter_berries_test.cpp"
       },
       {
+        "path": "pgs/native/encounter_host.cpp",
+        "occurrences": 520,
         "by_form": {
           "camelcase": 109,
           "lowercase": 144,
           "uppercase": 267
-        },
-        "occurrences": 520,
-        "path": "pgs/native/encounter_host.cpp"
+        }
       },
       {
         "by_form": {
@@ -8472,13 +8472,13 @@
         "path": "pgs/native/max_orbs_test.cpp"
       },
       {
+        "path": "pgs/native/menu_visibility.cpp",
+        "occurrences": 17,
         "by_form": {
           "camelcase": 4,
           "lowercase": 10,
           "uppercase": 3
-        },
-        "occurrences": 17,
-        "path": "pgs/native/menu_visibility.cpp"
+        }
       },
       {
         "by_form": {
@@ -8495,37 +8495,37 @@
         "path": "pgs/native/menu_visibility_test.cpp"
       },
       {
+        "path": "pgs/native/native_artwork.cpp",
+        "occurrences": 38,
         "by_form": {
           "camelcase": 13,
           "lowercase": 24,
           "uppercase": 1
-        },
-        "occurrences": 38,
-        "path": "pgs/native/native_artwork.cpp"
+        }
       },
       {
+        "path": "pgs/native/native_artwork.h",
+        "occurrences": 7,
         "by_form": {
           "camelcase": 2,
           "lowercase": 5
-        },
-        "occurrences": 7,
-        "path": "pgs/native/native_artwork.h"
+        }
       },
       {
+        "path": "pgs/native/native_artwork_jni.cpp",
+        "occurrences": 11,
         "by_form": {
           "camelcase": 1,
           "lowercase": 10
-        },
-        "occurrences": 11,
-        "path": "pgs/native/native_artwork_jni.cpp"
+        }
       },
       {
+        "path": "pgs/native/native_artwork_policy.h",
+        "occurrences": 2,
         "by_form": {
           "camelcase": 1,
           "lowercase": 1
-        },
-        "occurrences": 2,
-        "path": "pgs/native/native_artwork_policy.h"
+        }
       },
       {
         "by_form": {
@@ -9413,13 +9413,13 @@
         "path": "pgs/native/runtime_transport.cpp"
       },
       {
+        "path": "pgs/native/runtime_transport.h",
+        "occurrences": 84,
         "by_form": {
           "camelcase": 14,
           "lowercase": 2,
           "uppercase": 68
-        },
-        "occurrences": 84,
-        "path": "pgs/native/runtime_transport.h"
+        }
       },
       {
         "by_form": {
@@ -9438,13 +9438,13 @@
         "path": "pgs/native/runtime_transport_jni.h"
       },
       {
+        "path": "pgs/native/runtime_transport_test.cpp",
+        "occurrences": 143,
         "by_form": {
           "camelcase": 14,
           "lowercase": 4,
           "uppercase": 125
-        },
-        "occurrences": 143,
-        "path": "pgs/native/runtime_transport_test.cpp"
+        }
       },
       {
         "by_form": {
@@ -10026,27 +10026,27 @@
         "path": "pgs/native/throws_test.cpp"
       },
       {
+        "path": "pgs/native/trainer_privacy.cpp",
+        "occurrences": 17,
         "by_form": {
           "camelcase": 8,
           "lowercase": 7,
           "uppercase": 2
-        },
-        "occurrences": 17,
-        "path": "pgs/native/trainer_privacy.cpp"
+        }
       },
       {
+        "path": "pgs/native/trainer_privacy_policy.h",
+        "occurrences": 1,
         "by_form": {
           "lowercase": 1
-        },
-        "occurrences": 1,
-        "path": "pgs/native/trainer_privacy_policy.h"
+        }
       },
       {
+        "path": "pgs/native/trainer_privacy_policy_test.cpp",
+        "occurrences": 1,
         "by_form": {
           "lowercase": 1
-        },
-        "occurrences": 1,
-        "path": "pgs/native/trainer_privacy_policy_test.cpp"
+        }
       },
       {
         "by_form": {
@@ -10288,13 +10288,13 @@
         "path": "pgs/native/vgp_candidates_test.cpp"
       },
       {
+        "path": "pgs/native/vgp_controller.cpp",
+        "occurrences": 347,
         "by_form": {
           "camelcase": 83,
           "lowercase": 40,
           "uppercase": 224
-        },
-        "occurrences": 347,
-        "path": "pgs/native/vgp_controller.cpp"
+        }
       },
       {
         "by_form": {
@@ -10679,18 +10679,18 @@
         "path": "pgs/src/dev/pgs/LiveShareDialog.java"
       },
       {
+        "path": "pgs/src/dev/pgs/LogExport.java",
+        "occurrences": 1,
         "by_form": {
           "camelcase": 1
-        },
-        "occurrences": 1,
-        "path": "pgs/src/dev/pgs/LogExport.java"
+        }
       },
       {
+        "path": "pgs/src/dev/pgs/MapPoiLayer.java",
+        "occurrences": 3,
         "by_form": {
           "camelcase": 3
-        },
-        "occurrences": 3,
-        "path": "pgs/src/dev/pgs/MapPoiLayer.java"
+        }
       },
       {
         "by_form": {
@@ -10715,25 +10715,25 @@
         "path": "pgs/src/dev/pgs/NativeRuntimeBootstrap.java"
       },
       {
+        "path": "pgs/src/dev/pgs/NativeRuntimeTransport.java",
+        "occurrences": 4,
         "by_form": {
           "camelcase": 4
-        },
-        "occurrences": 4,
-        "path": "pgs/src/dev/pgs/NativeRuntimeTransport.java"
+        }
       },
       {
+        "path": "pgs/src/dev/pgs/Pad.java",
+        "occurrences": 28,
         "by_form": {
           "camelcase": 28
-        },
-        "occurrences": 28,
-        "path": "pgs/src/dev/pgs/Pad.java"
+        }
       },
       {
+        "path": "pgs/src/dev/pgs/PgsAssetManager.java",
+        "occurrences": 14,
         "by_form": {
           "camelcase": 14
-        },
-        "occurrences": 14,
-        "path": "pgs/src/dev/pgs/PgsAssetManager.java"
+        }
       },
       {
         "by_form": {
@@ -10757,11 +10757,11 @@
         "path": "pgs/src/dev/pgs/PokemonSpeciesDialog.java"
       },
       {
+        "path": "pgs/src/dev/pgs/SettingsPanel.java",
+        "occurrences": 1,
         "by_form": {
           "camelcase": 1
-        },
-        "occurrences": 1,
-        "path": "pgs/src/dev/pgs/SettingsPanel.java"
+        }
       },
       {
         "by_form": {
@@ -10792,11 +10792,11 @@
         "path": "pgs/test/test_account_restart_manifest.py"
       },
       {
+        "path": "pgs/test/test_asset_manager_java.py",
+        "occurrences": 158,
         "by_form": {
           "camelcase": 158
-        },
-        "occurrences": 158,
-        "path": "pgs/test/test_asset_manager_java.py"
+        }
       },
       {
         "by_form": {
@@ -10849,19 +10849,19 @@
         "path": "pgs/test/test_log_export_java.py"
       },
       {
+        "path": "pgs/test/test_map_visual_558.py",
+        "occurrences": 2,
         "by_form": {
           "camelcase": 2
-        },
-        "occurrences": 2,
-        "path": "pgs/test/test_map_visual_558.py"
+        }
       },
       {
+        "path": "pgs/test/test_native_artwork_native.py",
+        "occurrences": 8,
         "by_form": {
           "camelcase": 1,
           "lowercase": 7
-        },
-        "occurrences": 8,
-        "path": "pgs/test/test_native_artwork_native.py"
+        }
       },
       {
         "by_form": {
@@ -10878,11 +10878,11 @@
         "path": "pgs/test/test_native_prerequisites.py"
       },
       {
+        "path": "pgs/test/test_native_runtime_transport_java.py",
+        "occurrences": 3,
         "by_form": {
           "camelcase": 3
-        },
-        "occurrences": 3,
-        "path": "pgs/test/test_native_runtime_transport_java.py"
+        }
       },
       {
         "by_form": {
@@ -11024,12 +11024,12 @@
         "path": "pgs/test/test_rooted_installer_shell.py"
       },
       {
+        "path": "pgs/test/test_trainer_privacy_java.py",
+        "occurrences": 2,
         "by_form": {
           "lowercase": 1,
           "uppercase": 1
-        },
-        "occurrences": 2,
-        "path": "pgs/test/test_trainer_privacy_java.py"
+        }
       },
       {
         "by_form": {
@@ -11126,19 +11126,19 @@
         "path": "tools/pgs_branding_audit.py"
       },
       {
+        "path": "tools/pgs_build_request.py",
+        "occurrences": 3,
         "by_form": {
           "uppercase": 3
-        },
-        "occurrences": 3,
-        "path": "tools/pgs_build_request.py"
+        }
       },
       {
+        "path": "tools/pgs_candidate_draft.py",
+        "occurrences": 11,
         "by_form": {
           "lowercase": 7,
           "uppercase": 4
-        },
-        "occurrences": 11,
-        "path": "tools/pgs_candidate_draft.py"
+        }
       },
       {
         "by_form": {
@@ -11280,20 +11280,20 @@
         "path": "tools/pvp_data.py"
       },
       {
+        "path": "tools/test_pgs_build_request.py",
+        "occurrences": 4,
         "by_form": {
           "lowercase": 1,
           "uppercase": 3
-        },
-        "occurrences": 4,
-        "path": "tools/test_pgs_build_request.py"
+        }
       },
       {
+        "path": "tools/test_pgs_candidate_draft.py",
+        "occurrences": 15,
         "by_form": {
           "lowercase": 6,
           "uppercase": 9
-        },
-        "occurrences": 15,
-        "path": "tools/test_pgs_candidate_draft.py"
+        }
       },
       {
         "by_form": {
@@ -11339,18 +11339,18 @@
         "path": "tools/test_pgs_version_monitor.py"
       },
       {
+        "path": "website/src/components/GuideIndex.jsx",
+        "occurrences": 1,
         "by_form": {
           "uppercase": 1
-        },
-        "occurrences": 1,
-        "path": "website/src/components/GuideIndex.jsx"
+        }
       },
       {
+        "path": "website/tests/guides.spec.js",
+        "occurrences": 2,
         "by_form": {
           "uppercase": 2
-        },
-        "occurrences": 2,
-        "path": "website/tests/guides.spec.js"
+        }
       }
     ]
   }

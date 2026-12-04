@@ -27,7 +27,8 @@ public final class OverlayDrag implements View.OnTouchListener {
     private final int threshold, gap;
     private final View.OnLayoutChangeListener parentLayout, viewLayout, followerLayout;
     private float downX, downY, originX, originY;
-    private boolean moved, dragging;
+    private boolean moved, dragging, pinned;
+    private float pinnedX,pinnedY,prePinX,prePinY;
 
     static OverlayDrag attach(ViewGroup parent, View view, String key) { return new OverlayDrag(parent, view, null, key); }
     static OverlayDrag attach(ViewGroup parent, View view, View follower, String key) { return new OverlayDrag(parent, view, follower, key); }
@@ -61,21 +62,22 @@ public final class OverlayDrag implements View.OnTouchListener {
             case MotionEvent.ACTION_MOVE:
                 float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
                 if (!moved && Math.hypot(dx, dy) > threshold) moved = true;
-                if (moved) { view.setPressed(false); view.setX(clampX(originX + dx)); view.setY(clampY(originY + dy)); positionFollower(); }
+                if (moved) { view.setPressed(false); if(!pinned){view.setX(clampX(originX + dx)); view.setY(clampY(originY + dy)); positionFollower();} }
                 return true;
             case MotionEvent.ACTION_UP:
                 Control.event("overlay-touch", key + " up moved=" + moved + " x=" + view.getX() + " y=" + view.getY());
                 dragging = false; view.setPressed(false);
-                if (moved) save(); else v.performClick(); // tap below the threshold still opens history / toggles VGP
+                if (moved) {if(!pinned)save();} else v.performClick(); // tap below the threshold still opens history / toggles VGP
                 return true;
             case MotionEvent.ACTION_CANCEL:
-                dragging = false; view.setPressed(false); if (moved) save(); return true;
+                dragging = false; view.setPressed(false); if (moved&&!pinned) save(); return true;
         }
         return true;
     }
 
     /** Pull the saved fraction back onto the current bounds; a no-op until the user first drags. */
     private void applySaved() {
+        if(pinned){view.setX(clampX(pinnedX));view.setY(clampY(pinnedY));positionFollower();return;}
         if (dragging || !prefs.contains(key + ".fx")) return;
         int w = visualWidth(view), h = visualHeight(view);
         if (w == 0 || h == 0 || parent.getWidth() == 0 || parent.getHeight() == 0) return;
@@ -115,6 +117,18 @@ public final class OverlayDrag implements View.OnTouchListener {
     }
     static int visualWidth(View view){return Math.round(view.getWidth()*view.getScaleX());}
     static int visualHeight(View view){return Math.round(view.getHeight()*view.getScaleY());}
+    boolean isDragging(){return dragging;}
+    boolean isPinned(){return pinned;}
+    void pin(float x,float y){
+        if(!pinned){prePinX=view.getX();prePinY=view.getY();pinned=true;}
+        pinnedX=x;pinnedY=y;refreshBounds();
+    }
+    void unpin(){
+        if(!pinned)return;pinned=false;
+        // The native slot is temporary: never overwrite the user's saved location.
+        if(dragging){dragging=false;moved=true;view.setPressed(false);}
+        view.setX(clampX(prePinX));view.setY(clampY(prePinY));refreshBounds();
+    }
     void refreshBounds(){applySaved();view.setX(clampX(view.getX()));view.setY(clampY(view.getY()));positionFollower();}
     private static float clampUnit(float f) { return Float.isFinite(f) ? Math.max(0f, Math.min(1f, f)) : 0f; }
 

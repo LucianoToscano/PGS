@@ -1,0 +1,42 @@
+#overallProgress {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 50%;
+}
+#overallProgress:focus-visible, #progressActivityDialog button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+#progressActivityDialog {
+  width: min(36rem, calc(100% - 1.5rem));
+  max-height: 86dvh;
+  color: CanvasText;
+  background: Canvas;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 1rem;
+  box-sizing: border-box;
+  padding: 1rem;
+}
+#progressActivityDialog::backdrop { background: #17233280; }
+#progressActivityDialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+#progressActivityDialog h2 { font-size: 1.15rem; margin: 0; }
+#progressActivityDialog button { min-height: 44px; cursor: pointer; }
+#progressActivityDialog form { margin: 0; }
+#progressActivityDialog p { margin: .5rem 0; }
+#progressActivityDialog ol, #progressActivityDialog ul { list-style: none; margin: 0; padding: 0; }
+#progressActivityDialog ol > li {
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  padding: .75rem 0;
+}
+#progressActivityDialog time { font-weight: 650; font-variant-numeric: tabular-nums; }
+#progressActivityDialog ul > li { padding: .45rem 0; overflow-wrap: anywhere; }
+#progressActivityDialog li span, #progressActivityDialog li small { display: block; }

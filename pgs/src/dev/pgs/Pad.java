@@ -26,6 +26,7 @@ public final class Pad {
     private final SettingsPanel settings;
     private View launcher;
     private VgpToggle vgpToggle;
+    private VgpBadge vgpBadge;
     private int appliedUiScale,appliedJoystickRadius=-1;
     private int appliedWindowWidth,appliedWindowHeight;
     private final Rect appliedWindowBounds=new Rect();
@@ -34,7 +35,7 @@ public final class Pad {
     private Button cooldownTimer;
     // Small draggable overlay showing the local wall-clock time at the spoofed coordinates (not device time).
     private LocalTimeOverlay localTime;
-    private TextView vgpActivity, buddyEmotionStatus, catchChance;
+    private TextView buddyEmotionStatus, catchChance;
     private OverlayDrag catchChanceDrag;
     private OverlayDrag buddyEmotionDrag;
     private GymFeedOverlay gymFeedOverlay;
@@ -92,7 +93,7 @@ public final class Pad {
         if(cooldownTimer!=null)cooldownTimer.setBackground(SettingsUi.pillBackground(activity));
         if(localTime!=null)localTime.applyTheme();
         // Status pill colours depend only on the theme; refresh() must not reallocate them every tick.
-        for(TextView pill:new TextView[]{gymAutomationStatus,buddyEmotionStatus,automationStatus,catchChance,vgpActivity,encounterBadge,shinyBadge}){
+        for(TextView pill:new TextView[]{gymAutomationStatus,buddyEmotionStatus,automationStatus,catchChance,encounterBadge,shinyBadge}){
             if(pill!=null){pill.setBackground(SettingsUi.pillBackground(activity));pill.setTextColor(ink());}
         }
         if(transferToggle!=null)transferToggle.invalidate();
@@ -222,9 +223,7 @@ public final class Pad {
         panelView.setOnApplyWindowInsetsListener((view,insets) -> {settings.applyInsets(insets);return insets;});
         panelView.requestApplyInsets();
 
-        vgpToggle=new VgpToggle(host);FrameLayout.LayoutParams vgpButtonLayout=new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.TOP|Gravity.LEFT);vgpButtonLayout.leftMargin=dp(12);vgpButtonLayout.topMargin=dp(156);overlays.addView(vgpToggle,vgpButtonLayout);vgpToggle.setOnClickListener(v->{Control.setVgpEnabled(!Control.vgpEnabled());refresh();});
-        vgpActivity=text(I18n.t("VGP"),12,ink());vgpActivity.setPadding(dp(10),dp(6),dp(10),dp(6));vgpActivity.setMaxLines(2);vgpActivity.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        FrameLayout.LayoutParams vgpLayout=new FrameLayout.LayoutParams(dp(220),-2,Gravity.TOP|Gravity.LEFT);vgpLayout.leftMargin=dp(12);vgpLayout.topMargin=dp(216);overlays.addView(vgpActivity,vgpLayout);vgpActivity.setVisibility(View.GONE);
+        vgpToggle=new VgpToggle(host);FrameLayout.LayoutParams vgpButtonLayout=new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.TOP|Gravity.LEFT);vgpButtonLayout.leftMargin=dp(12);vgpButtonLayout.topMargin=dp(156);overlays.addView(vgpToggle,vgpButtonLayout);vgpToggle.setVisibility(View.GONE);vgpToggle.setOnClickListener(v->{boolean want=!Control.vgpEnabled();Control.setVgpEnabled(want);if(want&&!Control.vgpEnabled())Toast.makeText(activity,Control.vgpStatus(),Toast.LENGTH_SHORT).show();refresh();});
         buddyEmotionStatus=text(I18n.t("EP: waiting"),12,ink());buddyEmotionStatus.setPadding(dp(10),dp(6),dp(10),dp(6));buddyEmotionStatus.setMaxLines(3);
         FrameLayout.LayoutParams buddyEpLayout=new FrameLayout.LayoutParams(dp(240),-2,Gravity.TOP|Gravity.LEFT);buddyEpLayout.leftMargin=dp(12);buddyEpLayout.topMargin=dp(265);overlays.addView(buddyEmotionStatus,buddyEpLayout);buddyEmotionStatus.setVisibility(View.GONE);
         buddyEmotionStatus.setOnClickListener(v->BuddyEmotionSettings.show(activity));buddyEmotionDrag=OverlayDrag.attach(overlays,buddyEmotionStatus,"buddy-emotion");
@@ -240,8 +239,9 @@ public final class Pad {
         catchChance=text("",12,ink());catchChance.setPadding(dp(10),dp(6),dp(10),dp(6));catchChance.setMaxLines(2);catchChance.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams catchLayout=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);catchLayout.topMargin=dp(400);
         overlays.addView(catchChance,catchLayout);catchChance.setVisibility(View.GONE);catchChanceDrag=OverlayDrag.attach(overlays,catchChance,"catch-chance");
-        // The toggle is the drag handle; the status pill follows it as one coherent unit. Tap still flips VGP.
-        vgpDrag=OverlayDrag.attach(overlays,vgpToggle,vgpActivity,"vgp");
+        // Preserve the saved drag position; no permanent legacy status pill on the map.
+        vgpDrag=OverlayDrag.attach(overlays,vgpToggle,"vgp");
+        vgpBadge=new VgpBadge(host);overlays.addView(vgpBadge,new FrameLayout.LayoutParams(-1,-1));vgpBadge.setVisibility(View.GONE);
         mapCatchBadge=new MapCatchBadge(host);FrameLayout.LayoutParams mapCatchLayout=new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.TOP|Gravity.LEFT);mapCatchLayout.leftMargin=dp(72);mapCatchLayout.topMargin=dp(100);overlays.addView(mapCatchBadge,mapCatchLayout);mapCatchBadge.setVisibility(View.GONE);
         vgpMarker=new VgpMarker(host);overlays.addView(vgpMarker,new FrameLayout.LayoutParams(dp(38),dp(46)));vgpMarker.setVisibility(View.GONE);
         // Compact Keep All / transfer-rules overlay; tap toggles Keep All, drag repositions (persists transfer.fx/fy).
@@ -284,7 +284,7 @@ public final class Pad {
         launcher.setOnClickListener(v->{if(quickMenu!=null)quickMenu.toggle();refreshJoystickVisibility();});draggable(launcher,launcher,true);
 
         // Overlay status reads as telemetry: one monospace size, no per-tick font work.
-        for(TextView pill:new TextView[]{vgpActivity,buddyEmotionStatus,gymAutomationStatus,automationStatus,catchChance,encounterBadge}){
+        for(TextView pill:new TextView[]{buddyEmotionStatus,gymAutomationStatus,automationStatus,catchChance,encounterBadge}){
             if(pill==null)continue;
             pill.setTextSize(11);pill.setTypeface(SettingsUi.mono());
         }
@@ -293,33 +293,171 @@ public final class Pad {
         proximityPocket=new ProximityPocketMode(host,parent);
         refresh();parent.post(this::applyMapScale); handler.post(tick);
     }
-    /** Decode a bundled map-icon once; returns null (never throws, never hits the network) if unavailable. */
-    private Bitmap decodeMapIcon(String name){
-        return PgsAssetManager.mapIcon(activity,name);
-    }
     private final class VgpToggle extends View {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint art=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         private final RectF dst=new RectF();
-        // Exact supplied PokeMiners Plus icons, decoded once with alpha intact; a null falls back to the vector glyph.
-        private final Bitmap connected=decodeMapIcon("vgp-connected.png"),disconnected=decodeMapIcon("vgp-disconnected.png");
+        private PgsAssetManager.ExplorerLayout nativeLayout;
         VgpToggle(Context context){super(context);setFocusable(true);setClickable(true);}
-        protected void onDraw(Canvas canvas){super.onDraw(canvas);boolean on=Control.vgpEnabled();canvas.save();canvas.scale(getWidth()/54f,getHeight()/54f);
-            paint.setStyle(Paint.Style.FILL);paint.setColor(surface());canvas.drawRoundRect(1,1,53,53,13,13,paint);
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.2f);paint.setColor(on?accent():SettingsUi.border());canvas.drawRoundRect(1,1,53,53,13,13,paint);
-            Bitmap icon=on?connected:disconnected;
-            if(icon!=null&&icon.getWidth()>0&&icon.getHeight()>0){float box=30f,ratio=Math.min(box/icon.getWidth(),box/icon.getHeight()),w=icon.getWidth()*ratio,h=icon.getHeight()*ratio;dst.set(27-w/2f,20-h/2f,27+w/2f,20+h/2f);canvas.drawBitmap(icon,null,dst,art);}
-            else{paint.setColor(on?SettingsUi.success():SettingsUi.faint());canvas.drawCircle(27,19,12,paint);paint.setColor(surface());paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.5f);canvas.drawArc(19,11,35,27,-55,290,false,paint);canvas.drawLine(27,7,27,19,paint);}
-            paint.setStyle(Paint.Style.FILL);paint.setColor(on?accent():SettingsUi.faint());paint.setTextSize(9.5f);paint.setTypeface(SettingsUi.mono());paint.setTextAlign(Paint.Align.CENTER);
-            String label=on?I18n.t("ON"):I18n.t("OFF");float labelWidth=paint.measureText(label);
-            if(labelWidth>44)paint.setTextSize(9.5f*44/labelWidth);
-            canvas.drawText(label,27,49,paint);
+        // Move into the measured native slot only after its presentation-only
+        // suppression has been acknowledged by the live Unity owner.
+        void refreshNativeLayout(){
+            if(getVisibility()!=View.VISIBLE)nativeLayout=null;
+            if(vgpDrag==null||getWidth()<1||getHeight()<1){PgsAssetManager.explorerHandoff(null);return;}
+            if(vgpDrag.isDragging()&&!vgpDrag.isPinned()){PgsAssetManager.explorerHandoff(null);return;}
+            PgsAssetManager.ExplorerLayout v=getVisibility()==View.VISIBLE?PgsAssetManager.explorerMapLayout(parent.getWidth(),parent.getHeight()):null;
+            if(v!=null&&(PgsAssetManager.explorerMapDevice()==null||PgsAssetManager.explorerMapBackground(Control.vgpVisualState()==VgpController.VISUAL_ON)==null))v=null;
+            Rect safe=UiViewport.bounds(parent);
+            if(v!=null&&(v.boxWidth()>safe.width()||v.boxHeight()>safe.height()))v=null;
+            nativeLayout=v;
+            float oldScale=UiViewportPolicy.fit(Control.uiScalePercent()/100f,getWidth(),getHeight(),safe.width(),safe.height());
+            float sx=v!=null?v.boxWidth()/getWidth():oldScale,sy=v!=null?v.boxHeight()/getHeight():oldScale;
+            if(sx>0&&sy>0&&(Math.abs(getScaleX()-sx)>.0001f||Math.abs(getScaleY()-sy)>.0001f)){
+                setPivotX(0);setPivotY(0);setScaleX(sx);setScaleY(sy);vgpDrag.refreshBounds();
+            }
+            // Match a full-window Unity viewport. Do not infer an inset offset.
+            int[] origin=new int[2];overlays.getLocationOnScreen(origin);
+            boolean candidate=v!=null&&getVisibility()==View.VISIBLE&&Control.vgpEnabled()&&
+                overlays.getWidth()==v.width&&overlays.getHeight()==v.height&&origin[0]==0&&origin[1]==0&&
+                v.left>=safe.left&&v.top>=safe.top&&v.right<=safe.right&&v.bottom<=safe.bottom&&
+                Math.abs(OverlayDrag.visualWidth(this)-v.boxWidth())<=1&&Math.abs(OverlayDrag.visualHeight(this)-v.boxHeight())<=1;
+            boolean pulse=candidate&&vgpDrag.isPinned()&&Control.vgpVisualState()==VgpController.VISUAL_ON;
+            boolean owned=PgsAssetManager.explorerHandoff(candidate?v:null,pulse);
+            if(candidate&&owned)vgpDrag.pin(v.left,v.top);else vgpDrag.unpin();
+        }
+        protected void onDraw(Canvas canvas){super.onDraw(canvas);canvas.save();canvas.scale(getWidth()/54f,getHeight()/54f);
+            // Native-first: both palette variants have independent session-scoped keys.
+            // Select by VGP state, never the official device's gameplay state.
+            Bitmap original=PgsAssetManager.explorerMapDevice();
+            boolean active=Control.vgpVisualState()==VgpController.VISUAL_ON;
+            Bitmap background=PgsAssetManager.explorerMapBackground(active);
+            // Prefetch the other exact native palette only while this HUD is visible.
+            // The shared bounded mailbox deduplicates pending requests.
+            if(getVisibility()==View.VISIBLE)PgsAssetManager.explorerMapBackground(!active);
+            boolean nativeBackground=original!=null&&background!=null&&background.getWidth()>0&&background.getHeight()>0;
+            PgsAssetManager.ExplorerLayout v=nativeLayout;
+            if(nativeBackground&&v!=null&&v.fresh(parent.getWidth(),parent.getHeight(),System.nanoTime())){
+                dst.set(0,0,54,54);canvas.drawBitmap(background,null,dst,art);
+                float sx=54f/v.boxWidth(),sy=54f/v.boxHeight();
+                dst.set((v.iconLeft-v.left)*sx,(v.iconTop-v.top)*sy,(v.iconRight-v.left)*sx,(v.iconBottom-v.top)*sy);
+                canvas.drawBitmap(original,null,dst,art);
+                // The independent, non-interactive badge layer draws only a matching native snapshot.
+                canvas.restore();return;
+            }
+            if(nativeBackground){
+                float ratio=Math.min(52f/background.getWidth(),52f/background.getHeight());
+                float w=background.getWidth()*ratio,h=background.getHeight()*ratio;
+                dst.set(27-w/2f,27-h/2f,27+w/2f,27+h/2f);canvas.drawBitmap(background,null,dst,art);
+            }
+            // A verified sprite can appear before the background or measured layout.
+            // No legacy bitmap, white square, synthetic device glyph or ON/OFF label.
+            if(original!=null&&original.getWidth()>0&&original.getHeight()>0){
+                float box=42f,ratio=Math.min(box/original.getWidth(),box/original.getHeight());
+                float w=original.getWidth()*ratio,h=original.getHeight()*ratio;
+                dst.set(27-w/2f,27-h/2f,27+w/2f,27+h/2f);canvas.drawBitmap(original,null,dst,art);
+            }else{
+                // Explicit text-only unavailable control, never presented as game artwork.
+                // Keep it tappable so the user can still stop the feature.
+                paint.setStyle(Paint.Style.FILL);paint.setColor(active?SettingsUi.success():Color.WHITE);
+                paint.setTextSize(12);paint.setTypeface(SettingsUi.mono());paint.setTextAlign(Paint.Align.CENTER);
+                paint.setShadowLayer(2f,0,1f,Color.BLACK);canvas.drawText("VGP+ !",27,31,paint);paint.clearShadowLayer();
+            }
             canvas.restore();}
+    }
+    /** A native badge can extend beyond the button; never clip it or capture a tap. */
+    private final class VgpBadge extends View {
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        private final RectF dst=new RectF();
+        VgpBadge(Context c){
+            super(c);setClickable(false);setFocusable(false);
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            setElevation(dp(9));
+        }
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            if(vgpToggle==null||vgpToggle.getVisibility()!=View.VISIBLE||vgpDrag==null||vgpDrag.isDragging())return;
+            PgsAssetManager.ExplorerLayout v=vgpToggle.nativeLayout;
+            int w=parent.getWidth(),h=parent.getHeight();
+            if(v==null||!v.fresh(w,h,System.nanoTime())||getWidth()!=w||getHeight()!=h)return;
+            int state=Control.vgpVisualState();
+            if(PgsAssetManager.explorerMapDevice()==null||PgsAssetManager.explorerMapBackground(state==VgpController.VISUAL_ON)==null)return;
+            PgsAssetManager.ExplorerBadge badge=PgsAssetManager.explorerMapBadge(state,w,h);
+            if(badge==null)return;
+            float x=vgpToggle.getX(),y=vgpToggle.getY(),bw=vgpToggle.getWidth()*vgpToggle.getScaleX(),bh=vgpToggle.getHeight()*vgpToggle.getScaleY();
+            if(bw<=0||bh<=0)return;
+            dst.set(x+bw*badge.left,y+bh*badge.top,x+bw*badge.right,y+bh*badge.bottom);
+            Rect safe=UiViewport.bounds(parent);
+            if(dst.left<safe.left||dst.top<safe.top||dst.right>safe.right||dst.bottom>safe.bottom)return;
+            canvas.drawBitmap(badge.image,null,dst,paint);
+        }
     }
     private final class VgpMarker extends View {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint art=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        private final RectF dst=new RectF();
+        private PgsAssetManager.ExplorerTargetArt nativeArt;
         VgpMarker(Context context){super(context);setClickable(false);setFocusable(false);setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
-        protected void onDraw(Canvas canvas){super.onDraw(canvas);canvas.save();canvas.scale(getWidth()/38f,getHeight()/46f);
+        boolean place(boolean preferNative,boolean legacyVisible){
+            int w=parent.getWidth(),h=parent.getHeight();
+            if(getWidth()<1||getHeight()<1)return false;
+            VgpController.MarkerPlacement p=preferNative?Control.vgpTargetPlacement():null;
+            if(!legacyVisible&&p==null){nativeArt=null;return false;}
+            nativeArt=preferNative?PgsAssetManager.explorerTargetArt(w,h):null;
+            Rect safe=UiViewport.bounds(parent);
+            if(nativeArt!=null&&(nativeArt.width>safe.width()||nativeArt.height>safe.height()))nativeArt=null;
+            int[] origin=new int[2];overlays.getLocationOnScreen(origin);
+            boolean exact=nativeArt!=null&&nativeArt.hasAnchor&&p!=null&&p.width==w&&p.height==h&&
+                (!p.offscreen||nativeArt.canRotate)&&overlays.getWidth()==w&&overlays.getHeight()==h&&origin[0]==0&&origin[1]==0;
+            if(exact){
+                // Keep the original clamped anchor, measured native size and
+                // true rotation pivot. Do not move an indicator over system insets.
+                float ax=p.x*w,ay=p.y*h;
+                exact=ax>=safe.left&&ax<=safe.right&&ay>=safe.top&&ay<=safe.bottom;
+                if(exact){
+                    float px=nativeArt.anchorX*getWidth(),py=nativeArt.anchorY*getHeight();
+                    setPivotX(px);setPivotY(py);
+                    setScaleX(nativeArt.width/getWidth());setScaleY(nativeArt.height/getHeight());
+                    setRotation(p.angle);setX(ax-px);setY(ay-py);invalidate();return true;
+                }
+            }
+            if(!legacyVisible){nativeArt=null;return false;}
+            // Existing marker and projection remain the fallback, including
+            // map-tap catches with VGP disabled.
+            float scale=UiViewportPolicy.fit(Control.uiScalePercent()/100f,getWidth(),getHeight(),safe.width(),safe.height());
+            setRotation(0);setPivotX(0);setPivotY(0);
+            setScaleX(nativeArt!=null?nativeArt.width/getWidth():scale);
+            setScaleY(nativeArt!=null?nativeArt.height/getHeight():scale);
+            setX(Control.vgpTargetX()*w-getWidth()*getScaleX()/2f);
+            setY(Control.vgpTargetY()*h-dp(36)-getHeight()*getScaleY());
+            invalidate();return true;
+        }
+        private void drawLayer(Canvas canvas,PgsAssetManager.ExplorerTargetArt.Layer l){
+            dst.set(l.l*getWidth(),l.t*getHeight(),l.r*getWidth(),l.b*getHeight());
+            canvas.drawBitmap(l.image,null,dst,art);
+        }
+        private final Path timerClip=new Path();
+        private final RectF timerOval=new RectF();
+        private void drawNativeTimer(Canvas canvas,PgsAssetManager.ExplorerTargetArt source){
+            float fraction=Control.vgpTargetRemaining();
+            if(source.radial==null||!Float.isFinite(fraction)||fraction<=0)return;
+            // Clip the original square Radial360 sprite in measured pixel space,
+            // not in the non-square base View's coordinate system.
+            PgsAssetManager.ExplorerTargetArt.Layer l=source.radial;
+            canvas.save();canvas.scale(getWidth()/source.width,getHeight()/source.height);
+            dst.set(l.l*source.width,l.t*source.height,l.r*source.width,l.b*source.height);
+            if(fraction<1){
+                float x=dst.centerX(),y=dst.centerY(),r=(float)Math.hypot(dst.width()/2f,dst.height()/2f)+1;
+                timerOval.set(x-r,y-r,x+r,y+r);
+                timerClip.reset();timerClip.moveTo(x,y);timerClip.arcTo(timerOval,source.startAngle(),source.sweepAngle(fraction),false);timerClip.close();
+                canvas.clipPath(timerClip);
+            }
+            canvas.drawBitmap(l.image,null,dst,art);canvas.restore();
+        }
+        protected void onDraw(Canvas canvas){super.onDraw(canvas);
+            if(nativeArt!=null&&nativeArt.matches(parent.getWidth(),parent.getHeight())&&Control.vgpEnabled()){
+                drawLayer(canvas,nativeArt.backdrop);drawNativeTimer(canvas,nativeArt);drawLayer(canvas,nativeArt.center);return;
+            }
+            canvas.save();canvas.scale(getWidth()/38f,getHeight()/46f);
             paint.setStyle(Paint.Style.FILL);paint.setColor(surface());canvas.drawCircle(19,18,17,paint);
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.2f);paint.setColor(SettingsUi.border());canvas.drawCircle(19,18,16.4f,paint);
             paint.setStyle(Paint.Style.FILL);paint.setColor(Control.vgpTargetSpin()?accent():SettingsUi.danger());canvas.drawCircle(19,18,14,paint);
@@ -370,7 +508,7 @@ public final class Pad {
         Rect previousSafe=appliedWindowBounds.isEmpty()?safe:new Rect(appliedWindowBounds);
         appliedWindowBounds.set(safe);appliedWindowWidth=parent.getWidth();appliedWindowHeight=parent.getHeight();
         appliedUiScale=percent;appliedJoystickRadius=radius;float scale=percent/100f;
-        for(View view:new View[]{launcher,joystickOverlay,cooldownTimer,localTime,vgpToggle,vgpActivity,vgpMarker,mapCatchBadge,transferToggle,gameRoutesOverlay,gymFeedOverlay,gymAutomationStatus,shundoOverlay,shinyBadge,shinyMark,encounterBadge}){
+        for(View view:new View[]{launcher,joystickOverlay,cooldownTimer,localTime,vgpToggle,vgpMarker,mapCatchBadge,transferToggle,gameRoutesOverlay,gymFeedOverlay,gymAutomationStatus,shundoOverlay,shinyBadge,shinyMark,encounterBadge}){
             if(view==null)continue;
             float x=view.getX(),y=view.getY();
             int oldWidth=OverlayDrag.visualWidth(view),oldHeight=OverlayDrag.visualHeight(view);
@@ -432,15 +570,30 @@ public final class Pad {
             if(!found.isEmpty()){setTextIfChanged(shinyBadge,found);shinyBadge.setContentDescription(I18n.format("%1$s. Tap for options.",found));if(shinyDrag!=null)shinyDrag.refreshBounds();}}
         if(shundoOverlay!=null){shundoOverlay.refresh(!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing()));if(shundoDrag!=null)shundoDrag.refreshBounds();}
         if(gymAutomationStatus!=null){gymAutomationStatus.setVisibility(gymFeedOverlay.getVisibility());setTextIfChanged(gymAutomationStatus,GymAutomationSettings.overlayStatus());gymFeedDrag.refreshBounds();}
-        if(vgpToggle!=null){vgpToggle.setVisibility(Control.vgpOverlayVisible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);vgpToggle.setContentDescription(I18n.format("Virtual Go Plus %1$s. %2$s",Control.vgpEnabled()?I18n.t("on; tap to turn off"):I18n.t("off; tap to turn on"),Control.vgpStatus()));vgpToggle.invalidate();}
+        // Shared native HUD evidence (not the joystick's user preference).
+        final boolean mapOverlayAllowed=!closed&&!overlaysHidden&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing());
+        final boolean showVgp=mapOverlayAllowed&&Control.vgpOverlayVisible();
+        PgsAssetManager.setExplorerHudVisible(showVgp);
+        if(vgpToggle!=null){vgpToggle.setVisibility(showVgp?View.VISIBLE:View.GONE);vgpToggle.setContentDescription(I18n.format("Virtual Go Plus %1$s. %2$s",Control.vgpEnabled()?I18n.t("on; tap to turn off"):I18n.t("off; tap to turn on"),Control.vgpStatus()));vgpToggle.refreshNativeLayout();vgpToggle.invalidate();}
+        if(vgpBadge!=null){vgpBadge.setVisibility(showVgp?View.VISIBLE:View.GONE);if(showVgp)vgpBadge.invalidate();}
+        // Render only confirmed recent outcomes at a currently acknowledged native slot.
+        if(!showVgp||!Control.vgpEnabled())Control.discardVgpOutcome();
+        else if(vgpDrag!=null&&vgpDrag.isPinned()&&!vgpDrag.isDragging()){
+            VgpController.OutcomeNotice notice=Control.vgpOutcomeNotice();
+            if(notice!=null&&PgsAssetManager.explorerOutcome(notice.serial,notice.sample,I18n.t(notice.key),notice.kind,notice.success))Control.consumeVgpOutcome(notice.serial);
+        }
 
-        // Pair the status line with the toggle so the cooldown shutoff reason is visible even when VGP is off.
+        // Status remains in Settings and the toggle's accessibility description.
         if(buddyEmotionStatus!=null){buddyEmotionStatus.setVisibility(BuddyEmotionSettings.overlayEnabled()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(buddyEmotionStatus,BuddyEmotionSettings.status());}
         if(catchChance!=null){catchChance.setVisibility(CatchChance.visible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(catchChance,CatchChance.text());}
         if(automationStatus!=null){automationStatus.setVisibility((OneShotAutomation.overlayVisible()||EzDailies.running()||AutoRaid.running()||AutoRocket.running()||AutoMax.running()||StampRally.running())&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(automationStatus,EzDailies.running()?I18n.t("Dailies")+" | "+EzDailies.status():AutoRaid.running()?I18n.t("Auto-Raid")+" | "+AutoRaid.status():AutoRocket.running()?I18n.t("Auto Rocket")+" | "+AutoRocket.status():AutoMax.running()?I18n.t("Auto Max")+" | "+AutoMax.status():StampRally.running()?I18n.t("PokéStop Tour")+" | "+StampRally.status():OneShotAutomation.overlayStatus());automationDrag.refreshBounds();}
-        if(vgpActivity!=null){vgpActivity.setVisibility(Control.vgpOverlayVisible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);setTextIfChanged(vgpActivity,I18n.format("VGP  |  %1$s",Control.vgpStatus()));}
         if(mapCatchBadge!=null)mapCatchBadge.refresh(!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())&&!Control.catchScreenVisible());
-        if(vgpMarker!=null){boolean show=Control.vgpTargetVisible()&&!settings.isVisible();vgpMarker.setVisibility(show?View.VISIBLE:View.GONE);if(show){vgpMarker.setX(Control.vgpTargetX()*parent.getWidth()-dp(19)*vgpMarker.getScaleX());vgpMarker.setY(Control.vgpTargetY()*parent.getHeight()-dp(36)-dp(46)*vgpMarker.getScaleY());vgpMarker.invalidate();}}
+        if(vgpMarker!=null){
+            boolean hud=mapOverlayAllowed&&Control.mapHudVisible();
+            boolean show=hud&&vgpMarker.place(showVgp&&Control.vgpAllowed(),Control.vgpTargetVisible());
+            vgpMarker.setVisibility(show?View.VISIBLE:View.GONE);
+            if(!show){vgpMarker.nativeArt=null;vgpMarker.setRotation(0);}
+        }
         if(transferToggle!=null){transferToggle.setVisibility(Control.transferOverlayVisible()&&!settings.isVisible()&&!(quickMenu!=null&&quickMenu.isShowing())?View.VISIBLE:View.GONE);transferToggle.setContentDescription(transferToggleDescription());transferToggle.invalidate();}
 
         String routeReward=Control.takeGameRoutesRewardNotice();
@@ -673,7 +826,7 @@ public final class Pad {
     public void close() {
         if (closed) return;
         if(proximityPocket!=null){proximityPocket.close();proximityPocket=null;}
-        closed = true;if(stopRouteDialog!=null)stopRouteDialog.dismiss(); stick.release(false); Control.suspendForBackground(); handler.removeCallbacks(tick);
+        closed = true;PgsAssetManager.setExplorerHudVisible(false);if(stopRouteDialog!=null)stopRouteDialog.dismiss(); stick.release(false); Control.suspendForBackground(); handler.removeCallbacks(tick);
         if(quickMenu!=null){quickMenu.destroy();quickMenu=null;}
         if(cooldownDrag!=null){cooldownDrag.detach();cooldownDrag=null;}if(vgpDrag!=null){vgpDrag.detach();vgpDrag=null;}if(transferDrag!=null){transferDrag.detach();transferDrag=null;}if(gameRoutesDrag!=null){gameRoutesDrag.detach();gameRoutesDrag=null;}
         if(localTimeDrag!=null){localTimeDrag.detach();localTimeDrag=null;}if(localTime!=null){localTime.close();overlays.removeView(localTime);localTime=null;}
@@ -690,7 +843,7 @@ public final class Pad {
         if(gymAutomationStatus!=null){overlays.removeView(gymAutomationStatus);gymAutomationStatus=null;}
         if(gymFeedOverlay!=null){gymFeedOverlay.close();overlays.removeView(gymFeedOverlay);gymFeedOverlay=null;}
         settings.close();if(hideOverlaysDialog!=null)hideOverlaysDialog.dismiss();
-        parent.removeView(settings.view());overlays.removeView(launcher);overlays.removeView(joystickOverlay);if(encounterBerry!=null){encounterBerry.close();overlays.removeView(encounterBerry);}if(cooldownTimer!=null)overlays.removeView(cooldownTimer);if(vgpToggle!=null)overlays.removeView(vgpToggle);if(vgpActivity!=null)overlays.removeView(vgpActivity);if(vgpMarker!=null)overlays.removeView(vgpMarker);if(mapCatchBadge!=null){overlays.removeView(mapCatchBadge);mapCatchBadge=null;}if(transferToggle!=null)overlays.removeView(transferToggle);if(gameRoutesOverlay!=null){gameRoutesOverlay.close();overlays.removeView(gameRoutesOverlay);}
+        parent.removeView(settings.view());overlays.removeView(launcher);overlays.removeView(joystickOverlay);if(encounterBerry!=null){encounterBerry.close();overlays.removeView(encounterBerry);}if(cooldownTimer!=null)overlays.removeView(cooldownTimer);if(vgpToggle!=null)overlays.removeView(vgpToggle);if(vgpBadge!=null){overlays.removeView(vgpBadge);vgpBadge=null;}if(vgpMarker!=null)overlays.removeView(vgpMarker);if(mapCatchBadge!=null){overlays.removeView(mapCatchBadge);mapCatchBadge=null;}if(transferToggle!=null)overlays.removeView(transferToggle);if(gameRoutesOverlay!=null){gameRoutesOverlay.close();overlays.removeView(gameRoutesOverlay);}
         parent.removeView(overlays);if(unhideWatcher!=null)parent.removeView(unhideWatcher);
         if(blackScreen!=null){blackScreen.setOnClickListener(null);parent.removeView(blackScreen);blackScreen=null;blackHint=null;}
         ShundoSniper.setDark(false);  // leaving the game ends the black screen; it is not brought back on return

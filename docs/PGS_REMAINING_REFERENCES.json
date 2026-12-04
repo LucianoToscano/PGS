@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2384,
-  "text_files": 1297,
-  "remaining_files": 1201,
-  "remaining_occurrences": 34403,
+  "tracked_files": 2405,
+  "text_files": 1320,
+  "remaining_files": 1216,
+  "remaining_occurrences": 34727,
   "remaining_by_category": {
-    "documentation": 1955,
+    "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26364,
-    "other": 3651,
+    "native": 26425,
+    "other": 3725,
     "release_history": 61,
-    "tests": 1443,
+    "tests": 1536,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -383,6 +383,11 @@
       "occurrences": 11
     },
     {
+      "path": "docs/PGS_WIKI_INDEX.md",
+      "category": "documentation",
+      "occurrences": 91
+    },
+    {
       "path": "docs/ROOTED.md",
       "category": "documentation",
       "occurrences": 37
@@ -443,6 +448,11 @@
       "occurrences": 11
     },
     {
+      "path": "docs/engineering/qa-release-map-regressions-2026-12-02.md",
+      "category": "documentation",
+      "occurrences": 2
+    },
+    {
       "path": "docs/engineering/quest-card-v017-foreground.md",
       "category": "documentation",
       "occurrences": 1
@@ -481,6 +491,11 @@
       "path": "docs/engineering/upstream-v0311-root-tests.md",
       "category": "documentation",
       "occurrences": 20
+    },
+    {
+      "path": "docs/engineering/vgp-explorer-native-496.md",
+      "category": "documentation",
+      "occurrences": 3
     },
     {
       "path": "docs/pt-BR/BUILDING.md",
@@ -1545,7 +1560,7 @@
     {
       "path": "pgs/native/encounter_host.cpp",
       "category": "native",
-      "occurrences": 537
+      "occurrences": 538
     },
     {
       "path": "pgs/native/encounter_host.h",
@@ -1935,7 +1950,7 @@
     {
       "path": "pgs/native/menu_visibility.cpp",
       "category": "native",
-      "occurrences": 26
+      "occurrences": 28
     },
     {
       "path": "pgs/native/menu_visibility.h",
@@ -1950,22 +1965,22 @@
     {
       "path": "pgs/native/native_artwork.cpp",
       "category": "native",
-      "occurrences": 16
+      "occurrences": 41
     },
     {
       "path": "pgs/native/native_artwork.h",
       "category": "native",
-      "occurrences": 3
+      "occurrences": 7
     },
     {
       "path": "pgs/native/native_artwork_jni.cpp",
       "category": "native",
-      "occurrences": 8
+      "occurrences": 12
     },
     {
       "path": "pgs/native/native_artwork_policy.h",
       "category": "native",
-      "occurrences": 1
+      "occurrences": 2
     },
     {
       "path": "pgs/native/outgoing_gifts.cpp",
@@ -3015,7 +3030,7 @@
     {
       "path": "pgs/native/vgp_controller.cpp",
       "category": "native",
-      "occurrences": 325
+      "occurrences": 349
     },
     {
       "path": "pgs/native/vgp_controller.h",
@@ -3395,7 +3410,7 @@
     {
       "path": "pgs/src/dev/pgs/BerryOverlay.java",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 6
     },
     {
       "path": "pgs/src/dev/pgs/BerryPriority.java",
@@ -3405,7 +3420,7 @@
     {
       "path": "pgs/src/dev/pgs/BerryPriorityPicker.java",
       "category": "other",
-      "occurrences": 5
+      "occurrences": 7
     },
     {
       "path": "pgs/src/dev/pgs/BootstrapProvider.java",
@@ -3625,7 +3640,7 @@
     {
       "path": "pgs/src/dev/pgs/GymFeedOverlay.java",
       "category": "other",
-      "occurrences": 5
+      "occurrences": 7
     },
     {
       "path": "pgs/src/dev/pgs/Hotspots.java",
@@ -3705,7 +3720,7 @@
     {
       "path": "pgs/src/dev/pgs/ItemArtworkView.java",
       "category": "other",
-      "occurrences": 3
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/ItemRulePreview.java",
@@ -3845,7 +3860,7 @@
     {
       "path": "pgs/src/dev/pgs/MapPoiLayer.java",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/MapProjection.java",
@@ -3980,7 +3995,7 @@
     {
       "path": "pgs/src/dev/pgs/Pad.java",
       "category": "other",
-      "occurrences": 16
+      "occurrences": 40
     },
     {
       "path": "pgs/src/dev/pgs/PgAssets.java",
@@ -3990,7 +4005,7 @@
     {
       "path": "pgs/src/dev/pgs/PgsAssetManager.java",
       "category": "other",
-      "occurrences": 20
+      "occurrences": 24
     },
     {
       "path": "pgs/src/dev/pgs/PgsLiveShareCapture.java",
@@ -4215,7 +4230,7 @@
     {
       "path": "pgs/src/dev/pgs/SettingsPanel.java",
       "category": "other",
-      "occurrences": 18
+      "occurrences": 19
     },
     {
       "path": "pgs/src/dev/pgs/SettingsSearch.java",
@@ -4394,6 +4409,11 @@
     },
     {
       "path": "pgs/test/BackupInventorySafetyTest.java",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/test/BattleSessionGateTest.java",
       "category": "tests",
       "occurrences": 1
     },
@@ -4626,6 +4646,11 @@
       "path": "pgs/test/MapProjectionTest.java",
       "category": "tests",
       "occurrences": 1
+    },
+    {
+      "path": "pgs/test/MapTileCacheTest.java",
+      "category": "tests",
+      "occurrences": 2
     },
     {
       "path": "pgs/test/MapTileFileTest.java",
@@ -4975,7 +5000,7 @@
     {
       "path": "pgs/test/test_asset_manager_java.py",
       "category": "tests",
-      "occurrences": 97
+      "occurrences": 164
     },
     {
       "path": "pgs/test/test_auto_max_preferences_java.py",
@@ -5006,6 +5031,11 @@
       "path": "pgs/test/test_battle_counter_native.py",
       "category": "tests",
       "occurrences": 2
+    },
+    {
+      "path": "pgs/test/test_battle_session_gate_java.py",
+      "category": "tests",
+      "occurrences": 5
     },
     {
       "path": "pgs/test/test_buddy_emotion_preferences_java.py",
@@ -5183,6 +5213,11 @@
       "occurrences": 7
     },
     {
+      "path": "pgs/test/test_map_tile_cache_java.py",
+      "category": "tests",
+      "occurrences": 4
+    },
+    {
       "path": "pgs/test/test_map_tile_file_java.py",
       "category": "tests",
       "occurrences": 4
@@ -5210,7 +5245,7 @@
     {
       "path": "pgs/test/test_native_artwork_native.py",
       "category": "tests",
-      "occurrences": 6
+      "occurrences": 9
     },
     {
       "path": "pgs/test/test_native_build.py",
@@ -5363,6 +5398,11 @@
       "occurrences": 15
     },
     {
+      "path": "pgs/test/test_release_bundle_integrity_batch.py",
+      "category": "tests",
+      "occurrences": 10
+    },
+    {
       "path": "pgs/test/test_research_preferences_java.py",
       "category": "tests",
       "occurrences": 3
@@ -5463,6 +5503,11 @@
       "occurrences": 3
     },
     {
+      "path": "pgs/test/test_update_center_compact.py",
+      "category": "tests",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/test/test_vgp_trigger_preferences_java.py",
       "category": "tests",
       "occurrences": 4
@@ -5521,6 +5566,16 @@
       "path": "tools/central/gate-r715.test.mjs",
       "category": "other",
       "occurrences": 4
+    },
+    {
+      "path": "tools/central/install-automation-activity.mjs",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
+      "path": "tools/central/install-progress-activity.mjs",
+      "category": "other",
+      "occurrences": 2
     },
     {
       "path": "tools/check.py",
@@ -5735,17 +5790,22 @@
     {
       "path": "tools/pgs_build_request.py",
       "category": "other",
-      "occurrences": 13
+      "occurrences": 15
     },
     {
       "path": "tools/pgs_candidate_draft.py",
       "category": "other",
-      "occurrences": 31
+      "occurrences": 32
     },
     {
       "path": "tools/pgs_fork_watch.py",
       "category": "other",
       "occurrences": 3
+    },
+    {
+      "path": "tools/pgs_offline_qa.py",
+      "category": "other",
+      "occurrences": 7
     },
     {
       "path": "tools/pgs_reference_inventory.py",
@@ -5860,17 +5920,27 @@
     {
       "path": "tools/test_pgs_build_request.py",
       "category": "other",
-      "occurrences": 7
+      "occurrences": 9
     },
     {
       "path": "tools/test_pgs_candidate_draft.py",
       "category": "other",
-      "occurrences": 18
+      "occurrences": 23
     },
     {
       "path": "tools/test_pgs_fork_watch.py",
       "category": "other",
       "occurrences": 1
+    },
+    {
+      "path": "tools/test_pgs_offline_qa.py",
+      "category": "other",
+      "occurrences": 2
+    },
+    {
+      "path": "tools/test_pgs_release_integrity.py",
+      "category": "other",
+      "occurrences": 7
     },
     {
       "path": "tools/test_pgs_release_notes.py",
@@ -5948,6 +6018,11 @@
       "occurrences": 2
     },
     {
+      "path": "website/src/components/GuideIndex.jsx",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "website/src/components/Header.jsx",
       "category": "other",
       "occurrences": 4
@@ -6010,7 +6085,7 @@
     {
       "path": "website/tests/guides.spec.js",
       "category": "other",
-      "occurrences": 6
+      "occurrences": 12
     },
     {
       "path": "website/tests/site.spec.js",
@@ -6024,13 +6099,13 @@
     }
   ],
   "abbreviations": {
+    "remaining_files": 638,
+    "remaining_occurrences": 26906,
     "by_form": {
-      "camelcase": 5932,
-      "lowercase": 4261,
-      "uppercase": 16533
+      "camelcase": 6056,
+      "lowercase": 4299,
+      "uppercase": 16551
     },
-    "remaining_files": 633,
-    "remaining_occurrences": 26726,
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
       "docs/PGS_AUTO_BUILD.md",
@@ -6051,6 +6126,7 @@
       "docs/PGS_V009_P0_BACKUP_INVENTORY.md",
       "docs/PGS_V039_LOCALIZATION.md",
       "docs/PGS_VERSION_MONITOR.md",
+      "docs/PGS_WIKI_INDEX.md",
       "docs/en/PGS_LANGUAGES.md",
       "docs/en/PGS_REPOSITORY_SETTINGS.md",
       "docs/en/PGS_TECHNICAL_MIGRATION.md",
@@ -6075,6 +6151,7 @@
       "tools/pgs_build_request.py",
       "tools/pgs_candidate_draft.py",
       "tools/pgs_fork_watch.py",
+      "tools/pgs_offline_qa.py",
       "tools/pgs_reference_inventory.py",
       "tools/pgs_release_notes.py",
       "tools/pgs_upstream_monitor.py",
@@ -6414,11 +6491,11 @@
         "path": "docs/PGS_AUTO_BACKUP.md"
       },
       {
+        "path": "docs/PGS_AUTO_BUILD.md",
+        "occurrences": 3,
         "by_form": {
           "lowercase": 3
-        },
-        "occurrences": 3,
-        "path": "docs/PGS_AUTO_BUILD.md"
+        }
       },
       {
         "by_form": {
@@ -6486,6 +6563,13 @@
         },
         "occurrences": 3,
         "path": "docs/PGS_VERSION_MONITOR.md"
+      },
+      {
+        "path": "docs/PGS_WIKI_INDEX.md",
+        "occurrences": 2,
+        "by_form": {
+          "uppercase": 2
+        }
       },
       {
         "by_form": {
@@ -7739,11 +7823,11 @@
       },
       {
         "path": "pgs/native/encounter_host.cpp",
-        "occurrences": 519,
+        "occurrences": 520,
         "by_form": {
           "camelcase": 109,
           "lowercase": 144,
-          "uppercase": 266
+          "uppercase": 267
         }
       },
       {
@@ -8388,13 +8472,13 @@
         "path": "pgs/native/max_orbs_test.cpp"
       },
       {
+        "path": "pgs/native/menu_visibility.cpp",
+        "occurrences": 17,
         "by_form": {
           "camelcase": 4,
-          "lowercase": 8,
+          "lowercase": 10,
           "uppercase": 3
-        },
-        "occurrences": 15,
-        "path": "pgs/native/menu_visibility.cpp"
+        }
       },
       {
         "by_form": {
@@ -8411,35 +8495,37 @@
         "path": "pgs/native/menu_visibility_test.cpp"
       },
       {
+        "path": "pgs/native/native_artwork.cpp",
+        "occurrences": 38,
         "by_form": {
-          "camelcase": 5,
-          "lowercase": 7,
+          "camelcase": 13,
+          "lowercase": 24,
           "uppercase": 1
-        },
-        "occurrences": 13,
-        "path": "pgs/native/native_artwork.cpp"
+        }
       },
       {
+        "path": "pgs/native/native_artwork.h",
+        "occurrences": 7,
         "by_form": {
-          "lowercase": 3
-        },
-        "occurrences": 3,
-        "path": "pgs/native/native_artwork.h"
+          "camelcase": 2,
+          "lowercase": 5
+        }
       },
       {
+        "path": "pgs/native/native_artwork_jni.cpp",
+        "occurrences": 11,
         "by_form": {
           "camelcase": 1,
-          "lowercase": 6
-        },
-        "occurrences": 7,
-        "path": "pgs/native/native_artwork_jni.cpp"
+          "lowercase": 10
+        }
       },
       {
+        "path": "pgs/native/native_artwork_policy.h",
+        "occurrences": 2,
         "by_form": {
+          "camelcase": 1,
           "lowercase": 1
-        },
-        "occurrences": 1,
-        "path": "pgs/native/native_artwork_policy.h"
+        }
       },
       {
         "by_form": {
@@ -10202,13 +10288,13 @@
         "path": "pgs/native/vgp_candidates_test.cpp"
       },
       {
+        "path": "pgs/native/vgp_controller.cpp",
+        "occurrences": 347,
         "by_form": {
-          "camelcase": 75,
-          "lowercase": 32,
-          "uppercase": 216
-        },
-        "occurrences": 323,
-        "path": "pgs/native/vgp_controller.cpp"
+          "camelcase": 83,
+          "lowercase": 40,
+          "uppercase": 224
+        }
       },
       {
         "by_form": {
@@ -10524,16 +10610,16 @@
       },
       {
         "by_form": {
-          "camelcase": 3
+          "camelcase": 5
         },
-        "occurrences": 3,
+        "occurrences": 5,
         "path": "pgs/src/dev/pgs/BerryOverlay.java"
       },
       {
         "by_form": {
-          "camelcase": 4
+          "camelcase": 6
         },
-        "occurrences": 4,
+        "occurrences": 6,
         "path": "pgs/src/dev/pgs/BerryPriorityPicker.java"
       },
       {
@@ -10552,16 +10638,16 @@
       },
       {
         "by_form": {
-          "camelcase": 4
+          "camelcase": 6
         },
-        "occurrences": 4,
+        "occurrences": 6,
         "path": "pgs/src/dev/pgs/GymFeedOverlay.java"
       },
       {
         "by_form": {
-          "camelcase": 2
+          "camelcase": 4
         },
-        "occurrences": 2,
+        "occurrences": 4,
         "path": "pgs/src/dev/pgs/ItemArtworkView.java"
       },
       {
@@ -10594,9 +10680,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/MapPoiLayer.java",
-        "occurrences": 2,
+        "occurrences": 3,
         "by_form": {
-          "camelcase": 2
+          "camelcase": 3
         }
       },
       {
@@ -10630,17 +10716,17 @@
       },
       {
         "path": "pgs/src/dev/pgs/Pad.java",
-        "occurrences": 4,
+        "occurrences": 28,
         "by_form": {
-          "camelcase": 4
+          "camelcase": 28
         }
       },
       {
+        "path": "pgs/src/dev/pgs/PgsAssetManager.java",
+        "occurrences": 14,
         "by_form": {
-          "camelcase": 10
-        },
-        "occurrences": 10,
-        "path": "pgs/src/dev/pgs/PgsAssetManager.java"
+          "camelcase": 14
+        }
       },
       {
         "by_form": {
@@ -10662,6 +10748,13 @@
         },
         "occurrences": 2,
         "path": "pgs/src/dev/pgs/PokemonSpeciesDialog.java"
+      },
+      {
+        "path": "pgs/src/dev/pgs/SettingsPanel.java",
+        "occurrences": 1,
+        "by_form": {
+          "camelcase": 1
+        }
       },
       {
         "by_form": {
@@ -10692,11 +10785,11 @@
         "path": "pgs/test/test_account_restart_manifest.py"
       },
       {
+        "path": "pgs/test/test_asset_manager_java.py",
+        "occurrences": 155,
         "by_form": {
-          "camelcase": 89
-        },
-        "occurrences": 89,
-        "path": "pgs/test/test_asset_manager_java.py"
+          "camelcase": 155
+        }
       },
       {
         "by_form": {
@@ -10756,11 +10849,12 @@
         }
       },
       {
+        "path": "pgs/test/test_native_artwork_native.py",
+        "occurrences": 8,
         "by_form": {
-          "lowercase": 5
-        },
-        "occurrences": 5,
-        "path": "pgs/test/test_native_artwork_native.py"
+          "camelcase": 1,
+          "lowercase": 7
+        }
       },
       {
         "by_form": {
@@ -11025,19 +11119,19 @@
         "path": "tools/pgs_branding_audit.py"
       },
       {
+        "path": "tools/pgs_build_request.py",
+        "occurrences": 3,
         "by_form": {
           "uppercase": 3
-        },
-        "occurrences": 3,
-        "path": "tools/pgs_build_request.py"
+        }
       },
       {
+        "path": "tools/pgs_candidate_draft.py",
+        "occurrences": 11,
         "by_form": {
           "lowercase": 7,
-          "uppercase": 3
-        },
-        "occurrences": 10,
-        "path": "tools/pgs_candidate_draft.py"
+          "uppercase": 4
+        }
       },
       {
         "by_form": {
@@ -11179,20 +11273,20 @@
         "path": "tools/pvp_data.py"
       },
       {
+        "path": "tools/test_pgs_build_request.py",
+        "occurrences": 4,
         "by_form": {
           "lowercase": 1,
           "uppercase": 3
-        },
-        "occurrences": 4,
-        "path": "tools/test_pgs_build_request.py"
+        }
       },
       {
+        "path": "tools/test_pgs_candidate_draft.py",
+        "occurrences": 15,
         "by_form": {
-          "lowercase": 4,
-          "uppercase": 6
-        },
-        "occurrences": 10,
-        "path": "tools/test_pgs_candidate_draft.py"
+          "lowercase": 6,
+          "uppercase": 9
+        }
       },
       {
         "by_form": {
@@ -11200,6 +11294,13 @@
         },
         "occurrences": 1,
         "path": "tools/test_pgs_fork_watch.py"
+      },
+      {
+        "by_form": {
+          "lowercase": 1
+        },
+        "occurrences": 1,
+        "path": "tools/test_pgs_offline_qa.py"
       },
       {
         "by_form": {
@@ -11229,6 +11330,20 @@
         },
         "occurrences": 2,
         "path": "tools/test_pgs_version_monitor.py"
+      },
+      {
+        "path": "website/src/components/GuideIndex.jsx",
+        "occurrences": 1,
+        "by_form": {
+          "uppercase": 1
+        }
+      },
+      {
+        "path": "website/tests/guides.spec.js",
+        "occurrences": 2,
+        "by_form": {
+          "uppercase": 2
+        }
       }
     ]
   }

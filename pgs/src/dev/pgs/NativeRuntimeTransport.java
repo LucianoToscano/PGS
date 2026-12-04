@@ -538,7 +538,6 @@ public final class NativeRuntimeTransport {
     private static final class NativeExchange implements Exchange {
         private final int leaseMs, maxEvents, maxStringBytes, queueBudget;
         private long handle;
-        private boolean artworkStarted;
         NativeExchange(int leaseMs, int maxEvents, int maxStringBytes, int queueBudget) {
             this.leaseMs = leaseMs; this.maxEvents = maxEvents;
             this.maxStringBytes = maxStringBytes; this.queueBudget = queueBudget;
@@ -550,7 +549,8 @@ public final class NativeRuntimeTransport {
         public void stop() { try{PgsAssetManager.stopNativeBridge();}catch(RuntimeException|LinkageError|OutOfMemoryError ignored){}if (handle != 0) nativeStop(handle); }
         public void artworkTick(){
             try {
-                if(!artworkStarted){artworkStarted=true;PgsAssetManager.startNativeBridge();}
+                // Idempotent start; failed optional artwork initialization is retried after its own backoff.
+                PgsAssetManager.startNativeBridge();
                 PgsAssetManager.pumpNativeBridge();
             } catch(RuntimeException|LinkageError|OutOfMemoryError unavailable) { /* Optional display only. */ }
         }

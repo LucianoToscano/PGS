@@ -294,7 +294,6 @@ public final class Pad {
         refresh();parent.post(this::applyMapScale); handler.post(tick);
     }
     private final class VgpToggle extends View {
-        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint art=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         private final RectF dst=new RectF();
         private PgsAssetManager.ExplorerLayout nativeLayout;
@@ -325,7 +324,14 @@ public final class Pad {
             boolean owned=PgsAssetManager.explorerHandoff(candidate?v:null,pulse);
             if(candidate&&owned)vgpDrag.pin(v.left,v.top);else vgpDrag.unpin();
         }
-        protected void onDraw(Canvas canvas){super.onDraw(canvas);canvas.save();canvas.scale(getWidth()/54f,getHeight()/54f);
+        private boolean hasNativeSlot() {
+            return vgpDrag!=null && vgpDrag.isPinned() && nativeLayout!=null
+                && nativeLayout.fresh(parent.getWidth(),parent.getHeight(),System.nanoTime());
+        }
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+            return hasNativeSlot() && super.dispatchTouchEvent(event);
+        }
+        protected void onDraw(Canvas canvas){super.onDraw(canvas);if(!hasNativeSlot())return;canvas.save();canvas.scale(getWidth()/54f,getHeight()/54f);
             // Native-first: both palette variants have independent session-scoped keys.
             // Select by VGP state, never the official device's gameplay state.
             Bitmap original=PgsAssetManager.explorerMapDevice();
@@ -342,25 +348,6 @@ public final class Pad {
                 dst.set((v.iconLeft-v.left)*sx,(v.iconTop-v.top)*sy,(v.iconRight-v.left)*sx,(v.iconBottom-v.top)*sy);
                 canvas.drawBitmap(original,null,dst,art);
                 // The independent, non-interactive badge layer draws only a matching native snapshot.
-                canvas.restore();return;
-            }
-            if(nativeBackground){
-                float ratio=Math.min(52f/background.getWidth(),52f/background.getHeight());
-                float w=background.getWidth()*ratio,h=background.getHeight()*ratio;
-                dst.set(27-w/2f,27-h/2f,27+w/2f,27+h/2f);canvas.drawBitmap(background,null,dst,art);
-            }
-            // A verified sprite can appear before the background or measured layout.
-            // No legacy bitmap, white square, synthetic device glyph or ON/OFF label.
-            if(original!=null&&original.getWidth()>0&&original.getHeight()>0){
-                float box=42f,ratio=Math.min(box/original.getWidth(),box/original.getHeight());
-                float w=original.getWidth()*ratio,h=original.getHeight()*ratio;
-                dst.set(27-w/2f,27-h/2f,27+w/2f,27+h/2f);canvas.drawBitmap(original,null,dst,art);
-            }else{
-                // Explicit text-only unavailable control, never presented as game artwork.
-                // Keep it tappable so the user can still stop the feature.
-                paint.setStyle(Paint.Style.FILL);paint.setColor(active?SettingsUi.success():Color.WHITE);
-                paint.setTextSize(12);paint.setTypeface(SettingsUi.mono());paint.setTextAlign(Paint.Align.CENTER);
-                paint.setShadowLayer(2f,0,1f,Color.BLACK);canvas.drawText("VGP+ !",27,31,paint);paint.clearShadowLayer();
             }
             canvas.restore();}
     }

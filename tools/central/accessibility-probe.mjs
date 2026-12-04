@@ -5,7 +5,7 @@ export function inspectSnapshot(snapshot){
  for(const id of snapshot.ids){if(id)counts.set(id,(counts.get(id)||0)+1)}
  for(const n of counts.values())if(n>1)issues.push({kind:"duplicate-id",count:n});
  snapshot.controls.forEach((c,index)=>{
-  if(c.hiddenFromAT&&c.visuallyAvailable&&!c.nativeDisabled&&c.tabIndex>=0)
+  if(c.hiddenFromAT&&c.visuallyAvailable&&!c.nativeDisabled&&(c.tabIndex>=0||c.implicitEditableStop===true))
    issues.push({kind:"aria-hidden-tab-stop",index});
   if(c.hidden||c.disabled)return;
   if(c.refs.some(id=>!counts.has(id)))issues.push({kind:"broken-label-reference",index});
@@ -22,7 +22,8 @@ export function inspectDocument(doc){
  const controlSelector='button,input:not([type="hidden"]),select,textarea,a[href],[role="button"],[role="checkbox"],[role="switch"],[role="tab"]';
  // Custom tab stops can also expose hidden content. Avoid treating generic
  // focusable layout containers as controls that necessarily require a name.
- const controls=Array.from(doc.querySelectorAll(controlSelector+',[tabindex]')).filter(e=>e.matches(controlSelector)||e.tabIndex>=0).map(e=>{
+ const implicitEditableStop=e=>e.matches('[contenteditable]')&&e.isContentEditable&&!e.parentElement?.isContentEditable&&!e.hasAttribute('tabindex');
+ const controls=Array.from(doc.querySelectorAll(controlSelector+',[tabindex],summary,iframe,audio[controls],video[controls],[contenteditable]')).filter(e=>e.matches(controlSelector)||e.tabIndex>=0||implicitEditableStop(e)).map(e=>{
   const style=doc.defaultView.getComputedStyle(e);
   const hiddenFromAT=!!e.closest('[aria-hidden="true"]');
   const visuallyAvailable=!e.closest('[hidden],[inert]')&&e.getClientRects().length>0&&style.visibility!=='hidden'&&style.visibility!=='collapse';
@@ -39,7 +40,7 @@ export function inspectDocument(doc){
    const target=doc.getElementById(id);
    return target?[target.getAttribute('aria-label'),target.textContent,...Array.from(target.querySelectorAll('img[alt]'),i=>i.alt)].filter(Boolean).join(' '):'';
   }).join(' ');
-  return {hidden,hiddenFromAT,visuallyAvailable,nativeDisabled,disabled:nativeDisabled||e.matches('[aria-disabled="true"]'),refs,name,refName,nameRelevant:e.matches(controlSelector),tabIndex:e.tabIndex};
+  return {hidden,hiddenFromAT,visuallyAvailable,nativeDisabled,disabled:nativeDisabled||e.matches('[aria-disabled="true"]'),refs,name,refName,nameRelevant:e.matches(controlSelector),implicitEditableStop:implicitEditableStop(e),tabIndex:e.tabIndex};
  });
  // Only issue categories and numeric positions leave the function; never DOM content or IDs.
  return inspectSnapshot({ids,controls});
@@ -56,5 +57,7 @@ export function selfTest(){
  if(JSON.stringify(stops)!==JSON.stringify({controls:5,issues:[{kind:'aria-hidden-tab-stop',index:0},{kind:'aria-hidden-tab-stop',index:4}]}))throw Error('hidden keyboard stop fixture failed');
  const generic=inspectSnapshot({ids:[],controls:[{...base,refs:[],nameRelevant:false},{...base,refs:[],nameRelevant:false,tabIndex:2},{...hiddenBase,refs:[],nameRelevant:false}]});
  if(JSON.stringify(generic)!==JSON.stringify({controls:3,issues:[{kind:'positive-tabindex',index:1},{kind:'aria-hidden-tab-stop',index:2}]}))throw Error('custom keyboard stop fixture failed');
+ const editable=inspectSnapshot({ids:[],controls:[{...hiddenBase,refs:[],nameRelevant:false,tabIndex:-1,implicitEditableStop:true},{...hiddenBase,refs:[],nameRelevant:false,tabIndex:-1,implicitEditableStop:false},{...hiddenBase,refs:[],nameRelevant:false,tabIndex:-1,implicitEditableStop:true,visuallyAvailable:false}]});
+ if(JSON.stringify(editable)!==JSON.stringify({controls:3,issues:[{kind:'aria-hidden-tab-stop',index:0}]}))throw Error('implicit editable keyboard stop fixture failed');
  return result;
 }

@@ -100,22 +100,6 @@
       "bytes": 4150
     },
     {
-      "source": "Images/Plus/device_pbp_connected.png",
-      "name": "vgp-connected.png",
-      "purpose": "VGP connected overlay state",
-      "sha256": "fca6e9618e27e36fd33b7a5a960b7ad0ae59822c5db08949ef41ee63afc86737",
-      "upstream_blob_sha": "7a46d82a8a6bff0af854088f3063181434be70ed",
-      "bytes": 10965
-    },
-    {
-      "source": "Images/Plus/device_pbp_disconnected.png",
-      "name": "vgp-disconnected.png",
-      "purpose": "VGP disconnected overlay state",
-      "sha256": "bb48b6996ddb63f60bcb40984621ab8690d99ef16c0410bd81c1e382a16ab4db",
-      "upstream_blob_sha": "3f614667a4067ebc15ea09ab9e7fa7615746446b",
-      "bytes": 6207
-    },
-    {
       "source": "Images/Pokestops and Gyms/team_blue.png",
       "name": "team-blue.png",
       "purpose": "Live feed gym team emblem",

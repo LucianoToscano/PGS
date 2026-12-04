@@ -19,12 +19,20 @@ public final class ControlJoystickVisibilityTest {
     public static void main(String[] args)throws Exception{
         check(Control.joystickOnMap(),"Preview works without native signals");
         flag("foreground",true);Control.connect();at(1000);
+        Control.setVgpOverlay(true);
+        check(Control.buddySamplingRequested(),"VGP HUD keeps map sampling alive even with engine off");
         check(!Control.joystickOnMap(),"Connecting waits for map");
+        check(!Control.vgpOverlayVisible(),"VGP waits for confirmed native HUD");
         both();check(!Control.joystickOnMap(),"First map sample cannot show joystick");
         at(1700);check(!Control.joystickOnMap(),"Elapsed time alone cannot qualify cached samples");
         both();check(Control.joystickOnMap(),"Fresh continuous map evidence shows joystick");
+        check(Control.vgpOverlayVisible(),"VGP toggle can be visible while engine is off");
+        Control.setVgpStopOnCooldown(false);Control.setVgpEnabled(true);
+        check(Control.vgpEnabled(),"VGP enabled for navigation test");
         for(int i=0;i<30;i++){at(now+100);both();check(Control.joystickOnMap(),"Valid heartbeats never reset visibility");}
         menu(false);check(!Control.joystickOnMap(),"Main menu hides immediately while map renders");
+        check(!Control.vgpOverlayVisible(),"Native menu hides VGP while map renders");
+        check(Control.vgpEnabled(),"Opening a menu preserves VGP running state");
         check(Control.joystickVisible(),"Menu preserves saved toggle");
         // A submenu closes the Pokeball menu before its camera becomes hidden.
         at(now+100);both();check(!Control.joystickOnMap(),"Menu-to-submenu gap stays hidden");
@@ -37,8 +45,16 @@ public final class ControlJoystickVisibilityTest {
         at(now+100);settle();
         Control.setJoystickVisible(false);menu(false);at(now+100);both();at(now+700);both();
         check(!Control.joystickOnMap(),"Menu return never enables a disabled preference");
+        check(Control.vgpOverlayVisible(),"VGP restores independently of disabled joystick");
+        check(Control.vgpEnabled(),"Returning to map preserves VGP running state");
+        Control.setVgpEnabled(false);
+        check(Control.vgpOverlayVisible(),"Stopping VGP leaves its map control available");
+        Control.setVgpOverlay(false);
+        check(!Control.vgpOverlayVisible(),"Disabled VGP overlay stays hidden");
+        Control.setVgpOverlay(true);
         Control.setJoystickVisible(true);check(Control.joystickOnMap(),"Enabled preference on settled map works");
         at(now+1500);check(!Control.joystickOnMap(),"Expired map/menu signals hide joystick");
+        check(!Control.vgpOverlayVisible(),"Expired map/menu evidence hides VGP");
         both();check(!Control.joystickOnMap(),"Recovery from expired samples must settle again");
         settle();
         Control.event("joystick-menu","bad|1");check(!Control.joystickOnMap(),"Malformed menu fails closed");
@@ -49,6 +65,7 @@ public final class ControlJoystickVisibilityTest {
         Control.invalidateCameraHeading("test camera lost");check(!Control.joystickOnMap(),"Camera loss hides immediately");
         at(now+100);settle();
         flag("foreground",false);check(!Control.joystickOnMap(),"Background hides joystick");
+        check(!Control.vgpOverlayVisible(),"Background hides VGP");
         flag("foreground",true);flag("backendReady",false);check(!Control.joystickOnMap(),"Unavailable host hides joystick");
         check(Control.joystickVisible(),"Transient visibility never changes preference");
         System.out.println("PASS joystick: immediate hide, stable restore, submenu gaps, heartbeat continuity, freshness and lifecycle");

@@ -18,6 +18,7 @@ public final class VgpControllerTest {
     public static void main(String[] args) throws Exception {
         // Overlay off: the feature cannot be active regardless of an enable request.
         check(!Control.vgpOverlay() && !Control.vgpEnabled(),"Default overlay/active off");
+        check(Control.vgpVisualState()==VgpController.VISUAL_OFF,"Initial visual off");
         foreground(true);
         Control.setVgpEnabled(true);
         check(!Control.vgpEnabled(),"Enable refused while overlay off");
@@ -26,6 +27,7 @@ public final class VgpControllerTest {
         Control.setVgpOverlay(true);
         Control.setVgpEnabled(true);
         check(Control.vgpEnabled() && Control.vgpOverlay(),"Enabled with overlay on in foreground");
+        check(Control.vgpVisualState()==VgpController.VISUAL_ON,"Enabled visual on");
         check(logged("vgp-enabled","ON; runtime only"),"Enable logged");
         java.util.Properties spin=new java.util.Properties();
         spin.setProperty("smartCatchEnabled","true");spin.setProperty("smartCatchSpinGyms","true");
@@ -43,12 +45,14 @@ public final class VgpControllerTest {
         // A live cooldown trips VGP off through the heartbeat and shows the sticky pause reason.
         Cooldown.remaining=5000;
         check(!Control.vgpEnabled(),"Live cooldown trips VGP off");
+        check(Control.vgpVisualState()==VgpController.VISUAL_PAUSED,"Real cooldown trip has pause visual");
         check(Control.vgpStatus().equals("Paused for active cooldown; tap VGP to resume once it clears"),"Pause reason shown");
         check(logged("vgp-cooldown-guard","VGP switched off; cooldown active"),"Guard trip logged");
 
         // No auto-resume: clearing the cooldown does not turn VGP back on.
         Cooldown.remaining=0;
         check(!Control.vgpEnabled(),"No auto-resume after cooldown clears");
+        check(Control.vgpVisualState()==VgpController.VISUAL_PAUSED,"Clearing cooldown does not fake an active badge");
 
         // Only an explicit tap re-enables, once the cooldown is clear.
         Control.setVgpEnabled(true);
@@ -57,9 +61,11 @@ public final class VgpControllerTest {
         // Enable is refused while a cooldown is live and the guard is armed.
         Control.setVgpEnabled(false);
         check(!Control.vgpEnabled(),"Explicit off");
+        check(Control.vgpVisualState()==VgpController.VISUAL_OFF,"Explicit stop is not pause");
         Cooldown.remaining=5000;
         Control.setVgpEnabled(true);
         check(!Control.vgpEnabled(),"Enable refused during live cooldown");
+        check(Control.vgpVisualState()==VgpController.VISUAL_OFF,"Refusal is not an active pause");
         check(Control.vgpStatus().equals("Cooldown active; tap VGP after it clears"),"Refusal reason shown");
         check(logged("vgp-cooldown-guard","Enable refused; cooldown active"),"Refusal logged");
 
@@ -75,6 +81,7 @@ public final class VgpControllerTest {
         Control.suspendForBackground();
         android.os.Handler.drain();
         check(!Control.vgpEnabled(),"Background switches VGP off");
+        check(Control.vgpVisualState()==VgpController.VISUAL_OFF,"Background visual off");
         check(Control.vgpStatus().equals("App left foreground; tap VGP to start"),"Background reason shown");
 
         // Returning to the foreground and turning the overlay off clears the runtime enable.
@@ -90,6 +97,57 @@ public final class VgpControllerTest {
         check(Control.vgpTargetX()==0.25f && Control.vgpTargetY()==0.75f && Control.vgpTargetSpin(),"Marker stored");
         Control.setVgpTarget(true,2.0,0.5,false);
         check(Control.vgpTargetX()==0.25f,"Out-of-range marker leaves prior coordinates intact");
+
+        // The actual scheduled wait, never the RPC timeout, owns the radial clock.
+        VgpController.MarkerClock clock=VgpController.MarkerClock.parse("1100|1000|1800|0.25|0.75",1100);
+        check(clock!=null&&Math.abs(clock.remaining(1200)-.75f)<.0001,"Real remaining fraction");
+        check(clock.remaining(1400)<0&&clock.remaining(1800)<0,"Stale or expired timing not rendered");
+        check(VgpController.MarkerClock.parse("1100|1000|21000|0.25|0.75",1100)==null,"RPC timeout cannot be displayed as wait");
+        check(VgpController.MarkerClock.parse("1200|1000|1800|0.25|0.75",1100)==null,"Reject future sample");
+        check(VgpController.MarkerClock.parse("1100|1000|1800|NaN|0.75",1100)==null,"Reject invalid target");
+        check(clock.matches(.25,.75,1100)&&!clock.matches(.3,.75,1100),"Clock requires matching target coordinates");
+
+        // A placement receipt must bind to the same baseline marker and viewport.
+        VgpController.MarkerPlacement place=VgpController.MarkerPlacement.parse("1100|0|1|1.1|0.5|740|1536|1|0.5|-90|1",1100);
+        check(place!=null&&place.offscreen&&place.spin&&place.angle==-90&&place.x==1,"Native right-edge placement");
+        check(place.matches(false,1.1,.5,true,1150)&&!place.matches(true,1.1,.5,true,1150)&&
+              !place.matches(false,1.1,.5,false,1150)&&!place.fresh(1351),"Bind geometry to current target");
+        check(VgpController.MarkerPlacement.parse("1100|1|0|.2|.3|740|1536|.2|.3|90|0",1100)==null,"Visible marker cannot rotate");
+        check(VgpController.MarkerPlacement.parse("1100|0|0|1.1|.5|740|1536|.5|.5|90|1",1100)==null,"Offscreen anchor must be on edge");
+        check(VgpController.MarkerPlacement.parse("1100|0|0|1.1|.5|740|1536|1|.5|NaN|1",1100)==null,"Reject non-finite angle");
+        check(VgpController.MarkerPlacement.parse("1100|0|0|1.1|.5|740|1536|1|.5|90|1",1099)==null,"Reject future geometry");
+
+        // Outcome presentation is independent of notification permission and never invents success.
+        check("Pokémon caught".equals(VgpController.OutcomeNotice.key("catch",true))&&
+              "Pokémon not caught".equals(VgpController.OutcomeNotice.key("catch",false)),"Confirmed catch outcomes");
+        check("PokéStop spun".equals(VgpController.OutcomeNotice.key("spin",true))&&
+              "Spin unsuccessful".equals(VgpController.OutcomeNotice.key("spin",false)),"Confirmed spin outcomes");
+        check(VgpController.OutcomeNotice.key("unknown",true)==null,"No notice for unknown action");
+        VgpController.OutcomeNotice notice=new VgpController.OutcomeNotice(1,1000,"Pokémon caught",1,true);
+        check(notice.fresh(1600)&&!notice.fresh(1601)&&!notice.fresh(999),"Bounded outcome lifetime");
+        check(notice.kind==1&&notice.success,"Notice carries explicit action and confirmed outcome");
+        VgpController.OutcomeNotice visual=VgpController.OutcomeNotice.parse("17|1000|2|1",1100);
+        check(visual!=null&&visual.serial==17&&visual.sample==1000&&visual.kind==2&&visual.success,"Parse actual native result serial");
+        check(visual.newerThan(16,999)&&!visual.newerThan(17,999)&&!visual.newerThan(16,1000),"Reject replay or pre-revocation receipt");
+        check(VgpController.OutcomeNotice.parse("17|1000|2|1",1601)==null,"Expired native visual receipt");
+        check(VgpController.OutcomeNotice.parse("17|1001|2|1",1000)==null,"Future native visual receipt");
+        check(VgpController.OutcomeNotice.parse("17|1000|3|1",1100)==null&&VgpController.OutcomeNotice.parse("17|1000|2|2",1100)==null,"Malformed kind/result rejected");
+        check(VgpController.OutcomeNotice.parse("0|1000|2|1",1100)==null,"No anonymous native result");
+        // Exercise the actual controller bridge without changing the old
+        // notification/cooldown opcode contract.
+        long priorClock=android.os.SystemClock.now;
+        Control.discardVgpOutcome();
+        android.os.SystemClock.now=priorClock+1;
+        Control.event("vgp-visual-outcome","17|"+android.os.SystemClock.now+"|1|1");
+        VgpController.OutcomeNotice offered=Control.vgpOutcomeNotice();
+        if(Control.vgpEnabled()&&Control.vgpOverlay()){
+            check(offered!=null&&offered.serial==17,"Actual native receipt queued");
+            Control.consumeVgpOutcome(17);
+            Control.event("vgp-visual-outcome","17|"+android.os.SystemClock.now+"|1|1");
+            check(Control.vgpOutcomeNotice()==null,"Consumed serial cannot be replayed");
+        }
+        Control.discardVgpOutcome();
+        android.os.SystemClock.now=priorClock;
 
         // The option mask is a saved preference, independent of the runtime flag.
         Control.setVgpOptions(5);

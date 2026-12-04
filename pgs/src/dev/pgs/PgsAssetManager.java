@@ -31,13 +31,19 @@ final class PgsAssetManager {
     // before touching a game resource. Unavailable artwork always falls back.
     enum GameArt {
         ITEM, SPECIES_BASE, SPECIES_VARIANT, EGG, INCUBATOR, MEDAL, TYPE,
-        BUDDY, REWARD, TEAM, GYM, MAP_OBJECT, RAID, EFFECT_FRAME, MODEL_THUMBNAIL
+        BUDDY, REWARD, TEAM, GYM, MAP_OBJECT, RAID, EFFECT_FRAME, MODEL_THUMBNAIL, EXPLORER_DEVICE, EXPLORER_BACKGROUND, EXPLORER_LAYOUT, EXPLORER_BADGE, EXPLORER_TARGET_ART
     }
     static final class NativeSession {
         private NativeSession() {}
     }
     private static NativeSession nativeSession;
     private static long nativeRevision;
+    private static ExplorerLayout explorerLayout;
+    private static ExplorerTargetArt explorerTargetArt;
+    private static final ExplorerBadge[] explorerBadges=new ExplorerBadge[3];
+    private static boolean explorerHudVisible;
+    private static long explorerHudGeneration;
+    private static final long LAYOUT_TTL_NS=8_000_000_000L,LAYOUT_REFRESH_NS=2_000_000_000L;
     private static final String NATIVE_PREFIX = "native:";
     private static final int MAX_NATIVE_EDGE = 512;
     private static final int MAX_NATIVE_BYTES = 1024 * 1024;
@@ -48,6 +54,9 @@ final class PgsAssetManager {
     // offer bounded identity keys and immediately use the existing fallback.
     private static final int MAX_PENDING = 96;
     private static final long RETRY_NS = 60_000_000_000L;
+    private static final long EXPLORER_RETRY_NS = 5_000_000_000L;
+    private static long bridgeRetryAfterNs;
+    private static final LinkedHashMap<String,Integer> explorerFailures=new LinkedHashMap<>();
     private static final LinkedHashMap<String,ArtRequest> pending = new LinkedHashMap<>();
     private static final LinkedHashMap<String,Long> retry = new LinkedHashMap<>();
     private static boolean bridgeEnabled;
@@ -57,10 +66,121 @@ final class PgsAssetManager {
     private static final class ArtRequest {
         final GameArt art; final String identity, key, name;
         final int kind, id, flags;
+        final long hudGeneration;
         ArtRequest(GameArt art,String identity,int kind,int id,int flags,String name){
             this.art=art;this.identity=identity;this.key=nativeKey(art,identity);
             this.kind=kind;this.id=id;this.flags=flags;this.name=name;
+            this.hudGeneration=explorerHudGeneration;
         }
+    }
+
+    // Screen-space rectangles only, never Unity pointers or disguised Bitmap data.
+    static final class ExplorerLayout {
+        final int width,height;
+        final float left,top,right,bottom,iconLeft,iconTop,iconRight,iconBottom;
+        final long received;
+        private ExplorerLayout(int w,int h,float[] r,long now){
+            width=w;height=h;left=r[0];top=r[1];right=r[2];bottom=r[3];
+            iconLeft=r[4];iconTop=r[5];iconRight=r[6];iconBottom=r[7];received=now;
+        }
+        static ExplorerLayout decode(int w,int h,ByteBuffer b,long now){
+            if(w<1||h<1||w>16384||h>16384||b.remaining()!=32)return null;
+            float[] r=new float[8];
+            for(int i=0;i<8;i++){r[i]=b.getFloat();if(!Float.isFinite(r[i]))return null;}
+            for(int i=0;i<8;i+=4)if(r[i]<0||r[i+1]<0||r[i+2]>w||r[i+3]>h||r[i+2]-r[i]<1||r[i+3]-r[i+1]<1)return null;
+            if(r[2]-r[0]>w*.4f||r[3]-r[1]>h*.4f||r[4]<r[0]||r[5]<r[1]||r[6]>r[2]||r[7]>r[3])return null;
+            return new ExplorerLayout(w,h,r,now);
+        }
+        float boxWidth(){return right-left;}
+        float boxHeight(){return bottom-top;}
+        boolean fresh(int w,int h,long now){long age=now-received;return w==width&&h==height&&age>=0&&age<LAYOUT_TTL_NS;}
+    }
+
+    static final class ExplorerBadge {
+        final int viewportWidth,viewportHeight;
+        final float left,top,right,bottom;
+        final Bitmap image;
+        private ExplorerBadge(int vw,int vh,float l,float t,float r,float b,Bitmap bitmap){
+            viewportWidth=vw;viewportHeight=vh;left=l;top=t;right=r;bottom=b;image=bitmap;
+        }
+        static ExplorerBadge decode(int w,int h,ByteBuffer b){
+            if(w<1||h<1||w>256||h>256||b.remaining()!=24+w*h*4)return null;
+            int vw=b.getInt(),vh=b.getInt();
+            float l=b.getFloat(),t=b.getFloat(),r=b.getFloat(),bt=b.getFloat();
+            if(vw<1||vh<1||vw>16384||vh>16384||!Float.isFinite(l)||!Float.isFinite(t)||
+               !Float.isFinite(r)||!Float.isFinite(bt)||l<-1||t<-1||r>2||bt>2||r<=l||bt<=t||r-l>1||bt-t>1)return null;
+            byte[] rgba=new byte[b.remaining()];b.get(rgba);
+            int[] argb=rgbaToArgb(w,h,true,rgba);if(argb==null)return null;
+            try{return new ExplorerBadge(vw,vh,l,t,r,bt,Bitmap.createBitmap(argb,w,h,Bitmap.Config.ARGB_8888));}
+            catch(RuntimeException|OutOfMemoryError unavailable){return null;}
+        }
+        boolean matches(int w,int h){return viewportWidth==w&&viewportHeight==h&&!image.isRecycled();}
+    }
+    private static String badgeIdentity(int state){
+        return state==0?"off":state==1?"on":state==2?"pause":null;
+    }
+    private static int badgeState(String identity){
+        return "off".equals(identity)?0:"on".equals(identity)?1:"pause".equals(identity)?2:-1;
+    }
+    private static boolean hudScoped(GameArt art){return art==GameArt.EXPLORER_LAYOUT||art==GameArt.EXPLORER_BADGE||art==GameArt.EXPLORER_TARGET_ART;}
+
+    // A common static base for both target types, not a captured timer frame.
+    static final class ExplorerTargetArt {
+        static final class Layer {
+            final float l,t,r,b;
+            final Bitmap image;
+            Layer(float l,float t,float r,float b,Bitmap image){this.l=l;this.t=t;this.r=r;this.b=b;this.image=image;}
+            static Layer decode(ByteBuffer data){
+                if(data.remaining()<24)return null;
+                float l=data.getFloat(),t=data.getFloat(),r=data.getFloat(),b=data.getFloat();
+                int w=data.getInt(),h=data.getInt();
+                if(!Float.isFinite(l)||!Float.isFinite(t)||!Float.isFinite(r)||!Float.isFinite(b)||
+                   l<0||t<0||r>1||b>1||r<=l||b<=t||w<1||w>256||h<1||h>256||data.remaining()<w*h*4)return null;
+                byte[] rgba=new byte[w*h*4];data.get(rgba);
+                int[] argb=rgbaToArgb(w,h,true,rgba);if(argb==null)return null;
+                return new Layer(l,t,r,b,Bitmap.createBitmap(argb,w,h,Bitmap.Config.ARGB_8888));
+            }
+        }
+        final int viewportWidth,viewportHeight;
+        final float width,height;
+        final Layer backdrop,center,radial;
+        final int origin;
+        final boolean clockwise,hasAnchor,canRotate;
+        final float anchorX,anchorY;
+        private ExplorerTargetArt(int vw,int vh,float w,float h,Layer a,Layer b,Layer timer,int origin,boolean clockwise,boolean hasAnchor,float ax,float ay,boolean canRotate){
+            viewportWidth=vw;viewportHeight=vh;width=w;height=h;backdrop=a;center=b;
+            radial=timer;this.origin=origin;this.clockwise=clockwise;
+            this.hasAnchor=hasAnchor;anchorX=ax;anchorY=ay;this.canRotate=canRotate;
+        }
+        float startAngle(){return 90f-90f*origin;}
+        float sweepAngle(float fraction){return (clockwise?360f:-360f)*Math.max(0,Math.min(1,fraction));}
+        static ExplorerTargetArt decode(int vw,int vh,ByteBuffer data){
+            if(vw<1||vh<1||vw>16384||vh>16384||data.remaining()<12)return null;
+            float w=data.getFloat(),h=data.getFloat();int count=data.getInt();
+            if((count!=2&&count!=3)||!Float.isFinite(w)||!Float.isFinite(h)||w<1||h<1||w>512||h>512||w>vw*.4f||h>vh*.4f)return null;
+            try{
+                Layer a=Layer.decode(data);if(a==null)return null;
+                Layer b=Layer.decode(data);if(b==null||
+                    Math.min(a.l,b.l)>.001f||Math.min(a.t,b.t)>.001f||Math.max(a.r,b.r)<.999f||Math.max(a.b,b.b)<.999f)return null;
+                Layer timer=null;int origin=0,direction=0;
+                if(count==3){
+                    if(data.remaining()<8)return null;
+                    origin=data.getInt();direction=data.getInt();timer=Layer.decode(data);
+                    if(origin<0||origin>3||(direction!=0&&direction!=1)||timer==null)return null;
+                    float rw=(timer.r-timer.l)*w,rh=(timer.b-timer.t)*h;
+                    if(rw<1||rh<1||Math.abs(rw-rh)>.25f)return null;
+                }
+                boolean anchor=false,rotation=false;float ax=0,ay=0;
+                if(data.hasRemaining()){
+                    if(data.remaining()!=16||data.getInt()!=0x314f4547)return null;
+                    ax=data.getFloat();ay=data.getFloat();int flags=data.getInt();
+                    if(!Float.isFinite(ax)||!Float.isFinite(ay)||ax<-1||ax>2||ay<-1||ay>2||flags<0||flags>1)return null;
+                    anchor=true;rotation=flags==1;
+                }
+                return new ExplorerTargetArt(vw,vh,w,h,a,b,timer,origin,direction==1,anchor,ax,ay,rotation);
+            }catch(RuntimeException|OutOfMemoryError unavailable){return null;}
+        }
+        boolean matches(int w,int h){return viewportWidth==w&&viewportHeight==h&&!backdrop.image.isRecycled()&&!center.image.isRecycled()&&(radial==null||!radial.image.isRecycled());}
     }
 
     private PgsAssetManager() {}
@@ -100,6 +220,13 @@ final class PgsAssetManager {
                     if(!identity.startsWith("egg-"))return null;
                     kind=13;id=Integer.parseInt(identity.substring(4));
                     if(id<1||id>100000||!identity.equals("egg-"+id))return null;break;
+                case EXPLORER_DEVICE:if(!identity.equals("map-device"))return null;kind=14;break;
+                case EXPLORER_BACKGROUND:
+                    if(!identity.equals("map-on")&&!identity.equals("map-off"))return null;
+                    kind=15;flags=identity.equals("map-on")?1:0;break;
+                case EXPLORER_LAYOUT:if(!identity.equals("map-layout"))return null;kind=16;break;
+                case EXPLORER_BADGE:kind=17;flags=badgeState(identity);if(flags<0)return null;break;
+                case EXPLORER_TARGET_ART:if(!identity.equals("soft-marker-base"))return null;kind=18;break;
                 // No guessed identities for form, team, map or 3D thumbnails.
                 default:return null;
             }
@@ -107,8 +234,30 @@ final class PgsAssetManager {
         }catch(RuntimeException invalid){return null;}
     }
 
+    private static boolean explorerArt(GameArt art){
+        return art==GameArt.EXPLORER_DEVICE||art==GameArt.EXPLORER_BACKGROUND||hudScoped(art);
+    }
+    static long artworkRetryDelay(GameArt art){return explorerArt(art)?EXPLORER_RETRY_NS:RETRY_NS;}
+    private static synchronized void noteExplorerFailure(NativeSession session,ArtRequest req,int code){
+        if(!explorerArt(req.art)||session==null||session!=nativeSession||
+           (hudScoped(req.art)&&req.hudGeneration!=explorerHudGeneration))return;
+        if(code==0)explorerFailures.remove(req.key);else explorerFailures.put(req.key,code);
+    }
+    private static String explorerReadState(GameArt art,String identity,boolean ready){
+        if(ready)return "OK";
+        Integer failure=explorerFailures.get(nativeKey(art,identity));
+        return failure==null?"--":"D"+failure;
+    }
+    static synchronized String explorerDiagnostic(){
+        String bridge=bridgeEnabled?(startedEpoch!=0&&startedEpoch==bridgeEpoch?"OK":"--"):"OFF";
+        return "Explorer: bridge="+bridge+
+            " / icon="+explorerReadState(GameArt.EXPLORER_DEVICE,"map-device",CACHE.get(nativeKey(GameArt.EXPLORER_DEVICE,"map-device"))!=null)+
+            " / bg-off="+explorerReadState(GameArt.EXPLORER_BACKGROUND,"map-off",CACHE.get(nativeKey(GameArt.EXPLORER_BACKGROUND,"map-off"))!=null)+
+            " / bg-on="+explorerReadState(GameArt.EXPLORER_BACKGROUND,"map-on",CACHE.get(nativeKey(GameArt.EXPLORER_BACKGROUND,"map-on"))!=null)+
+            " / layout="+explorerReadState(GameArt.EXPLORER_LAYOUT,"map-layout",explorerLayout!=null);
+    }
     private static void offer(GameArt art,String identity){
-        if(!bridgeEnabled||nativeSession==null)return;
+        if(!bridgeEnabled||nativeSession==null||(hudScoped(art)&&!explorerHudVisible))return;
         ArtRequest req=requestFor(art,identity);if(req==null)return;
         long now=System.nanoTime();Long until=retry.get(req.key);
         if(until!=null&&now-until<0)return;
@@ -122,8 +271,8 @@ final class PgsAssetManager {
 
     /** Called from the production transport worker, never from a view. */
     static synchronized void startNativeBridge(){
-        if(bridgeEnabled)return;
-        bridgeEnabled=true;resetNativeBridge();
+        if(bridgeEnabled||(bridgeRetryAfterNs!=0&&System.nanoTime()-bridgeRetryAfterNs<0))return;
+        bridgeRetryAfterNs=0;bridgeEnabled=true;resetNativeBridge();
     }
     static synchronized void resetNativeBridge(){
         if(!bridgeEnabled)return;
@@ -140,6 +289,10 @@ final class PgsAssetManager {
         }
         if(previous!=0)try{nativeArtworkReset(previous);}catch(RuntimeException|LinkageError ignored){}
     }
+    private static void deferNativeBridge(){
+        synchronized(PgsAssetManager.class){bridgeRetryAfterNs=System.nanoTime()+EXPLORER_RETRY_NS;}
+        stopNativeBridge();
+    }
     static void pumpNativeBridge(){
         long epoch,previous;NativeSession session;ArtRequest flight;
         synchronized(PgsAssetManager.class){
@@ -149,7 +302,7 @@ final class PgsAssetManager {
         try{
             if(previous!=epoch){
                 if(previous!=0)nativeArtworkReset(previous);
-                if(!nativeArtworkStart(epoch)){stopNativeBridge();return;}
+                if(!nativeArtworkStart(epoch)){deferNativeBridge();return;}
                 synchronized(PgsAssetManager.class){
                     if(bridgeEpoch!=epoch||!bridgeEnabled){nativeArtworkReset(epoch);return;}
                     startedEpoch=epoch;
@@ -162,7 +315,9 @@ final class PgsAssetManager {
                     if(packet==null){
                         if(System.nanoTime()-flightDeadline<0)return;
                         // Lost/unavailable worker: discard the old mailbox epoch.
-                        cooldown(flight,RETRY_NS);inFlight=null;flightDeadline=0;
+                        noteExplorerFailure(session,flight,91);
+                        if(!hudScoped(flight.art)||flight.hudGeneration==explorerHudGeneration)cooldown(flight,artworkRetryDelay(flight.art));
+                        inFlight=null;flightDeadline=0;
                         if(++bridgeEpoch<=0)bridgeEpoch=1;
                         return;
                     }
@@ -170,7 +325,7 @@ final class PgsAssetManager {
                 }
                 boolean ok=acceptPacket(session,flight,packet);
                 synchronized(PgsAssetManager.class){
-                    if(bridgeEpoch==epoch&&bridgeEnabled)cooldown(flight,ok?2_000_000_000L:RETRY_NS);
+                    if(bridgeEpoch==epoch&&bridgeEnabled&&(!hudScoped(flight.art)||flight.hudGeneration==explorerHudGeneration))cooldown(flight,ok?2_000_000_000L:artworkRetryDelay(flight.art));
                 }
                 return;
             }
@@ -186,20 +341,60 @@ final class PgsAssetManager {
             boolean accepted=nativeArtworkSubmit(epoch,req.kind,req.id,req.flags,req.name);
             synchronized(PgsAssetManager.class){
                 if(bridgeEpoch!=epoch||!bridgeEnabled)return;
-                if(!accepted&&inFlight==req){inFlight=null;flightDeadline=0;cooldown(req,RETRY_NS);}
+                if(!accepted&&inFlight==req){inFlight=null;flightDeadline=0;noteExplorerFailure(session,req,92);if(!hudScoped(req.art)||req.hudGeneration==explorerHudGeneration)cooldown(req,artworkRetryDelay(req.art));}
             }
         }catch(RuntimeException|LinkageError|OutOfMemoryError unavailable){
-            // Optional visual provider, not a gameplay transport failure.
-            stopNativeBridge();
+            // Optional visual provider, not a gameplay transport failure. Retry with a bounded delay.
+            deferNativeBridge();
         }
     }
     private static boolean acceptPacket(NativeSession session,ArtRequest req,byte[] packet){
+        noteExplorerFailure(session,req,90);
+        boolean ok=decodePacket(session,req,packet);
+        if(ok)noteExplorerFailure(session,req,0);
+        return ok;
+    }
+    private static boolean decodePacket(NativeSession session,ArtRequest req,byte[] packet){
         if(packet.length<NATIVE_HEADER||packet.length>MAX_NATIVE_BYTES+NATIVE_HEADER+MAX_NATIVE_NAME)return false;
         ByteBuffer b=ByteBuffer.wrap(packet).order(ByteOrder.LITTLE_ENDIAN);
         if(b.getInt()!=0x32524150||b.getInt()!=req.kind||b.getInt()!=req.id||b.getInt()!=req.flags)return false;
         int w=b.getInt(),h=b.getInt(),nameSize=b.getInt();
         if(nameSize<0||nameSize>MAX_NATIVE_NAME||nameSize!=req.name.length()||b.remaining()<nameSize)return false;
         for(int i=0;i<nameSize;i++)if((b.get()&255)!=req.name.charAt(i))return false;
+        // A zero-width, payload-free frame is an unavailable result, never pixels.
+        // The native worker uses its height slot for a bounded failure stage only on Explorer routes.
+        if(explorerArt(req.art)&&w==0&&h>=1&&h<=16&&!b.hasRemaining()){
+            noteExplorerFailure(session,req,h);return false;
+        }
+        if(req.art==GameArt.EXPLORER_TARGET_ART){
+            ExplorerTargetArt marker=ExplorerTargetArt.decode(w,h,b);
+            synchronized(PgsAssetManager.class){
+                if(session==null||session!=nativeSession||marker==null||!explorerHudVisible||req.hudGeneration!=explorerHudGeneration)return false;
+                // Keep a coherent snapshot, never mix geometry from unrelated
+                // captures or discard a verified optional layer on a static reply.
+                ExplorerTargetArt previous=explorerTargetArt;
+                if(previous==null||!previous.matches(w,h)||
+                   ((previous.radial==null||marker.radial!=null)&&(!previous.hasAnchor||marker.hasAnchor)&&(!previous.canRotate||marker.canRotate))){
+                    explorerTargetArt=marker;nativeRevision++;
+                }
+                return true;
+            }
+        }
+        if(req.art==GameArt.EXPLORER_LAYOUT){
+            ExplorerLayout layout=ExplorerLayout.decode(w,h,b,System.nanoTime());
+            synchronized(PgsAssetManager.class){
+                if(session==null||session!=nativeSession||layout==null||!explorerHudVisible||req.hudGeneration!=explorerHudGeneration)return false;
+                explorerLayout=layout;return true;
+            }
+        }
+        if(req.art==GameArt.EXPLORER_BADGE){
+            ExplorerBadge badge=ExplorerBadge.decode(w,h,b);
+            synchronized(PgsAssetManager.class){
+                if(session==null||session!=nativeSession||badge==null||!explorerHudVisible||
+                   req.hudGeneration!=explorerHudGeneration||req.flags<0||req.flags>2)return false;
+                explorerBadges[req.flags]=badge;nativeRevision++;return true;
+            }
+        }
         if(w<1||h<1||w>MAX_NATIVE_EDGE||h>MAX_NATIVE_EDGE||b.remaining()!=w*h*4)return false;
         byte[] rgba=new byte[b.remaining()];b.get(rgba);
         return publishNativePixels(session,req.art,req.identity,w,h,true,rgba);
@@ -208,6 +403,22 @@ final class PgsAssetManager {
     private static native boolean nativeArtworkSubmit(long epoch,int kind,int id,int flags,String name);
     private static native byte[] nativeArtworkPoll(long epoch);
     private static native void nativeArtworkReset(long epoch);
+    private static native boolean nativeExplorerHandoff(long epoch,boolean wanted,int w,int h,float l,float t,float r,float b,boolean pulse);
+    private static native boolean nativeExplorerOutcome(long epoch,long serial,long sampled,String text,int kind,boolean success);
+    static synchronized boolean explorerOutcome(long serial,long sampled,String text,int kind,boolean success){
+        if(!bridgeEnabled||!explorerHudVisible||startedEpoch==0||startedEpoch!=bridgeEpoch||serial<=0||sampled<=0||(kind!=1&&kind!=2)||text==null||text.isEmpty()||text.length()>120)return false;
+        try{return nativeExplorerOutcome(startedEpoch,serial,sampled,text,kind,success);}
+        catch(RuntimeException|LinkageError unavailable){return false;}
+    }
+    // Only a tiny synchronized intent/ack exchange, never a Unity call from UI.
+    static synchronized boolean explorerHandoff(ExplorerLayout layout){return explorerHandoff(layout,false);}
+    static synchronized boolean explorerHandoff(ExplorerLayout layout,boolean pulse){
+        if(!bridgeEnabled||startedEpoch==0||startedEpoch!=bridgeEpoch)return false;
+        boolean wanted=layout!=null&&explorerHudVisible;
+        try{return nativeExplorerHandoff(startedEpoch,wanted,wanted?layout.width:0,wanted?layout.height:0,
+            wanted?layout.left:0,wanted?layout.top:0,wanted?layout.right:0,wanted?layout.bottom:0,wanted&&pulse);}
+        catch(RuntimeException|LinkageError unavailable){return false;}
+    }
 
     /** The trusted adapter owns the token and must end it on version/session change. */
     static synchronized NativeSession beginNativeSession() {
@@ -225,6 +436,8 @@ final class PgsAssetManager {
     }
 
     private static void clearNative() {
+        explorerFailures.clear();
+        explorerLayout=null;explorerTargetArt=null;explorerHudGeneration++;java.util.Arrays.fill(explorerBadges,null);
         for (String key : CACHE.snapshot().keySet())
             if (key.startsWith(NATIVE_PREFIX)) CACHE.remove(key);
     }
@@ -234,6 +447,11 @@ final class PgsAssetManager {
     private static String nativeKey(GameArt kind, String identity) {
         if (kind == null || identity == null || identity.length() > 128 ||
             !identity.matches("[A-Za-z0-9_-]+")) return null;
+        if (kind == GameArt.EXPLORER_DEVICE && !"map-device".equals(identity)) return null;
+        if (kind == GameArt.EXPLORER_LAYOUT && !"map-layout".equals(identity)) return null;
+        if (kind == GameArt.EXPLORER_BADGE && badgeState(identity)<0) return null;
+        if (kind == GameArt.EXPLORER_TARGET_ART && !"soft-marker-base".equals(identity)) return null;
+        if (kind == GameArt.EXPLORER_BACKGROUND && !"map-on".equals(identity) && !"map-off".equals(identity)) return null;
         if (kind == GameArt.ITEM || kind == GameArt.SPECIES_BASE) {
             try {
                 int id = Integer.parseInt(identity);
@@ -252,7 +470,7 @@ final class PgsAssetManager {
     static synchronized boolean publishNativeArt(NativeSession session, GameArt kind,
                                                  String identity, Bitmap bitmap) {
         String key = nativeKey(kind, identity);
-        if (session == null || session != nativeSession || key == null || bitmap == null ||
+        if (session == null || session != nativeSession || hudScoped(kind) || key == null || bitmap == null ||
             bitmap.isRecycled() || bitmap.isMutable() || bitmap.getConfig() != Bitmap.Config.ARGB_8888 ||
             bitmap.getWidth() < 1 || bitmap.getHeight() < 1 ||
             bitmap.getWidth() > MAX_NATIVE_EDGE || bitmap.getHeight() > MAX_NATIVE_EDGE ||
@@ -303,7 +521,7 @@ final class PgsAssetManager {
 
     /** Never blocks on Unity, downloads, reflection or a game RPC. */
     static synchronized Bitmap nativeArt(GameArt kind, String identity) {
-        if (nativeSession == null) return null;
+        if (nativeSession == null || hudScoped(kind)) return null;
         String key = nativeKey(kind, identity);
         if (key == null) return null;
         Bitmap bitmap = CACHE.get(key);
@@ -357,6 +575,46 @@ final class PgsAssetManager {
     static Bitmap effectBanner(int move){return nativeArt(GameArt.EFFECT_FRAME,Integer.toString(move));}
     /** Raw RaidLevel from the verified local game snapshot, never a feed star count. */
     static Bitmap raidEgg(int raidLevel){return raidLevel<=0?null:nativeArt(GameArt.RAID,"egg-"+raidLevel);}
+
+    /** Borrowed, exact native Explorer Gadget map sprite only; not a gameplay state. */
+    static Bitmap explorerMapDevice(){return nativeArt(GameArt.EXPLORER_DEVICE,"map-device");}
+    static Bitmap explorerMapBackground(boolean on){return nativeArt(GameArt.EXPLORER_BACKGROUND,on?"map-on":"map-off");}
+    static synchronized void setExplorerHudVisible(boolean visible){
+        if(!visible)explorerHandoff(null);
+        if(explorerHudVisible==visible)return;
+        explorerHudVisible=visible;explorerHudGeneration++;explorerLayout=null;explorerTargetArt=null;
+        String targetKey=nativeKey(GameArt.EXPLORER_TARGET_ART,"soft-marker-base");pending.remove(targetKey);retry.remove(targetKey);
+        java.util.Arrays.fill(explorerBadges,null);
+        String key=nativeKey(GameArt.EXPLORER_LAYOUT,"map-layout");
+        pending.remove(key);retry.remove(key);
+        for(int i=0;i<3;i++){String badgeKey=nativeKey(GameArt.EXPLORER_BADGE,badgeIdentity(i));pending.remove(badgeKey);retry.remove(badgeKey);}
+        // Never let a packet submitted before a menu transition become the
+        // new map's geometry. The shared in-flight worker drains normally.
+    }
+    static synchronized ExplorerLayout explorerMapLayout(int width,int height){
+        if(nativeSession==null||!explorerHudVisible||width<1||height<1)return null;
+        long now=System.nanoTime();ExplorerLayout v=explorerLayout;
+        if(v==null||!v.fresh(width,height,now)||now-v.received>=LAYOUT_REFRESH_NS)offer(GameArt.EXPLORER_LAYOUT,"map-layout");
+        return v!=null&&v.fresh(width,height,now)?v:null;
+    }
+
+    // At most three immutable snapshots (256x256 each), scoped to the current HUD.
+    static synchronized ExplorerBadge explorerMapBadge(int state,int width,int height){
+        String identity=badgeIdentity(state);
+        if(nativeSession==null||!explorerHudVisible||identity==null||width<1||height<1)return null;
+        ExplorerBadge badge=explorerBadges[state];
+        if(badge!=null&&badge.matches(width,height))return badge;
+        offer(GameArt.EXPLORER_BADGE,identity);return null;
+    }
+
+    static synchronized ExplorerTargetArt explorerTargetArt(int width,int height){
+        if(nativeSession==null||!explorerHudVisible||width<1||height<1)return null;
+        if(explorerTargetArt!=null&&explorerTargetArt.matches(width,height)){
+            if(explorerTargetArt.radial==null||!explorerTargetArt.hasAnchor||!explorerTargetArt.canRotate)offer(GameArt.EXPLORER_TARGET_ART,"soft-marker-base");
+            return explorerTargetArt;
+        }
+        offer(GameArt.EXPLORER_TARGET_ART,"soft-marker-base");return null;
+    }
 
     /** Even if no artwork ever arrives, visible controls can retry after queue pressure/cooldown. */
     static boolean refreshDue(long previousRevision,long currentRevision,long nextRefresh,long now){

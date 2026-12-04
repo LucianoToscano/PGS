@@ -118,12 +118,14 @@ void install(){
  __android_log_print(ok?ANDROID_LOG_INFO:ANDROID_LOG_WARN,"PGS","menu-visibility: %s",ok?"installed":"unsupported; joystick hidden");
 }
 }
+// Owner-thread read-only evidence shared by native HUD presentation adapters.
+bool pgs_map_hud_visible(){return ready&&!menu_open.load(std::memory_order_acquire)&&map_controls_on_top();}
 void pgs_menu_visibility_tick(uint64_t now_ms){
  if(!attempted)install();
  if(now_ms-last_emit<200)return;
  const auto *tr=static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));
  if(!tr)return;
- char detail[64];snprintf(detail,sizeof(detail),"%llu|%d",static_cast<unsigned long long>(now_ms),ready&&!menu_open.load(std::memory_order_acquire)&&map_controls_on_top()?1:0);
+ char detail[64];snprintf(detail,sizeof(detail),"%llu|%d",static_cast<unsigned long long>(now_ms),pgs_map_hud_visible()?1:0);
  PgsRuntimeTransportString strings[]={{"joystick-menu",13},{detail,uint32_t(strlen(detail))}};
  if(tr->emit(19,nullptr,0,strings,2)==0)last_emit=now_ms;
 }

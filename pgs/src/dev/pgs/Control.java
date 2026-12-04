@@ -217,9 +217,15 @@ public final class Control {
         () -> Cooldown.remaining(), Control::cooldownAction,
         Control::event, Control::saveSettings);
     public static boolean vgpEnabled(){guardVgpCooldown();return vgpOverlay&&vgpEnabled;}
+    static int vgpVisualState(){
+        guardVgpCooldown();
+        boolean held=vgpEnabled&&(gameRoutesSpinProtected()||ShundoSniper.active()||AutoRaid.running()||AutoRocket.pausesVgp()||AutoMax.pausesVgp()||StampRally.pausesVgp()||SmartCatchSettings.vgpHeld());
+        return vgp.visualState(held);
+    }
     public static boolean vgpOverlay(){return vgpOverlay;}
     public static void setVgpOverlay(boolean value){vgp.setOverlay(value);}
-    public static boolean vgpOverlayVisible(){return vgpOverlay&&hostLive();}
+    /** Presentation only: native menus must not toggle or suspend the VGP engine. */
+    public static boolean vgpOverlayVisible(){return vgpOverlay&&mapHudVisible();}
     public static int vgpOptions(){return vgpOptions;}
     public static boolean vgpStopOnCooldown(){return vgpStopOnCooldown;}
     /**
@@ -255,9 +261,14 @@ public final class Control {
     public static float vgpTargetX(){return vgp.targetX();}
     public static float vgpTargetY(){return vgp.targetY();}
     public static boolean vgpTargetSpin(){return vgp.targetSpin();}
+    static float vgpTargetRemaining(){return !mapCatching()&&vgpAllowed()?vgp.targetRemaining():-1f;}
+    static VgpController.MarkerPlacement vgpTargetPlacement(){return !mapCatching()&&vgpAllowed()&&vgpMapVisible()&&mapHudVisible()?vgp.targetPlacement():null;}
 
     public static boolean vgpAllowed(){if(!locationKnown())return false;guardVgpCooldown();return !gameRoutesSpinProtected()&&vgpEnabled&&vgpReady&&itemAccessAllowed()&&!ShundoSniper.active()&&!AutoRaid.running()&&!AutoRocket.pausesVgp()&&!AutoMax.pausesVgp()&&!StampRally.pausesVgp()&&!SmartCatchSettings.vgpHeld();}  // Shundo Sniper pauses VGP+; walking Auto Rocket and Auto Max run it between stops; the VGP+ auto off trigger holds it off
     public static void vgpResult(String action,boolean success){vgp.result(action,success);}
+    static VgpController.OutcomeNotice vgpOutcomeNotice(){return vgp.outcomeNotice();}
+    static void discardVgpOutcome(){vgp.discardOutcome();}
+    static void consumeVgpOutcome(long serial){vgp.consumeOutcome(serial);}
     private static volatile boolean autoIncubate, incubateLongest, incubatorReady;
     private static volatile String incubatorStatus="Waiting for incubation support";
     public static boolean autoIncubate(){return autoIncubate;}
@@ -279,7 +290,7 @@ public final class Control {
     public static void setBuddyStatus(String status){buddyStatus=status;}
     public static String buddyStatus(){return buddyStatus;}
     public static boolean buddyAvailable(){return buddyReady&&itemAccessAllowed();}
-    public static boolean buddySamplingRequested(){return (buddyBerry!=0||vgpEnabled||autoIncubate||healEnabled||ShundoSniper.active()||GymAutomationSettings.enabled()||BatchEvolutionSettings.enabled()||OneShotAutomation.enabled()||LiveShare.needsMapNotice())&&hostLive();}
+    public static boolean buddySamplingRequested(){return (buddyBerry!=0||vgpOverlay||vgpEnabled||autoIncubate||healEnabled||ShundoSniper.active()||GymAutomationSettings.enabled()||BatchEvolutionSettings.enabled()||OneShotAutomation.enabled()||LiveShare.needsMapNotice())&&hostLive();}
     // Legacy wire slot remains for ABI compatibility; Buddy Emotion owns all feeding.
     public static boolean buddyAllowed(){return false;}
     private static volatile boolean encounterBerryActive,encounterBerryBusy;
@@ -1357,8 +1368,10 @@ public final class Control {
     public static boolean joystickVisible(){return joystickVisible;}
     /** Preserve the preference across menus; transient map frames must not reveal the overlay. */
     private static final JoystickVisibilityState joystickMapState=new JoystickVisibilityState();
+    /** Confirmed map HUD, independent of joystick preference and VGP activation. */
+    static boolean mapHudVisible(){return hostLive()&&joystickMapState.visible(SystemClock.elapsedRealtime());}
     static boolean joystickOnMap(){
-        return joystickVisible&&(preview||(hostLive()&&joystickMapState.visible(SystemClock.elapsedRealtime())));
+        return joystickVisible&&(preview||mapHudVisible());
     }
     public static void setDarkTheme(boolean value){darkTheme=value;saveSettings();}
     public static void setJoystickVisible(boolean value){joystickVisible=value;saveSettings();}
@@ -1747,6 +1760,10 @@ public final class Control {
     /** The current encounter's class (lowercased), for naming a hand-thrown catch's kind on the live map. */
     static String encounterClass(){return cooldownEncounter;}
     public static void event(String kind, String detail) {
+        // Ephemeral, not logged or shared: actual scheduled Smart Catch wait only.
+        if("vgp-marker-clock".equals(kind)){vgp.stageMarkerClock(detail);return;}
+        if("vgp-marker-geometry".equals(kind)){vgp.stageMarkerPlacement(detail);return;}
+        if("vgp-visual-outcome".equals(kind)){vgp.visualOutcome(detail);return;}
         if("trainer-streamer-probe".equals(kind)){
             try{int value=Integer.parseInt(detail);if(value>=0&&value<=3)trainerStreamerProbe=value;}
             catch(RuntimeException ignored){}

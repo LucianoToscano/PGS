@@ -391,10 +391,23 @@ static void tick_map_catch_marker(uint64_t tid, uint64_t now_ms, uint64_t lease_
   else if (shown) { shown = false; notify_vgp_target(0, 0.0, 0.0, 0); }
 }
 
-static void notify_vgp_result(int success, const char *action) {
+static void notify_vgp_result(int success, const char *action,uint64_t result_serial) {
   uint64_t sc[1] = {success ? 1ULL : 0ULL};
   const char *s[1] = {action ? action : ""};
+  // Keep opcode 58 and its existing cooldown/notification behavior.
   transport_emit_op(58, sc, 1, s, 1);
+  // Independent, ephemeral presentation receipt. Exact same controller
+  // result serial; a dropped event can only lose optional visuals.
+  int kind=action&&strcmp(action,"catch")==0?1:action&&strcmp(action,"spin")==0?2:0;
+  uint64_t sample=monotonic_ms();
+  if(!kind||!sample||!result_serial)return;
+  char detail[96];
+  int n=snprintf(detail,sizeof(detail),"%llu|%llu|%d|%d",
+      static_cast<unsigned long long>(result_serial),static_cast<unsigned long long>(sample),kind,success?1:0);
+  if(n>0&&size_t(n)<sizeof(detail)){
+    const char *visual[2]={"vgp-visual-outcome",detail};
+    transport_emit_op(19,nullptr,0,visual,2);
+  }
 }
 
 static void notify_transfer_result(const char *summary) {
@@ -1192,7 +1205,7 @@ static void tick_vgp_controller(uint64_t tid, uint64_t now_ms, uint64_t lease_ms
                 "{\"action\":\"catch\",\"success\":%s,\"status\":%d,\"retryMs\":%llu}",
                 ok ? "true" : "false", out.catch_status,
                 static_cast<unsigned long long>(out.retry_ms));
-    notify_vgp_result(ok ? 1 : 0, "catch");
+    notify_vgp_result(ok ? 1 : 0, "catch",out.event_serial);
   }
   if (out.flags & PGS_VGC_EV_SPIN_RESULT) {
     bool ok = out.success != 0;
@@ -1200,7 +1213,7 @@ static void tick_vgp_controller(uint64_t tid, uint64_t now_ms, uint64_t lease_ms
                 "{\"action\":\"spin\",\"success\":%s,\"status\":%d,\"retryMs\":%llu}",
                 ok ? "true" : "false", out.catch_status,
                 static_cast<unsigned long long>(out.retry_ms));
-    notify_vgp_result(ok ? 1 : 0, "spin");
+    notify_vgp_result(ok ? 1 : 0, "spin",out.event_serial);
 
   }
   if (out.flags & PGS_VGC_EV_ITEM_CLEANUP) {
@@ -1215,7 +1228,8 @@ static void tick_vgp_controller(uint64_t tid, uint64_t now_ms, uint64_t lease_ms
   if (out.flags & PGS_VGC_EV_TRANSFER_READY) {
     handle_vgp_transfer_ready(out, tid, lease_ms);
   }
-  if (out.flags & PGS_VGC_EV_MARKER_UPDATE) {
+  // A terminal hide wins over a projection sampled earlier in this tick.
+  if ((out.flags & PGS_VGC_EV_MARKER_UPDATE) && !(out.flags & PGS_VGC_EV_MARKER_HIDE)) {
     const int phase = (out.phase == PGS_VGC_PH_SPIN) ? 1 : 0;
     // setVgpTarget below carries every position; the log keeps phase changes plus a 2 s heartbeat.
     if (phase != g_marker_log_phase || now_ms - g_marker_log_ms >= 2000) {

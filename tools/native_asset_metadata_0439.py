@@ -27,6 +27,8 @@ TARGETS = {
     'Niantic.Holoholo.NpcAssets.IQuestDialogueAssetManager': ['RequestQuestIconSprite'],
     'Niantic.Holoholo.AdventureEffect.IAdventureEffectService': ['GetBannerAsset', 'get_WarningSprite'],
     'Niantic.Holoholo.AssetRequests.IAssetRequest`1': ['get_AssetKey', 'get_Released', 'Release'],
+    'Niantic.Holoholo.Pgp.PgpMapMarkerGuiController': ['Configure', 'MarkPokestop', 'MarkPokemon', 'ClearTarget', 'baft', 'bafu', 'UpdateTime'],
+    'UnityEngine.UI.AddressablesImage': ['get_SpriteReference'],
     'UnityEngine.Sprite': ['get_texture', 'get_textureRect', 'get_packed', 'get_packingRotation', 'get_packingMode', 'get_rect'],
     'UnityEngine.Texture2D': ['get_isReadable', 'GetPixels', 'GetPixels32'],
     'UnityEngine.Texture': ['get_width', 'get_height', 'get_isReadable'],
@@ -66,6 +68,7 @@ def inspect(metadata, library):
     ts, tc = table(57, 82)
     ms, mc = table(15, 32)
     ps, pc = table(30, 12)
+    fs, fc = table(33, 12)
     def definition(index):
         if not 0 <= index < tc:
             raise ValueError('Invalid type definition')
@@ -129,11 +132,19 @@ def inspect(metadata, library):
                 raise ValueError('Invalid type index')
             return type_at(ptr(type_base+8*index))
         result = {}
+        marker_fields = []
         for i in range(tc):
             name = class_name(i)
             if name not in TARGETS:
                 continue
             offset = definition(i)
+            if name == 'Niantic.Holoholo.Pgp.PgpMapMarkerGuiController':
+                field_start, field_count = u32(md, offset+26), u16(md, offset+62)
+                if not field_count or field_start+field_count > fc:
+                    raise ValueError('Invalid marker field range')
+                for j in range(field_start, field_start+field_count):
+                    fo = fs+j*12
+                    marker_fields.append({'name': string(u32(md, fo)), 'type': type_name(u32(md, fo+4)), 'token': hex(u32(md, fo+8))})
             start, count = u32(md, offset+30), u16(md, offset+58)
             if not count or start + count > mc:
                 raise ValueError('Invalid class method range')
@@ -168,9 +179,19 @@ def inspect(metadata, library):
         request = 'Niantic.Holoholo.AssetRequests.IAssetRequest`1<UnityEngine.Sprite>'
         if not any(x['method']=='GetSprite' and x['return']==request and [p['type'] for p in x['parameters']]==['Holoholo.Rpc.Item'] for x in item) or not any(x['method']=='RequestSprite' and x['return']==request for x in pokemon):
             raise ValueError('Sprite request type control failed')
+        marker = result.get('Niantic.Holoholo.Pgp.PgpMapMarkerGuiController', [])
+        expected_fields = {'softSfidaCenterGraphic': 'UnityEngine.GameObject', 'sfidaCenterGraphic': 'UnityEngine.GameObject',
+                           'backdrop': 'UnityEngine.UI.AddressablesImage', 'timeLeftRadial': 'UnityEngine.UI.AddressablesImage',
+                           'indicator': 'UnityEngine.RectTransform', 'timerRoot': 'UnityEngine.GameObject', 'rotator': 'UnityEngine.RectTransform'}
+        if any(not any(f['name']==n and f['type']==t for f in marker_fields) for n,t in expected_fields.items()):
+            raise ValueError('Marker visual fields mismatch')
+        if not all(any(m['method']==n and m['token']==tok and m['return']=='System.Void' and [p['type'] for p in m['parameters']]==params for m in marker) for n,tok,params in [
+            ('Configure','0x6001561',['MarkerContext']),('MarkPokestop','0x6001566',['Niantic.Holoholo.Map.IMapPlace']),
+            ('MarkPokemon','0x6001567',['Niantic.Holoholo.Map.IMapPokemon']),('UpdateTime','0x600156b',['System.Single','System.Single'])]):
+            raise ValueError('Marker method control failed')
         return {'game_version':'0.439.0','metadata_sha256':MD_HASH,'elf_sha256':ELF_HASH,
                 'metadata_version':39,'type_definitions':tc,'registered_types':type_count,
-                'runtime_validated':False,'classes':result,
+                'runtime_validated':False,'classes':result,'marker_fields':marker_fields,
                 'missing_targets':sorted(set(TARGETS)-set(result))}
 
 if __name__ == '__main__':

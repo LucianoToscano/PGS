@@ -30,7 +30,7 @@ Melhorar, corrigir, aprimorar e enriquecer cada projeto a cada entrega. Preserva
 
 Use os três endereços da tabela em menus, atalhos, documentação e mensagens das rotinas. O Automation Studio tem endereço próprio. Use a URL sem parâmetros de rastreamento como referência oficial.
 
-Os Workers do Cloudflare continuam atendendo suas rotinas e contratos de API. Para encaminhar visitantes dos endereços antigos, limite o redirecionamento à navegação de página por `GET` ou `HEAD` nestes pares exatos de host e caminho:
+Os serviços ativos do Cloudflare continuam atendendo suas rotinas e contratos de API. As páginas antigas foram desativadas. Use os destinos oficiais ao atualizar referências a estes endereços:
 
 | Host do Worker | Caminho | Destino |
 | --- | --- | --- |
@@ -38,6 +38,6 @@ Os Workers do Cloudflare continuam atendendo suas rotinas e contratos de API. Pa
 | `pgs-central.lucianotoscano.workers.dev` | `/efeitos-preview` | https://pgs-central.appwrite.network/efeitos-preview |
 | `pgs-automation-studio.lucianotoscano.workers.dev` | `/` | https://pgs-automation-studio.appwrite.network/ |
 
-Mantenha as chamadas de API, OAuth, MCP, webhooks, arquivos versionados, automações internas e referências históricas nas rotas que já as atendem. Antes de alterar a navegação no Cloudflare, confirme nos logs se as três rotas candidatas também recebem tráfego de integração. Valide o destino de cada página e confirme que as rotas de integração continuam atendendo os mesmos contratos.
+O Worker `pgs-automation-studio` foi removido da Cloudflare. O Worker `pgs-central` ainda atende o MCP e o OAuth do plugin de feeds e pode atender integrações e referências históricas. Antes de excluir esse Worker, migre e valide cada contrato ativo e o acesso ao histórico.
 
 O catálogo de tarefas da Central grava pelo serviço oficial do Appwrite. Preserve a proteção de escrita do D1. Confirme alterações de roteamento do conector com uma gravação autenticada e releitura do histórico na revisão retornada.

@@ -11,7 +11,7 @@ export const createGate=()=>{
  const date=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
  const err=(id,message,status=422)=>Object.assign(new Error(`Gate #512 — tarefa #${id}: ${message}`),{status,details:{gate512:true,taskId:id}});
  const safeUrl=v=>{try{const u=new URL(v);return typeof v==='string'&&!/\s/.test(v)&&u.protocol==='https:'&&!u.username&&!u.password?u:null}catch{return null}};
- const record=v=>{const u=safeUrl(v);return !!u&&((u.origin==='https://pgs-central.lucianotoscano.workers.dev'&&u.pathname==='/api/arquivos'&&!!u.searchParams.get('caminho')&&/^[a-f0-9-]{36}$/i.test(u.searchParams.get('versao')||''))||(u.origin==='https://github.com'&&/^\/LucianoToscano\/PGS\/blob\/[a-f0-9]{40}\/[^?#]+$/i.test(u.pathname)))};
+ const record=v=>{const u=safeUrl(v);return !!u&&((u.origin==='https://pgs-central.lucianotoscano.workers.dev'&&u.pathname==='/api/arquivos'&&!!u.searchParams.get('caminho')&&/^[a-f0-9-]{36}$/i.test(u.searchParams.get('versao')||''))||(u.origin==='https://pgs-central.appwrite.network'&&/^\/conta\/arquivo\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(u.pathname))||(u.origin==='https://github.com'&&/^\/LucianoToscano\/PGS\/blob\/[a-f0-9]{40}\/[^?#]+$/i.test(u.pathname)))};
  const proof=v=>record(v)||!!safeUrl(v)&&/^https:\/\/github\.com\/LucianoToscano\/PGS\/actions\/runs\/\d+\/job\/\d+\/?$/i.test(v);
  const verifyDelivery=d=>{
   if(!d||!['android','web','infra','administrative','documentation','research'].includes(d.scope)||!text(d.requirement)||!text(d.version)||d.version.length>120||!record(d.evidence)||!date(d.verifiedAt)||!text(d.criteria)||d.test?.result!=='pass'||!proof(d.test?.evidence))return false;

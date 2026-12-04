@@ -7,7 +7,7 @@ const fixture=()=>({id:991,title:'Synthetic test only',description:'Synthetic re
 const mark=(stage,status,action='swipe')=>({stage,status,action,at:new Date().toISOString()});
 const agent={role:'agent'},browser={role:'browser'};
 const record='https://github.com/LucianoToscano/PGS/blob/'+'a'.repeat(40)+'/fixture.md';
-const delivery=()=>({scope:'web',requirement:'Synthetic fixture',version:'fixture-v1',criteria:'Test only',verifiedAt:new Date().toISOString(),evidence:record,test:{result:'pass',evidence:record},deployment:{id:'synthetic',url:'https://pgs-central.lucianotoscano.workers.dev/',active:true,evidence:record}});
+const delivery=()=>({scope:'web',requirement:'Synthetic fixture',version:'fixture-v1',criteria:'Test only',verifiedAt:new Date().toISOString(),evidence:record,test:{result:'pass',evidence:record},deployment:{id:'synthetic',url:'https://pgs-central.appwrite.network/',active:true,evidence:record}});
 function env(){const grants=new Map(),history=new Map();const db={prepare(sql){return{bind(key){return{first:async()=>sql.includes('central_history')?(history.has(key)?{tasks:history.get(key)}:null):(grants.has(key)?{value:grants.get(key)}:null)}}}}};return{db,grants,history}}
 const row=(revision,...tasks)=>({revision,tasks:JSON.stringify(tasks)});
 const promote=t=>({...t,status:'review',maturity:'HOMOLOGAÇÃO — fixture'});

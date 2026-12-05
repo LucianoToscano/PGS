@@ -1304,6 +1304,21 @@ int main(int argc, char **argv) {
     assert(std::fabs(g_mini_scale[2] - 2.0f) < 1e-3f);
     assert(g_mini_go_active == 0);
 
+    // #38: a previously observed charged display may still report ready after
+    // the UI/scope closed. Even after the prior action cooldown elapsed, no
+    // charged or quick action may escape the closed battle.
+    const int closed_charge_invokes = g_vn_charge_invokes;
+    const int closed_fast_invokes = g_rk_vn_fast_invokes;
+    const int closed_legacy_fast_invokes = g_rk_fast_invokes;
+    g_vn_charged_ready = true;
+    usleep(650000);
+    assert(host->tick(tid) == PGS_CBH_OK);
+    assert(host->sample(&s) == PGS_CBH_OK && s.rocket_scope_active == 0);
+    assert(g_vn_charge_invokes == closed_charge_invokes);
+    assert(g_rk_vn_fast_invokes == closed_fast_invokes);
+    assert(g_rk_fast_invokes == closed_legacy_fast_invokes);
+    g_vn_charged_ready = false;
+
     auto rk_evs = drain_all(host);
     assert(has_event(rk_evs, PGS_CBH_EV_ROCKET_SCOPE, "\"active\":true"));
     assert(has_event(rk_evs, PGS_CBH_EV_ROCKET_UI, "\"source\":\"live-update\""));

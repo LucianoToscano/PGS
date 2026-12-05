@@ -3,13 +3,13 @@
   "tracked_files": 2406,
   "text_files": 1321,
   "remaining_files": 1216,
-  "remaining_occurrences": 34743,
+  "remaining_occurrences": 34752,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26425,
+    "native": 26434,
     "other": 3738,
     "release_history": 61,
     "tests": 1539,
@@ -1730,7 +1730,7 @@
     {
       "path": "pgs/native/incense_guard.cpp",
       "category": "native",
-      "occurrences": 24
+      "occurrences": 25
     },
     {
       "path": "pgs/native/incense_guard.h",
@@ -1750,7 +1750,7 @@
     {
       "path": "pgs/native/incense_guard_runtime_test.cpp",
       "category": "native",
-      "occurrences": 20
+      "occurrences": 28
     },
     {
       "path": "pgs/native/incoming_gifts.cpp",
@@ -6100,10 +6100,10 @@
   ],
   "abbreviations": {
     "remaining_files": 639,
-    "remaining_occurrences": 26910,
+    "remaining_occurrences": 26918,
     "by_form": {
       "camelcase": 6060,
-      "lowercase": 4299,
+      "lowercase": 4307,
       "uppercase": 16551
     },
     "tracked_name_matches": [
@@ -8130,9 +8130,9 @@
       {
         "by_form": {
           "camelcase": 5,
-          "lowercase": 11
+          "lowercase": 19
         },
-        "occurrences": 16,
+        "occurrences": 24,
         "path": "pgs/native/incense_guard_runtime_test.cpp"
       },
       {

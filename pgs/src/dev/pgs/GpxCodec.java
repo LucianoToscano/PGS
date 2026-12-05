@@ -263,7 +263,10 @@ public final class GpxCodec {
                         boolean split = trackSegments.size() > 1;
                         for (int i = 0; i < trackSegments.size(); i++) {
                             String name = resolveName(trackName);
-                            if (split) name = clip(name + " (segment " + (i + 1) + ")");
+                            if (split) {
+                                String suffix = " (segment " + (i + 1) + ")";
+                                name = clip(name, GpxRoute.NAME_LIMIT - suffix.length()) + suffix;
+                            }
                             routes.add(build(name, trackSegments.get(i)));
                         }
                     }
@@ -358,9 +361,13 @@ public final class GpxCodec {
         }
 
         private static String clip(String text) {
+            return clip(text, GpxRoute.NAME_LIMIT);
+        }
+
+        private static String clip(String text, int limit) {
             String trimmed = text.trim();
-            if (trimmed.length() > GpxRoute.NAME_LIMIT) {
-                int end = GpxRoute.NAME_LIMIT;
+            if (trimmed.length() > limit) {
+                int end = limit;
                 if (Character.isHighSurrogate(trimmed.charAt(end - 1))) end--;
                 trimmed = trimmed.substring(0, end).trim();
             }

@@ -16,7 +16,9 @@ class AssetManagerJavaTests(unittest.TestCase):
         self.assertNotIn('drawRoundRect', toggle)
         self.assertNotIn('vgpActivity', pad)
         self.assertIn('explorerMapDevice()', toggle)
-        self.assertIn('VGP+ !', toggle)
+        self.assertNotIn('VGP+ !', toggle)
+        self.assertNotIn('drawText(', toggle)
+        self.assertIn('return hasNativeSlot() && super.dispatchTouchEvent(event)', toggle)
         self.assertIn('OverlayDrag.attach(overlays,vgpToggle,"vgp")', pad)
         for name in ('vgp-connected.png', 'vgp-disconnected.png'):
             self.assertNotIn(name, pad)

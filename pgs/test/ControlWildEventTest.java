@@ -29,17 +29,21 @@ public final class ControlWildEventTest {
         split.setProperty("smartCatchPremium","false");split.setProperty("smartCatchPremiumIv","true");SmartCatchSettings.read(split);
         independent=Control.smartCatchConfig().split(";",-1);
         check(independent[4].equals("0")&&independent[18].equals("1"));
+        for(int speed=0;speed<=4;speed++){split.setProperty("smartCatchSpeed",String.valueOf(speed));SmartCatchSettings.read(split);check(Control.smartCatchConfig().split(";",-1)[15].equals(String.valueOf(speed)));}
         SmartCatchSettings.read(new java.util.Properties());
         Control.setQuickMenuVisible(1,false);Control.setQuickMenuVisible(8192,false);Control.setQuickMenuVisible(16384,false);
         check(Control.quickMenuHidden()==24577);
         Control.setQuickMenuVisible(8192,true);check(Control.quickMenuHidden()==16385);
         Control.setQuickMenuVisible(32768,false);check(Control.quickMenuHidden()==49153);
         Control.setQuickMenuVisible(1,true);Control.setQuickMenuVisible(16384,true);Control.setQuickMenuVisible(32768,true);check(Control.quickMenuHidden()==0);
-        int[] defaultOrder={0,1,2,3,4,5,6,7,8,9,10,11,13,12,14,15};
+        Control.setQuickMenuVisible(65536,false);check(Control.quickMenuHidden()==65536&&!Control.quickMenuVisible(65536));
+        Control.setQuickMenuVisible(131072,false);check(Control.quickMenuHidden()==65536);
+        Control.setQuickMenuVisible(65536,true);check(Control.quickMenuHidden()==0);
+        int[] defaultOrder={0,1,2,3,4,5,6,7,8,9,10,11,13,12,14,15,16};
         check(java.util.Arrays.equals(Control.quickMenuOrder(),defaultOrder));
         Control.setQuickMenuOrder(new int[]{14,3,3,99,-1,0});
-        check(java.util.Arrays.equals(Control.quickMenuOrder(),new int[]{14,3,0,1,2,4,5,6,7,8,9,10,11,13,12,15}));
-        check(java.util.Arrays.equals(Control.parseQuickMenuOrder("2, x,2,1"),new int[]{2,1,0,3,4,5,6,7,8,9,10,11,13,12,14,15}));
+        check(java.util.Arrays.equals(Control.quickMenuOrder(),new int[]{14,3,0,1,2,4,5,6,7,8,9,10,11,13,12,15,16}));
+        check(java.util.Arrays.equals(Control.parseQuickMenuOrder("2, x,2,1"),new int[]{2,1,0,3,4,5,6,7,8,9,10,11,13,12,14,15,16}));
         Control.setQuickMenuOrder(null);check(java.util.Arrays.equals(Control.quickMenuOrder(),defaultOrder));
         Control.setAutoThrowOnMap(true);
         String[] wire=Control.catchChanceConfig().split("\\|",-1);

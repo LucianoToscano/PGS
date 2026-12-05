@@ -10,6 +10,7 @@ public final class JoystickLockTest {
         testFinalLiftCoordinates();
         testDelayedHoldAndKnobJitter();
         testPassiveReleasePreservesRoute();
+        testPassiveReleasePreservesIdleAndDestination();
         testReleaseStopsManualMotion();
         testLockedIdleWalkImmunity();
         System.out.println("JoystickLock tests passed");
@@ -199,6 +200,20 @@ public final class JoystickLockTest {
         check(e.latitude > latitude, "independent route continues after joystick is hidden");
         s.release(e, false);
         check(!e.walking && e.routeProgress().total == 0, "explicit stop still cancels the route");
+    }
+
+    private static void testPassiveReleasePreservesIdleAndDestination() {
+        MotionEngine e=new MotionEngine();e.position(0,0);e.enabled=true;e.speed(5);
+        e.setIdleWalking(true);e.setIdleWalkingAllowed(true);e.step(3.1);
+        check(e.idleWalkingActive(),"idle active before opening a menu");
+        double latitude=e.latitude,longitude=e.longitude;
+        JoystickLock.State s=new JoystickLock.State();
+        s.release(e,true);check(e.idleWalkingActive(),"passive menu release preserves idle phase");
+        e.step(0.1);check(e.latitude!=latitude||e.longitude!=longitude,"idle continues without restarting its delay");
+        e.walkTo(0.01,0.01);long generation=e.routeGeneration();
+        check(e.walking&&e.activeRouteToken()==0,"single destination is not a planned route");
+        s.release(e,true);check(e.walking&&e.routeGeneration()==generation,"passive menu release preserves destination walk");
+        s.release(e,false);check(!e.walking&&!e.idleWalkingActive(),"explicit stop remains explicit");
     }
 
     private static void testReleaseStopsManualMotion() {

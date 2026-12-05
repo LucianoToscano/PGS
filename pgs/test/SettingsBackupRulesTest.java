@@ -90,10 +90,13 @@ public class SettingsBackupRulesTest {
         if(taps.doubleTap(40,-70,1000,1,300)||!taps.doubleTap(40.00001,-70,1200,1,300)||taps.doubleTap(40,-70,1300,1,300))throw new AssertionError("Tap pair/triple handling");
         if(taps.doubleTap(41,-70,1400,1,300)||taps.doubleTap(41,-70,1500,2,300)||taps.doubleTap(41,-70,1900,2,300))throw new AssertionError("Distant, expired, or old-generation tap paired");
         JSONObject tapSetting=valid();tapSetting.getJSONObject("settings").put("mapTap","3");SettingsBackupRules.validate(tapSetting);
+        for(String speed:new String[]{"0","1","2","3","4"}){JSONObject pacing=valid();pacing.getJSONObject("settings").put("smartCatchSpeed",speed);SettingsBackupRules.validate(pacing);}
+        for(String speed:new String[]{"-1","5","3.5"}){JSONObject pacing=valid();pacing.getJSONObject("settings").put("smartCatchSpeed",speed);rejects(pacing);}
         JSONObject quickMenu=valid();quickMenu.getJSONObject("settings").put("quickMenuHidden","65535");SettingsBackupRules.validate(quickMenu);
-        quickMenu.getJSONObject("settings").put("quickMenuHidden","65536");rejects(quickMenu);
-        for(String order:new String[]{"","15,14,0,1","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15"}){JSONObject ordered=valid();ordered.getJSONObject("settings").put("quickMenuOrder",order);SettingsBackupRules.validate(ordered);}
-        for(String order:new String[]{"0,0","16","-1","1,","x","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,0"}){JSONObject ordered=valid();ordered.getJSONObject("settings").put("quickMenuOrder",order);rejects(ordered);}
+        quickMenu.getJSONObject("settings").put("quickMenuHidden","131071");SettingsBackupRules.validate(quickMenu);
+        quickMenu.getJSONObject("settings").put("quickMenuHidden","131072");rejects(quickMenu);
+        for(String order:new String[]{"","15,14,0,1","16,0,13","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16"}){JSONObject ordered=valid();ordered.getJSONObject("settings").put("quickMenuOrder",order);SettingsBackupRules.validate(ordered);}
+        for(String order:new String[]{"0,0","17","-1","1,","x","0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,0"}){JSONObject ordered=valid();ordered.getJSONObject("settings").put("quickMenuOrder",order);rejects(ordered);}
         JSONObject premium=valid();premium.getJSONObject("settings").put("smartCatchPremium","false").put("smartCatchPremiumIv","true");SettingsBackupRules.validate(premium);
         premium.getJSONObject("settings").put("smartCatchPremiumIv","yes");rejects(premium);
         tapSetting.getJSONObject("settings").put("mapTap","4");rejects(tapSetting);
@@ -133,7 +136,7 @@ public class SettingsBackupRulesTest {
         rejects(valid().put("version",1.5));rejects(valid().put("speedKmh",99));
         JSONObject v=valid();v.getJSONObject("settings").put("vgpEnabled","true");rejects(v);
         for(String mask:new String[]{"0","8191","8192","16383"}){v=valid();v.getJSONObject("settings").put("quickMenuHidden",mask);SettingsBackupRules.validate(v);}
-        for(String mask:new String[]{"-1","65536","8192.5"}){v=valid();v.getJSONObject("settings").put("quickMenuHidden",mask);rejects(v);}
+        for(String mask:new String[]{"-1","131072","8192.5"}){v=valid();v.getJSONObject("settings").put("quickMenuHidden",mask);rejects(v);}
         v=valid();v.getJSONObject("preferences").put("pgs-livefeed-session",new JSONObject().put("token","secret"));rejects(v);
         v=valid();v.getJSONObject("settings").put("itemRules","1:100001;");rejects(v);
         v=valid();v.getJSONObject("settings").put("idleWalking","true");SettingsBackupRules.validate(v);

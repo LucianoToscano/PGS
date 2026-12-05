@@ -90,6 +90,8 @@ def main():
     tag = urllib.parse.quote(os.environ["RELEASE_TAG"], safe="")
     release = request("https://api.github.com/repos/" + repo + "/releases/tags/" + tag,
                       token=os.environ["GITHUB_TOKEN"])
+    if release.get("tag_name") != os.environ["RELEASE_TAG"]:
+        raise ValueError("Release tag does not match the requested tag")
     if release.get("draft") or not release.get("published_at"):
         raise ValueError("Only published releases can be announced")
     payload = message(release, os.environ.get("PGS_DISCORD_RELEASE_ROLE_ID", ""))

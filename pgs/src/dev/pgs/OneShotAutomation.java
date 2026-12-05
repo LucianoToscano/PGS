@@ -92,15 +92,20 @@ public final class OneShotAutomation {
             }else if(incense&&"incense-bird".equals(kind)){
                 Control.setVgpEnabled(false);
                 finishIncense("Galarian bird found! Walking and VGP stopped. Handle the encounter manually.",true);
-                notifyBird();
+                notifyBird(token);
             }else if(incense&&"incense-session".equals(kind)){
                 if("error".equals(data.optString("phase"))){Control.setVgpEnabled(false);finishIncense(data.optString("message","Observer unavailable"),true);}
                 else incenseMessage="Walking; watching for Galarian birds";
             }
         }catch(Exception ignored){}
     }
-    private static void notifyBird(){
+    private static synchronized boolean birdAlertCurrent(long observedToken){
+        return token==observedToken&&hold&&!incense;
+    }
+    private static void notifyBird(long observedToken){
         new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+            // A queued notification must not outlive the session or explicit release of its hold.
+            if(!birdAlertCurrent(observedToken))return;
             android.app.Activity activity=Control.accountActivity();
             if(activity==null||activity.isFinishing())return;
             if(!Control.overlaysHidden())android.widget.Toast.makeText(activity,I18n.t("Galarian bird found — walking and VGP stopped"),android.widget.Toast.LENGTH_LONG).show();

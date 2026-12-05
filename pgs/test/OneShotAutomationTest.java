@@ -63,6 +63,16 @@ public final class OneShotAutomationTest {
         require(android.widget.Toast.count>0,"bird notification requested");
         event("incense-open",second,"opened","Opening requested");require(OneShotAutomation.incenseStatus().equals("Opening requested"),"open handoff status");
         OneShotAutomation.reset();require(!OneShotAutomation.idleBlocked(),"reset clears hold");
+        clean();OneShotAutomation.startIncense(0);int priorToasts=android.widget.Toast.count;
+        android.os.Handler.defer=true;
+        event("incense-bird",token(),"","bird");
+        require(android.widget.Toast.count==priorToasts,"queued bird alert not yet delivered");
+        OneShotAutomation.reset();android.os.Handler.flush();
+        require(android.widget.Toast.count==priorToasts,"stale queued alert after reset suppressed");
+        clean();OneShotAutomation.startIncense(0);event("incense-bird",token(),"","bird");
+        android.os.Handler.flush();
+        require(android.widget.Toast.count==priorToasts+1,"current queued bird alert delivered");
+        android.os.Handler.defer=false;OneShotAutomation.reset();
         clean();OneShotAutomation.startIncense(0);Control.ready=false;OneShotAutomation.tick(false);
         require(!OneShotAutomation.incenseRunning()&&!Control.engine.walking&&OneShotAutomation.idleBlocked(),"readiness loss stops own route");
         clean();OneShotAutomation.startIncense(0);event("incense-session",token(),"error","Detector unavailable");

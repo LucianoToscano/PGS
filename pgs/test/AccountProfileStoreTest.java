@@ -33,8 +33,82 @@ public final class AccountProfileStoreTest {
         malformedPropertiesRejected(new File(root, "bad-properties"));
         foreignIndexRejected(new File(root, "foreign-index"));
         globalSettings(new File(root, "global"));
+        appearanceCopy(new File(root, "appearance"));
 
         System.out.println("PASS: AccountProfileStore legacy/identity/separation/restart/corruption/validation");
+    }
+
+    private static void appearanceCopy(File filesDir) throws Exception {
+        filesDir.mkdirs();
+        AccountProfileStore store = new AccountProfileStore(filesDir);
+        Profile current = store.observeIdentity("synthetic-current", "Current");
+        Profile target = store.add("Target");
+        java.util.Properties source = new java.util.Properties();
+        java.util.Properties destination = new java.util.Properties();
+        source.setProperty("darkTheme", "false");
+        source.setProperty("uiScalePercent", "75");
+        source.setProperty("joystickRadiusDp", "96");
+        source.setProperty("quickMenuHidden", "65535");
+        source.setProperty("quickMenuOrder", "15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0");
+        source.setProperty("localTimeStyle", "4");
+        source.setProperty("cooldownOverlay", "TRUE");
+        source.setProperty("token", "source-placeholder");
+        source.setProperty("locationSpoofing", "true");
+        source.setProperty("autoTransfer", "true");
+        source.setProperty("futureUnknownKey", "source-value");
+        destination.setProperty("darkTheme", "true");
+        destination.setProperty("localTimeStyle", "2");
+        destination.setProperty("cooldownOverlay", "false");
+        destination.setProperty("joystickVisible", "false");
+        destination.setProperty("token", "destination-placeholder");
+        destination.setProperty("autoTransfer", "false");
+        destination.setProperty("futureUnknownKey", "destination-value");
+        java.util.Properties original = new java.util.Properties();
+        original.putAll(destination);
+
+        java.util.Properties candidate = store.prepareAppearanceCopy(current.id, target.id, source, destination);
+        check("false".equals(candidate.getProperty("darkTheme")), "theme copied");
+        check("75".equals(candidate.getProperty("uiScalePercent")), "scale copied");
+        check("96".equals(candidate.getProperty("joystickRadiusDp")), "radius copied");
+        check("65535".equals(candidate.getProperty("quickMenuHidden")), "visibility mask copied");
+        check(source.getProperty("quickMenuOrder").equals(candidate.getProperty("quickMenuOrder")), "valid order copied");
+        check("2".equals(candidate.getProperty("localTimeStyle")), "out-of-range style ignored");
+        check("false".equals(candidate.getProperty("cooldownOverlay")), "malformed boolean ignored");
+        check("false".equals(candidate.getProperty("joystickVisible")), "missing value preserves target");
+        check("destination-placeholder".equals(candidate.getProperty("token")), "credentials excluded");
+        check("false".equals(candidate.getProperty("autoTransfer")), "automation excluded");
+        check(!candidate.containsKey("locationSpoofing"), "location setting excluded");
+        check("destination-value".equals(candidate.getProperty("futureUnknownKey")), "unknown settings preserved");
+        check(original.equals(destination), "destination snapshot unchanged");
+        check(store.selected().id.equals(current.id), "selection unchanged");
+
+        source.setProperty("quickMenuOrder", "0,0");
+        source.setProperty("uiScalePercent", "26");
+        source.setProperty("joystickRadiusDp", "31");
+        candidate = store.prepareAppearanceCopy(current.id, target.id, source, destination);
+        check(!candidate.containsKey("quickMenuOrder"), "incomplete duplicate order refused");
+        check(!candidate.containsKey("uiScalePercent"), "invalid scale refused");
+        check(!candidate.containsKey("joystickRadiusDp"), "invalid radius refused");
+        try {
+            store.prepareAppearanceCopy(current.id, current.id, source, destination);
+            throw new AssertionError("Current target accepted");
+        } catch (IllegalStateException expected) { }
+        try {
+            store.prepareAppearanceCopy(target.id, current.id, source, destination);
+            throw new AssertionError("Inactive source accepted");
+        } catch (IllegalStateException expected) { }
+        store.setGlobalSettings(true, target.id);
+        try {
+            store.prepareAppearanceCopy(current.id, target.id, source, destination);
+            throw new AssertionError("Global settings accepted");
+        } catch (IllegalStateException expected) { }
+        store.setGlobalSettings(false, current.id);
+        store.prepareSwitch(target.id);
+        try {
+            store.prepareAppearanceCopy(current.id, target.id, source, destination);
+            throw new AssertionError("Pending switch accepted");
+        } catch (IllegalStateException expected) { }
+        check(store.pendingId().equals(target.id), "pending switch unchanged");
     }
 
     private static void globalSettings(File filesDir) throws Exception {

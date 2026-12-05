@@ -212,7 +212,7 @@ public final class WorldMapDialog {
             boolean open = advanced.getVisibility() != View.VISIBLE;
             advanced.setVisibility(open ? View.VISIBLE : View.GONE);
             filters.setText(I18n.t(open ? "Close" : "Filters"));
-            filters.setContentDescription(I18n.t("Filters") + (open ? " — " : ""));
+            filters.setContentDescription(I18n.t("Filters") + (open ? " — " + I18n.t("Close") : ""));
             filters.setSelected(open);
         });
         LinearLayout bottom=new LinearLayout(ui); bottom.setOrientation(LinearLayout.VERTICAL);

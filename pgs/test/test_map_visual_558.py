@@ -8,6 +8,20 @@ from test_control_java import java_tools
 ROOT = Path(__file__).resolve().parents[1]
 
 class MapVisualTests(unittest.TestCase):
+    def test_quick_location_dialog_action_touch_targets(self):
+        source=(ROOT/"src/dev/pgs/QuickLocationDialogs.java").read_text(encoding="utf-8")
+        show=source.split("private static void show(Activity activity,AlertDialog dialog){",1)[1].split("/** Names and saves",1)[0]
+        self.assertLess(show.index("dialog.show();"),show.index("dialog.getButton(which)"))
+        self.assertIn("dp(dialog.getContext(), 48)",show)
+        for action in ("POSITIVE","NEGATIVE","NEUTRAL"):
+            self.assertIn("AlertDialog.BUTTON_"+action,show)
+        self.assertIn("if (button == null) continue;",show)
+        self.assertIn("button.setMinimumHeight(Math.max(button.getMinimumHeight(), minimum))",show)
+        self.assertIn("button.setMinimumWidth(Math.max(button.getMinimumWidth(), minimum))",show)
+        self.assertNotIn("setOnClickListener",show)
+        choices=(ROOT/"src/dev/pgs/ChoiceList.java").read_text(encoding="utf-8")
+        self.assertIn("option.setMinHeight(dp(c, 52))",choices)
+
     def test_palette_matrix(self):
         compiler, runtime = java_tools()
         with tempfile.TemporaryDirectory(prefix="pgs-map-palette-") as work:

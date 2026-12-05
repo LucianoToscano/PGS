@@ -30,6 +30,22 @@ public final class GiftBatchSettingsTest {
         BatchEvolutionSettings.active=true;
         try {GiftBatchSettings.start(true); throw new AssertionError();} catch(IllegalStateException expected) {}
         BatchEvolutionSettings.active=false;
+        java.util.Properties saved=new java.util.Properties();
+        GiftBatchSettings.reset();GiftBatchSettings.read(saved);
+        check(GiftBatchSettings.fullBagDefault()&&!GiftBatchSettings.pinPostcardsDefault());
+        int saves=Control.settingsSaves;
+        GiftBatchSettings.setChoices(false,true);
+        check(Control.settingsSaves==saves+1&&GiftBatchSettings.config()==null);
+        GiftBatchSettings.setChoices(false,true);check(Control.settingsSaves==saves+1);
+        GiftBatchSettings.reset();check(!GiftBatchSettings.fullBagDefault()&&GiftBatchSettings.pinPostcardsDefault());
+        GiftBatchSettings.write(saved);
+        GiftBatchSettings.read(new java.util.Properties());
+        check(GiftBatchSettings.fullBagDefault()&&!GiftBatchSettings.pinPostcardsDefault());
+        GiftBatchSettings.read(saved);
+        check(!GiftBatchSettings.fullBagDefault()&&GiftBatchSettings.pinPostcardsDefault());
+        GiftBatchSettings.start(false,true);GiftBatchSettings.setChoices(true,false);
+        check(!GiftBatchSettings.fullBagDefault()&&GiftBatchSettings.pinPostcardsDefault());
+        GiftBatchSettings.reset();
         System.out.println("PASS GiftBatchSettings: stale events, cancel drain, readiness loss, timeout, task exclusion");
     }
 }

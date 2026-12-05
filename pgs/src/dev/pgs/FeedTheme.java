@@ -180,10 +180,15 @@ final class FeedTheme {
     static GradientDrawable mintBlock(Context c) {
         return shape(c, dlgMint(), 0, SettingsUi.RADIUS_CARD);
     }
-    /** Primary button: solid accent fill with white text. */
+    /** Neutral primary action with a visible outline in both themes. */
     static Drawable dialogPrimaryPill(Context c) {
-        GradientDrawable d = shape(c, SettingsUi.accentFill(), 0, SettingsUi.RADIUS_CONTROL);
-        return new RippleDrawable(ColorStateList.valueOf(0x33ffffff), d, null);
+        GradientDrawable d = shape(c, dlgCard(), 0, SettingsUi.RADIUS_CONTROL);
+        d.setStroke(Math.max(1, dp(c, 2)), dlgMuted());
+        return new RippleDrawable(ColorStateList.valueOf(dark() ? 0x33ffffff : 0x22000000), d, null);
+    }
+    private static ColorStateList dialogActionText(boolean primary) {
+        return new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
+                new int[]{dlgMuted(), primary ? dlgInk() : dlgTeal()});
     }
     /** Secondary button: raised fill, hairline outline, accent text. */
     static Drawable dialogSecondaryPill(Context c) {
@@ -443,10 +448,11 @@ final class FeedTheme {
             if (b == null) continue;
             b.setAllCaps(false); b.setLetterSpacing(0.01f); b.setTypeface(SettingsUi.medium()); b.setTextSize(14); b.setStateListAnimator(null);
             b.setMinHeight(dp(c, 46)); b.setMinimumHeight(dp(c, 46)); b.setPadding(dp(c, 24), 0, dp(c, 24), 0);
+            b.setBackgroundTintList(null);
             if (which == AlertDialog.BUTTON_POSITIVE) {
-                b.setBackground(dialogPrimaryPill(c)); b.setTextColor(Color.WHITE); elevate(b, 2);
+                b.setBackground(dialogPrimaryPill(c)); b.setTextColor(dialogActionText(true)); elevate(b, 2);
             } else {
-                b.setBackground(dialogSecondaryPill(c)); b.setTextColor(dlgTeal()); b.setElevation(0);
+                b.setBackground(dialogSecondaryPill(c)); b.setTextColor(dialogActionText(false)); b.setElevation(0);
             }
             // Wide pills make the platform button bar stack them vertically (primary on top), as in the game.
             b.setMinWidth(pillWidth); b.setMinimumWidth(pillWidth);
@@ -586,8 +592,9 @@ final class FeedTheme {
         b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
         b.setPadding(dp(c, 8), 0, dp(c, 8), 0); b.setTextSize(14); b.setLetterSpacing(0.01f); b.setSingleLine(true);
         b.setAllCaps(false); b.setTypeface(SettingsUi.medium()); b.setStateListAnimator(null);
-        if (primary) { b.setBackground(dialogPrimaryPill(c)); b.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}}, new int[]{0xccffffff, Color.WHITE})); elevate(b, 2); }
-        else { b.setBackground(dialogSecondaryPill(c)); b.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}}, new int[]{dlgDisabled(), dlgTeal()})); b.setElevation(0); }
+        b.setBackgroundTintList(null);
+        if (primary) { b.setBackground(dialogPrimaryPill(c)); b.setTextColor(dialogActionText(true)); elevate(b, 2); }
+        else { b.setBackground(dialogSecondaryPill(c)); b.setTextColor(dialogActionText(false)); b.setElevation(0); }
         return b;
     }
 

@@ -24,6 +24,8 @@ final class ProximityPocketMode implements SensorEventListener {
     private boolean registered, attempted, shown, closed;
     private float previousBrightness;
     private boolean previousKeepScreenOn;
+    private View barsDecor;
+    private int addedBarsFlags;
 
     private static SensorManager manager(Context context) {
         try { return (SensorManager) context.getSystemService(Context.SENSOR_SERVICE); }
@@ -75,10 +77,38 @@ final class ProximityPocketMode implements SensorEventListener {
         if (accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE) { policy.reset(); apply(false); }
     }
 
+    // Legacy system UI flags are supported by the existing Activity decor.
+    // Only remove bits this mode added, preserving pre-existing and unrelated flags.
+    @SuppressWarnings("deprecation")
+    private void hideSystemBars(Window window) {
+        View decor = window.getDecorView();
+        if (decor == null) return;
+        int previous = decor.getSystemUiVisibility();
+        int requested = View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        barsDecor = decor;
+        addedBarsFlags = PocketModePolicy.addedUiFlags(previous, requested);
+        if (addedBarsFlags != 0) decor.setSystemUiVisibility(previous | addedBarsFlags);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void restoreSystemBars() {
+        View decor = barsDecor;
+        int added = addedBarsFlags;
+        barsDecor = null;
+        addedBarsFlags = 0;
+        if (decor == null || added == 0) return;
+        try {
+            int current = decor.getSystemUiVisibility();
+            int restored = PocketModePolicy.restoreUiFlags(current, added);
+            if (current != restored) decor.setSystemUiVisibility(restored);
+        } catch (RuntimeException ignored) { /* decor may already be detached */ }
+    }
+
     private void apply(boolean dim) {
         if (shown == dim) return;
         Window window = activity.getWindow();
-        if (window == null) { cover.setVisibility(View.GONE); shown = false; return; }
+        if (window == null) { cover.setVisibility(View.GONE); restoreSystemBars(); shown = false; return; }
         if (dim) {
             WindowManager.LayoutParams lp = window.getAttributes();
             previousBrightness = lp.screenBrightness;
@@ -90,6 +120,7 @@ final class ProximityPocketMode implements SensorEventListener {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 cover.bringToFront();
                 cover.setVisibility(View.VISIBLE);
+                hideSystemBars(window);
             } catch (RuntimeException error) {
                 policy.dismiss();
                 apply(false);
@@ -97,6 +128,7 @@ final class ProximityPocketMode implements SensorEventListener {
         } else {
             cover.setVisibility(View.GONE);
             shown = false;
+            restoreSystemBars();
             try {
                 WindowManager.LayoutParams lp = window.getAttributes();
                 if (lp.screenBrightness == 0f) {

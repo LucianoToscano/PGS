@@ -6,6 +6,9 @@ final class PocketModePolicy {
     private long nearSince = -1L;
     private boolean dismissed;
 
+    static int addedUiFlags(int previous, int requested) { return requested & ~previous; }
+    static int restoreUiFlags(int current, int added) { return current & ~added; }
+
     void reset() { nearSince = -1L; dismissed = false; }
     void sample(float distance, float maxRange, long now) {
         if (now < 0 || !Float.isFinite(distance) || !Float.isFinite(maxRange)

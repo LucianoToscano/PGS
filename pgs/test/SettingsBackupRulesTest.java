@@ -15,6 +15,11 @@ public class SettingsBackupRulesTest {
     }
     public static void main(String[] args)throws Exception{
         SettingsBackupRules.validate(valid());
+        for(String key:new String[]{"giftBatchFullBag","giftBatchPinPostcards"}){
+            JSONObject gift=valid();gift.getJSONObject("settings").put(key,"true");SettingsBackupRules.validate(gift);
+            gift.getJSONObject("settings").put(key,"false");SettingsBackupRules.validate(gift);
+            gift.getJSONObject("settings").put(key,"2");rejects(gift);
+        }
         JSONObject egg=valid();egg.getJSONObject("settings").put("eggPreview","true");SettingsBackupRules.validate(egg);
         egg.getJSONObject("settings").put("eggPreview","false");SettingsBackupRules.validate(egg);
         egg.getJSONObject("settings").put("eggPreview","2");rejects(egg);

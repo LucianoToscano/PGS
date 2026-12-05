@@ -1408,6 +1408,7 @@ public final class Control {
             AutoRocket.read(new Properties());
             AutoMax.read(new Properties());
             EzDailies.read(new Properties());
+            GiftBatchSettings.read(new Properties());
             BuddyEmotionSettings.read(new Properties());
             ResearchSettings.read(new Properties());
             ShundoSniper.read(new Properties());
@@ -1420,6 +1421,7 @@ public final class Control {
                 AutoRocket.read(p);
                 AutoMax.read(p);
                 EzDailies.read(p);
+                GiftBatchSettings.read(p);
                 BuddyEmotionSettings.read(p);
                 ResearchSettings.read(p);
                 ShundoSniper.read(p);
@@ -1645,6 +1647,7 @@ public final class Control {
         AutoRocket.write(p);
         AutoMax.write(p);
         EzDailies.write(p);
+        GiftBatchSettings.write(p);
         BuddyEmotionSettings.write(p);
         ResearchSettings.write(p);
         ShundoSniper.write(p);

@@ -35,6 +35,7 @@ public final class LogExportTest {
         }
         testVerification();
         testAtomicReplacement();
+        testPickedLog();
         System.out.println("PASS compact JSON, ZIP round trip, read-back failures and atomic replacement");
     }
 
@@ -70,6 +71,24 @@ public final class LogExportTest {
             public int read(byte[] bytes,int offset,int length){return 0;}
         },out->out.write(payload)));
         check(LogExport.writeVerified(ByteArrayOutputStream::new,()->new ByteArrayInputStream(new byte[0]),out->{})==0,"Empty file");
+    }
+    private static void testPickedLog() throws Exception {
+        File dir=Files.createTempDirectory("pgs-log-pick-").toFile().getCanonicalFile();
+        File other=Files.createTempDirectory("pgs-log-other-").toFile().getCanonicalFile();
+        File picked=new File(dir,"previous.txt"),current=new File(dir,"current.txt"),stray=new File(other,"previous.txt"),nonLog=new File(dir,"settings.json");
+        try {
+            for(File file:new File[]{picked,current,stray,nonLog})Files.write(file.toPath(),new byte[]{1});
+            check(picked.equals(LogExport.pending(picked,current)),"Selected run survives recreation");
+            check(LogExport.pending(null,current)==null,"Missing selection must not export a different run");
+            check(LogExport.pending(picked,null)==null,"Unknown log folder must not export");
+            check(LogExport.pending(stray,current)==null,"Reject selection outside log folder");
+            check(LogExport.pending(nonLog,current)==null,"Reject non-log selection");
+            check(LogExport.pending(dir,current)==null,"Reject directory");
+            Files.delete(picked.toPath());
+            check(LogExport.pending(picked,current)==null,"Pruned selection must not export another run");
+        } finally {
+            for(File file:new File[]{picked,current,stray,nonLog,dir,other})Files.deleteIfExists(file.toPath());
+        }
     }
     private static void testAtomicReplacement() throws Exception {
         File dir=Files.createTempDirectory("export-test-").toFile();

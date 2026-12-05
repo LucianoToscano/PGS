@@ -10,6 +10,8 @@ uintptr_t test_next=1;
 std::string test_config="1|123|0|0|0|0|0|1";
 std::vector<std::string> test_events;
 bool test_fresh=true;
+uint64_t test_now=0;
+uint64_t test_clock(){return test_now;}
 unsigned test_invocations=0;
 int test_object=0,test_class=0,test_alive_method=0;
 uintptr_t root_new(void *p,int){uintptr_t h=test_next++;test_roots[h]=p;return h;}
@@ -30,7 +32,7 @@ extern "C" const void *pgs_runtime_bootstrap_api(uint32_t v){return v==1?&test_b
 extern "C" const void *pgs_runtime_metadata_api(uint32_t v){return v==1?&test_metadata:nullptr;}
 int main(){
  test_transport.sample=transport_sample;test_transport.get_string=transport_string;test_transport.emit=transport_emit;
- test_bootstrap.snapshot=bootstrap_snapshot;test_metadata.resolve_class=metadata_class;
+ test_bootstrap.snapshot=bootstrap_snapshot;test_metadata.resolve_class=metadata_class;clock_ms=test_clock;
  assert(pgs_incense_guard_tick(123,nullptr)); // unresolved detector blocks immediately
  assert(blocked&&active&&token=="123");
  assert(test_events.back().find("\"token\":\"123\"")!=std::string::npos);
@@ -38,6 +40,25 @@ int main(){
  test_fresh=false;assert(pgs_incense_guard_tick(123,nullptr)); // stale config cannot clear block
  test_fresh=true;test_config="1|124|0|0|0|0|0|1";assert(pgs_incense_guard_tick(123,nullptr));assert(token=="124");
  test_config="1|124|0|0|0|0|0|0";assert(!pgs_incense_guard_tick(123,nullptr));assert(!active&&!blocked);
+ // A transient invalid sample pauses catches but cannot end a healthy session.
+ owner=123;active=true;blocked=false;token="126";last_status.clear();test_fresh=false;
+ const size_t events_before=test_events.size();
+ test_now=0;assert(pgs_incense_guard_tick(123,nullptr));
+ test_now=2999;assert(pgs_incense_guard_tick(123,nullptr));
+ assert(active&&!blocked&&test_events.size()==events_before);
+ test_now=3000;assert(pgs_incense_guard_tick(123,nullptr));
+ assert(blocked&&test_events.size()==events_before+1);
+ assert(test_events.back().find("settings unavailable")!=std::string::npos);
+ test_now=4000;assert(pgs_incense_guard_tick(123,nullptr));
+ assert(test_events.size()==events_before+1);
+ pgs_incense_guard_stop(123);assert(!active&&!blocked&&!unreadable_pending);
+ assert(!pgs_incense_guard_tick(123,nullptr));
+ assert(test_events.size()==events_before+1);
+ // A coherent stopped command clears the timer even before the grace expires.
+ owner=123;active=true;blocked=false;token="127";test_now=5000;
+ assert(pgs_incense_guard_tick(123,nullptr));assert(unreadable_pending);
+ test_fresh=true;test_config="1|127|0|0|0|0|0";
+ assert(!pgs_incense_guard_tick(123,nullptr));assert(!active&&!unreadable_pending);
  // Simulate one detected, rooted candidate. A managed failure after ownership is
  // consumed emits an open error, releases its root and never retries the action.
  boot.runtime.gchandle_new=reinterpret_cast<void*>(root_new);
@@ -53,5 +74,5 @@ int main(){
  assert(test_events.back().find("\"phase\":\"error\"")!=std::string::npos);
  pgs_incense_guard_open(123);assert(test_invocations==1); // unknown failure is not replayed
  pgs_incense_guard_stop(123);assert(test_roots.empty());
- std::puts("PASS incense_guard runtime: sticky block, token, stale config, owner, no replay");
+ std::puts("PASS incense_guard runtime: sticky block, token, stale config grace, owner, no replay");
 }

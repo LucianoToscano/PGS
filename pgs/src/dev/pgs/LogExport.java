@@ -61,6 +61,16 @@ public final class LogExport {
             return groups;
         } catch(JSONException error) { throw new IOException("Cannot capture preferences",error); }
     }
+    /** Validate the user's original selection; never silently substitute a different run. */
+    static File pending(File picked,File current){
+        if(picked==null||current==null)return null;
+        try {
+            File selected=picked.getCanonicalFile(), folder=current.getCanonicalFile().getParentFile();
+            if(folder==null||!selected.equals(picked.getAbsoluteFile())||!folder.equals(selected.getParentFile())
+                ||!selected.getName().endsWith(".txt")||!selected.isFile())return null;
+            return selected;
+        } catch(IOException | SecurityException ignored) { return null; }
+    }
     static void bundle(InputStream log,String logName,byte[] settings,OutputStream destination) throws IOException {
         // The caller owns the provider stream; close the compressor without closing that stream.
         try(ZipOutputStream zip=new ZipOutputStream(new FilterOutputStream(destination) {

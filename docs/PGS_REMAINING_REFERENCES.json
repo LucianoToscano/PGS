@@ -3,7 +3,7 @@
   "tracked_files": 2406,
   "text_files": 1321,
   "remaining_files": 1216,
-  "remaining_occurrences": 34743,
+  "remaining_occurrences": 34745,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
@@ -12,7 +12,7 @@
     "native": 26425,
     "other": 3738,
     "release_history": 61,
-    "tests": 1539,
+    "tests": 1541,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -4635,7 +4635,7 @@
     {
       "path": "pgs/test/LogExportTest.java",
       "category": "tests",
-      "occurrences": 3
+      "occurrences": 5
     },
     {
       "path": "pgs/test/LogTailTest.java",

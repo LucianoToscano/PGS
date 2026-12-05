@@ -30,3 +30,26 @@ test('quest, rocket and power_spot layers validate provenance, window and type-s
   assert.equal(normalizeRadar({...upcomingMax,bossDex:6},options),null);
 });
 
+test('local records must not normalize sparse IV or lineup arrays into undefined values',()=>{
+  const rocket={...spawn,kind:'rocket',id:'rk2',stopId:'stop_9',category:'leader',characterId:'cliff'};
+  delete rocket.dex; delete rocket.iv; delete rocket.precision;
+  for (const iv of [Array(3),[15,,15],[15,undefined,15],[15,null,15]]) {
+    assert.equal(normalizeRadar({...spawn,iv},options),null);
+    assert.deepEqual(mergeRadar([{...spawn,iv}],options),[]);
+  }
+  for (const lineupDex of [Array(1),[1,,3],[1,undefined],[1,null]]) {
+    assert.equal(normalizeRadar({...rocket,lineupDex},options),null);
+  }
+  assert.deepEqual(normalizeRadar({...spawn,iv:[0,15,0]},options).iv,[0,15,0]);
+  assert.deepEqual(normalizeRadar({...rocket,lineupDex:[1]},options).lineupDex,[1]);
+  assert.equal(normalizeRadar({...rocket,lineupDex:null},options).lineupDex,null);
+});
+test('normalization and merge preserve provenance, expiry boundaries and independent kinds',()=>{
+  const later={...spawn,observedAt:now,expiresAt:now+60};
+  const earlier={...spawn,observedAt:now-20,expiresAt:now+120};
+  const sameIdRaid={...raid,id:spawn.id};
+  assert.deepEqual(mergeRadar([later,earlier,{...earlier,source:'second'},sameIdRaid],options).map(x=>[x.source,x.kind,x.observedAt,x.expiresAt]),[
+    ['authorized','spawn',now,now+60],['second','spawn',now-20,now+120],['authorized','raid',now-10,now+180]
+  ]);
+  assert.deepEqual(mergeRadar([later],{...options,now:now+1}),[]);
+});

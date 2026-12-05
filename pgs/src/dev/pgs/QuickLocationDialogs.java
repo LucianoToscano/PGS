@@ -197,6 +197,14 @@ public final class QuickLocationDialogs {
 
     private static void show(Activity activity,AlertDialog dialog){
         DialogLifecycle.bind(activity,dialog,null);dialog.show();
+        // Preserve the platform's layout and larger theme minima. Do not replace action listeners.
+        int minimum = dp(dialog.getContext(), 48);
+        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+            android.widget.Button button = dialog.getButton(which);
+            if (button == null) continue;
+            button.setMinimumHeight(Math.max(button.getMinimumHeight(), minimum));
+            button.setMinimumWidth(Math.max(button.getMinimumWidth(), minimum));
+        }
     }
 
     /** Names and saves a location as a favorite (the World map's Favorites). */

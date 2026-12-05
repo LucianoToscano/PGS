@@ -48,6 +48,18 @@ public final class OneShotAutomationTest {
         require(OneShotAutomation.idleBlocked(),"completion holds idle walking");
         OneShotAutomation.tick(true);require(!OneShotAutomation.idleBlocked(),"manual movement releases idle hold");
 
+        clean();Control.engine.speed(7);
+        rejects(IllegalArgumentException.class,()->OneShotAutomation.startIncense(0,20));
+        require(!OneShotAutomation.incenseRunning()&&!Control.engine.walking,"invalid duration must not start movement");
+        OneShotAutomation.startIncense(90,30);
+        require(OneShotAutomation.incenseMinutes()==30&&Math.abs(Control.engine.routeProgress().remainingMeters-5250)<0.01,"30-minute route is 5250m");
+        require(OneShotAutomation.overlayStatus().contains("30:00"),"30-minute countdown");
+        SystemClock.now+=1799999;OneShotAutomation.tick(false);require(OneShotAutomation.incenseRunning(),"30-minute session not early");
+        SystemClock.now++;OneShotAutomation.tick(false);
+        require(!OneShotAutomation.incenseRunning()&&!Control.engine.walking&&Control.engine.speedKmh==7,"30-minute deadline restores prior speed");
+        clean();OneShotAutomation.startIncense(0);
+        require(OneShotAutomation.incenseMinutes()==15,"legacy entry still defaults to 15 minutes");
+        OneShotAutomation.stopIncense();
         clean();OneShotAutomation.startIncense(180);Control.engine.walkRoute(new double[][]{{38,-122}});
         long replacement=Control.engine.activeRouteToken();Control.engine.speed(8);OneShotAutomation.tick(false);
         require(!OneShotAutomation.incenseRunning()&&Control.engine.activeRouteToken()==replacement&&Control.engine.walking,"replacement route survives");

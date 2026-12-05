@@ -841,7 +841,7 @@ final class I18nCatalog_pt_BR {
         values.put("No app available to open Discord links", "Nenhum aplicativo disponível para abrir links do Discord");
         values.put("No app available to open the download page", "Nenhum aplicativo disponível para abrir a página de download");
         values.put("No extra species protected", "Nenhuma espécie adicional protegida");
-        values.put("No favorites yet. Add places from the World map or the Teleport dialog.", "Ainda não há favoritos. Adicione locais pelo Mapa-múndi ou pelo diálogo de Teletransporte.");
+        values.put("No favorites yet. Add places from the World map or the Teleport dialog.", "Ainda não há favoritos. Adicione locais pelo Mapa-múndi ou pelo diálogo de Teleporte.");
         values.put("No favorites yet. Add the selected map destination to find it again later.", "Ainda não há favoritos. Adicione o destino selecionado no mapa para encontrá-lo depois.");
         values.put("No feeding", "Sem alimentação");
         values.put("No field research listed right now.", "Nenhuma pesquisa de campo listada agora.");
@@ -1245,7 +1245,7 @@ final class I18nCatalog_pt_BR {
         values.put("Size", "Tamanho");
         values.put("Skip cutscenes", "Pular animações");
         values.put("Skip repeatable cutscenes and hatch animations, the daily Stay Aware screen, and the speed and weather warnings.", "Pular animações repetíveis e de eclosão, a tela diária de atenção aos arredores e os avisos de velocidade e clima.");
-        values.put("Skip teleport confirmation", "Pular confirmação de teletransporte");
+        values.put("Skip teleport confirmation", "Pular confirmação de teleporte");
         values.put("Skipped", "Ignorado");
         values.put("Smart battling", "Batalha inteligente");
         values.put("Smart healing", "Cura inteligente");
@@ -1354,13 +1354,13 @@ final class I18nCatalog_pt_BR {
         values.put("Team GO Rocket", "Equipe GO Rocket");
         values.put("Team Leader training", "Treino com líder de equipe");
         values.put("Team Rocket", "Equipe Rocket");
-        values.put("Teleport", "Teletransporte");
+        values.put("Teleport", "Teleporte");
         values.put("Teleport\nCooldown when you arrive: %1$s", "Teletransportar\nTempo de espera ao chegar: %1$s");
         values.put("Teleport\nJump straight to the Power Spot (waits for cooldown before battling)", "Teleportar\nIr diretamente ao ponto de energia (aguarda o cooldown antes da batalha)");
         values.put("Teleport\nJump straight to the raid", "Teletransportar\nIr diretamente para a reide");
         values.put("Teleport\nJump straight to the stop (waits for cooldown before battling)", "Teletransportar\nIr diretamente para a parada (aguarda o tempo de espera antes de batalhar)");
-        values.put("Teleport confirmation off. Turn it back on in Settings, Location & Map.", "Confirmação de teletransporte desativada. Reative em Configurações, Localização e mapa.");
-        values.put("Teleport cooldown", "Cooldown do teletransporte");
+        values.put("Teleport confirmation off. Turn it back on in Settings, Location & Map.", "Confirmação de teleporte desativada. Reative em Configurações, Localização e mapa.");
+        values.put("Teleport cooldown", "Tempo de espera do teleporte");
         values.put("Teleport right away without the cooldown dialog.", "Teletransportar imediatamente sem a caixa de diálogo do tempo de espera.");
         values.put("Teleport to nearby spawns looking for a shundo.", "Teletransportar para aparições próximas em busca de um Shundo.");
         values.put("Teleport to selected destination", "Teletransportar ao destino selecionado");
@@ -1397,8 +1397,8 @@ final class I18nCatalog_pt_BR {
         values.put("Tier 3", "Nível 3");
         values.put("Tier 4", "Nível 4");
         values.put("Time at your spoofed location.", "Horário na sua localização simulada.");
-        values.put("Time between teleports", "Intervalo entre teletransportes");
-        values.put("Time between teleports: %1$s", "Tempo entre teletransportes: %1$s");
+        values.put("Time between teleports", "Intervalo entre teleportes");
+        values.put("Time between teleports: %1$s", "Intervalo entre teleportes: %1$s");
         values.put("Tools", "Ferramentas");
         values.put("Top %1$s", "Top %1$s");
         values.put("Tours (%1$s)", "Roteiros (%1$s)");

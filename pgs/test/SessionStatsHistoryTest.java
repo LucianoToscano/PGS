@@ -12,6 +12,25 @@ public final class SessionStatsHistoryTest {
     }
 
     public static void main(String[] args) {
+        check(SessionStatsHistory.quotaBand(0, 100, true, true, true) == SessionStatsHistory.QuotaBand.BELOW, "known zero");
+        check(SessionStatsHistory.quotaBand(79, 100, true, true, true) == SessionStatsHistory.QuotaBand.BELOW, "below 80");
+        check(SessionStatsHistory.quotaBand(80, 100, true, true, true) == SessionStatsHistory.QuotaBand.NEAR, "at 80");
+        check(SessionStatsHistory.quotaBand(89, 100, true, true, true) == SessionStatsHistory.QuotaBand.NEAR, "below 90");
+        check(SessionStatsHistory.quotaBand(90, 100, true, true, true) == SessionStatsHistory.QuotaBand.VERY_NEAR, "at 90");
+        check(SessionStatsHistory.quotaBand(100, 100, true, true, true) == SessionStatsHistory.QuotaBand.REACHED, "at quota");
+        check(SessionStatsHistory.quotaBand(101, 100, true, true, true) == SessionStatsHistory.QuotaBand.REACHED, "over quota");
+        check(SessionStatsHistory.quotaBand(99, 100, false, true, true) == SessionStatsHistory.QuotaBand.UNKNOWN, "unverified or stale rule");
+        check(SessionStatsHistory.quotaBand(99, 100, true, false, true) == SessionStatsHistory.QuotaBand.UNKNOWN, "partial or stale count");
+        check(SessionStatsHistory.quotaBand(99, 100, true, true, false) == SessionStatsHistory.QuotaBand.UNKNOWN, "other account, action or window");
+        check(SessionStatsHistory.quotaBand(-1, 100, true, true, true) == SessionStatsHistory.QuotaBand.UNKNOWN, "missing count");
+        check(SessionStatsHistory.quotaBand(0, 0, true, true, true) == SessionStatsHistory.QuotaBand.UNKNOWN, "no positive quota");
+        check(SessionStatsHistory.quotaBand(1, 3, true, true, true) == SessionStatsHistory.QuotaBand.BELOW, "small quota");
+        check(SessionStatsHistory.quotaBand(8, 11, true, true, true) == SessionStatsHistory.QuotaBand.BELOW, "fractional 80 rounded up");
+        check(SessionStatsHistory.quotaBand(9, 11, true, true, true) == SessionStatsHistory.QuotaBand.NEAR, "fractional 80 crossed");
+        check(SessionStatsHistory.quotaBand(10, 11, true, true, true) == SessionStatsHistory.QuotaBand.VERY_NEAR, "fractional 90 crossed");
+        check(SessionStatsHistory.quotaBand(Long.MAX_VALUE - 1, Long.MAX_VALUE, true, true, true) == SessionStatsHistory.QuotaBand.VERY_NEAR, "no overflow");
+        check(SessionStatsHistory.quotaBand(Long.MAX_VALUE, Long.MAX_VALUE, true, true, true) == SessionStatsHistory.QuotaBand.REACHED, "max quota");
+
         final long MIN = 60_000L, T0 = 1_795_000_000_000L;
         SessionStatsHistory h = new SessionStatsHistory();
         check(h.change(SessionStatsHistory.HOUR_MS) == null, "no reading yet");

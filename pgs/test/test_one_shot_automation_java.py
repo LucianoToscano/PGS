@@ -45,7 +45,8 @@ public class JSONObject {
 public class Control {
  public static MotionEngine engine=new MotionEngine();
  public static boolean ready=true,gameRoute,planning,vgp=true;
- public static int saves,walks;
+ public static int saves,walks,settingsSaves;
+ public static void saveSettings(){settingsSaves++;}
  public static boolean automationReady(){return ready;}
  public static boolean giftsAllowed(){return ready;}
  public static boolean gameRoutesRunning(){return gameRoute;}

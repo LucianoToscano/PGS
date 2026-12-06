@@ -8,6 +8,7 @@
 // telemetry fields are atomics so sample() is safe from any thread.
 
 #include "incubation.h"
+#include "pgs_scene_cache.h"
 
 #include <atomic>
 #include <cmath>
@@ -334,15 +335,20 @@ void orchestrate(uint64_t now, uint64_t deadline, int longest) {
     uint32_t step = PGS_INC_FAULT_MAP;                 // reported if this pass fails closed
 
     // FindObjectOfType(typeof(MapSceneContext)) -> soft return when the map is absent.
-    void *map_type = type_obj(cls_type(g_config.class_map));
-    if (map_type == nullptr) { note_fault(step); g_st.blocked = true;
-        set_status(PGS_INC_STATUS_ERROR_RETRY); return; }
-    map_type_h.set(map_type, &err); if (err) goto fail;    // root the System.Type over the invoke
     {
-        void *map_params[1] = { map_type_h.target() };
-        if (!map_params[0]) { err = true; goto fail; }
-        void *map = invoke(g_config.m_find, nullptr, map_params, &err);
-        if (err) goto fail;
+        // Shared scene cache when it answers; otherwise this file's own search (the host
+        // fixtures build without the cache, so the fallback must stay).
+        void *map = nullptr;
+        if (!pgs_scene_map_cached(g_config.class_map, g_config.m_find, &map)) {
+            void *map_type = type_obj(cls_type(g_config.class_map));
+            if (map_type == nullptr) { note_fault(step); g_st.blocked = true;
+                set_status(PGS_INC_STATUS_ERROR_RETRY); return; }
+            map_type_h.set(map_type, &err); if (err) goto fail;    // root the System.Type over the invoke
+            void *map_params[1] = { map_type_h.target() };
+            if (!map_params[0]) { err = true; goto fail; }
+            map = invoke(g_config.m_find, nullptr, map_params, &err);
+            if (err) goto fail;
+        }
         if (map == nullptr) return;                        // no map yet (not an error)
         map_h.set(map, &err); if (err) goto fail;
 

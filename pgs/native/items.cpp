@@ -20,6 +20,7 @@
 //     reentrant clear from inside the owner's pass defers the free to the pass epilogue.
 
 #include "items.h"
+#include "pgs_scene_cache.h"
 #include "hook_engine.h"
 
 #include <atomic>
@@ -426,14 +427,19 @@ void do_lookup(uint64_t now) {
     Root map_type, map_h, container_h, gui_type, gui_h, singleton_h, fn_type_h;
     void *new_filters[2] = {nullptr, nullptr};
 
-    void *mt = type_obj(cls_type(g_cfg.class_map));
-    if (mt == nullptr) { err = true; goto lerr; }
-    map_type.set(mt, &err); if (err) goto lerr;
     {
-        void *mp[1] = { map_type.target() };
-        if (!mp[0]) { err = true; goto lerr; }
-        void *map = invoke(g_cfg.m_find, nullptr, mp, &err);
-        if (err) goto lerr;
+        // Shared scene cache when it answers; otherwise this file's own search (the host
+        // fixtures build without the cache, so the fallback must stay).
+        void *map = nullptr;
+        if (!pgs_scene_map_cached(g_cfg.class_map, g_cfg.m_find, &map)) {
+            void *mt = type_obj(cls_type(g_cfg.class_map));
+            if (mt == nullptr) { err = true; goto lerr; }
+            map_type.set(mt, &err); if (err) goto lerr;
+            void *mp[1] = { map_type.target() };
+            if (!mp[0]) { err = true; goto lerr; }
+            map = invoke(g_cfg.m_find, nullptr, mp, &err);
+            if (err) goto lerr;
+        }
         if (map == nullptr) return;                        // no map yet (soft)
         map_h.set(map, &err); if (err) goto lerr;
     }

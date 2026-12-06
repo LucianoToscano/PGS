@@ -1,4 +1,6 @@
 #include "auto_raid.h"
+#include "pgs_scene_cache.h"
+#include "pgs_pulse_perf.h"
 #include "auto_throw.h"
 #include "map_auto_throw.h"
 #include "vgp_controller.h"
@@ -738,9 +740,7 @@ Root resolve_di_service(const char* ns, const char* name) {
     void* res_m   = const_cast<void*>(md->opt_handles[H_IL_RESOLVE_M]);
     require(map_k && find_m && cont_m && res_m, "DI container lookup handles missing");
 
-    Root map_type = type_object_of(map_k);
-    void* find_args[] = {map_type.get()};
-    Root map_ctx(invoke_method(find_m, nullptr, find_args));
+    Root map_ctx(pgs_scene_map(map_k, find_m));
     if (!map_ctx || !unity_obj_alive(map_ctx.get())) return {};
 
     Root container(invoke_method(cont_m, map_ctx.get()));
@@ -923,6 +923,7 @@ std::string radius_text(int radius_m) {
 }
 
 void step_scan(const TransportPermission& perm, int64_t now_ms) {
+    PGS_SCOPE("raid_scan");
     if (session.stop_requested) {
         finish_session("stopped", "Auto-Raid stopped by user");
         return;
@@ -1339,6 +1340,7 @@ bool record_resolve_progress(int battle_status, bool advanced, bool covered, int
 }
 
 void step_battle(int64_t now_ms) {
+    PGS_SCOPE("raid_battle");
     if (session.last_step_ms && now_ms - session.last_step_ms < kActionStepMs) {
         maybe_emit_heartbeat(now_ms);
         return;
@@ -1383,6 +1385,7 @@ bool tap_invasion_dialogue(int64_t now_ms) {
 }
 
 void step_resolve(int64_t now_ms) {
+    PGS_SCOPE("raid_resolve");
     if (tap_invasion_dialogue(now_ms)) return;
     bool shiny = false;
     int default_ball = 5;
@@ -1439,6 +1442,7 @@ void step_catch_summary(const TransportPermission& perm,int64_t now_ms){
 }
 
 void step_encounter(uint64_t tid, int64_t now_ms) {
+    PGS_SCOPE("raid_enc_act");
     if (session.berry_promise) {
         int result = BerryRefused;
         const int rc = adapter().poll_berry_promise(session.berry_promise.get(), tid, result);

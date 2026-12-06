@@ -3,7 +3,7 @@
   "tracked_files": 2468,
   "text_files": 1383,
   "remaining_files": 1277,
-  "remaining_occurrences": 36738,
+  "remaining_occurrences": 36740,
   "remaining_by_category": {
     "documentation": 3728,
     "java": 145,
@@ -4335,7 +4335,7 @@
     {
       "path": "pgs/src/dev/pgs/PokemonDump.java",
       "category": "other",
-      "occurrences": 1
+      "occurrences": 2
     },
     {
       "path": "pgs/src/dev/pgs/PokemonDumpArchive.java",
@@ -4995,7 +4995,7 @@
     {
       "path": "pgs/test/PokemonDumpTest.java",
       "category": "tests",
-      "occurrences": 7
+      "occurrences": 8
     },
     {
       "path": "pgs/test/PokemonOptionFilterTest.java",

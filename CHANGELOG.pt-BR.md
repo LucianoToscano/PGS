@@ -6,6 +6,10 @@ Este registro acompanha **somente** as versões do PGS. Os documentos histórico
 
 ## Em desenvolvimento — próxima candidata PGS
 
+- Origem v0.3.14, Lote 10: a fruta padrão do VGP+ aceita até 3 frutas em ordem e usa a primeira que houver em estoque, com as regras Premium e Candy mantendo a fruta própria; os Favoritos passam a ser globais quando as configurações Globais estão ligadas (a lista da conta principal, transferida para a próxima conta principal se ela for excluída), preservando o isolamento por conta nos demais casos; o EZ Dailies espera mais pelo carregamento da batalha em telefone lento (tela de equipe até 45 s, ritmo adaptativo) e espera até 5 minutos pelo mapa antes de andar uma Rota; lotes de presentes pulam postais que o jogo recusa fixar (a fixação para após 3 recusas seguidas) e a batalha até a derrota registra os diálogos de erro do jogo e entra de novo no mesmo ginásio até duas vezes; com a simulação de localização desligada o jogo usa a posição real — VGP+, captura, batalha, cura e ginásio continuam ligados, enquanto caminhar, teleportar, Rotas e as automações que viajam ficam bloqueadas e suas entradas aparecem esmaecidas. 6 mensagens de interface adicionadas nos onze catálogos (1577 cada). Somente candidata: verificações completas de código/Android, revisão, homologação em aparelho (incluindo E5) e entrega assinada ainda são necessárias; a candidata de base do jogo 0.441.0 (#243) continua não verificada.
+
+- Restante da origem v0.3.12, Lote 8 (Central #576, #575): sincronização de localização entre contas — todas as contas podem usar a localização virtual da conta principal, mantendo a localização salva de cada uma para quando a sincronização estiver desligada; instalação lado a lado com o Campfire mantém a permissão de login compartilhado com o nome PGS; o joystick permanece visível sob os avisos do jogo (progresso de missões, recompensas de itens, insígnias de ginásio) e uma nova linha de log `joystick-visibility` registra por que ele sai do mapa; Nearby contribui apenas com suas regras de visualização sem dependências (`nearby_policy`, 34 verificações de host) — o leitor de snapshot, a interface de mapa e o feed iFlowGo não foram incluídos. O ritmo de atualização do LivePokeMap, as regras Global do backup de configurações, a Privacidade do Treinador (em vez do conceal username da origem) e o seletor do run log já estavam presentes ou equivalentes e não foram duplicados. Somente candidata: verificações completas de código/Android, revisão, homologação em aparelho e entrega assinada ainda são necessárias.
+
 - Integridade das exportações (Central #314): backups de configurações e GPX são relidos e verificados por SHA-256 e tamanho; exportações locais Root validam um temporário antes da substituição atômica. Homologação de provedores e aparelho pendente.
 
 - Estatísticas (Central #301): exigem conta verificada, preservam histórico por perfil e valores incompatíveis; falhas de gravação mantêm os dados pendentes e impedem uma troca de perfil sem confirmação da gravação. Nenhuma exclusão automática. Validação em aparelho pendente.
@@ -18,10 +22,6 @@ Este registro acompanha **somente** as versões do PGS. Os documentos histórico
 - Evita ações duplicadas de recompensa no mesmo tick e repetição da confirmação final; preserva as regras de revogação e consumo da sessão.
 - Limita consultas de prontidão do mapa à cadência de descoberta; um novo bloqueio tem seu próprio prazo, sem herdar o tempo de busca anterior.
 - Skip Cutscenes restaura a tela de recompensas quando outra janela assume a entrada. Fixtures de regressão cobrem essas situações; não há alegação de teste físico ou medição de FPS.
-
-## PGS v0.0.19
-
-As [notas da versão](docs/releases/v0.0.19.md) registram a publicação no atualizador e os comprovantes de compilação. A homologação dos recursos em aparelho tem registro próprio.
 
 ## v0.0.7 — 30/11/2026
 

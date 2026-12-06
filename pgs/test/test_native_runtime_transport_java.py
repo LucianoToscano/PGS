@@ -44,6 +44,7 @@ def control_shell():
     specs.append(('autoBoostConfig', '', 'String'))
     specs.append(('eggPreviewConfig', '', 'String'))
     specs.append(('trainerPrivacyConfig', '', 'String'))
+    specs.append(('pokemonDumpConfig', '', 'String'))
     methods = []
     for name, params, expected_result in specs:
         actual = re.search(r'public static\s+(?:synchronized\s+)?([\w\[\]]+)\s+' + name + r'\(([^)]*)\)', source)
@@ -81,6 +82,8 @@ def control_shell():
             body = 'reads++;return "E1|1";'
         elif name == 'trainerPrivacyConfig':
             body = 'reads++;return "P1|2|1|LocalAlias";'
+        elif name == 'pokemonDumpConfig':
+            body = 'reads++;return dumpConfig;'
         elif name == 'routeGiftConfig':
             body = 'reads++;return "M1|1";'
         elif name == 'evolveTransferConfig':
@@ -116,8 +119,8 @@ public final class Control {
  public static int reads,mutations,diagnostics; public static boolean pulse,throwMutation,gymRepeat;
  public static long timestamp;
  public static String[] snapshot={"command","18446744073709551615"};
- public static Runnable onMutation; public static String lastDiagnostic="",lastDiagnosticDetail=""; public static String badBerry="";
- public static void reset(){reads=mutations=diagnostics=0;pulse=throwMutation=gymRepeat=false;timestamp=0;onMutation=null;lastDiagnostic="";lastDiagnosticDetail="";badBerry="";snapshot=new String[]{"command","18446744073709551615"};}
+ public static Runnable onMutation; public static String lastDiagnostic="",lastDiagnosticDetail=""; public static String badBerry=""; public static String dumpConfig="";
+ public static void reset(){reads=mutations=diagnostics=0;pulse=throwMutation=gymRepeat=false;timestamp=0;onMutation=null;lastDiagnostic="";lastDiagnosticDetail="";badBerry="";dumpConfig="";snapshot=new String[]{"command","18446744073709551615"};}
 ''' + '\n'.join(methods) + '\n}\n'
 
 

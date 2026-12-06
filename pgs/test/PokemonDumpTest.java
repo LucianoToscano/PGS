@@ -138,8 +138,8 @@ public final class PokemonDumpTest {
         expect("mimikyu".equals(PokemonDump.pvpokeSpeciesId(formEntry(778, "Mimikyu", "MIMIKYU_DISGUISED"))), "Disguised Mimikyu is PvPoke's base mimikyu");
         expect("mr_mime".equals(PokemonDump.pvpokeSpeciesId(formEntry(122, "Mr. Mime", null))), "Mr. Mime base maps to mr_mime");
         expect("mr_mime_galarian".equals(PokemonDump.pvpokeSpeciesId(formEntry(122, "Mr. Mime", "MR_MIME_GALARIAN"))), "Galarian Mr. Mime maps to mr_mime_galarian");
-        expect("eiscue_ice".equals(PokemonDump.pvpokeSpeciesId(formEntry(875, "Eiscue", "EISCUE_ICE_FACE"))), "Eiscue Ice Face maps to eiscue_ice");
-        expect("eiscue_noice".equals(PokemonDump.pvpokeSpeciesId(formEntry(875, "Eiscue", "EISCUE_NOICE_FACE"))), "Eiscue Noice Face maps to eiscue_noice");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(875, "Eiscue", "EISCUE_ICE_FACE"))), "Eiscue Ice Face stays in JSON only (released false, native spelling not confirmed)");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(875, "Eiscue", "EISCUE_NOICE_FACE"))), "Eiscue Noice Face stays in JSON only (released false, native spelling not confirmed)");
 
         // Base forms still map to the base species.
         expect("raichu".equals(PokemonDump.pvpokeSpeciesId(formEntry(26, "Raichu", "RAICHU_NORMAL"))), "a _NORMAL form is the base species");

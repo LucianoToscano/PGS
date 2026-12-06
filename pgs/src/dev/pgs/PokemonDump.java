@@ -149,7 +149,8 @@ public final class PokemonDump {
      * comes from the name looked up by Pokedex number in entries(), except
      * Ogerpon and Terapagos (see unreleasedBase). Special forms handled in
      * specialFormSpeciesId (mewtwo_armored, zygarde, zygarde_10, tauros_*,
-     * mimikyu, eiscue_ice, eiscue_noice) are verified there instead. */
+     * mimikyu) are verified there instead. Eiscue faces stay JSON-only
+     * (see specialFormSpeciesId). */
     private static final Set<String> VERIFIED_FORM_IDS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
         // Alolan forms.
         "rattata_alolan", "raticate_alolan", "raichu_alolan", "sandshrew_alolan",
@@ -253,12 +254,10 @@ public final class PokemonDump {
      * Every special is gated on the entry's Pokedex number and base species id,
      * so the same form value on another species maps to nothing. Mimikyu's
      * disguised form is PvPoke's base "mimikyu" (there is no mimikyu_disguised
-     * in the gamemaster). Eiscue's native faces are EISCUE_ICE_FACE and
-     * EISCUE_NOICE_FACE, mapped to the gamemaster's eiscue_ice and eiscue_noice
-     * (dex 875). Note the pinned gamemaster lists eiscue_ice and eiscue_noice
-     * with released false; they are mapped here because the audit verified
-     * they exist in the gamemaster, and the flag is called out in the PR
-     * description for the auditor to confirm. */
+     * in the gamemaster). Eiscue's faces (EISCUE_ICE_FACE / EISCUE_NOICE_FACE)
+     * stay JSON-only for now: the pinned gamemaster lists eiscue_ice and
+     * eiscue_noice with released false and the native spelling is not
+     * confirmed, so they are not mapped. */
     private static String specialFormSpeciesId(String form, int dex, String base) {
         switch (form) {
             case "MEWTWO_A":
@@ -269,8 +268,6 @@ public final class PokemonDump {
             case "TAUROS_PALDEA_BLAZE": return dex == 128 && "tauros".equals(base) ? "tauros_blaze" : null;
             case "TAUROS_PALDEA_COMBAT": return dex == 128 && "tauros".equals(base) ? "tauros_combat" : null;
             case "MIMIKYU_DISGUISED": return dex == 778 && "mimikyu".equals(base) ? "mimikyu" : null;
-            case "EISCUE_ICE_FACE": return dex == 875 && "eiscue".equals(base) ? "eiscue_ice" : null;
-            case "EISCUE_NOICE_FACE": return dex == 875 && "eiscue".equals(base) ? "eiscue_noice" : null;
             default: return null;
         }
     }

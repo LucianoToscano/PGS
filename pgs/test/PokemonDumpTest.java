@@ -32,6 +32,7 @@ public final class PokemonDumpTest {
         formats();
         nativeRows();
         chunkReader();
+        archive();
         System.out.println("PokemonDump tests passed");
     }
 
@@ -144,6 +145,22 @@ public final class PokemonDumpTest {
         PokemonDump.ChunkReader duplicate=new PokemonDump.ChunkReader(7);duplicate.accept(part(7,0,2,row),names);
         boolean rejected=false;try{duplicate.accept(part(7,1,2,row),names);}catch(IllegalArgumentException expected){rejected=true;}
         expect(rejected,"duplicate ids rejected");
+    }
+    private static void archive() throws Exception {
+        java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+        PokemonDump.Entry pikachu=entry(25,"Pikachu",false,300,20,14,15,13,"THUNDER_SHOCK","WILD_CHARGE","");
+        List<PokemonDump.Entry> rows=Collections.singletonList(pikachu);
+        PokemonDumpArchive.write(bytes,rows);
+        try(java.util.zip.ZipInputStream in=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(bytes.toByteArray()))){
+            for(String name:Arrays.asList("pokemon-dump.json","pokemon-pvpoke.csv")){
+                expect(name.equals(in.getNextEntry().getName()),"exact ZIP entry");
+                java.io.ByteArrayOutputStream contents=new java.io.ByteArrayOutputStream();
+                byte[] block=new byte[128];int n;while((n=in.read(block))!=-1)contents.write(block,0,n);
+                expect(contents.toString("UTF-8").equals(name.endsWith(".json")?PokemonDump.json(rows):PokemonDump.csv(rows)),"exact archive data");
+                in.closeEntry();
+            }
+            expect(in.getNextEntry()==null,"no private extra files");
+        }
     }
     private static String part(long token,int index,int count,String rows){
         return "{\"token\":"+token+",\"index\":"+index+",\"count\":"+count+",\"phase\":\""+(index+1==count?"done":"part")+"\",\"named\":true,\"pokemon\":["+rows+"]}";

@@ -41,7 +41,53 @@ public final class GameRoutesTest {
         lostHostLeaseStops();
         refusesOverActiveRoute();
         asyncTimeoutStops();
+        mateoWaitsAndRejectsStaleEvents();
+        mateoDiscoveryAndTimeout();
+        mateoEarlyEventRetained();
         System.out.println("PASS: game-routes lifecycle, reversal, cooldown, malformed, takeover, host, active, timeout");
+    }
+
+    private static GameRoutesController atMateoEndpoint(MotionEngine engine,long[] clock)throws Exception{
+        engine.position(0,0);engine.speed(30);
+        GameRoutesController c=new GameRoutesController(engine,()->clock[0],()->0L,()->true);
+        c.setReady(true);c.acceptSnapshot(snap(null));c.start(1);c.tick(true);lastCommand(c);
+        c.acceptSnapshot(snap(STARTED));c.tick(true);
+        c.acceptSnapshot(snap(ELIGIBLE));c.tick(true);
+        check(engine.routeProgress().active,"Mateo enabled: walk all the way to endpoint");
+        stepUntilIdle(engine);c.acceptSnapshot(snap(ELIGIBLE));c.tick(true);
+        check(lastCommand(c)==null,"hold route completion for Mateo");
+        return c;
+    }
+    private static void mateoEarlyEventRetained()throws Exception{
+        long[] clock={0};MotionEngine engine=new MotionEngine();engine.position(0,0);engine.speed(30);
+        GameRoutesController c=new GameRoutesController(engine,()->clock[0],()->0L,()->true);
+        c.setReady(true);c.acceptSnapshot(snap(null));c.start(1);c.tick(true);lastCommand(c);
+        c.acceptSnapshot(snap(STARTED));c.tick(true);c.acceptRouteGiftEvent(mateo("starting",31));
+        stepUntilIdle(engine);c.tick(true);
+        clock[0]=9000;c.acceptSnapshot(snap(ELIGIBLE));c.tick(true);
+        check(lastCommand(c)==null,"early event remains active past discovery window");
+        c.acceptRouteGiftEvent(mateo("finished",31));c.tick(true);
+        check("complete".equals(lastCommand(c).optString("action")),"matching finish allows completion");
+    }
+    private static String mateo(String p,long id){return "{\"phase\":\""+p+"\",\"exchange\":"+id+"}";}
+    private static void mateoWaitsAndRejectsStaleEvents()throws Exception{
+        long[] clock={0};GameRoutesController c=atMateoEndpoint(new MotionEngine(),clock);
+        c.acceptRouteGiftEvent(mateo("starting",12));clock[0]=9000;c.acceptSnapshot(snap(ELIGIBLE));
+        c.acceptRouteGiftEvent(mateo("finished",11));c.tick(true);check(lastCommand(c)==null,"wrong exchange cannot finish route");
+        c.acceptRouteGiftEvent(mateo("exchanging",12));c.acceptRouteGiftEvent(mateo("finished",12));c.tick(true);
+        check("complete".equals(lastCommand(c).optString("action")),"matching terminal event permits completion");
+        c.acceptSnapshot(snap(REWARD));c.tick(true);check(!c.running(),"reward confirmed exactly once");
+    }
+    private static void mateoDiscoveryAndTimeout()throws Exception{
+        long[] clock={0};GameRoutesController c=atMateoEndpoint(new MotionEngine(),clock);
+        clock[0]=GameRoutesController.MATEO_DISCOVER_WAIT_MS-1;c.acceptSnapshot(snap(ELIGIBLE));c.tick(true);
+        check(lastCommand(c)==null,"discovery wait not elapsed");
+        clock[0]++;c.tick(true);check("complete".equals(lastCommand(c).optString("action")),"no Mateo: complete after discovery");
+        clock[0]=0;c=atMateoEndpoint(new MotionEngine(),clock);c.acceptRouteGiftEvent(mateo("exchanging",21));
+        clock[0]=GameRoutesController.MATEO_EXCHANGE_LIMIT_MS;c.acceptSnapshot(snap(ELIGIBLE));c.tick(true);
+        check(!c.running()&&lastCommand(c)==null,"active exchange timeout stops instead of racing completion");
+        clock[0]=0;c=atMateoEndpoint(new MotionEngine(),clock);c.acceptRouteGiftEvent(mateo("starting",22));c.acceptRouteGiftEvent(mateo("stopped",22));c.tick(true);
+        check(!c.running()&&lastCommand(c)==null,"failed exchange requires manual resolution");
     }
 
     /** Full lifecycle with a reversed selection, one bounded completion and no double counting. */

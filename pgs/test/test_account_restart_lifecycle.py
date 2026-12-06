@@ -34,6 +34,7 @@ static android.app.Activity accountActivity(){return activity;}
 static void event(String k,String d){events.add(k+":"+d);}
 static TrainerPrivacyPolicy.State trainerPrivacy(){return TrainerPrivacyPolicy.defaults();}
 static void retargetSettings(java.io.File f){}
+static void retargetState(java.io.File f){}
 static void flushAccountWrites() throws java.io.IOException{}
 static void quiesceAccounts() throws java.io.IOException{}}''',
     'dev/pgs/I18n.java': 'package dev.pgs; final class I18n {static String t(String value){return value;}}',
@@ -47,8 +48,8 @@ void rename(String id,String name){} void selectVerified(String id){} void activ
 void prepareSwitch(String id){} Profile add(String name){return new Profile();}
 java.io.File dataFile(String id,String name) throws java.io.IOException{return null;}
 String preferenceName(String id,String scope){return scope;}
-static final String DEFAULT_ID="default";boolean globalSettings(){return false;}String mainId(){return DEFAULT_ID;}
-String settingsOwner(String id){return id;}void setGlobalSettings(boolean on,String main){}}''',
+static final String DEFAULT_ID="default";boolean globalSettings(){return false;}boolean globalLocation(){return false;}String mainId(){return DEFAULT_ID;}
+String settingsOwner(String id){return id;}String locationOwner(String id){return id;}void setGlobalSettings(boolean on,boolean loc,String main){}}''',
     'dev/pgs/AccountSessions.java': '''package dev.pgs; class AccountSessions {
 static void deleteProfile(android.content.Context c,AccountProfileStore s,String id){}}''',
     'dev/pgs/AccountRestartActivity.java': '''package dev.pgs; class AccountRestartActivity {

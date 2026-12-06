@@ -27,6 +27,16 @@ public final class PocketModePolicyTest {
         check(p.shouldDim(13500));
         p.reset();
         check(!p.shouldDim(15000));
+        // An explicit tap keeps the display available until a real uncover or a session reset.
+        p.sample(0f, 5f, 20000);
+        check(p.shouldDim(20500));
+        p.dismiss();
+        p.sample(1f, 5f, 21000);
+        check(!p.shouldDim(30000));
+        p.reset();
+        check(!p.shouldDim(40000));
+        p.sample(0f, 5f, 40000);
+        check(!p.shouldDim(40499) && p.shouldDim(40500));
         System.out.println("PocketModePolicyTest: PASS");
     }
 }

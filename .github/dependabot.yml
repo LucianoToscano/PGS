@@ -1,0 +1,36 @@
+# Dependabot — atualizações automáticas de dependências.
+# Ativar em: Settings > Code security > Dependabot (version updates).
+# Sem essa ativação no repositório, este arquivo não tem efeito.
+version: 2
+updates:
+  # GitHub Actions usadas nos workflows (.github/workflows/).
+  # Mantém checkout/setup-node/setup-python/etc. atualizados (e com pin por
+  # SHA, quando o PR do Dependabot o trouxer — revisar o SHA antes do merge).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "chore(deps)"
+
+  # Dependências npm do website React (website/package.json).
+  # PENDENTE DE VERIFICAÇÃO: confirmar que website/package-lock.json existe
+  # na main (a checagem ao vivo foi interrompida por rate limit 429 do
+  # GitHub). Se o website não tiver lockfile, o Dependabot npm não funciona
+  # bem — nesse caso, gerar o lockfile primeiro ou remover este bloco.
+  - package-ecosystem: "npm"
+    directory: "/website"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "website"
+    commit-message:
+      prefix: "chore(deps)"

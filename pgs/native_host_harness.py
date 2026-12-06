@@ -21,6 +21,7 @@ HOST_TESTS = (
     'auto_throw_controller', 'map_auto_throw_controller',
     'auto_max_policy', 'stamp_rally_policy', 'egg_preview_model',
     'quest_preview_policy', 'quest_card', 'trainer_privacy_policy', 'pokemon_dump',
+    'nearby_policy',
 )
 
 

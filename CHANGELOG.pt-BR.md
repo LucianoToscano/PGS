@@ -6,6 +6,9 @@ Este registro acompanha **somente** as versões do PGS. Os documentos histórico
 
 ## Em desenvolvimento — próxima candidata PGS
 
+- Base do jogo 0.441.0 (Lote 0, draft — **CANDIDATA NÃO VERIFICADA**): novo perfil `pgs/native/schema/game/0.441.0.json` (version code 2026120302) construído a partir da referência upstream v0.3.13; headers regenerados via `tools/game_update.py generate`. O `verify-input` **não** passou com um input 0.441.0 autorizado assinado pela Niantic, a compatibilidade **não** está declarada, a issue #237 continua aberta e a homologação em aparelho está pendente. O Quest Card está excluído da candidata (bindings `quest_card_cpp`, exclusivos do PGS, não carregados de 0.439.0; a instalação falha de forma fechada). A lista de itens passa a receber o 6º argumento `InventoryGuiContext`; offsets de presente/Pokébola, velocidade máxima de captura via perfil e classe Unity player `W` → `X` portados.
+- Auto-Raid: o diálogo "Allow Friend Requests from raid members?" entre confirmar o passe e o lobby agora é respondido com Cancelar (Maybe Later) em vez de parar a execução; pedidos de amizade nunca são ativados por isso.
+
 - Integridade das exportações (Central #314): backups de configurações e GPX são relidos e verificados por SHA-256 e tamanho; exportações locais Root validam um temporário antes da substituição atômica. Homologação de provedores e aparelho pendente.
 
 - Estatísticas (Central #301): exigem conta verificada, preservam histórico por perfil e valores incompatíveis; falhas de gravação mantêm os dados pendentes e impedem uma troca de perfil sem confirmação da gravação. Nenhuma exclusão automática. Validação em aparelho pendente.

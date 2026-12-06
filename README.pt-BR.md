@@ -24,23 +24,24 @@
 
 | Propriedade | Valor |
 |---|---|
-| Última versão pública | **PGS v0.0.7** |
-| Status | **Atualização interna da v0.0.5, instalação e abertura comprovadas por capturas do responsável; pendências da primeira auditoria aceitas pelo responsável** |
+| Última build de validação interna | **PGS v0.0.23** — candidata assinada, em homologação |
+| Última versão pública | **[PGS v0.0.19](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.19)** |
+| Versão registrada na linha pública | **0.0.19** (`pgs/VERSION`) |
 | Versão de referência | [PGS v0.0.2](https://github.com/LucianoToscano/PGS/releases/tag/untagged-268fa715660bc21061a4) |
-| Jogo-base | Pokémon GO **0.439.0** |
+| Jogo-base do release público | Pokémon GO **0.439.0** |
 | Nome instalado | **Pokémon GO** |
 | Identificador Android | `com.nianticlabs.pokemongo` |
 
-A versão do PGS é independente da versão do jogo-base. A última versão pública é oferecida pelo atualizador interno.
+Em 06/12/2026, o responsável forneceu uma captura mostrando a v0.0.23 e o painel de configurações aberto. Validação interna não equivale a release público; a abertura do painel não comprova gameplay nem aceite Root. O hash do APK instalado e a atualização sobre a versão anterior continuam sem verificação. O registro privado da Central (`versoes/atual.json`) acompanha a última build interna válida independentemente dos releases publicados. A versão do PGS é distinta da versão do jogo-base.
 
 ## Baixar e instalar
 
-1. Acesse o [release PGS v0.0.7](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7).
-2. Baixe `PGS.v0.0.7.apk` e confira o SHA-256 em `SHA256SUMS.txt`: `551b02f334cd000c5afddce3802f0104c90628e44d95f8bf31ae09fe3785f115`.
-3. Consulte `build-info.json` e `PGS.json`. Capturas do responsável confirmam atualização interna da v0.0.5, abertura e preservação da sessão e das configurações. O login Google e demais funções foram aceitos pelo responsável, sem registros detalhados de testes separados.
-4. Para Root, o mesmo release inclui `PGS-Root.apk`, `PGS-Root-module.zip` e `root-build-info.json`. Confira os arquivos em `SHA256SUMS.txt` e consulte o [guia Root](docs/ROOTED.md). A compilação Root passou nas verificações automatizadas; testes Root em aparelho desta versão não foram verificados. O responsável confirmou a atualização interna e abertura sem Root.
+1. Acesse o [release público PGS v0.0.19](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.19).
+2. Baixe `PGS.v0.0.19.apk` e confira o SHA-256 em `SHA256SUMS.txt`: `d75f851d35e1a1e3446e3f58cd1de27fa4fad01dde6d034c4e8e5f442a94556a`.
+3. Consulte `build-info.json`, `PGS.json` e as [notas da v0.0.19](docs/releases/v0.0.19.md). CI e compilação assinada passaram; a homologação física integral não está comprovada pelas notas.
+4. Para Root, o mesmo release público inclui `PGS-Root.apk`, `PGS-Root-module.zip` e `root-build-info.json`. Confira os arquivos em `SHA256SUMS.txt` e consulte o [guia Root](docs/ROOTED.md). Testes Root separados em aparelho continuam sem comprovação.
 
-Não confunda arquivos de código-fonte ou pacotes de prévia com o APK completo. As entradas originais de compilação devem permanecer privadas.
+Não faça downgrade de uma candidata interna mais recente para a versão pública anterior. Não confunda arquivos de código-fonte ou pacotes de prévia com o APK completo. As entradas originais de compilação devem permanecer privadas. O histórico de aceite da v0.0.7 permanece preservado nas [notas daquela versão](docs/releases/v0.0.7.md).
 
 ## Automação do projeto
 

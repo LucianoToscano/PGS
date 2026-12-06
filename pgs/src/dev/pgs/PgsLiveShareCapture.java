@@ -17,6 +17,8 @@ final class PgsLiveShareCapture {
 
     static final double MAX_ENCOUNTER_DISTANCE_M = 5_000.0;
     static final double TELEPORT_JUMP_M = 1_000.0;
+    /** A wild spawn is visible for at most 30 minutes; an encounter record never outlives it. */
+    static final long ENCOUNTER_TTL_S = 1800L;
 
     // CP multiplier per level 1..55 (whole levels); half levels are sqrt((a^2+b^2)/2) of their neighbours.
     private static final double[] CPM = {0.094, 0.16639787, 0.21573247, 0.25572005, 0.29024988, 0.3210876, 0.34921268,
@@ -125,6 +127,44 @@ final class PgsLiveShareCapture {
         String safeKind = (kind == null || kind.isEmpty()) ? "other" : kind;
         return label + (shiny ? " ★" : "") + " · IV " + ivText + " · CP " + cp
             + " · Lv " + lvText + " · " + safeKind + (located ? " · pin" : "");
+    }
+
+    static String formatEncounterLine(int dex, String speciesName, String kind, boolean located, long expiresInSeconds) {
+        String label = dex < 1 ? "Encontro"
+            : (speciesName != null && !speciesName.trim().isEmpty())
+            ? String.format(Locale.US, "#%03d %s", dex, speciesName.trim())
+            : String.format(Locale.US, "#%03d", dex);
+        String safeKind = (kind == null || kind.isEmpty()) ? "other" : kind;
+        String ttl = expiresInSeconds >= 60
+            ? String.format(Locale.US, "%dm", expiresInSeconds / 60)
+            : String.format(Locale.US, "%ds", Math.max(0, expiresInSeconds));
+        return label + " · " + safeKind + (located ? " · pin" : "") + " · expira em " + ttl;
+    }
+
+    /**
+     * Builds an encounter event for a spawn the player opened, before its outcome is known.
+     * Species is intentionally absent: the client must never guess it. Coordinates are
+     * required and must already be verified against the active virtual point; without
+     * position consent there is no encounter to share. Research encounters are never shared.
+     */
+    static Map<String, Object> buildEncounter(boolean encountersAllowed, boolean positionAllowed, boolean virtualMode,
+            String eid, long timestampSeconds, double encounterLat, double encounterLon,
+            String encounterClass, long expiresAtSeconds) {
+        if (!encountersAllowed || !positionAllowed || !virtualMode || eid == null || !eid.matches("[a-f0-9]{16}")
+                || timestampSeconds <= 0 || !validLatLon(encounterLat, encounterLon)) return null;
+        String kind = kindOfClass(encounterClass);
+        if ("research".equals(kind)) return null;
+        long expiresAt = expiresAtSeconds <= 0 ? timestampSeconds + ENCOUNTER_TTL_S : expiresAtSeconds;
+        if (expiresAt <= timestampSeconds || expiresAt > timestampSeconds + ENCOUNTER_TTL_S) return null;
+        Map<String, Object> event = new LinkedHashMap<>();
+        event.put("type", "encounter");
+        event.put("eid", eid);
+        event.put("ts", timestampSeconds);
+        event.put("lat", round6(encounterLat));
+        event.put("lon", round6(encounterLon));
+        event.put("kind", kind);
+        event.put("expires_at", expiresAt);
+        return event;
     }
 
     static Map<String, Object> build(boolean catchesAllowed, boolean positionAllowed, boolean virtualMode,

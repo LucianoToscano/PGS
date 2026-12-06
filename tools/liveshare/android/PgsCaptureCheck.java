@@ -14,6 +14,20 @@ public class PgsCaptureCheck {
         assert event.get("kind").equals("wild") && event.get("level").equals(14.0);
         assert event.get("lat").equals(10.0);
 
+        // Encounter events share a verified spawn, never a guessed species.
+        Map<String,Object> enc=PgsLiveShareCapture.buildEncounter(true,true,true,"1234567890abcdef",123,10,20,"WildPokemon",123+1800);
+        assert enc!=null&&enc.get("type").equals("encounter")&&enc.get("kind").equals("wild")&&enc.get("lat").equals(10.0)&&enc.get("expires_at").equals(1923L)&&!enc.containsKey("dex");
+        assert PgsLiveShareCapture.buildEncounter(true,true,true,"1234567890abcdef",123,10,20,"Quest",123+1800)==null;
+        assert PgsLiveShareCapture.buildEncounter(true,false,true,"1234567890abcdef",123,10,20,"WildPokemon",123+1800)==null;
+        assert PgsLiveShareCapture.buildEncounter(false,true,true,"1234567890abcdef",123,10,20,"WildPokemon",123+1800)==null;
+        assert PgsLiveShareCapture.buildEncounter(true,true,true,"1234567890abcdef",123,10,20,"WildPokemon",123+1801)==null;
+        assert PgsLiveShareCapture.buildEncounter(true,true,true,"1234567890abcdef",123,Double.NaN,20,"WildPokemon",123+1800)==null;
+        assert PgsLiveShareCapture.buildEncounter(true,true,true,"bad-eid",123,10,20,"WildPokemon",123+1800)==null;
+        String line=PgsLiveShareCapture.formatEncounterLine(-1,null,"wild",true,900);
+        assert line.contains("Encontro")&&line.contains("wild")&&line.contains("pin")&&line.contains("15m");
+        String named=PgsLiveShareCapture.formatEncounterLine(25,"Pikachu","wild",true,45);
+        assert named.contains("#025 Pikachu")&&named.contains("45s");
+
         double[] ok = PgsLiveShareCapture.verifiedEncounterCoordinates(-23.55052, -46.633308, -23.551, -46.634);
         assert ok != null && ok[0] == -23.55052 && ok[1] == -46.633308;
         assert PgsLiveShareCapture.verifiedEncounterCoordinates(Double.NaN, -46.633308, -23.551, -46.634) == null;

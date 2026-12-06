@@ -1837,6 +1837,7 @@ public final class Control {
         }
         if("pokemon-dump".equals(kind)){PokemonDumpSettings.publish(detail);return;} // private, never log or share
         if("catch-record".equals(kind)){LiveShare.recordCatchJson(detail);return;}  // not logged: one per catch, sent on only when sharing
+        if("encounter-position".equals(kind)){LiveShare.noteEncounterPosition(detail);return;}  // not logged: one per opened encounter, sent on only when sharing
         if("joystick-menu".equals(kind)){
             long sampled=0;boolean clear=false;
             try{

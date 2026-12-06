@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2468,
-  "text_files": 1383,
+  "tracked_files": 2469,
+  "text_files": 1384,
   "remaining_files": 1277,
-  "remaining_occurrences": 36738,
+  "remaining_occurrences": 36758,
   "remaining_by_category": {
     "documentation": 3728,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26627,
-    "other": 3826,
+    "other": 3845,
     "release_history": 61,
-    "tests": 1567,
+    "tests": 1568,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -4060,7 +4060,7 @@
     {
       "path": "pgs/src/dev/pgs/LiveShareDialog.java",
       "category": "other",
-      "occurrences": 24
+      "occurrences": 31
     },
     {
       "path": "pgs/src/dev/pgs/LocalTimeClock.java",
@@ -5470,7 +5470,7 @@
     {
       "path": "pgs/test/test_liveshare_client_policy.py",
       "category": "tests",
-      "occurrences": 8
+      "occurrences": 9
     },
     {
       "path": "pgs/test/test_local_time_java.py",
@@ -5965,7 +5965,7 @@
     {
       "path": "tools/liveshare/android/PgsCaptureCheck.java",
       "category": "other",
-      "occurrences": 18
+      "occurrences": 27
     },
     {
       "path": "tools/liveshare/cloudflare/README.md",
@@ -5975,7 +5975,7 @@
     {
       "path": "tools/liveshare/cloudflare/admin-panel.mjs",
       "category": "other",
-      "occurrences": 12
+      "occurrences": 13
     },
     {
       "path": "tools/liveshare/cloudflare/homolog-smoke.mjs",
@@ -6000,7 +6000,7 @@
     {
       "path": "tools/liveshare/cloudflare/worker.test.mjs",
       "category": "other",
-      "occurrences": 8
+      "occurrences": 10
     },
     {
       "path": "tools/liveshare/cloudflare/wrangler.example.json",
@@ -6405,9 +6405,9 @@
   ],
   "abbreviations": {
     "remaining_files": 691,
-    "remaining_occurrences": 27459,
+    "remaining_occurrences": 27476,
     "by_form": {
-      "camelcase": 6094,
+      "camelcase": 6111,
       "lowercase": 4470,
       "uppercase": 16895
     },
@@ -11336,9 +11336,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/LiveShareDialog.java",
-        "occurrences": 10,
+        "occurrences": 17,
         "by_form": {
-          "camelcase": 10
+          "camelcase": 17
         }
       },
       {
@@ -11499,9 +11499,9 @@
       },
       {
         "path": "pgs/test/test_liveshare_client_policy.py",
-        "occurrences": 5,
+        "occurrences": 6,
         "by_form": {
-          "camelcase": 5
+          "camelcase": 6
         }
       },
       {
@@ -11753,9 +11753,9 @@
       },
       {
         "path": "tools/liveshare/android/PgsCaptureCheck.java",
-        "occurrences": 16,
+        "occurrences": 25,
         "by_form": {
-          "camelcase": 16
+          "camelcase": 25
         }
       },
       {

@@ -6,16 +6,18 @@ import worker,{cleanup} from "./worker.mjs";
 function fixture(){
  const raw=new DatabaseSync(":memory:");raw.exec("PRAGMA foreign_keys=ON");raw.exec(readFileSync(new URL("./migrations/0001.sql",import.meta.url),"utf8"));
  raw.exec(readFileSync(new URL("./migrations/0003.sql",import.meta.url),"utf8"));
+ raw.exec(readFileSync(new URL("./migrations/0004.sql",import.meta.url),"utf8"));
  const DB={prepare(sql){return {bind(...args){return {async first(){return raw.prepare(sql).get(...args)||null},async all(){return {results:raw.prepare(sql).all(...args)}},async run(){return {meta:{changes:Number(raw.prepare(sql).run(...args).changes)}}}}}}},async batch(stmts){raw.exec("BEGIN");try{const results=[];for(const s of stmts)results.push(await s.run());raw.exec("COMMIT");return results;}catch(e){raw.exec("ROLLBACK");throw e;}}};
  const ok={limit:async()=>({success:true})};
  const env={DB,LIVE_ENABLED:"true",ENROLLMENT_SECRET:"e".repeat(40),ADMIN_SECRET:"a".repeat(40),REGISTER_LIMIT:ok,EVENT_LIMIT:ok};
  const now=Math.floor(Date.now()/1000);
  const call=async(path,method="GET",body,secret,extra={})=>worker.fetch(new Request("https://pgs.test"+path,{method,headers:{"content-type":"application/json",...(secret?{authorization:"Bearer "+secret}:{}),...extra},...(body===undefined?{}:{body:JSON.stringify(body)})}),env);
- const reg=(position=true,catches=true)=>call("/v1/register","POST",{app_version:"0.3.10",build:"nonroot",consent:{version:1,position,catches}},null,{"x-pgs-enrollment":env.ENROLLMENT_SECRET});
+ const reg=(position=true,catches=true,encounters=false)=>call("/v1/register","POST",{app_version:"0.3.10",build:"nonroot",consent:{version:1,position,catches,encounters}},null,{"x-pgs-enrollment":env.ENROLLMENT_SECRET});
  const pos={eid:"0000000000000001",type:"pos",ts:now,lat:10,lon:20,activity:"idle"};
  const cat={eid:"0000000000000002",type:"catch",ts:now,lat:10,lon:20,dex:25,form:0,costume:0,shiny:false,iv:[15,15,15],cp:500,level:20,kind:"wild"};
+ const enc={eid:"0000000000000005",type:"encounter",ts:now,lat:10,lon:20,kind:"wild"};
  const send=(secret,events)=>call("/v1/events","POST",{v:1,events},secret);
- return {raw,DB,env,now,call,reg,pos,cat,send};
+ return {raw,DB,env,now,call,reg,pos,cat,enc,send};
 }
 test("closed default, enrollment and explicit granular consent",async()=>{
  const f=fixture();f.env.LIVE_ENABLED="false";assert.equal((await f.reg()).status,503);
@@ -233,6 +235,7 @@ test("private admin visual panel serves static isolated shell without exposing d
     installs_total: 1,
     active_positions: 1,
     recent_catches: 1,
+    recent_encounters: 0,
     live_enabled: true
   });
 });
@@ -252,4 +255,135 @@ test("operator session invalidates delayed responses and cancels old requests", 
   assert.ok(html.includes("requestGate.reset()"));
   assert.ok(html.includes("if (!requestGate.valid(request)) return;"));
   assert.ok(html.includes('selectPoint(t("selectHint"), null, null)'));
+});
+
+test("encounter consent is explicit, opt-in and never broadened for old registrations", async () => {
+  const f = fixture();
+  // Encounters alone are a valid single scope; an unknown scope key is rejected.
+  const onlyEnc = await f.reg(false, false, true);
+  assert.equal(onlyEnc.status, 201);
+  assert.equal((await f.call("/v1/register", "POST", {consent: {version: 1, position: true, catches: false, encounters: "yes"}}, null, {"x-pgs-enrollment": f.env.ENROLLMENT_SECRET})).status, 400);
+  // A registration without the encounters field keeps encounters off.
+  const legacy = await f.call("/v1/register", "POST", {app_version: "0.3.10", build: "nonroot", consent: {version: 1, position: true, catches: true}}, null, {"x-pgs-enrollment": f.env.ENROLLMENT_SECRET});
+  assert.equal(legacy.status, 201);
+  const legacyUser = await legacy.json();
+  const history = await (await f.call("/v1/me", "GET", undefined, legacyUser.secret)).json();
+  assert.equal(history.consent.encounters, false);
+  assert.deepEqual(history.encounters, []);
+});
+
+test("encounters require both encounters and position consent, validate and expire", async () => {
+  const f = fixture();
+  const noEnc = await (await f.reg(true, true, false)).json();
+  const noPos = await (await f.reg(false, true, true)).json();
+  const u = await (await f.reg(true, true, true)).json();
+  // Rejected without either scope; the batch counts them as rejected, not accepted.
+  for (const user of [noEnc, noPos]) {
+    const receipt = await (await f.send(user.secret, [f.enc])).json();
+    assert.equal(receipt.accepted, 0);
+    assert.equal(receipt.rejected, 1);
+  }
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n, 0);
+  // Malformed encounters: no coordinates, bad kind, unknown species, expiry beyond the spawn window, stale ts.
+  const bad = [
+    {...f.enc, eid: "1000000000000001", lat: undefined, lon: undefined},
+    {...f.enc, eid: "1000000000000002", kind: "research"},
+    {...f.enc, eid: "1000000000000003", dex: 2000},
+    {...f.enc, eid: "1000000000000004", expires_at: f.now + 3600},
+    {...f.enc, eid: "1000000000000005", ts: f.now - 1801},
+    {...f.enc, eid: "1000000000000006", trainer: "private"},
+  ];
+  const receipt = await (await f.send(u.secret, bad)).json();
+  assert.equal(receipt.accepted, 0);
+  assert.equal(receipt.rejected, bad.length);
+  // A valid encounter is stored with a server-clamped expiry and no invented species.
+  const ok = await (await f.send(u.secret, [{...f.enc, expires_at: f.now + 900}])).json();
+  assert.deepEqual(ok, {accept: true, interval_s: 15, accepted: 1, rejected: 0});
+  const row = f.raw.prepare("SELECT data,expires_at FROM encounters").get();
+  assert.equal(row.expires_at, f.now + 900);
+  const stored = JSON.parse(row.data);
+  assert.equal(stored.dex, undefined);
+  assert.equal(stored.kind, "wild");
+  assert.equal(stored.lat, 10);
+  // A species may be attached when the client knows it; coordinates stay exact.
+  await f.send(u.secret, [{...f.enc, eid: "2000000000000001", dex: 25, form: 0, costume: 0}]);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n, 2);
+  // Deduplication: resending the same eid does not create a second record.
+  await f.send(u.secret, [f.enc]);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n, 2);
+  // The encounter does not move the position marker.
+  const me = await (await f.call("/v1/me", "GET", undefined, u.secret)).json();
+  assert.equal(me.position, null);
+  assert.equal(me.encounters.length, 2);
+  assert.equal(me.consent.encounters, true);
+  // Expired encounters leave the private history and the admin map, and cleanup deletes them.
+  await cleanup(f.DB, f.now + 901);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n, 1);
+  await cleanup(f.DB, f.now + 1801);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n, 0);
+});
+
+test("encounter-to-catch transition promotes instead of duplicating", async () => {
+  const f = fixture();
+  const u = await (await f.reg(true, true, true)).json();
+  const other = await (await f.reg(true, true, true)).json();
+  // Same batch: encounter and catch share one eid; only the catch survives.
+  const shared = "3000000000000001";
+  const receipt = await (await f.send(u.secret, [{...f.enc, eid: shared}, {...f.cat, eid: shared}])).json();
+  assert.equal(receipt.accepted, 2);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n, 0);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM catches").get().n, 1);
+  // Later batch: an earlier encounter is promoted when its catch arrives.
+  await f.send(u.secret, [{...f.enc, eid: "3000000000000002"}]);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n, 1);
+  await f.send(u.secret, [{...f.cat, eid: "3000000000000002"}]);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n, 0);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM catches").get().n, 2);
+  // A catch with a different eid never touches the encounter, and another
+  // installation's catch never promotes this installation's encounter.
+  await f.send(u.secret, [{...f.enc, eid: "3000000000000003"}]);
+  await f.send(u.secret, [{...f.cat, eid: "3000000000000004"}]);
+  await f.send(other.secret, [{...f.cat, eid: "3000000000000003"}]);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters WHERE install_id=?").get(u.id).n, 1);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM catches").get().n, 4);
+  // A late encounter for an already-caught eid is dropped: when the catch was
+  // queued before the encounter send, no duplicate record appears afterwards.
+  await f.send(u.secret, [{...f.cat, eid: "3000000000000005"}]);
+  await f.send(u.secret, [{...f.enc, eid: "3000000000000005"}]);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters WHERE install_id=?").get(u.id).n, 1);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM catches").get().n, 5);
+  // The admin map shows the live encounter with its owner's alias, and the stats count it.
+  const map = await (await f.call("/v1/admin/map", "GET", undefined, f.env.ADMIN_SECRET)).json();
+  assert.equal(map.encounters.length, 1);
+  const mine = await (await f.call("/v1/me", "GET", undefined, u.secret)).json();
+  assert.equal(map.encounters[0].alias, mine.display_name);
+  assert.equal(map.stats.recent_encounters, 1);
+});
+
+test("encounter revocation deletes encounters without touching catches or position", async () => {
+  const f = fixture();
+  const u = await (await f.reg(true, true, true)).json();
+  const other = await (await f.reg(true, true, true)).json();
+  await f.send(u.secret, [f.pos, f.cat, f.enc]);
+  await f.send(other.secret, [f.enc]);
+  assert.equal((await f.call("/v1/me/encounters", "DELETE")).status, 401);
+  assert.equal((await f.call("/v1/me/encounters", "POST", {}, u.secret)).status, 405);
+  f.env.LIVE_ENABLED = "false";
+  f.env.EVENT_LIMIT = {limit: async () => ({success: false})};
+  assert.equal((await f.call("/v1/me/encounters", "DELETE", undefined, u.secret)).status, 200);
+  f.env.LIVE_ENABLED = "true";
+  f.env.EVENT_LIMIT = {limit: async () => ({success: true})};
+  const history = await (await f.call("/v1/me", "GET", undefined, u.secret)).json();
+  assert.equal(history.consent.encounters, false);
+  assert.equal(history.consent.position, true);
+  assert.equal(history.consent.catches, true);
+  assert.equal(history.encounters.length, 0);
+  assert.equal(history.catches.length, 1);
+  assert.equal(history.position.lat, f.pos.lat);
+  assert.equal((await (await f.send(u.secret, [{...f.enc, eid: "4000000000000001"}])).json()).accepted, 0);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n, 1);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters WHERE install_id=?").get(other.id).n, 1);
+  // Deleting the installation cascades its encounters as well as its catches.
+  assert.equal((await f.call("/v1/me", "DELETE", undefined, other.secret)).status, 200);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n, 0);
 });

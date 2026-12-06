@@ -11,6 +11,7 @@ export function createMemoryEnv({liveEnabled = "true", adminSecret, enrollmentSe
   raw.exec("PRAGMA foreign_keys=ON");
   raw.exec(readFileSync(new URL("./migrations/0001.sql", import.meta.url), "utf8"));
   raw.exec(readFileSync(new URL("./migrations/0003.sql", import.meta.url), "utf8"));
+  raw.exec(readFileSync(new URL("./migrations/0004.sql", import.meta.url), "utf8"));
   const DB = {
     prepare(sql) {
       return {
@@ -61,13 +62,14 @@ export async function seedSyntheticDemo(env) {
   );
   const now = Math.floor(Date.now() / 1000);
   const a = await (await call("/v1/register", "POST",
-    {app_version: "0.0.10", build: "nonroot", consent: {version: 1, position: true, catches: true}},
+    {app_version: "0.0.10", build: "nonroot", consent: {version: 1, position: true, catches: true, encounters: true}},
     {"x-pgs-enrollment": env.ENROLLMENT_SECRET})).json();
   await call("/v1/me", "PATCH", {name: "Demo-Sniper"}, {authorization: "Bearer " + a.secret});
   await call("/v1/events", "POST", {
     v: 1, sent_at: now, app_version: "0.0.10",
     events: [
       {eid: "1000000000000001", type: "pos", ts: now - 8, lat: -23.587416, lon: -46.657634, activity: "snipe"},
+      {eid: "1000000000000004", type: "encounter", ts: now - 30, lat: -23.587416, lon: -46.657634, dex: 443, form: 0, costume: 0, kind: "wild", expires_at: now + 1500},
       {eid: "1000000000000002", type: "catch", ts: now - 45, lat: -23.587416, lon: -46.657634, dex: 443, form: 0, costume: 0, shiny: true, iv: [15, 15, 15], cp: 954, level: 30, kind: "wild"},
       {eid: "1000000000000003", type: "catch", ts: now - 180, lat: 35.689487, lon: 139.691706, dex: 386, form: 0, costume: 0, shiny: false, iv: [15, 14, 15], cp: 1802, level: 20, kind: "raid"}
     ]

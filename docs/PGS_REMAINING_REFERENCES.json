@@ -3,13 +3,13 @@
   "tracked_files": 2422,
   "text_files": 1337,
   "remaining_files": 1231,
-  "remaining_occurrences": 34942,
+  "remaining_occurrences": 34949,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26578,
+    "native": 26585,
     "other": 3764,
     "release_history": 61,
     "tests": 1559,
@@ -2315,7 +2315,7 @@
     {
       "path": "pgs/native/route_gift.cpp",
       "category": "native",
-      "occurrences": 42
+      "occurrences": 49
     },
     {
       "path": "pgs/native/route_gift.h",
@@ -6175,11 +6175,11 @@
   ],
   "abbreviations": {
     "remaining_files": 645,
-    "remaining_occurrences": 27049,
+    "remaining_occurrences": 27056,
     "by_form": {
-      "camelcase": 6082,
-      "lowercase": 4401,
-      "uppercase": 16566
+      "camelcase": 6084,
+      "lowercase": 4403,
+      "uppercase": 16569
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -9100,11 +9100,11 @@
       },
       {
         "path": "pgs/native/route_gift.cpp",
-        "occurrences": 34,
+        "occurrences": 41,
         "by_form": {
-          "camelcase": 7,
-          "lowercase": 20,
-          "uppercase": 7
+          "camelcase": 9,
+          "lowercase": 22,
+          "uppercase": 10
         }
       },
       {

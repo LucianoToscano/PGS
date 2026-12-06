@@ -44,7 +44,7 @@ final class GameRoutesController {
     /** A snapshot older than this is treated as unknown; we never act on stale current state. */
     static final long SNAPSHOT_STALE_MS = 20_000L;
 
-    static final long MATEO_DISCOVER_WAIT_MS=8000L, MATEO_EXCHANGE_LIMIT_MS=190000L;
+    static final long MATEO_DISCOVER_WAIT_MS=8000L, MATEO_EXCHANGE_LIMIT_MS=225000L;
     private enum Phase { IDLE, WALK_TO_START, AWAIT_START, TRAVERSE, AWAIT_ELIGIBLE, AWAIT_MATEO, AWAIT_COMPLETE }
     private enum Move { WALKING, ARRIVED, LOST }
 

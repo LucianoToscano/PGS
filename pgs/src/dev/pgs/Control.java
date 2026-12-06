@@ -809,21 +809,23 @@ public final class Control {
     static boolean mateoEnabled(){return routeGiftExchange||EzDailies.routeRunning();}
     static boolean pokemonExportAllowed(){return hostLive()&&AccountProfiles.statisticsAllowed()&&accountId()!=null&&!accountId().isEmpty();}
     public static String pokemonDumpConfig(){return PokemonDumpSettings.config();}
-    public static String routeGiftConfig(){return "M1|"+(hostLive()&&mateoEnabled()?1:0);}
+    public static String routeGiftConfig(){return "M1|"+(hostLive()&&mateoEnabled()?1:0)+"|"+(GiftBatchSettings.pinPostcardsDefault()?1:0);}
     // Battery usage (each off by default): the native module draws the 3D view at a lower resolution, caps
     // the game at 20 fps, and turns off shadows, anti-aliasing and far detail, putting the game's own
     // values back when a setting is turned off.
-    private static volatile boolean batteryLowRes, batteryFps20, batteryLowQuality, proximityPocketMode;
+    private static volatile boolean batteryLowRes, batteryFps20, batteryLowQuality, proximityPocketMode, pocketBlackout;
     public static boolean batteryLowRes(){return batteryLowRes;}
     public static boolean batteryFps20(){return batteryFps20;}
     public static boolean batteryLowQuality(){return batteryLowQuality;}
     public static boolean proximityPocketMode(){return proximityPocketMode;}
-    public static void setProximityPocketMode(boolean on){proximityPocketMode=on;saveSettings();event("battery","proximity pocket mode "+(on?"ON":"OFF"));}
+    public static boolean pocketBlackout(){return pocketBlackout;}
+    public static void setProximityPocketMode(boolean on){proximityPocketMode=on;if(!on)pocketBlackout=false;saveSettings();event("battery","proximity pocket mode "+(on?"ON":"OFF"));}
+    static void setPocketBlackout(boolean on){pocketBlackout=on;}
     public static void setBatteryLowRes(boolean on){batteryLowRes=on;saveSettings();event("battery","lower resolution "+(on?"ON":"OFF"));}
     public static void setBatteryFps20(boolean on){batteryFps20=on;saveSettings();event("battery","20 fps cap "+(on?"ON":"OFF"));}
     public static void setBatteryLowQuality(boolean on){batteryLowQuality=on;saveSettings();event("battery","low graphics quality "+(on?"ON":"OFF"));}
     /** "B2|lowRes|fps20|lowQuality|blackScreen" for the native graphics module (transport slot 20). */
-    public static String batteryConfig(){return "B2|"+(batteryLowRes?1:0)+"|"+(batteryFps20?1:0)+"|"+(batteryLowQuality?1:0)+"|"+(ShundoSniper.dark()?1:0);}
+    public static String batteryConfig(){return "B2|"+(batteryLowRes?1:0)+"|"+(batteryFps20?1:0)+"|"+(batteryLowQuality?1:0)+"|"+((ShundoSniper.dark()||pocketBlackout)?1:0);}
     // Smart healing (off by default): the native module heals with the cheapest mix of potions and
     // revives. healWhen: 0 after battles, 1 periodically, 2 both. healThreshold: heal below this percent
     // of max HP, 100 = any missing HP. healStatus is the module's last problem or this session's items.

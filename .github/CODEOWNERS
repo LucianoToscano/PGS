@@ -1,0 +1,23 @@
+# CODEOWNERS — quem revisa o quê no PGS.
+#
+# PENDENTE DE DECISÃO DO LUCIANO: confirmar o(s) responsável(is).
+# Proposta inicial: o dono do repositório (@LucianoToscano) é o revisor
+# padrão de tudo. Ajuste as linhas abaixo quando houver outros mantenedores
+# ou revisores por área (ex.: website, native, docs).
+# Sintaxe: <padrão> <@usuário-ou-time>. O último padrão correspondente vence.
+
+# Padrão: tudo passa pelo dono do repositório.
+* @LucianoToscano
+
+# Governança e workflows de CI (mudança sensível: exige revisão do dono).
+/.github/ @LucianoToscano
+/SECURITY.md @LucianoToscano
+
+# Website (React + GitHub Pages; publica o site, não o APK).
+/website/ @LucianoToscano
+
+# Documentação e guias.
+/docs/ @LucianoToscano
+/CONTRIBUTING.md @LucianoToscano
+/README.md @LucianoToscano
+/CHANGELOG.md @LucianoToscano

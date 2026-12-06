@@ -15,6 +15,20 @@ inline bool parse_config(const char *s, uint32_t n, bool &enabled) {
     return true;
 }
 
+// Search only on a confirmed Route or within three minutes of the last confirmed following state.
+// Unknown state never starts a new encounter; a clock reset invalidates the old window.
+constexpr uint64_t kAfterRouteMs=180000;
+struct RouteWindow {
+    bool seen=false;uint64_t last=0;
+    bool allow(uint64_t now,bool known,bool following){
+        if(seen&&now<last)reset();
+        if(!known)return false;
+        if(following){seen=true;last=now;return true;}
+        return seen&&now-last<kAfterRouteMs;
+    }
+    void reset(){seen=false;last=0;}
+};
+
 enum EncounterKind { ENC_NONE = 0, ENC_GIFT = 1, ENC_OTHER = 2 };
 
 // steps_events: the NpcEventProto.Event value of each step (Unset when a step has no event).

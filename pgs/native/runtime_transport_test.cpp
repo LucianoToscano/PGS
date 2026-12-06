@@ -193,8 +193,8 @@ int main(int argc, char **argv) {
     s.strings[5] = "cmd";                    // accountCommandSnapshot[0]
     s.strings[6] = "18446744073709551615";   // accountCommandSnapshot[1] (beyond JS precision)
     s.strings[12] = "1|123|0|0|0|0|0|1";     // one-shot automation (frame v9)
-    s.strings[27]="E1|1";s.strings[PGS_TRANSPORT_TRAINER_PRIVACY_SLOT]="P1|2|1|LocalAlias";
-    // Reserved export slot stays empty; no export operation is implemented.
+    s.strings[27]="E1|1";s.strings[PGS_TRANSPORT_TRAINER_PRIVACY_SLOT]="P1|2|1|LocalAlias";s.strings[PGS_TRANSPORT_NEARBY_SLOT]="Y1|9|1";
+    // Export slot stays empty in this fixture; the export is armed through its own config.
     assert(push(s.frame()) == PGS_TRANSPORT_OK);
 
     int bv = 0; assert(api->get_bool(3, &bv) == PGS_TRANSPORT_OK && bv == 1);
@@ -210,6 +210,7 @@ int main(int argc, char **argv) {
     assert(api->get_string(12, buf, sizeof(buf), &n) == PGS_TRANSPORT_OK && std::string(buf, n) == s.strings[12]);
     assert(api->get_string(27,buf,sizeof(buf),&n)==PGS_TRANSPORT_OK&&std::string(buf,n)=="E1|1");
     assert(api->get_string(PGS_TRANSPORT_TRAINER_PRIVACY_SLOT,buf,sizeof(buf),&n)==PGS_TRANSPORT_OK&&std::string(buf,n)=="P1|2|1|LocalAlias");
+    assert(api->get_string(PGS_TRANSPORT_NEARBY_SLOT,buf,sizeof(buf),&n)==PGS_TRANSPORT_OK&&std::string(buf,n)=="Y1|9|1");
     assert(api->get_string(PGS_TRANSPORT_EXPORT_RESERVED_SLOT,buf,sizeof(buf),&n)==PGS_TRANSPORT_OK&&n==0);
     assert(api->get_string(2, buf, sizeof(buf), &n) == PGS_TRANSPORT_OK && std::string(buf, n) == u8"berryÃ©");
     char cmd[32], tok[32]; uint32_t cl = 0, tl = 0;

@@ -52,6 +52,7 @@
 #include "quest_card.h"
 #include "shundo.h"
 #include "shiny_scan.h"
+#include "pgs_nearby_snapshot.h"
 #include "battery.h"
 void pgs_trainer_privacy_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata);
 void pgs_trainer_privacy_stop(uint64_t tid);
@@ -1296,6 +1297,31 @@ static size_t utf16_to_escaped_json(const uint16_t *src, uint32_t len, char *dst
   return pos;
 }
 
+static size_t utf8_to_escaped_json(const char *src, char *dst, size_t cap) {
+  if (!dst || cap == 0) return 0;
+  size_t pos = 0;
+  if (!src) { dst[0] = '\0'; return 0; }
+  for (const unsigned char *p = reinterpret_cast<const unsigned char *>(src); *p && pos + 7 < cap; ++p) {
+    unsigned char c = *p;
+    if (c == '"' || c == '\\') {
+      dst[pos++] = '\\';
+      dst[pos++] = static_cast<char>(c);
+    } else if (c == '\n') {
+      dst[pos++] = '\\'; dst[pos++] = 'n';
+    } else if (c == '\r') {
+      dst[pos++] = '\\'; dst[pos++] = 'r';
+    } else if (c == '\t') {
+      dst[pos++] = '\\'; dst[pos++] = 't';
+    } else if (c < 0x20) {
+      pos += static_cast<size_t>(snprintf(dst + pos, cap - pos, "\\u%04x", static_cast<unsigned>(c)));
+    } else {
+      dst[pos++] = static_cast<char>(c);
+    }
+  }
+  dst[pos] = '\0';
+  return pos;
+}
+
 static void tick_map_poi(uint64_t tid, uint64_t now_ms, uint64_t lease_ms) {
   if (!g_map_poi || !(g_active_caps & PGS_EH_CAP_MAP_POI) || !g_map_poi_out) return;
   if (!g_opts.map_poi_allowed || lease_ms == 0) return;
@@ -1378,6 +1404,38 @@ static void tick_map_poi(uint64_t tid, uint64_t now_ms, uint64_t lease_ms) {
       pos += static_cast<size_t>(snprintf(
           s_poi_json + pos, sizeof(s_poi_json) - pos, ",\"incident\":%u,\"incidentEnd\":%.0f",
           pt.incident, pt.raid_end));
+    }
+    s_poi_json[pos++] = '}';
+  }
+  static PgsNearbyStation s_stations[128];
+  const size_t station_count = pgs_auto_max_nearby_stations(tid, s_stations, 128);
+  for (size_t i = 0; i < station_count && pos + 1024 < sizeof(s_poi_json); ++i) {
+    const PgsNearbyStation &st = s_stations[i];
+    if (pos > 1) s_poi_json[pos++] = ',';
+    char id_buf[320];
+    utf8_to_escaped_json(st.id, id_buf, sizeof(id_buf));
+    pos += static_cast<size_t>(snprintf(
+        s_poi_json + pos, sizeof(s_poi_json) - pos,
+        "{\"id\":\"%s\",\"kind\":\"station\",\"lat\":%.6f,\"lon\":%.6f",
+        id_buf, st.lat, st.lon));
+    if (st.name[0] != '\0') {
+      char name_buf[256];
+      utf8_to_escaped_json(st.name, name_buf, sizeof(name_buf));
+      pos += static_cast<size_t>(snprintf(
+          s_poi_json + pos, sizeof(s_poi_json) - pos, ",\"name\":\"%s\"", name_buf));
+    }
+    if (st.level > 0) {
+      pos += static_cast<size_t>(snprintf(
+          s_poi_json + pos, sizeof(s_poi_json) - pos, ",\"level\":%d", st.level));
+    }
+    if (st.species > 0) {
+      pos += static_cast<size_t>(snprintf(
+          s_poi_json + pos, sizeof(s_poi_json) - pos, ",\"boss\":%d", st.species));
+    }
+    if (st.end_ms > 0) {
+      pos += static_cast<size_t>(snprintf(
+          s_poi_json + pos, sizeof(s_poi_json) - pos, ",\"stationEnd\":%lld",
+          static_cast<long long>(st.end_ms)));
     }
     s_poi_json[pos++] = '}';
   }
@@ -2700,6 +2758,9 @@ static int api_tick(uint64_t proven_tid) {
   }
   pgs_battery_tick(os_tid, &g_md);
   PGS_LAP(lap,"battery");
+  // Read-only list of the loaded wild Pokemon while the Nearby view is open; never blocked by automation.
+  pgs_nearby_tick(os_tid, &g_md);
+  PGS_LAP(lap,"nearby");
   pgs_trainer_privacy_tick(os_tid,&g_md);
   PGS_LAP(lap,"trainer_privacy");
   if(!raid_block)pgs_buddy_emotion_tick(os_tid, &g_md);
@@ -2754,6 +2815,7 @@ static int api_stop(uint64_t proven_tid) {
       if(pgs_native_artwork_stop)pgs_native_artwork_stop(tid);
       pgs_shundo_stop(tid);
       pgs_shiny_scan_stop(tid);
+      pgs_nearby_stop(tid);
       pgs_battery_stop(tid);
       pgs_buddy_emotion_stop(tid);
       g_vgc->stop(tid);

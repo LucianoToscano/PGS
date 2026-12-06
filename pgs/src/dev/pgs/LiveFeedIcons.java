@@ -53,6 +53,9 @@ public final class LiveFeedIcons {
         }
     }
 
+    /** The bundled sprite for a species, or null (used by the Nearby list). */
+    public Bitmap pokemon(int dexId) { return species(dexId); }
+
     Bitmap species(int dexId) {
         return PgsAssetManager.species(context,dexId);
     }

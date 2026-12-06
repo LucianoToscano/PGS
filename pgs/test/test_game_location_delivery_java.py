@@ -68,6 +68,7 @@ public final class Control {
  public static volatile float spd=0f, brg=0f;
  public static final java.util.List<String> events=new java.util.ArrayList<>();
  public static boolean active(){return active;}
+ public static boolean spoofing(){return active;}
  public static boolean desiredEnabled(){return desired;}
  public static void observeRealLocation(double latitude,double longitude){
   if(observationThrows)throw new IllegalStateException("observation failure");

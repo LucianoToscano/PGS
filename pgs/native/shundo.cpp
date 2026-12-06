@@ -15,6 +15,8 @@
 #include <unordered_set>
 #include <time.h>
 #include <unistd.h>
+// Live map encounter record (auto_raid.cpp); weak so harnesses without it still link.
+extern "C" void pgs_encounter_record(uint64_t encounter_id,void *pokemon,const char *kind,int placed,double lat,double lon,const char *source) __attribute__((weak));
 // Shundo Sniper: one teleported-to spawn at a time (see shundo.h). Every call goes through the game's
 // own objects: WildMapPokemon.SendEncounterRequest for the encounter, the encounter response the game
 // keeps on the map Pokemon for shiny and IVs, the RPC handler for the berry and MapPokemon.TryCapture
@@ -250,6 +252,11 @@ void read_encounter(){
  if(name!="EncounterSuccess"){finish("failed","Encounter refused: "+name);return;}
  Root wild(field<void*>(response.get(),"Pokemon","Holoholo.Rpc.WildPokemonProto"));require(bool(wild),"encounter Pokemon");
  Root pokemon(field<void*>(wild.get(),"Pokemon","Holoholo.Rpc.PokemonProto"));require(bool(pokemon),"encounter Pokemon");
+ try{
+  const uint64_t eid=field<uint64_t>(wild.get(),"EncounterId","System.UInt64");
+  const double lat=field<double>(wild.get(),"Latitude","System.Double"),lon=field<double>(wild.get(),"Longitude","System.Double");
+  if(pgs_encounter_record&&eid)pgs_encounter_record(eid,pokemon.get(),"wild",1,lat,lon,"shundo");
+ }catch(const Failure&){}
  Root display(call(pokemon.get(),"get_PokemonDisplay"));require(bool(display),"Pokemon display");
  const bool shiny=field<uint8_t>(display.get(),"Shiny","System.Boolean")!=0;
  st.species=unbox<int32_t>(call(pokemon.get(),"get_PokemonId"));

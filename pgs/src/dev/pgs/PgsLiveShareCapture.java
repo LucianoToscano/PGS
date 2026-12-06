@@ -130,7 +130,7 @@ final class PgsLiveShareCapture {
     static Map<String, Object> build(boolean catchesAllowed, boolean positionAllowed, boolean virtualMode,
             String eid, long timestampSeconds, int dex, int form, int costume, boolean shiny,
             int attack, int defense, int stamina, int cp, double multiplier, String kind,
-            String encounterClass, double encounterLat, double encounterLon) {
+            String encounterClass, double encounterLat, double encounterLon, String encounterId) {
         if (!catchesAllowed || !virtualMode || eid == null || !eid.matches("[a-f0-9]{16}")
                 || timestampSeconds <= 0 || dex < 1 || dex > 1025 || form < 0 || form > 65535
                 || costume < 0 || costume > 65535 || !validIv(attack) || !validIv(defense)
@@ -153,11 +153,80 @@ final class PgsLiveShareCapture {
         event.put("cp", cp);
         event.put("level", levelOf(multiplier));
         event.put("kind", kind);
+        if (encounterId != null && encounterId.matches("[0-9]{1,20}")) event.put("encounter_id", encounterId);
         if (positionAllowed && validLatLon(encounterLat, encounterLon)) {
             event.put("lat", round6(encounterLat));
             event.put("lon", round6(encounterLon));
         }
         return event;
+    }
+
+    /** Encounter origins the client may report: manual encounter screen, Shiny Scanner, VGP+, Shundo Sniper. */
+    static boolean validEncounterSource(String source) {
+        return "wild".equals(source) || "shiny-scan".equals(source) || "vgp".equals(source) || "shundo".equals(source);
+    }
+
+    /**
+     * Builds a wild/incense/lure encounter event. Unlike a catch, IVs, CP and level are only
+     * known when the game exposed them, so they may be absent (stored as null, never guessed).
+     * The encounter_id is the game's encounter id, used to mark this encounter caught when the
+     * same spawn is later captured; it is never the event eid.
+     */
+    static Map<String, Object> buildEncounter(boolean encountersAllowed, boolean positionAllowed, boolean virtualMode,
+            String eid, long timestampSeconds, int dex, int form, int costume, boolean shiny,
+            Integer attack, Integer defense, Integer stamina, Integer cp, Double multiplier,
+            String kind, String source, String encounterId, double encounterLat, double encounterLon) {
+        if (!encountersAllowed || !virtualMode || eid == null || !eid.matches("[a-f0-9]{16}")
+                || timestampSeconds <= 0 || dex < 1 || dex > 1025 || form < 0 || form > 65535
+                || costume < 0 || costume > 65535) return null;
+        if (!"wild".equals(kind) && !"incense".equals(kind) && !"lure".equals(kind)) return null;
+        if (!validEncounterSource(source)) return null;
+        boolean ivKnown = attack != null && defense != null && stamina != null;
+        boolean ivAbsent = attack == null && defense == null && stamina == null;
+        if (!ivKnown && !ivAbsent) return null;
+        if (ivKnown && (!validIv(attack) || !validIv(defense) || !validIv(stamina))) return null;
+        if (cp != null && (cp < 10 || cp > 10000)) return null;
+        if (multiplier != null && (!Double.isFinite(multiplier)
+                || multiplier < CPM[0] - 0.000001 || multiplier > CPM[CPM.length - 1] + 0.000001)) return null;
+        Map<String, Object> event = new LinkedHashMap<>();
+        event.put("type", "encounter");
+        event.put("eid", eid);
+        event.put("ts", timestampSeconds);
+        event.put("dex", dex);
+        event.put("form", form);
+        event.put("costume", costume);
+        event.put("shiny", shiny);
+        event.put("iv", ivKnown ? Arrays.asList(attack, defense, stamina) : null);
+        event.put("cp", cp);
+        event.put("level", multiplier == null ? null : levelOf(multiplier));
+        event.put("kind", kind);
+        event.put("source", source);
+        if (encounterId != null && encounterId.matches("[0-9]{1,20}")) event.put("encounter_id", encounterId);
+        if (positionAllowed && validLatLon(encounterLat, encounterLon)) {
+            event.put("lat", round6(encounterLat));
+            event.put("lon", round6(encounterLon));
+        }
+        return event;
+    }
+
+    static String formatEncounterLine(int dex, String speciesName, boolean shiny, int attack, int defense,
+            int stamina, int cp, double level, String kind, String source, boolean located, boolean caught) {
+        String label = (speciesName != null && !speciesName.trim().isEmpty())
+            ? String.format(Locale.US, "#%03d %s", dex, speciesName.trim())
+            : String.format(Locale.US, "#%03d", dex);
+        double pct = ivPercent(attack, defense, stamina);
+        String ivText = pct >= 0
+            ? String.format(Locale.US, "%.1f%% (%d/%d/%d)", pct, attack, defense, stamina)
+            : "?";
+        String lvText = level > 0
+            ? " · Lv " + ((Math.floor(level) == level)
+                ? String.format(Locale.US, "%.0f", level)
+                : String.format(Locale.US, "%.1f", level))
+            : "";
+        String safeKind = (kind == null || kind.isEmpty()) ? "other" : kind;
+        String safeSource = (source == null || source.isEmpty()) ? "other" : source;
+        return label + (shiny ? " ★" : "") + " · IV " + ivText + (cp > 0 ? " · CP " + cp : "") + lvText
+            + " · " + safeKind + " · " + safeSource + (caught ? " · captured" : "") + (located ? " · pin" : "");
     }
 
     private static boolean validIv(int value) {

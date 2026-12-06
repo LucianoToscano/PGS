@@ -115,6 +115,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
     <div class="kpis">
       <div class="kpi"><div class="label" data-i18n="kpiPos">Posições (120s)</div><div class="val" id="kPos">0</div></div>
       <div class="kpi"><div class="label" data-i18n="kpiCat">Capturas (7d)</div><div class="val" id="kCat">0</div></div>
+      <div class="kpi"><div class="label" data-i18n="kpiEnc">Encontros (7d)</div><div class="val" id="kEnc">0</div></div>
       <div class="kpi"><div class="label">100% IV</div><div class="val" id="kHundo">0</div></div>
       <div class="kpi"><div class="label">Shiny / Shundo</div><div class="val" id="kShiny">0 / 0</div></div>
       <div class="kpi"><div class="label" data-i18n="kpiInstalls">Instalações</div><div class="val" id="kInstalls">—</div></div>
@@ -129,6 +130,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
       <div class="map-legend">
         <span><i class="dot" style="background:#38bdf8"></i><span data-i18n="legPos">Posição ativa</span></span>
         <span><i class="dot" style="background:#22c55e"></i><span data-i18n="legCatch">Captura com local</span></span>
+        <span><i class="dot" style="background:transparent;border:2px solid #38bdf8"></i><span data-i18n="legEnc">Encontro não capturado</span></span>
         <span><i class="dot" style="background:#a855f7"></i>100% IV</span>
         <span><i class="dot" style="background:#facc15"></i>Shiny</span>
         <span data-i18n="legPrivacy">Nenhum tile externo é requisitado (CSP isolada).</span>
@@ -190,6 +192,14 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
         <tbody id="catBody"><tr><td colspan="6" class="notice">—</td></tr></tbody>
       </table>
     </div>
+
+    <strong data-i18n="encTableTitle">Encontros consentidos recentes, ainda não capturados (TTL 7 dias)</strong>
+    <div class="list">
+      <table>
+        <thead><tr><th>#Dex</th><th>IV</th><th>CP / Nível</th><th>Origem</th><th>Apelido</th><th>Local / Hora</th></tr></thead>
+        <tbody id="encBody"><tr><td colspan="6" class="notice">—</td></tr></tbody>
+      </table>
+    </div>
     <div class="notice" data-i18n="footerNote">
       Segurança PGS: token administrativo vive apenas na RAM desta aba. Sem GPS físico, conta do jogo ou fallback externo.
     </div>
@@ -201,8 +211,8 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
   const I18N = {
     pt: {
       mapTitle: "Mapa vetorial privado (zero rede externa)",
-      kpiPos: "Posições (120s)", kpiCat: "Capturas (7d)", kpiInstalls: "Instalações",
-      legPos: "Posição ativa", legCatch: "Captura com local",
+      kpiPos: "Posições (120s)", kpiCat: "Capturas (7d)", kpiEnc: "Encontros (7d)", kpiInstalls: "Instalações",
+      legPos: "Posição ativa", legCatch: "Captura com local", legEnc: "Encontro não capturado",
       legPrivacy: "Nenhum tile externo é requisitado (CSP isolada).",
       selectHint: "Toque em um marcador ou linha para inspecionar e copiar coordenadas.",
       copyCoords: "Copiar lat, lon", issueInvite: "Emitir convite único (10 min)",
@@ -212,6 +222,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
       onlyHundo: "Somente 100% IV (15/15/15)", onlyShiny: "Somente Shiny", onlyLocated: "Somente com coordenadas",
       posTableTitle: "Posições virtuais ativas (TTL 120 s)",
       catTableTitle: "Capturas consentidas recentes (TTL 7 dias)",
+      encTableTitle: "Encontros consentidos recentes, ainda não capturados (TTL 7 dias)",
       footerNote: "Segurança PGS: token administrativo vive apenas na RAM desta aba. Sem GPS físico, conta do jogo ou fallback externo.",
       disconnected: "Desconectado", liveOn: "LIVE_ENABLED=true", liveOff: "Fechado (LIVE_ENABLED=false)",
       enterSecret: "Informe o ADMIN_SECRET.", unauthorized: "Não autorizado (401).",
@@ -220,8 +231,8 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
     },
     en: {
       mapTitle: "Private vector map (zero external network)",
-      kpiPos: "Positions (120s)", kpiCat: "Catches (7d)", kpiInstalls: "Installations",
-      legPos: "Active position", legCatch: "Located catch",
+      kpiPos: "Positions (120s)", kpiCat: "Catches (7d)", kpiEnc: "Encounters (7d)", kpiInstalls: "Installations",
+      legPos: "Active position", legCatch: "Located catch", legEnc: "Uncaught encounter",
       legPrivacy: "No third-party map tiles requested (isolated CSP).",
       selectHint: "Click any marker or table row to inspect and copy coordinates.",
       copyCoords: "Copy lat, lon", issueInvite: "Issue single-use invite (10 min)",
@@ -231,6 +242,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
       onlyHundo: "100% IV only (15/15/15)", onlyShiny: "Shiny only", onlyLocated: "With coordinates only",
       posTableTitle: "Active virtual positions (120 s TTL)",
       catTableTitle: "Recent consented catches (7-day TTL)",
+      encTableTitle: "Recent consented encounters, not yet caught (7-day TTL)",
       footerNote: "PGS security: admin secret stays only in tab RAM. No physical GPS, game account or external fallback.",
       disconnected: "Disconnected", liveOn: "LIVE_ENABLED=true", liveOff: "Closed (LIVE_ENABLED=false)",
       enterSecret: "Enter ADMIN_SECRET first.", unauthorized: "Unauthorized (401).",
@@ -242,7 +254,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
   let lang = "pt";
   let secret = "";
   const requestGate = ${createAdminRequestGate.toString()}();
-  let state = { positions: [], catches: [], as_of: 0, stats: null };
+  let state = { positions: [], catches: [], encounters: [], as_of: 0, stats: null };
   let selected = null;
   let lastInvite = "";
   let inviteTimer = null;
@@ -307,7 +319,19 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
       if (onlyL && !(typeof c.lat === "number" && typeof c.lon === "number")) return false;
       return true;
     });
-    return { positions, catches };
+    // Caught encounters are shown as catches, never twice: the encounters list is uncaught only.
+    const encounters = (state.encounters || []).filter(e => {
+      if (e.caught) return false;
+      if (dex && e.dex !== dex) return false;
+      if (minIv > 0 && ivPct(e.iv) < minIv) return false;
+      if (kind && e.kind !== kind) return false;
+      if (alias && !String(e.alias || "").toLowerCase().includes(alias)) return false;
+      if (onlyH && !isHundo(e.iv)) return false;
+      if (onlyS && !e.shiny) return false;
+      if (onlyL && !(typeof e.lat === "number" && typeof e.lon === "number")) return false;
+      return true;
+    });
+    return { positions, catches, encounters };
   }
 
   function project(lat, lon, w, h) {
@@ -317,7 +341,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
     return [x, y];
   }
 
-  function drawMap(positions, catches) {
+  function drawMap(positions, catches, encounters) {
     const canvas = $("mapCanvas");
     const ctx = canvas.getContext("2d");
     const w = canvas.width, h = canvas.height;
@@ -353,6 +377,18 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
       ctx.lineWidth = 1.5;
       ctx.stroke();
       plotted.push({ x, y, r: 9, kind: "catch", item: c });
+    }
+
+    for (const e of encounters || []) {
+      if (typeof e.lat !== "number" || typeof e.lon !== "number") continue;
+      const [x, y] = project(e.lat, e.lon, w, h);
+      if (x < -12 || x > w + 12 || y < -12 || y > h + 12) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.strokeStyle = e.shiny ? "#facc15" : "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      plotted.push({ x, y, r: 9, kind: "encounter", item: e });
     }
 
     for (const p of positions) {
@@ -403,12 +439,13 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
   }
 
   function render() {
-    const { positions, catches } = filteredData();
+    const { positions, catches, encounters } = filteredData();
     const hundos = catches.filter(c => isHundo(c.iv)).length;
     const shinies = catches.filter(c => c.shiny).length;
     const shundos = catches.filter(c => c.shiny && isHundo(c.iv)).length;
     $("kPos").textContent = String(positions.length);
     $("kCat").textContent = String(catches.length);
+    $("kEnc").textContent = String(encounters.length);
     $("kHundo").textContent = String(hundos);
     $("kShiny").textContent = shinies + " / " + shundos;
     $("kInstalls").textContent = state.stats ? String(state.stats.installs_total) : "—";
@@ -433,7 +470,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
         tr.addEventListener("click", () => {
           view.centerLat = p.lat; view.centerLon = p.lon; view.zoom = Math.max(view.zoom, 3.2);
           selectPoint((p.alias || "PGS") + " (" + p.activity + ")", p.lat, p.lon);
-          drawMap(positions, catches);
+          drawMap(positions, catches, encounters);
         });
         posBody.appendChild(tr);
       }
@@ -475,18 +512,61 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
         tr.addEventListener("click", () => {
           if (hasLoc) { view.centerLat = c.lat; view.centerLon = c.lon; view.zoom = Math.max(view.zoom, 3.2); }
           selectPoint("#" + c.dex + " CP " + c.cp + " (" + (c.alias || "PGS") + ")", c.lat, c.lon);
-          drawMap(positions, catches);
+          drawMap(positions, catches, encounters);
         });
         catBody.appendChild(tr);
       }
     }
-    drawMap(positions, catches);
+
+    const encBody = $("encBody");
+    encBody.replaceChildren();
+    if (!encounters.length) {
+      const tr = document.createElement("tr");
+      const td = makeCell(tr, "—");
+      td.colSpan = 6;
+      td.className = "notice";
+      encBody.appendChild(tr);
+    } else {
+      for (const e of encounters) {
+        const tr = document.createElement("tr");
+        tr.className = "selectable";
+        const dexTd = makeCell(tr, "#" + String(e.dex).padStart(3, "0") + (e.form ? " (f" + e.form + ")" : "") + " ");
+        if (e.shiny) {
+          const s = document.createElement("span");
+          s.className = "tag shiny";
+          s.textContent = "★";
+          dexTd.appendChild(s);
+        }
+        const ivTd = makeCell(tr, Array.isArray(e.iv) ? e.iv.join("/") + " (" + ivPct(e.iv) + "%)" : "—");
+        if (isHundo(e.iv)) {
+          ivTd.textContent += " ";
+          const h = document.createElement("span");
+          h.className = "tag hundo";
+          h.textContent = "100%";
+          ivTd.appendChild(h);
+        }
+        makeCell(tr, (typeof e.cp === "number" ? "CP " + e.cp : "CP —") + " · Lv " + (typeof e.level === "number" ? e.level : "—"));
+        makeCell(tr, (e.kind || "other") + " · " + (e.source || "—"));
+        makeCell(tr, e.alias || "—");
+        const hasLoc = typeof e.lat === "number" && typeof e.lon === "number";
+        const ageMin = Math.max(0, Math.round((now - e.ts) / 60));
+        makeCell(tr, (hasLoc ? e.lat.toFixed(4) + "," + e.lon.toFixed(4) + " · " : "sem local · ") + ageMin + "m");
+        tr.addEventListener("click", () => {
+          if (hasLoc) { view.centerLat = e.lat; view.centerLon = e.lon; view.zoom = Math.max(view.zoom, 3.2); }
+          selectPoint("#" + e.dex + " encontro (" + (e.alias || "PGS") + ")", e.lat, e.lon);
+          drawMap(positions, catches, encounters);
+        });
+        encBody.appendChild(tr);
+      }
+    }
+    drawMap(positions, catches, encounters);
   }
 
   function fitBounds() {
     const pts = [
       ...state.positions.map(p => [p.lat, p.lon]),
-      ...state.catches.filter(c => typeof c.lat === "number" && typeof c.lon === "number").map(c => [c.lat, c.lon])
+      ...state.catches.filter(c => typeof c.lat === "number" && typeof c.lon === "number").map(c => [c.lat, c.lon]),
+      ...(state.encounters || []).filter(e => !e.caught && typeof e.lat === "number" && typeof e.lon === "number").map(e => [e.lat, e.lon])
     ];
     if (!pts.length) { view = { ...view, centerLat: 15, centerLon: 0, zoom: 1.35 }; render(); return; }
     let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
@@ -576,7 +656,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
     $("fAlias").value = "";
     $("fDex").value = "";
     view.centerLon = 0; view.centerLat = 15; view.zoom = 1.35; view.dragging = false;
-    state = { positions: [], catches: [], as_of: 0, stats: null };
+    state = { positions: [], catches: [], encounters: [], as_of: 0, stats: null };
     clearInterval(inviteTimer); clearInterval(refreshTimer);
     $("autoRefresh").checked = false;
     $("adminToken").value = "";
@@ -627,6 +707,7 @@ code.secret-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font
       const m = plotted[i];
       if (Math.hypot(x - m.x, y - m.y) <= m.r) {
         if (m.kind === "pos") selectPoint((m.item.alias || "PGS") + " [" + m.item.activity + "]", m.item.lat, m.item.lon);
+        else if (m.kind === "encounter") selectPoint("#" + m.item.dex + " encontro (" + (m.item.alias || "PGS") + ")", m.item.lat, m.item.lon);
         else selectPoint("#" + m.item.dex + " CP " + m.item.cp + " (" + (m.item.alias || "PGS") + ")", m.item.lat, m.item.lon);
         render();
         return;

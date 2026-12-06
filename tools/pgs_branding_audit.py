@@ -171,6 +171,26 @@ def legacy_inventory():
         "NOTICE": (2, "original copyright and source attribution"),
     }
     allowed.update(external_allowed)
+    # Unified manual: documents the upstream project by name in its
+    # history, upstream and forks sections, and in the build tool that
+    # generates it. Exact counts keep the gate strict: any new
+    # occurrence still fails.
+    allowed.update({
+        "docs/PGS-MANUAL.en.md": (11, "historical upstream provenance in the unified manual"),
+        "docs/PGS-MANUAL.md": (11, "historical upstream provenance in the unified manual"),
+        "docs/manual/en/01-o-que-e.md": (2, "historical upstream provenance in the unified manual"),
+        "docs/manual/en/03-versoes-releases.md": (1, "historical upstream provenance in the unified manual"),
+        "docs/manual/en/07-jogo-base.md": (3, "historical upstream provenance in the unified manual"),
+        "docs/manual/en/11-upstream.md": (3, "historical upstream provenance in the unified manual"),
+        "docs/manual/en/apendice-b-comunidade-forks.md": (3, "historical upstream provenance in the unified manual"),
+        "docs/manual/pt/01-o-que-e.md": (2, "historical upstream provenance in the unified manual"),
+        "docs/manual/pt/03-versoes-releases.md": (1, "historical upstream provenance in the unified manual"),
+        "docs/manual/pt/07-jogo-base.md": (3, "historical upstream provenance in the unified manual"),
+        "docs/manual/pt/11-upstream.md": (3, "historical upstream provenance in the unified manual"),
+        "docs/manual/pt/apendice-b-comunidade-forks.md": (3, "historical upstream provenance in the unified manual"),
+        "docs/pgs-manual-reconciliacao-2026-12-06.md": (2, "historical upstream provenance in the unified manual"),
+        "tools/build_manual.py": (2, "historical upstream provenance in the unified manual"),
+    })
     if provider_exact:
         allowed[provider_path] = (1, "exact external feed provider URL; not a project brand")
     unexpected = [row for row in files

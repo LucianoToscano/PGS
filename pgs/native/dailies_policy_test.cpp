@@ -56,6 +56,15 @@ int main() {
     megas[1].deployed = true; assert(pick_mega(megas) == 0);
     megas[0].cooldown = true; assert(pick_mega(megas) == -1);
 
+    std::vector<TrainingLeague> leagues={{"Great League"},{"Master League"},{"Ultra League"},{"Other"}};
+    assert(pick_training_league(leagues)==1);
+    leagues[1].locked=true;assert(pick_training_league(leagues)==2);
+    leagues[2].interactable=false;assert(pick_training_league(leagues)==0);
+    leagues[0].tried=true;assert(pick_training_league(leagues)==3);
+    leagues[3].tried=true;assert(pick_training_league(leagues)==-1);
+    assert(training_league_rank("LIGA MESTRA")==3&&training_league_rank("Grande Liga")==1);
+    assert(pick_training_league({})==-1);
+
     assert(distance_m(0, 0, 0, 0) == 0);
     const double d = distance_m(35.0, 139.0, 35.001, 139.0);
     assert(d > 110 && d < 112);

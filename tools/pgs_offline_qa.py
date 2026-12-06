@@ -110,6 +110,25 @@ def png_size(raw):
     return size
 
 
+def webp_structure(raw):
+    require(len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP'
+            and int.from_bytes(raw[4:8], 'little') + 8 == len(raw), 'Invalid WebP container')
+    pos, image = 12, False
+    while pos < len(raw):
+        require(pos + 8 <= len(raw), 'Truncated WebP chunk header')
+        kind = raw[pos:pos + 4]
+        length = int.from_bytes(raw[pos + 4:pos + 8], 'little')
+        end = pos + 8 + length
+        require(end + (length & 1) <= len(raw), 'Truncated WebP chunk payload')
+        if length & 1:
+            require(raw[end] == 0, 'Invalid WebP padding')
+        if kind in (b'VP8 ', b'VP8L', b'ANMF'):
+            require(length >= {b'VP8 ': 10, b'VP8L': 5, b'ANMF': 16}[kind], 'Truncated WebP image header')
+            image = True
+        pos = end + (length & 1)
+    require(image, 'Missing WebP image chunk')
+
+
 def asset_audit(root, entries):
     require(isinstance(entries, list) and 0 < len(entries) <= MAX_ROWS, 'Invalid asset manifest')
     seen = set()
@@ -125,8 +144,7 @@ def asset_audit(root, entries):
             dims = (row.get('width'), row.get('height'))
             require(all(type(n) is int for n in dims) and png_size(raw) == dims, 'PNG dimension mismatch')
         elif path.suffix.lower() == '.webp':
-            require(len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP'
-                    and int.from_bytes(raw[4:8], 'little') + 8 == len(raw), 'Invalid WebP container')
+            webp_structure(raw)
         else:
             raise ValueError('Unsupported asset format')
     return {'assets_checked': len(seen), 'scope': 'structural_and_hash_only'}

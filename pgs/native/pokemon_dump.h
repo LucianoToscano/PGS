@@ -167,3 +167,6 @@ inline std::vector<std::string> pgs_build_pokemon_dump_chunks(
   return out;
 }
 #endif
+struct PgsSharedMetadataOutput;
+void pgs_pokemon_dump_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata);
+void pgs_pokemon_dump_stop();

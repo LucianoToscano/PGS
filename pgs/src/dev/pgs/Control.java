@@ -43,6 +43,7 @@ public final class Control {
     /** The account the preview frame belongs to; empty when no identity is verified yet. */
     static String accountId(){return AccountProfiles.currentId();}
     static void quiesceAccounts() throws IOException {
+        PokemonDumpSettings.reset();
         EzDailies.accountChanged();
         ResearchSettings.resetPreview();
         OneShotAutomation.reset();
@@ -801,6 +802,8 @@ public final class Control {
     public static boolean routeGiftExchange(){return routeGiftExchange;}
     public static void setRouteGiftExchange(boolean on){routeGiftExchange=on;saveSettings();event("route-gift-setting",on?"ON":"OFF");}
     /** Raw setting for transport string slot 24 (native route_gift). */
+    static boolean pokemonExportAllowed(){return hostLive()&&AccountProfiles.statisticsAllowed()&&accountId()!=null&&!accountId().isEmpty();}
+    public static String pokemonDumpConfig(){return PokemonDumpSettings.config();}
     public static String routeGiftConfig(){return "M1|"+(routeGiftExchange?1:0);}
     // Battery usage (each off by default): the native module draws the 3D view at a lower resolution, caps
     // the game at 20 fps, and turns off shadows, anti-aliasing and far detail, putting the game's own
@@ -1155,6 +1158,7 @@ public final class Control {
         catch (RuntimeException error) { suspendForBackground(); event("panel-error", error.toString()); }
     }
     public static void disconnect() {
+        PokemonDumpSettings.reset();
         engine.pause(); backendReady = false;
         setQuickSummaryReady(false,"Catch summary support disconnected");
         setQuickBallReady(false,"Ball animation support disconnected");
@@ -1211,6 +1215,7 @@ public final class Control {
         saveState();return next;
     }
     public static void suspendForBackground() {
+        PokemonDumpSettings.reset();
         gameRoutes.stop("App left foreground; check the active in-game Route before restarting");
         gameRoutesPlanning=false;gameRoutes.setPlanning(false);
         requestInteractionStop();
@@ -1778,6 +1783,7 @@ public final class Control {
             catch(RuntimeException ignored){}
             return;
         }
+        if("pokemon-dump".equals(kind)){PokemonDumpSettings.publish(detail);return;} // private, never log or share
         if("catch-record".equals(kind)){LiveShare.recordCatchJson(detail);return;}  // not logged: one per catch, sent on only when sharing
         if("joystick-menu".equals(kind)){
             long sampled=0;boolean clear=false;

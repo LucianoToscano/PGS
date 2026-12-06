@@ -22,6 +22,6 @@ class DailiesCompileTest(unittest.TestCase):
                 encoding="utf-8")
             result = subprocess.run(
                 ["g++", "-std=c++17", "-fsyntax-only", "-I", directory,
-                 str(ROOT / "native" / "dailies.cpp")],
+                 str(ROOT / "native" / "dailies.cpp"), str(ROOT / "native" / "pokemon_dump.cpp")],
                 capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

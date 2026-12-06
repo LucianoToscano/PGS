@@ -4,6 +4,7 @@
 #include "runtime_bootstrap.h"
 #include "runtime_transport.h"
 #include <dlfcn.h>
+#include <chrono>
 #include <cstring>
 #include <set>
 #include <string>
@@ -17,6 +18,17 @@ template<class F>F fn(void *p){require(p,"missing IL2CPP export");return reinter
 PgsBootBinding boot{};
 uint64_t owner=0;
 bool active=false,blocked=false;
+// A torn/unavailable transport sample pauses catches immediately but is not a terminal
+// session error until it persists. Keep the existing PGS protection during the grace.
+constexpr uint64_t kUnreadableGraceMs=3000;
+bool unreadable_pending=false;
+uint64_t unreadable_since=0;
+uint64_t monotonic_ms(){
+ return uint64_t(std::chrono::duration_cast<std::chrono::milliseconds>(
+     std::chrono::steady_clock::now().time_since_epoch()).count());
+}
+uint64_t (*clock_ms)()=monotonic_ms;
+void reset_unreadable(){unreadable_pending=false;unreadable_since=0;}
 std::string token,last_status;
 std::set<uint64_t> seen;
 const PgsSharedMetadataOutput *md=nullptr;
@@ -97,7 +109,14 @@ bool pgs_incense_guard_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata
  char text[257]{};uint32_t length=0;pgs_incense_guard::Settings settings;
  PGSRuntimeTransportSample before{},after{};
  bool valid=tr&&tr->sample(&before)==0&&before.snapshot_fresh&&!before.fault&&tr->get_string(12,text,sizeof(text),&length)==0&&pgs_incense_guard::parse(text,length,settings)&&tr->sample(&after)==0&&after.snapshot_fresh&&!after.fault&&before.snapshot_seq==after.snapshot_seq;
- if(!valid){if(active){blocked=true;status("Incense observer settings unavailable; automatic catches paused");}return active;}
+ if(!valid){
+  if(!active)return false;
+  const uint64_t now=clock_ms();
+  if(!unreadable_pending||now<unreadable_since){unreadable_pending=true;unreadable_since=now;}
+  if(now-unreadable_since>=kUnreadableGraceMs){blocked=true;status("Incense observer settings unavailable; automatic catches paused");}
+  return true; // temporary catch pause; never clear a pre-existing sticky block
+ }
+ reset_unreadable();
  if(!settings.active){pgs_incense_guard_stop(tid);return false;}
  if(!active||token!=settings.token){pending.reset();seen.clear();last_status.clear();blocked=false;token=settings.token;}
  active=true;owner=tid;
@@ -138,4 +157,4 @@ void pgs_incense_guard_open(uint64_t tid){
   report("opened","Encounter opening requested; catch manually when the game presents it");
  }catch(const Failure &f){report("error",f.message);}catch(...){report("error","Encounter opening request failed; open it manually");}
 }
-void pgs_incense_guard_stop(uint64_t tid){if(owner&&owner!=tid)return;pending.reset();active=false;blocked=false;owner=0;token.clear();seen.clear();last_status.clear();md=nullptr;}
+void pgs_incense_guard_stop(uint64_t tid){if(owner&&owner!=tid)return;pending.reset();active=false;blocked=false;reset_unreadable();owner=0;token.clear();seen.clear();last_status.clear();md=nullptr;}

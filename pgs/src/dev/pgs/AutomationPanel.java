@@ -140,13 +140,16 @@ public final class AutomationPanel {
         int pad = MapTheme.dp(ui, 16); body.setPadding(pad, pad, pad, pad);
         TextView description = new TextView(ui);
         description.setText(I18n.t("Activate Daily Adventure Incense in the game first. This steers a straight line at 10.5 km/h "
-            + "for up to 15 minutes. Stop any time. "
+            + "for up to 15 minutes, or 30 during events that double its duration. Stop any time. "
             + "Galarian birds open automatically for you to handle. Walking and VGP stop. Move the joystick to resume idle walking."));
         body.addView(description);
         TextView headingLabel = new TextView(ui); headingLabel.setText(I18n.t("Heading (0–359°)")); body.addView(headingLabel);
         EditText headingInput = new EditText(ui); headingInput.setSingleLine(true);
         headingInput.setInputType(InputType.TYPE_CLASS_NUMBER); headingInput.setText(defaultHeading());
         body.addView(headingInput);
+        CheckBox longSession=new CheckBox(ui);longSession.setText(I18n.t("30 minutes"));
+        longSession.setChecked(OneShotAutomation.incenseRunning()&&OneShotAutomation.incenseMinutes()==30);
+        body.addView(longSession);
         TextView status = new TextView(ui); status.setText(OneShotAutomation.incenseStatus()); body.addView(status);
         Button start = new Button(ui); start.setAllCaps(false); start.setText(I18n.t("Start session")); body.addView(start);
         Button stop = new Button(ui); stop.setAllCaps(false); stop.setText(I18n.t("Stop session")); body.addView(stop);
@@ -156,7 +159,7 @@ public final class AutomationPanel {
         Handler handler = new Handler(Looper.getMainLooper());
         Runnable update = () -> {
             boolean running = OneShotAutomation.incenseRunning();
-            SettingsUi.enabled(headingInput, !running);
+            SettingsUi.enabled(headingInput, !running);SettingsUi.enabled(longSession,!running);
             start.setEnabled(!running); stop.setEnabled(running||OneShotAutomation.idleBlocked());
             status.setText(OneShotAutomation.incenseStatus());
         };
@@ -165,7 +168,7 @@ public final class AutomationPanel {
             int heading;
             try { heading = parseHeading(headingInput.getText().toString()); }
             catch (IllegalArgumentException invalid) { headingInput.setError(invalid.getMessage()); return; }
-            try { OneShotAutomation.startIncense(heading); }
+            try { OneShotAutomation.startIncense(heading,longSession.isChecked()?30:15); }
             catch (IllegalArgumentException | IllegalStateException refused) { toast(activity, refused.getMessage()); }
             update.run();
         });

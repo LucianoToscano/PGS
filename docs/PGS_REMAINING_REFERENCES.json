@@ -3,7 +3,7 @@
   "tracked_files": 2474,
   "text_files": 1389,
   "remaining_files": 1282,
-  "remaining_occurrences": 37105,
+  "remaining_occurrences": 37106,
   "remaining_by_category": {
     "documentation": 3740,
     "java": 145,
@@ -12,7 +12,7 @@
     "native": 26951,
     "other": 3856,
     "release_history": 61,
-    "tests": 1568,
+    "tests": 1569,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -5495,7 +5495,7 @@
     {
       "path": "pgs/test/test_liveshare_client_policy.py",
       "category": "tests",
-      "occurrences": 9
+      "occurrences": 10
     },
     {
       "path": "pgs/test/test_local_time_java.py",
@@ -6430,9 +6430,9 @@
   ],
   "abbreviations": {
     "remaining_files": 700,
-    "remaining_occurrences": 27790,
+    "remaining_occurrences": 27791,
     "by_form": {
-      "camelcase": 6119,
+      "camelcase": 6120,
       "lowercase": 4707,
       "uppercase": 16964
     },
@@ -11599,9 +11599,9 @@
       },
       {
         "path": "pgs/test/test_liveshare_client_policy.py",
-        "occurrences": 6,
+        "occurrences": 7,
         "by_form": {
-          "camelcase": 6
+          "camelcase": 7
         }
       },
       {

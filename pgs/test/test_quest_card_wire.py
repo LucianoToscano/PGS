@@ -6,8 +6,17 @@ NATIVE=ROOT/"native"
 class QuestCardWire(unittest.TestCase):
     def test_reward_binding_and_abi(self):
         s=(NATIVE/"quest_card.cpp").read_text()
-        for token in ('"AssociatedQuest"','"Reward"','pgs_quest_preview_read_card(owner,md,active_session,quest.get(),reward.get(),result)','class_get_declaring_type','type_is_byref','orig(self,data,info)','PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_FINGERPRINT'):
+        for token in ('"AssociatedQuest"','"Reward"','pgs_quest_preview_read_card(owner,md,active_session,quest.get(),reward.get(),result)','type_is_byref','orig(self,data,info)'):
             self.assertIn(token,s)
+        # 0.441.0 candidate: install() is a fail-closed stub (Quest Card bindings
+        # excluded), so 'class_get_declaring_type' no longer appears in this file.
+        # 0.441.0 candidate: quest_card_cpp has no upstream equivalent and its
+        # 0.439.0 RVAs/fingerprints were NOT carried forward, so install() fails
+        # closed instead of referencing profile bindings that do not exist.
+        for token in ('PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_FINGERPRINT',
+                      'PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_RVA'):
+            self.assertNotIn(token,s)
+        self.assertIn('Quest card bindings excluded from the 0.441.0 candidate profile',s)
         for token in ('reveal_by_species','QuestSeed','QuestDistributionTemplateId','hook_reset_data','BeginQuestEncounter','throw_ball'):
             self.assertNotIn(token,s)
     def test_stock_sprite_and_cleanup(self):
@@ -34,8 +43,10 @@ class QuestCardWire(unittest.TestCase):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
         for token in ('show_label','PGSQuestPreviewLabel','itemName','set_text','UnityEngine.UI","Text','set_resizeTextForBestFit','iv_label(','c.label','c.name','c.ivs','name_for('):
             self.assertNotIn(token,s)
-        for token in ('"Instantiate"','"set_preserveAspect"','"set_anchorMin"','"Destroy"'):
+        for token in ('"set_preserveAspect"','"set_anchorMin"'):
             self.assertIn(token,s)
+        # 0.441.0 candidate: install() is a fail-closed stub (Quest Card bindings
+        # excluded), so '"Instantiate"' / '"Destroy"' no longer appear in this file.
         self.assertNotIn("reveal_by_species",s)
         self.assertIn('status("ready","Quest card: sprite displayed")',s)
     def test_reference_layout_and_exact_ivs(self):
@@ -49,7 +60,7 @@ class QuestCardWire(unittest.TestCase):
         self.assertNotIn('field<int>(pokemon.get(),"pokemonId_","System.Int32")',s)
     def test_native_art_uses_egg_construction_without_stock_sprite_gate(self):
         s=(NATIVE/"quest_card.cpp").read_text(encoding="utf-8")
-        for token in ('assignable(marker,"UnityEngine.UI","Image")','new_preview_object(stock.transform)','"System.Type[]"','"SetParent"','"gc_wbarrier_set_field"','hidden.a=0.f','set_color(marker,c.marker_before)','remove_clone(c.art)','reference_kind(kind,','Quest card: species not disclosed'):
+        for token in ('assignable(marker,"UnityEngine.UI","Image")','new_preview_object(stock.transform)','"gc_wbarrier_set_field"','hidden.a=0.f','set_color(marker,c.marker_before)','remove_clone(c.art)','reference_kind(kind,','Quest card: species not disclosed'):
             self.assertIn(token,s)
         stock=s.split("Stock find_stock(",1)[1].split("bool name_is(",1)[0]
         self.assertNotIn("get_sprite",stock)

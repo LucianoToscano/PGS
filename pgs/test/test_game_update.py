@@ -135,9 +135,10 @@ class GameUpdateTests(unittest.TestCase):
         rendered = update.render((update.SCHEMA / 'catch_wait.h.in').read_text(), profile['modules']['catch_wait'], profile['bindings'])
         self.assertEqual(rendered, (ROOT / 'pgs/native/catch_wait_schema.h').read_text())
         tokens = re.sub(r'\s+', '', re.sub(r'//[^\n]*', '', rendered))
-        # Golden from the 0.437.0 bindings checked against signed game metadata/code.
+        # Golden from the 0.441.0 candidate bindings (unverified: verify-input has
+        # not passed with an authorized 0.441.0 input; see docs/GAME_UPDATES.md).
         self.assertEqual(hashlib.sha256(tokens.encode()).hexdigest(),
-                         '618cfaa910d6256de61fb5a8fb4898294de89a4e3507f08e04453c09ee9ea292')
+                         '6818c65a4570df521aa1c9aa959b4603af54afc87505ce28bb3d3f9dd05f395a')
 
 
 if __name__ == '__main__':

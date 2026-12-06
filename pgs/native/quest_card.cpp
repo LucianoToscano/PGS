@@ -489,35 +489,15 @@ void hook_do_update(void *self,void *data,const void *info){
  catch(...){forget(self);fault("native failure");}
 }
 void install(){
- const auto *api=static_cast<const PGS_MetaApi*>(pgs_runtime_metadata_api(1));
- require(api&&api->validate_method&&boot.module_base,"metadata API");
- require(boot.runtime.gchandle_new&&boot.runtime.gchandle_new_weakref&&boot.runtime.gchandle_get_target&&boot.runtime.gchandle_free,"GC handles");
- reward_class=class_of("Niantic.Holoholo.Quests","QuestRewardItem");
- static const uint8_t bytes[]=PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_FINGERPRINT;
- static_assert(sizeof(bytes)==24,"24-byte prologue");
- PGS_MetaMethodQuery q{};q.version=1;q.size=sizeof(q);q.owner=reward_class;q.name="DoUpdate";
- q.return_type="System.Void";q.return_match=PGS_MD_MATCH_EXACT;q.param_count=1;
- q.expected_code=static_cast<const char*>(boot.module_base)+PGS_GAME_QUEST_CARD_CPP_REWARD_DO_UPDATE_RVA;
- q.prologue=bytes;q.prologue_len=sizeof(bytes);
- PGS_MetaMethodResult r{};const int rc=api->validate_method(&q,&r);
- static std::string why;why="DoUpdate metadata (code "+std::to_string(rc)+")";require(rc==0&&r.code,why.c_str());
- const void *type=fn<const void*(*)(const void*,unsigned)>(exp("method_get_param"))(r.method,0);
- require(type&&!fn<bool(*)(const void*)>(exp("type_is_byref"))(type)&&fn<int(*)(const void*)>(exp("type_get_type"))(type)==0x12,"Data reference ABI");
- data_class=fn<void*(*)(const void*)>(boot.meta.class_from_type)(type);
- require(data_class&&!fn<bool(*)(void*)>(exp("class_is_valuetype"))(data_class)&&
-  fn<void*(*)(void*)>(exp("class_get_declaring_type"))(data_class)==reward_class&&
-  std::strcmp(fn<const char*(*)(void*)>(exp("class_get_name"))(data_class),"Data")==0,"QuestRewardItem.Data");
- new_game_object=instance_overload("GameObject",".ctor","System.String","System.Type[]");
- set_parent=instance_overload("Transform","SetParent","UnityEngine.Transform","System.Boolean");
- marker_get_component=instance_overload("Component","GetComponent","System.Type");
- instantiate_grass=object_overload("Instantiate","UnityEngine.Object","UnityEngine.Transform");
- destroy_object=object_overload("Destroy","UnityEngine.Object");
- require(new_game_object&&set_parent&&marker_get_component&&instantiate_grass&&destroy_object&&boot.runtime.array_new&&boot.runtime.object_new,"preview art construction");
- // No second hook: there is no partial two-hook install and the real MethodInfo is forwarded.
- void *orig=nullptr;const int hr=pgs_hook(const_cast<void*>(r.code),reinterpret_cast<void*>(hook_do_update),&orig);
- if(orig)original_update.store(reinterpret_cast<Update>(orig),std::memory_order_release);
- require(hr==0&&orig,"DoUpdate hook");
- installed.store(true,std::memory_order_release);status("ready","Quest card preview ready");
+ // 0.441.0 candidate: quest_card_cpp has no upstream equivalent and its 0.439.0
+ // RVAs/fingerprints were NOT carried forward, so the profile has no Quest Card
+ // bindings. The DoUpdate hook cannot be fingerprint-validated without them, so
+ // install fails closed here; tick() reports "Quest card preview unavailable"
+ // instead of hooking against stale addresses. See docs/GAME_UPDATES.md.
+ // To re-enable: restore the fingerprint-validated install (validate the
+ // QuestRewardItem.DoUpdate method by its profile RVA + 24-byte prologue)
+ // once the Quest Card bindings are verified against an authorized 0.441.0 input.
+ require(false,"Quest card bindings excluded from the 0.441.0 candidate profile");
 }
 } // namespace
 

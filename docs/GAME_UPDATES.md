@@ -1,9 +1,21 @@
 # Updating the supported game version
 
 The version-specific native binding values live in
-`pgs/native/schema/game/0.439.0.json`; `current.json` selects the profile.
+`pgs/native/schema/game/0.441.0.json`; `current.json` selects the profile.
 Update that profile, then regenerate. Do not hand-edit generated headers or the
 derived `routes.json` and `gifts.json` files.
+
+> **CANDIDATO NÃO VERIFICADO — 0.441.0 (2026-12-06, Lote 0).** The 0.441.0
+> profile was built from the upstream PGRazor v0.3.13 reference profile
+> (`pgr_` → `pgs_` symbol rename, proven by reproducing the 0.439.0 PGS
+> profile from the upstream 0.439.0 profile). `verify-input` has **not**
+> passed with an authorized Niantic-signed 0.441.0 input: no authorized input
+> was available, so the pinned `input_sha256` is an upstream reference, not a
+> PGS-verified hash. Compatibility is **not** declared, issue #237 stays open,
+> and device acceptance (E5) is pending. `quest_card_cpp` (PGS-only, 10
+> entries) is **excluded** from the candidate — its 0.439.0 RVAs/fingerprints
+> were not carried forward — and `pgs/native/quest_card.cpp` `install()` fails
+> closed until those bindings are verified against an authorized input.
 
 The profile contains input identity, method RVAs, field offsets, obfuscated names,
 and checked code fingerprints. Entries are grouped by their consuming module and

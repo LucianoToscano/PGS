@@ -1,4 +1,4 @@
-"""Neutral metadata validation and checked 0.437.0 generated-table parity."""
+"""Neutral metadata validation and checked 0.441.0 candidate generated-table parity."""
 import copy
 import hashlib
 import importlib.util
@@ -23,7 +23,8 @@ GIFTS = generator('native_gift_schema')
 
 
 def body_digest(text):
-    # Recorded from the 0.437.0 tables checked against signed game metadata/code.
+    # Recorded from the 0.441.0 candidate tables (unverified: verify-input has not
+    # passed with an authorized 0.441.0 input; see docs/GAME_UPDATES.md).
     # Excludes only whole-line comments; all C++ tables, row comments, indices,
     # declarations, ordering, byte values and literal types remain covered.
     body = '\n'.join(line for line in text.splitlines() if not line.startswith('//')) + '\n'
@@ -35,22 +36,22 @@ class NativeSchemaTests(unittest.TestCase):
         self.routes = json.loads(ROUTES.SOURCE.read_text(encoding='utf-8'))
         self.gifts = json.loads(GIFTS.SOURCE.read_text(encoding='utf-8'))
 
-    def test_routes_exact_game435_tables(self):
+    def test_routes_exact_game441_tables(self):
         source = json.dumps(self.routes)
         classes, indices, fields, methods = ROUTES.parse(source)
         self.assertEqual((len(classes), len(fields), len(methods)), (15, 24, 18))
         self.assertEqual(list(indices.values()), list(range(15)))
         output = ROUTES.render(source)
-        self.assertEqual(body_digest(output), 'c34e80c122356469b31633bafb4dbc1f10cceb8c57c413569d4fe26dbe3cee30')
+        self.assertEqual(body_digest(output), 'a2b34494c24bdb60397196a6fa427e67ed60d6493ff23aeee18d617b922c7052')
         # read_text normalizes line endings so a CRLF checkout of the LF
         # header still matches; raw bytes would differ under core.autocrlf.
         self.assertEqual(output, ROUTES.OUTPUT.read_text(encoding='utf-8'))
 
-    def test_gifts_exact_game435_tables(self):
+    def test_gifts_exact_game441_tables(self):
         values = GIFTS.parse(json.dumps(self.gifts))
         self.assertEqual((len(values['GIFT_TYPES']), len(values['GIFT_CODE'])), (11, 36))
         output = GIFTS.render(values)
-        self.assertEqual(body_digest(output), 'a46cdbaa271de2c1aa7a17629a8fe9e9afc2460457553b0ba9466dfede09ad52')
+        self.assertEqual(body_digest(output), '7ade6b5375c736e007a898c9594efd95e5178d2e38da28cf3721765fea31d488')
         self.assertEqual(output, GIFTS.OUTPUT.read_text(encoding='utf-8'))
 
     def test_production_inputs_are_neutral_json(self):

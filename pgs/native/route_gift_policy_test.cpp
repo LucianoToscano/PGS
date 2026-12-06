@@ -22,6 +22,17 @@ int main() {
         assert(!parse_config(bad, uint32_t(__builtin_strlen(bad)), on) && !on);
     }
 
+    RouteWindow route;
+    assert(!route.allow(0,true,false));
+    assert(route.allow(100,true,true));
+    assert(!route.allow(101,false,false));
+    assert(route.allow(180099,true,false));
+    assert(!route.allow(180100,true,false));
+    assert(route.allow(200000,true,true));
+    assert(!route.allow(199999,true,false));
+    assert(route.allow(300000,true,true));
+    route.reset();assert(!route.allow(300001,true,false));
+
     // Only an encounter with a gift exchange and no Pokemon trade is helped.
     const int gift[] = {0, YESNO, GIFT, END};
     const int trade[] = {0, YESNO, TRADE, END};

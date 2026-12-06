@@ -26,6 +26,9 @@ struct Failure {const char *where;};
 void require(bool ok,const char *where){if(!ok)throw Failure{where};}
 template<class F>F fn(void *p){require(p,"missing runtime export");return reinterpret_cast<F>(p);}
 PgsBootBinding boot{};
+const PgsSharedMetadataOutput *md=nullptr;
+pgs_route_gift::RouteWindow route_window;
+uint64_t exchange_counter=0,exchange_id=0,starting_at=0;
 uint64_t owner=0;bool busy=false,ready=false,installed=false;
 std::atomic<bool> faulted{false};
 uint64_t clock_ms(){timespec t{};clock_gettime(CLOCK_BOOTTIME,&t);return uint64_t(t.tv_sec)*1000+t.tv_nsec/1000000;}
@@ -66,7 +69,12 @@ int enum_literal(void *k,const char *name){void *f=fn<void*(*)(void*,const char*
 
 const PgsRuntimeTransportApi *transport(){return static_cast<const PgsRuntimeTransportApi*>(pgs_runtime_transport_api(1));}
 void event(const std::string &json){auto tr=transport();if(!tr||!tr->emit)return;PgsRuntimeTransportString s[]={{"route-gift",10},{json.c_str(),uint32_t(json.size())}};tr->emit(19,nullptr,0,s,2);}
-void status(const char *phase,const std::string &message){event(std::string("{\"phase\":\"")+phase+"\",\"message\":\""+message+"\"}");}
+std::string quote(const std::string &s){std::string out="\"";for(char c:s){if(c=='"'||c=='\\')out+='\\';out+=(c>=32&&c<127)?c:'?';}return out+"\"";}
+void status(const char *phase,const std::string &message){
+ event(std::string("{\"phase\":")+quote(phase)+",\"exchange\":"+std::to_string(exchange_id)+",\"message\":"+quote(message)+"}");
+}
+void clear_exchange(){exchange_id=0;starting_at=0;}
+void new_exchange(uint64_t now){exchange_id=++exchange_counter;starting_at=now;}
 bool configured(){
  auto tr=transport();if(!tr||!tr->sample||!tr->get_string)return false;PGSRuntimeTransportSample a{};
  if(tr->sample(&a)||!a.snapshot_fresh||a.fault)return false;
@@ -185,10 +193,32 @@ void *style_method(void *stop_class){
  }
  require(m,"stop style method");return m;
 }
+// Resolve through the game's dependency container, using the same handles as other PGS modules.
+// A missing service or unreadable Boolean is unknown, not permission to scan indefinitely.
+bool route_recent(uint64_t now){
+ bool known=false,following=false;
+ try{
+  using namespace pgs_shared_meta;
+  if(!md||md->optional[OPT_ITEMS_LOOKUP]!=PGS_SHARED_OPT_AVAILABLE)return false;
+  auto handle=[](unsigned i){require(md->opt_handles[i],"route dependency metadata");return const_cast<void*>(md->opt_handles[i]);};
+  auto type_object=[](void *k){return fn<void*(*)(void*)>(exp("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(k));};
+  Root map_type(type_object(handle(H_IL_MAP)));void *a[]={map_type.get()};
+  Root map(invoke(handle(H_IL_FIND_M),nullptr,a));if(!map)return false;
+  Root container(invoke(handle(H_IL_CONTAINER_M),map.get()));if(!container)return false;
+  Root contract(type_object(cls("Niantic.Holoholo.Routes","IRouteConsumptionService")));void *b[]={contract.get()};
+  Root svc(invoke(handle(H_IL_RESOLVE_M),container.get(),b));if(!svc)return false;
+  void *getter=method(klass(svc.get()),"get_IsConsumingRoute",0);
+  require(typename_of(fn<void*(*)(void*)>(boot.meta.method_get_return_type)(getter))=="System.Boolean","route state return");
+  Root value(invoke(getter,svc.get()));require(value&&klass(value.get())==cls("System","Boolean"),"route state Boolean");
+  following=unbox<bool>(value.get());known=true;
+ }catch(const Failure&){}
+ return route_window.allow(now,known,following);
+}
 bool try_start(uint64_t now){
  using namespace pgs_route_gift;
  if(now-last_start_scan<2000||!map_ready())return false;
  last_start_scan=now;
+ if(!route_recent(now))return false;
  void *stop_class=cls("Niantic.Holoholo.Pokestop","MapPokestop");
  static void *find=nullptr;if(!find)find=method(cls("UnityEngine","Object"),"FindObjectsOfType",1);
  void *type=fn<void*(*)(void*)>(exp("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(stop_class));
@@ -201,6 +231,7 @@ bool try_start(uint64_t now){
   Root proto(call(helper.get(),"get_NpcEncounterProto"));if(!proto)continue;
   std::string steps;if(classify_proto(proto.get(),steps)!=ENC_GIFT)continue;
   const std::string id=text(read<void*>(proto.get(),field_info(klass(proto.get()),"EncounterId")));
+  if(id.empty())continue;
   auto seen=tapped.find(id);if(seen!=tapped.end()&&(seen->second==kDone||now-seen->second<60000))continue;
   const char *why=nullptr;
   if(!unbox<bool>(call(stop.get(),"get_IsPlayerInRange")))why="out of range";
@@ -212,9 +243,12 @@ bool try_start(uint64_t now){
    if(key!=last_skip){last_skip=key;event(std::string("{\"phase\":\"waiting\",\"reason\":\"")+why+"\"}");}
    continue;
   }
-  tapped[id]=now;last_tapped=id;
-  void *tap_args[]={nullptr,nullptr};call(stop.get(),"OnTap",2,tap_args);
+  // Recheck the short transport lease before invoking the game's existing tap path.
+  if(!configured())return false;
+  if(tapped.size()>=2048)tapped.clear();
+  tapped[id]=now;last_tapped=id;new_exchange(now);
   status("starting","Starting Mateo's gift exchange");
+  void *tap_args[]={nullptr,nullptr};call(stop.get(),"OnTap",2,tap_args);
   return true;
  }
  return false;
@@ -223,18 +257,34 @@ bool try_start(uint64_t now){
 void step(uint64_t now){
  using namespace pgs_route_gift;
  void *state=target(state_handle);
- if(st.active&&(state_exited||!state)){
+ if(st.active&&(state_exited||!state||seen_serial!=state_serial)){
   if(st.presses[SC_SEND]&&!last_tapped.empty())tapped[last_tapped]=kDone;
-  status("finished",st.presses[SC_SEND]?"Gift exchange with Mateo finished":"Mateo's encounter ended");
-  st.end();reported_give_up=false;
+  // An exit is not a successful exchange unless both one-time buttons were attempted;
+  // route completion itself still requires a fresh server snapshot.
+  if(!st.gave_up&&st.presses[SC_SEND]&&st.presses[SC_OPEN])
+   status("finished","Mateo's encounter closed after the exchange");
+  else status("stopped","Mateo's encounter ended before exchange completion");
+  st.end();reported_give_up=false;clear_exchange();last_tapped.clear();
  }
  if(state&&!state_exited&&seen_serial!=state_serial){
   seen_serial=state_serial;std::string steps;
   const EncounterKind kind=classify(state,steps);
   event(std::string("{\"phase\":\"encounter\",\"gift\":")+(kind==ENC_GIFT?"true":"false")+",\"steps\":["+steps+"]}");
-  if(kind==ENC_GIFT){st.begin(int64_t(now));status("exchanging","Exchanging gifts with Mateo");}
+  if(kind==ENC_GIFT){
+   void *proto=read<void*>(state,field_of_type(klass(state),"Holoholo.Rpc.NpcEncounterProto"));
+   std::string id=proto?text(read<void*>(proto,field_info(klass(proto),"EncounterId"))):std::string{};
+   if(exchange_id&&(id.empty()||id!=last_tapped)){status("stopped","Mateo encounter changed");clear_exchange();}
+   if(!exchange_id)new_exchange(now);
+   last_tapped=id;starting_at=0;st.begin(int64_t(now));status("exchanging","Exchanging gifts with Mateo");
+  }else if(exchange_id){status("stopped","A different encounter opened");clear_exchange();last_tapped.clear();}
  }
- if(!st.active){if(!state||state_exited)try_start(now);return;}
+ if(!st.active){
+  if(exchange_id){
+   if(now>=starting_at&&now-starting_at>=10000){status("stopped","Mateo encounter did not open");clear_exchange();last_tapped.clear();}
+   else return;
+  }
+  if(!state||state_exited)try_start(now);return;
+ }
  if(now-last_scan<250)return;last_scan=now;
  static const char *const names[SC_COUNT][2]={
   {"Niantic.Holoholo.UI.Conversations","NpcDialogueGuiController"},
@@ -247,21 +297,27 @@ void step(uint64_t now){
  const Action act=decide(st,true,open,int64_t(now));
  if(act!=ACT_NONE){
   void *screen=target(screens[act]);
-  try{if(screen&&alive(screen))call(screen,buttons[act]);event(std::string("{\"phase\":\"pressed\",\"button\":\"")+buttons[act]+"\"}");}
-  catch(const Failure &f){event(std::string("{\"phase\":\"press-failed\",\"button\":\"")+buttons[act]+"\",\"why\":\""+f.where+"\"}");}
+  try{if(screen&&alive(screen)&&configured())call(screen,buttons[act]);else{st.gave_up=true;st.why="Mateo screen or permission changed";}event(std::string("{\"phase\":\"pressed\",\"button\":\"")+buttons[act]+"\"}");}
+  catch(const Failure &f){st.gave_up=true;st.why="Mateo button failed";event(std::string("{\"phase\":\"press-failed\",\"button\":")+quote(buttons[act])+",\"why\":"+quote(f.where)+"}");}
  }
  for(auto &h:screens)unroot(h);
  if(st.gave_up&&!reported_give_up){reported_give_up=true;status("stopped",st.why);}
 }
 }  // namespace
 
-void pgs_route_gift_tick(uint64_t tid,const PgsSharedMetadataOutput *){
+void pgs_route_gift_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata){
  if(busy||!tid||tid!=uint64_t(gettid())||faulted.load(std::memory_order_acquire))return;
  if(owner&&owner!=tid)return;
  struct Guard{Guard(){busy=true;}~Guard(){busy=false;}}guard;
- owner=tid;
+ owner=tid;md=metadata;
  const bool on=configured();
- if(!on){if(st.active){st.end();status("off","Mateo gift exchange turned off");}return;}
+ if(!on){
+  if(st.active||exchange_id)status("off","Mateo gift exchange turned off");
+  st.end();clear_exchange();route_window.reset();last_tapped.clear();reported_give_up=false;
+  // Do not replay a screen from a previous authorization.
+  seen_serial=state_serial;
+  return;
+ }
  try{
   if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);require(api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
   if(!installed){install();status("ready","Mateo gift exchange ready");}
@@ -269,4 +325,4 @@ void pgs_route_gift_tick(uint64_t tid,const PgsSharedMetadataOutput *){
  }catch(const Failure &f){faulted.store(true,std::memory_order_release);st.end();status("error",std::string("Mateo gift exchange stopped: ")+f.where);}
  catch(...){faulted.store(true,std::memory_order_release);st.end();status("error","Mateo gift exchange stopped: native failure");}
 }
-void pgs_route_gift_stop(){st.end();}
+void pgs_route_gift_stop(){st.end();clear_exchange();route_window.reset();last_tapped.clear();seen_serial=state_serial;}

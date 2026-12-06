@@ -56,6 +56,7 @@ void pgs_trainer_privacy_stop(uint64_t tid);
 #include "remote_gym.h"
 #include "gift_batch.h"
 #include "dailies.h"
+#include "pokemon_dump.h"
 #include "auto_raid.h"
 #include "auto_rocket.h"
 #include "auto_max.h"
@@ -2617,6 +2618,7 @@ static int api_tick(uint64_t proven_tid) {
     pgs_session_stats_tick(os_tid, &g_md);
     pgs_route_gift_tick(os_tid, &g_md);
   }
+  pgs_pokemon_dump_tick(os_tid, &g_md);
   pgs_storage_iv_tick(os_tid, &g_md);
   pgs_egg_preview_tick(os_tid, &g_md);
   if(pgs_native_artwork_tick)pgs_native_artwork_tick(os_tid,&g_md);
@@ -2664,6 +2666,7 @@ static int api_stop(uint64_t proven_tid) {
   if (!tid || (proven_tid && proven_tid != tid)) return PGS_EH_RETRY;
   g_stopped = true;
   if (tid != 0) {
+    pgs_pokemon_dump_stop();
     pgs_trainer_privacy_stop(tid);
     pgs_auto_raid_stop(tid);
     pgs_auto_rocket_stop(tid);

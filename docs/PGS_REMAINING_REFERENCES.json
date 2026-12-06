@@ -3,9 +3,9 @@
   "tracked_files": 2466,
   "text_files": 1381,
   "remaining_files": 1275,
-  "remaining_occurrences": 36640,
+  "remaining_occurrences": 36645,
   "remaining_by_category": {
-    "documentation": 3682,
+    "documentation": 3687,
     "java": 145,
     "javascript": 9,
     "legal": 6,
@@ -265,12 +265,12 @@
     {
       "path": "README.md",
       "category": "documentation",
-      "occurrences": 43
+      "occurrences": 45
     },
     {
       "path": "README.pt-BR.md",
       "category": "documentation",
-      "occurrences": 44
+      "occurrences": 47
     },
     {
       "path": "SECURITY.md",

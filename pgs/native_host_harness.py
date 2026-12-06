@@ -15,7 +15,7 @@ import tempfile
 NATIVE = Path(__file__).resolve().parent / 'native'
 HOST_TESTS = (
     'auto_raid_policy', 'auto_rocket_policy', 'batch_evolution_policy',
-    'buddy_emotion_policy', 'gym_repeat', 'incense_guard_policy',
+    'buddy_emotion_policy', 'gym_repeat', 'incense_guard_policy', 'dailies_policy',
     'pvp_rank', 'remote_gym_policy', 'research_policy', 'route_gift_policy',
     'runtime_diag', 'shiny_scan_policy', 'smart_encounter_validation',
     'auto_throw_controller', 'map_auto_throw_controller',

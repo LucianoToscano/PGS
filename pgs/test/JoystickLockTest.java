@@ -204,7 +204,7 @@ public final class JoystickLockTest {
 
     private static void testPassiveReleasePreservesIdleAndDestination() {
         MotionEngine e=new MotionEngine();e.position(0,0);e.enabled=true;e.speed(5);
-        e.setIdleWalking(true);e.setIdleWalkingAllowed(true);e.step(3.1);
+        e.setIdleWalking(true);e.setIdleWalkingAllowed(true);for(int i=0;i<32;i++)e.step(0.1);
         check(e.idleWalkingActive(),"idle active before opening a menu");
         double latitude=e.latitude,longitude=e.longitude;
         JoystickLock.State s=new JoystickLock.State();

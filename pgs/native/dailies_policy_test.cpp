@@ -49,6 +49,10 @@ int main() {
     megas[1].id = 2; megas[1].rested_ms = 900;
     megas[2].id = 3; megas[2].rested_ms = 5000; megas[2].cost = 40;   // not rested enough to be free
     assert(pick_mega(megas) == 1);
+    megas[1].level = 3; assert(pick_mega(megas) == 0);
+    megas[1].level = 4; assert(pick_mega(megas) == 0);
+    megas[1].level = 2; assert(pick_mega(megas) == 1);
+    megas[1].level = 0; assert(pick_mega(megas) == 1); // legacy/unknown profile
     megas[1].deployed = true; assert(pick_mega(megas) == 0);
     megas[0].cooldown = true; assert(pick_mega(megas) == -1);
 

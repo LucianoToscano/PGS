@@ -1,6 +1,6 @@
 # Lote 10 · revisão da v0.3.14
 
-[Tag 8dcd262](https://github.com/jpitty03/PGRazor/releases/tag/v0.3.14). A base desta PR é a `main` (`dda8f810`, após os merges de #261, #241 e #247); o conteúdo do Lote 9 já está na base e foi preservado em `dailies.cpp` junto com o pacing `FlowPace` deste lote. A Central #578 acompanha as tarefas diárias, #78/#79/#520 os presentes, #44/#113 a localização real e #320 a homologação. A #576 trata especificamente da sincronização opcional de localização entre contas. Os favoritos deste lote usam apenas o armazenamento local.
+[Tag 8dcd262](https://github.com/jpitty03/PGRazor/releases/tag/v0.3.14). A base desta PR é a `main` (`6ebbf4bd`, após os merges de #261, #241, #247 e #244); o conteúdo do Lote 9 já está na base e foi preservado em `dailies.cpp` junto com o pacing `FlowPace` deste lote. A Central #578 acompanha as tarefas diárias, #78/#79/#520 os presentes, #44/#113 a localização real e #320 a homologação. A #576 trata especificamente da sincronização opcional de localização entre contas. Os favoritos deste lote usam apenas o armazenamento local.
 
 | Item | Código e evidência em simulação | Aparelho |
 | --- | --- | --- |

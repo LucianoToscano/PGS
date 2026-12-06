@@ -3,13 +3,13 @@
   "tracked_files": 2461,
   "text_files": 1376,
   "remaining_files": 1270,
-  "remaining_occurrences": 36613,
+  "remaining_occurrences": 36645,
   "remaining_by_category": {
     "documentation": 3685,
     "java": 146,
     "javascript": 9,
     "legal": 6,
-    "native": 26565,
+    "native": 26597,
     "other": 3807,
     "release_history": 61,
     "tests": 1565,
@@ -1870,7 +1870,7 @@
     {
       "path": "pgs/native/gym_repeat.cpp",
       "category": "native",
-      "occurrences": 80
+      "occurrences": 81
     },
     {
       "path": "pgs/native/gym_repeat.h",
@@ -2570,7 +2570,7 @@
     {
       "path": "pgs/native/routes_host.cpp",
       "category": "native",
-      "occurrences": 419
+      "occurrences": 420
     },
     {
       "path": "pgs/native/routes_host.h",
@@ -2935,12 +2935,12 @@
     {
       "path": "pgs/native/smart_catch.cpp",
       "category": "native",
-      "occurrences": 97
+      "occurrences": 109
     },
     {
       "path": "pgs/native/smart_catch.h",
       "category": "native",
-      "occurrences": 87
+      "occurrences": 95
     },
     {
       "path": "pgs/native/smart_catch_binding.cpp",
@@ -2965,7 +2965,7 @@
     {
       "path": "pgs/native/smart_catch_test.cpp",
       "category": "native",
-      "occurrences": 179
+      "occurrences": 189
     },
     {
       "path": "pgs/native/smart_encounter_validation.h",
@@ -6370,11 +6370,11 @@
   ],
   "abbreviations": {
     "remaining_files": 687,
-    "remaining_occurrences": 27398,
+    "remaining_occurrences": 27431,
     "by_form": {
-      "camelcase": 6083,
-      "lowercase": 4439,
-      "uppercase": 16876
+      "camelcase": 6089,
+      "lowercase": 4457,
+      "uppercase": 16885
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -8559,11 +8559,11 @@
       },
       {
         "path": "pgs/native/gym_repeat.cpp",
-        "occurrences": 65,
+        "occurrences": 67,
         "by_form": {
-          "camelcase": 12,
+          "camelcase": 13,
           "lowercase": 11,
-          "uppercase": 42
+          "uppercase": 43
         }
       },
       {
@@ -9722,11 +9722,11 @@
       },
       {
         "path": "pgs/native/routes_host.cpp",
-        "occurrences": 402,
+        "occurrences": 403,
         "by_form": {
           "camelcase": 90,
           "lowercase": 13,
-          "uppercase": 299
+          "uppercase": 300
         }
       },
       {
@@ -10334,20 +10334,20 @@
       },
       {
         "path": "pgs/native/smart_catch.cpp",
-        "occurrences": 96,
+        "occurrences": 108,
         "by_form": {
-          "camelcase": 18,
-          "lowercase": 25,
-          "uppercase": 53
+          "camelcase": 21,
+          "lowercase": 30,
+          "uppercase": 57
         }
       },
       {
         "path": "pgs/native/smart_catch.h",
-        "occurrences": 87,
+        "occurrences": 95,
         "by_form": {
-          "camelcase": 14,
-          "lowercase": 20,
-          "uppercase": 53
+          "camelcase": 16,
+          "lowercase": 23,
+          "uppercase": 56
         }
       },
       {
@@ -10388,10 +10388,10 @@
       },
       {
         "path": "pgs/native/smart_catch_test.cpp",
-        "occurrences": 174,
+        "occurrences": 184,
         "by_form": {
           "camelcase": 15,
-          "lowercase": 129,
+          "lowercase": 139,
           "uppercase": 30
         }
       },

@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2416,
-  "text_files": 1331,
-  "remaining_files": 1225,
-  "remaining_occurrences": 34855,
+  "tracked_files": 2414,
+  "text_files": 1329,
+  "remaining_files": 1224,
+  "remaining_occurrences": 34898,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26507,
-    "other": 3756,
+    "native": 26560,
+    "other": 3743,
     "release_history": 61,
-    "tests": 1551,
+    "tests": 1554,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -23,24 +23,9 @@
       "occurrences": 3
     },
     {
-      "path": ".github/CODEOWNERS",
-      "category": "other",
-      "occurrences": 1
-    },
-    {
       "path": ".github/FUNDING.yml",
       "category": "other",
       "occurrences": 2
-    },
-    {
-      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
-      "category": "other",
-      "occurrences": 3
-    },
-    {
-      "path": ".github/ISSUE_TEMPLATE/feature_request.md",
-      "category": "other",
-      "occurrences": 3
     },
     {
       "path": ".github/pull_request_template.md",
@@ -271,11 +256,6 @@
       "path": "README.pt-BR.md",
       "category": "documentation",
       "occurrences": 44
-    },
-    {
-      "path": "SECURITY.md",
-      "category": "other",
-      "occurrences": 10
     },
     {
       "path": "THIRD_PARTY.md",
@@ -1585,7 +1565,7 @@
     {
       "path": "pgs/native/encounter_host.cpp",
       "category": "native",
-      "occurrences": 538
+      "occurrences": 540
     },
     {
       "path": "pgs/native/encounter_host.h",
@@ -2048,9 +2028,14 @@
       "occurrences": 4
     },
     {
+      "path": "pgs/native/pokemon_dump.cpp",
+      "category": "native",
+      "occurrences": 42
+    },
+    {
       "path": "pgs/native/pokemon_dump.h",
       "category": "native",
-      "occurrences": 12
+      "occurrences": 16
     },
     {
       "path": "pgs/native/pokemon_dump_test.cpp",
@@ -2300,7 +2285,7 @@
     {
       "path": "pgs/native/route_gift.cpp",
       "category": "native",
-      "occurrences": 37
+      "occurrences": 42
     },
     {
       "path": "pgs/native/route_gift.h",
@@ -4108,6 +4093,16 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/src/dev/pgs/PokemonDumpArchive.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/PokemonDumpSettings.java",
+      "category": "other",
+      "occurrences": 3
+    },
+    {
       "path": "pgs/src/dev/pgs/PokemonOptionFilter.java",
       "category": "other",
       "occurrences": 1
@@ -5105,7 +5100,7 @@
     {
       "path": "pgs/test/test_control_java.py",
       "category": "tests",
-      "occurrences": 68
+      "occurrences": 70
     },
     {
       "path": "pgs/test/test_dex_location_rewrite.py",
@@ -5415,7 +5410,7 @@
     {
       "path": "pgs/test/test_pokemon_dump_java.py",
       "category": "tests",
-      "occurrences": 3
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_pokemon_option_filter_java.py",
@@ -6144,12 +6139,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 641,
-    "remaining_occurrences": 26991,
+    "remaining_files": 642,
+    "remaining_occurrences": 27039,
     "by_form": {
-      "camelcase": 6067,
-      "lowercase": 4373,
-      "uppercase": 16551
+      "camelcase": 6080,
+      "lowercase": 4397,
+      "uppercase": 16562
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -7868,10 +7863,10 @@
       },
       {
         "path": "pgs/native/encounter_host.cpp",
-        "occurrences": 520,
+        "occurrences": 522,
         "by_form": {
           "camelcase": 109,
-          "lowercase": 144,
+          "lowercase": 146,
           "uppercase": 267
         }
       },
@@ -8639,11 +8634,20 @@
         }
       },
       {
-        "path": "pgs/native/pokemon_dump.h",
-        "occurrences": 12,
+        "path": "pgs/native/pokemon_dump.cpp",
+        "occurrences": 38,
         "by_form": {
-          "camelcase": 2,
-          "lowercase": 10
+          "camelcase": 10,
+          "lowercase": 18,
+          "uppercase": 10
+        }
+      },
+      {
+        "path": "pgs/native/pokemon_dump.h",
+        "occurrences": 16,
+        "by_form": {
+          "camelcase": 4,
+          "lowercase": 12
         }
       },
       {
@@ -9047,11 +9051,11 @@
       },
       {
         "path": "pgs/native/route_gift.cpp",
-        "occurrences": 30,
+        "occurrences": 34,
         "by_form": {
-          "camelcase": 6,
-          "lowercase": 18,
-          "uppercase": 6
+          "camelcase": 7,
+          "lowercase": 20,
+          "uppercase": 7
         }
       },
       {

@@ -158,6 +158,7 @@ struct Session {
  // STAMP
  std::string quest_template;
  // LEADER
+ TrainingResultPoll result_poll;
  int lstage=0,hub_tries=0,submits=0,taps=0,charged=0;uint64_t lstage_ms=0,last_tap=0,fast_ms=0,charge_ms=0,status_ms=0,league_ms=0,flow_ms=0;bool stuck_logged=false,charge_check=false;
  Root charge_display;void *shield_modal_seen=nullptr;int shields=0;std::string leader,league,seen;std::vector<std::string> tried_leagues;
 };
@@ -763,7 +764,7 @@ void leader_step(){
   return;
  }
  if(session.lstage==L_BATTLE){
-  if(screen(cls("Niantic.Holoholo.Combat.Resolution","CombatResolveGuiController"),true)){
+  if(session.result_poll.due(now) && screen(cls("Niantic.Holoholo.Combat.Resolution","CombatResolveGuiController"),true)){
    diag("battle over: "+std::to_string(session.taps)+" fast taps, "+std::to_string(session.charged)+" charged attacks, "+std::to_string(session.shields)+" shields");
    status("running","Battle over");leader_stage(L_RESOLVE,now);return;
   }

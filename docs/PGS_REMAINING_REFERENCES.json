@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2458,
-  "text_files": 1373,
+  "tracked_files": 2459,
+  "text_files": 1374,
   "remaining_files": 1268,
-  "remaining_occurrences": 36586,
+  "remaining_occurrences": 36588,
   "remaining_by_category": {
-    "documentation": 3687,
+    "documentation": 3683,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26555,
-    "other": 3800,
+    "other": 3806,
     "release_history": 61,
     "tests": 1554,
     "workflows": 769
@@ -220,12 +220,12 @@
     {
       "path": "CHANGELOG.md",
       "category": "other",
-      "occurrences": 15
+      "occurrences": 16
     },
     {
       "path": "CHANGELOG.pt-BR.md",
       "category": "other",
-      "occurrences": 11
+      "occurrences": 12
     },
     {
       "path": "CONTRIBUTING.md",
@@ -300,12 +300,12 @@
     {
       "path": "docs/PGS-MANUAL.en.md",
       "category": "documentation",
-      "occurrences": 372
+      "occurrences": 370
     },
     {
       "path": "docs/PGS-MANUAL.md",
       "category": "documentation",
-      "occurrences": 380
+      "occurrences": 378
     },
     {
       "path": "docs/PGS_AUTO_BACKUP.md",
@@ -6045,7 +6045,7 @@
     {
       "path": "tools/pgs_branding_audit.py",
       "category": "other",
-      "occurrences": 52
+      "occurrences": 56
     },
     {
       "path": "tools/pgs_build_request.py",
@@ -6746,20 +6746,20 @@
       },
       {
         "path": "docs/PGS-MANUAL.en.md",
-        "occurrences": 57,
+        "occurrences": 56,
         "by_form": {
           "camelcase": 1,
           "lowercase": 7,
-          "uppercase": 49
+          "uppercase": 48
         }
       },
       {
         "path": "docs/PGS-MANUAL.md",
-        "occurrences": 62,
+        "occurrences": 61,
         "by_form": {
           "camelcase": 1,
           "lowercase": 7,
-          "uppercase": 54
+          "uppercase": 53
         }
       },
       {
@@ -6955,9 +6955,9 @@
       },
       {
         "path": "docs/manual/en/03-versoes-releases.md",
-        "occurrences": 6,
+        "occurrences": 7,
         "by_form": {
-          "uppercase": 6
+          "uppercase": 7
         }
       },
       {
@@ -7094,9 +7094,9 @@
       },
       {
         "path": "docs/manual/pt/03-versoes-releases.md",
-        "occurrences": 6,
+        "occurrences": 7,
         "by_form": {
-          "uppercase": 6
+          "uppercase": 7
         }
       },
       {

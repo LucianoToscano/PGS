@@ -19,6 +19,10 @@ Este registro acompanha **somente** as versões do PGS. Os documentos histórico
 - Limita consultas de prontidão do mapa à cadência de descoberta; um novo bloqueio tem seu próprio prazo, sem herdar o tempo de busca anterior.
 - Skip Cutscenes restaura a tela de recompensas quando outra janela assume a entrada. Fixtures de regressão cobrem essas situações; não há alegação de teste físico ou medição de FPS.
 
+## PGS v0.0.19
+
+As [notas da versão](docs/releases/v0.0.19.md) registram a publicação no atualizador e os comprovantes de compilação. A homologação dos recursos em aparelho tem registro próprio.
+
 ## v0.0.7 — 30/11/2026
 
 - Integração da origem v0.3.9, Auto Max, Tour de Poképaradas, gatilhos VGP+, trava direcional, Ovo da Sorte de amizade, contador de encontros, fundo IV, recuperação, cooldown e categorias de automação.

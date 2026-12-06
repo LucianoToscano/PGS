@@ -58,3 +58,9 @@ Os guias são abertos no site por `?guide=<id>` (ex.: `lucianotoscano.github.io/
 - Total indexado: **37 guias**. A contagem do inventário (~30 guias) era uma estimativa anterior; os 37 `ids` acima são a lista da fase 1.
 - Nem toda funcionalidade tem guia: o Shiny Scanner (experimental, verificação de shinies em 80 m sem capturar) e o Spawn Booster (experimental, 80 m) são descritos no conteúdo do site (`content.en.js`), mas não têm `id` próprio nesta lista. Se ganharem guia no site, entram aqui na revisão seguinte.
 - Divergências de conteúdo entre o guia do site e o comportamento real (por exemplo, o guia `pgs-root` dizer "não lançado" enquanto o FAQ do site cita ativos Root na v0.0.19) são registradas na seção correspondente (09), não resolvidas por esta seção.
+
+### Modo de bolso e menu rápido
+
+Com o modo de bolso ligado, cobrir o sensor por meio segundo abre uma janela preta em tela cheia. Toque nela ou descubra o sensor para voltar. Um toque mantém a tela disponível até o sensor ser descoberto. O brilho e as barras da janela do jogo são preservados. O teste de uso em aparelho está pendente.
+
+O menu rápido já oferece **Enviar e abrir presentes** e **Capturar somente shinies**. Cada entrada pode ser ocultada e reordenada nas configurações. O treino do líder consulta o resultado no máximo uma vez por segundo.

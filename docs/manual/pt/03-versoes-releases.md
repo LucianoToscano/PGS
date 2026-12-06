@@ -12,7 +12,7 @@ substitui os outros:
 | Eixo | Exemplo | O que identifica |
 |---|---|---|
 | **PGS** (`v0.0.x`) | v0.0.19 (pública) | A linha própria do projeto. É o número do release e do atualizador. |
-| **Upstream** (`v0.2.x` / `v0.3.x`) | v0.3.11, v0.2.5 | A base PGRazor integrada. As notas v0.2.0–v0.2.5 em `docs/releases/` são notas **upstream**, não releases PGS. |
+| **Upstream** (`v0.2.x` / `v0.3.x`) | v0.3.11, v0.2.5 | A base jpitty03/PGRazor integrada. As notas v0.2.0–v0.2.5 em `docs/releases/` são notas **upstream**, não releases PGS. |
 | **Jogo-base** (`0.439.0`) | 0.439.0 | A versão do Pokémon GO sobre a qual o PGS é construído. |
 
 Regras de leitura: a versão visível do PGS não equivale à versão do
@@ -31,7 +31,7 @@ release tem de ter um código maior do que o anterior (ver secção 4).
   a aceitação completa em aparelho ainda está pendente.
 - **Candidata v0.0.20:** código Android 2026111628, verificada a partir dos recibos mas **não testada em aparelho** e **não publicada**. Foi pedida uma substituição por uma nova candidata v0.0.20 com o código 2026111629 — também não é release pública. Não existe nota de release para v0.0.20, v0.0.21, v0.0.22 nem v0.0.23 em nenhuma pasta de releases.
 
-> **Conflito resolvido aqui:** o README do repositório anuncia v0.0.7 como "latest public release" e o CHANGELOG para em v0.0.7 como última publicada. Ambos estão desatualizados: a versão pública correta é **v0.0.19**, conforme `pgs/VERSION`, a tabela de base de `docs/en/BUILDING.md`, a política de atualização (`docs/`) e os registos de publicação v0.0.8–v0.0.19 em `docs/PGS_AUTO_BUILD.md`. Este manual adota v0.0.19 e não repete v0.0.7 como versão atual. O README e o CHANGELOG precisam de ser corrigidos na origem; o mesmo vale para o site, que se contradiz internamente (o conteúdo diz v0.0.19 e os textos de UI dizem v0.0.7).
+A versão pública registrada no README e no changelog é **v{{PGS_PUBLIC_VERSION}}**. O README identifica **v{{PGS_INTERNAL_VERSION}}** como candidata interna. As evidências de uma versão anterior continuam nas respectivas notas.
 
 ## Histórico resumido — PGS v0.0.1 → v0.0.19
 

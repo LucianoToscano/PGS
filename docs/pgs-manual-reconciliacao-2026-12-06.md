@@ -111,7 +111,7 @@ remoção com stubs.
 |---|---|
 | **Divergência** | O PGS já tem `ProximityPocketMode.java` próprio; o upstream v0.3.13 traz outra implementação (PR #38). |
 | **Decisão** | Não portar às cegas; a §11 regista paridade a verificar. |
-| **Evidência** | Auditoria PGRazor 2026-12-06. |
+| **Evidência** | Auditoria jpitty03/PGRazor 2026-12-06. |
 | **Onde ficou** | §11. |
 
 ## R-13 — Arquivo Mestre / BDPG / Central só no Drive

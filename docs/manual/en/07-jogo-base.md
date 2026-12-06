@@ -82,6 +82,6 @@ They also run via `tools/check.py` in CI. The workflow runs offline tests on PRs
 ## Status of 0.441.0 — being ported, NOT supported
 
 - **0.441.0 is not compatible with PGS.** There are zero occurrences of `0.441.0` in repository files (verified in Lot 0); issue **#237** is the only record, and it lives outside the `.md` files.
-- Upstream PGRazor v0.3.13 already updated to 0.441.0 (commit `ef0bc217`). That commit changes bindings: the Unity player moves from W to X, `InventoryGuiContext` gains a 6th argument, gift/Pokeball offsets change, and the friend-request dialog appears in Auto-Raid.
+- Upstream jpitty03/PGRazor v0.3.13 already updated to 0.441.0 (commit `ef0bc217`). That commit changes bindings: the Unity player moves from W to X, `InventoryGuiContext` gains a 6th argument, gift/Pokeball offsets change, and the friend-request dialog appears in Auto-Raid.
 - **Lot 0 (port 0.439.0 → 0.441.0): blocked at step 1, awaiting authorized input.** Updating the base to 0.441.0 was authorized on 2026-12-06, but no authorized 0.441.0 input is available in any accessible source (the `build-inputs` draft is not listable, there is no local input and no public asset). Preparation is complete in `~/workspace/pgs-pgrazor-lotes/lote-0-4410/` (port plan, candidate profile notes, draft PR, execution status); 588 bindings change from 0.439.0 to 0.441.0.
 - Until Lot 0 is complete and a release declares the new base game, **0.439.0 remains the only supported version**. Do not update the game on your main device.

@@ -23,13 +23,13 @@ The detailed guides for each feature (about 30 guides — map, catching, VGP+, M
 - **It is not the game.** PGS depends on one specific Pokémon GO version as its base game (see Section 0 and Section 3). Changing the base game requires a verified port; a newer game version does not automatically work with PGS.
 - **It is not affiliated with the game's publisher.** PGS is an independent project. Pokémon GO and its assets are not covered by the project's MIT license.
 - **It does not guarantee server-side outcomes or freedom from account restrictions.** Experimental features depend on the game version and the environment. Constant teleporting, for example, raises the risk of an account warning or ban — the CHANGELOG itself recommends using an alt account for the Shundo Sniper.
-- **It is not a replacement for the upstream project.** PGS is built on upstream work (PGRazor) and keeps compatibility with its controls, native libraries, Java/JNI symbols, and saved preference keys, so that updates preserve user data.
+- **It is not a replacement for the upstream project.** PGS is built on upstream work (jpitty03/PGRazor) and keeps compatibility with its controls, native libraries, Java/JNI symbols, and saved preference keys, so that updates preserve user data.
 
 ## Related projects
 
 | Project / piece | Relationship to PGS |
 |---|---|
-| **PGRazor (upstream)** | The code base from which PGS derives its controls. Upstream integrations are tracked by version (v0.3.9, v0.3.10, v0.3.11 and later) and by inclusion lots — see Section 11. |
+| **jpitty03/PGRazor (upstream)** | The code base from which PGS derives its controls. Upstream integrations are tracked by version (v0.3.9, v0.3.10, v0.3.11 and later) and by inclusion lots — see Section 11. |
 | **PGBR** | An earlier project, being migrated into PGS (see Master File, below). |
 | **PokeSearch** | An earlier project, being migrated into PGS. |
 | **PvPPokeGo** | An earlier project, being migrated into PGS. |

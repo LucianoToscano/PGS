@@ -70,7 +70,7 @@ SECTIONS = [
     ("08-funcionalidades", "8", "Funcionalidades", "Features"),
     ("09-root-zygisk", "9", "Root e Zygisk", "Root and Zygisk"),
     ("10-idiomas", "10", "Idiomas e traduções", "Languages and translations"),
-    ("11-upstream", "11", "Upstream (PGRazor)", "Upstream (PGRazor)"),
+    ("11-upstream", "11", "Upstream", "Upstream"),
     ("12-riscos-seguranca-legal", "12", "Riscos, segurança e legal", "Risks, security and legal"),
     ("13-contribuir-governanca", "13", "Contribuir e governança", "Contribute and governance"),
     ("14-manutencao", "14", "Manutenção", "Maintenance"),

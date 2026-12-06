@@ -11,7 +11,7 @@ Anyone reading the repository meets three different numbers — and none of them
 | Axis | Example | What it identifies |
 |---|---|---|
 | **PGS** (`v0.0.x`) | v0.0.19 (public) | The project's own line. It is the release number and the updater's number. |
-| **Upstream** (`v0.2.x` / `v0.3.x`) | v0.3.11, v0.2.5 | The integrated PGRazor base. The v0.2.0–v0.2.5 notes in `docs/releases/` are **upstream** notes, not PGS releases. |
+| **Upstream** (`v0.2.x` / `v0.3.x`) | v0.3.11, v0.2.5 | The integrated jpitty03/PGRazor base. The v0.2.0–v0.2.5 notes in `docs/releases/` are **upstream** notes, not PGS releases. |
 | **Base game** (`0.439.0`) | 0.439.0 | The Pokémon GO version PGS is built on. |
 
 Reading rules: the visible PGS version is not the base game version and does not replace the Android `versionCode`. The Android `versionCode` is a fourth, monotonic number that prevents regressions: each release must have a higher code than the previous one (see Section 4).
@@ -22,7 +22,7 @@ Reading rules: the visible PGS version is not the base game version and does not
 - **Internal (not public):** v0.0.23, in homologation. It exists as a private candidate (request in `build-request.json`; signed private draft, `versionCode` 2026111632), but it is **not** a public release: there is no v0.0.20–v0.0.23 tag, no v0.0.23 release note on main, and full on-device acceptance is still pending.
 - **v0.0.20 candidate:** Android code 2026111628, verified from its receipts but **not device-tested** and **not published**. A replacement v0.0.20 candidate with code 2026111629 was requested — also not a public release. There is no release note for v0.0.20, v0.0.21, v0.0.22, or v0.0.23 in any releases folder.
 
-> **Conflict resolved here:** the repository README announces v0.0.7 as the "latest public release" and the CHANGELOG stops at v0.0.7 as the last published version. Both are out of date: the correct public version is **v0.0.19**, per `pgs/VERSION`, the baseline table in `docs/en/BUILDING.md`, the update policy (`docs/`), and the v0.0.8–v0.0.19 publication records in `docs/PGS_AUTO_BUILD.md`. This manual adopts v0.0.19 and does not repeat v0.0.7 as the current version. The README and CHANGELOG need to be fixed at the source; the same applies to the website, which contradicts itself internally (its content says v0.0.19 and its UI strings say v0.0.7).
+The README and changelog record **v{{PGS_PUBLIC_VERSION}}** as the public release. The README identifies **v{{PGS_INTERNAL_VERSION}}** as the internal candidate. Earlier acceptance records remain in their respective release notes.
 
 ## Summary history — PGS v0.0.1 → v0.0.19
 

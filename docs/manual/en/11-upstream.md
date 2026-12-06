@@ -1,4 +1,4 @@
-# 11 — Upstream (PGRazor): integration policy
+# 11 — Upstream (jpitty03/PGRazor): integration policy
 
 - **Owner:** Luciano Toscano
 - **Last review:** 2026-12-06

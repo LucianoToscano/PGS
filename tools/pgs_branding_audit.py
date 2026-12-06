@@ -132,9 +132,9 @@ def legacy_inventory():
         ("NPSummers", "-Aureal"),
         ("hugoalves6", "_Pokematrix"),
     )
-    external_names = re.compile(r"(?<![\\w-])(?:" + "|".join(
+    external_names = re.compile(r"(?<![\w-])(?:" + "|".join(
         re.escape(owner + "/") + pattern.pattern + re.escape(suffix)
-        for owner, suffix in external_repositories) + r")(?![\\w-])", re.IGNORECASE)
+        for owner, suffix in external_repositories) + r")(?![\w-])", re.IGNORECASE)
     external_allowed = {}
     for path, data in index_blobs(ROOT, tracked):
         if b"\x00" in data:
@@ -153,10 +153,17 @@ def legacy_inventory():
                                       for row in sources) == 1)
             except (KeyError, TypeError, ValueError):
                 provider_exact = False
-        if path in ("docs/PGS_COMMUNITY_REVIEW.md", "docs/PGS_FORK_INVENTORY.json",
-                    "docs/PGS_POCKET_MODE_544.md") and count:
-            if not pattern.search(external_names.sub("", source)):
-                external_allowed[path] = (count, "verified external repository names in historical provenance")
+        history_doc = (path in {"docs/PGS_COMMUNITY_REVIEW.md", "docs/PGS_FORK_INVENTORY.json",
+                                "docs/PGS_POCKET_MODE_544.md", "docs/PGS-MANUAL.md", "docs/PGS-MANUAL.en.md",
+                                "docs/pgs-manual-reconciliacao-2026-12-06.md"}
+                       or re.fullmatch(r"docs/manual/(en|pt)/[a-z0-9-]+\.md", path)
+                       or re.fullmatch(r"docs/engineering/upstream-lotes/lote-[0-9]+\.md", path))
+        if history_doc and count:
+            remainder = external_names.sub("", source)
+            # The original audit notebook location is cited by the manual in both languages.
+            remainder = remainder.replace("~/workspace/pgs-" + pattern.pattern + "-lotes/lote-0-4410", "")
+            if not pattern.search(remainder):
+                external_allowed[path] = (count, "verified external attribution or original audit path")
         if count:
             files.append({"path": path, "occurrences": count})
     names = [path for path in sorted(tracked) if pattern.search(path)]

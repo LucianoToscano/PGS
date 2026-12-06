@@ -19,7 +19,7 @@
 - 8. Funcionalidades
 - 9. Root e Zygisk
 - 10. Idiomas e traduções
-- 11. Upstream (PGRazor)
+- 11. Upstream
 - 12. Riscos, segurança e legal
 - 13. Contribuir e governança
 - 14. Manutenção
@@ -170,7 +170,7 @@ na secção 8; não os copia, para não criar uma segunda cópia divergente.
   de aviso ou banimento da conta — o próprio CHANGELOG recomenda o uso
   de uma conta alternativa para o Shundo Sniper.
 - **Não é um substituto do projeto original (upstream).** O PGS é
-  construído sobre o trabalho upstream (PGRazor) e mantém compatibilidade
+  construído sobre o trabalho upstream (jpitty03/PGRazor) e mantém compatibilidade
   com os seus controles, bibliotecas nativas, símbolos Java/JNI e chaves
   de preferências salvas, para que as atualizações preservem os dados
   do utilizador.
@@ -179,7 +179,7 @@ na secção 8; não os copia, para não criar uma segunda cópia divergente.
 
 | Projeto / peça | Relação com o PGS |
 |---|---|
-| **PGRazor (upstream)** | Base de código da qual o PGS deriva os controles. As integrações upstream são acompanhadas por versão (v0.3.9, v0.3.10, v0.3.11 e seguintes) e por lotes de inclusão — ver secção 11. |
+| **jpitty03/PGRazor (upstream)** | Base de código da qual o PGS deriva os controles. As integrações upstream são acompanhadas por versão (v0.3.9, v0.3.10, v0.3.11 e seguintes) e por lotes de inclusão — ver secção 11. |
 | **PGBR** | Projeto anterior, em migração para dentro do PGS (ver Arquivo Mestre, abaixo). |
 | **PokeSearch** | Projeto anterior, em migração para dentro do PGS. |
 | **PvPPokeGo** | Projeto anterior, em migração para dentro do PGS. |
@@ -358,7 +358,7 @@ substitui os outros:
 | Eixo | Exemplo | O que identifica |
 |---|---|---|
 | **PGS** (`v0.0.x`) | v0.0.19 (pública) | A linha própria do projeto. É o número do release e do atualizador. |
-| **Upstream** (`v0.2.x` / `v0.3.x`) | v0.3.11, v0.2.5 | A base PGRazor integrada. As notas v0.2.0–v0.2.5 em `docs/releases/` são notas **upstream**, não releases PGS. |
+| **Upstream** (`v0.2.x` / `v0.3.x`) | v0.3.11, v0.2.5 | A base jpitty03/PGRazor integrada. As notas v0.2.0–v0.2.5 em `docs/releases/` são notas **upstream**, não releases PGS. |
 | **Jogo-base** (`0.439.0`) | 0.439.0 | A versão do Pokémon GO sobre a qual o PGS é construído. |
 
 Regras de leitura: a versão visível do PGS não equivale à versão do
@@ -377,7 +377,7 @@ release tem de ter um código maior do que o anterior (ver secção 4).
   a aceitação completa em aparelho ainda está pendente.
 - **Candidata v0.0.20:** código Android 2026111628, verificada a partir dos recibos mas **não testada em aparelho** e **não publicada**. Foi pedida uma substituição por uma nova candidata v0.0.20 com o código 2026111629 — também não é release pública. Não existe nota de release para v0.0.20, v0.0.21, v0.0.22 nem v0.0.23 em nenhuma pasta de releases.
 
-> **Conflito resolvido aqui:** o README do repositório anuncia v0.0.7 como "latest public release" e o CHANGELOG para em v0.0.7 como última publicada. Ambos estão desatualizados: a versão pública correta é **v0.0.19**, conforme `pgs/VERSION`, a tabela de base de `docs/en/BUILDING.md`, a política de atualização (`docs/`) e os registos de publicação v0.0.8–v0.0.19 em `docs/PGS_AUTO_BUILD.md`. Este manual adota v0.0.19 e não repete v0.0.7 como versão atual. O README e o CHANGELOG precisam de ser corrigidos na origem; o mesmo vale para o site, que se contradiz internamente (o conteúdo diz v0.0.19 e os textos de UI dizem v0.0.7).
+A versão pública registrada no README e no changelog é **v0.0.19**. O README identifica **v0.0.23** como candidata interna. As evidências de uma versão anterior continuam nas respectivas notas.
 
 ## Histórico resumido — PGS v0.0.1 → v0.0.19
 
@@ -776,7 +776,7 @@ Também são executados por `tools/check.py` na CI. O workflow executa testes of
 ## Estado do 0.441.0 — em port, NÃO suportado
 
 - **0.441.0 não é compatível com o PGS.** Não há nenhuma ocorrência de `0.441.0` nos arquivos do repositório (verificado no Lote 0); a issue **#237** é o único registro, e vive fora dos `.md`.
-- O upstream PGRazor v0.3.13 já atualizou para 0.441.0 (commit `ef0bc217`). Esse commit muda bindings: o jogador Unity passa de W para X, o `InventoryGuiContext` ganha um 6º argumento, os offsets de gift/Pokeball mudam e o diálogo de friend-request aparece no Auto-Raid.
+- O upstream jpitty03/PGRazor v0.3.13 já atualizou para 0.441.0 (commit `ef0bc217`). Esse commit muda bindings: o jogador Unity passa de W para X, o `InventoryGuiContext` ganha um 6º argumento, os offsets de gift/Pokeball mudam e o diálogo de friend-request aparece no Auto-Raid.
 - **Lote 0 (port 0.439.0 → 0.441.0): bloqueado no passo 1, aguardando insumo autorizado.** A atualização da base para 0.441.0 foi autorizada em 2026-12-06, mas nenhum insumo 0.441.0 autorizado está disponível em fonte acessível (o rascunho `build-inputs` não é listável, não há insumo local nem asset público). A preparação está completa em `~/workspace/pgs-pgrazor-lotes/lote-0-4410/` (plano de port, notas de perfil candidato, rascunho de PR, status de execução); 588 bindings mudam de 0.439.0 para 0.441.0.
 - Até que o Lote 0 seja concluído e uma release declare o novo jogo-base, **0.439.0 continua sendo a única versão suportada**. Não atualize o jogo no aparelho principal.
 
@@ -838,6 +838,12 @@ Os guias são abertos no site por `?guide=<id>` (ex.: `lucianotoscano.github.io/
 - Total indexado: **37 guias**. A contagem do inventário (~30 guias) era uma estimativa anterior; os 37 `ids` acima são a lista da fase 1.
 - Nem toda funcionalidade tem guia: o Shiny Scanner (experimental, verificação de shinies em 80 m sem capturar) e o Spawn Booster (experimental, 80 m) são descritos no conteúdo do site (`content.en.js`), mas não têm `id` próprio nesta lista. Se ganharem guia no site, entram aqui na revisão seguinte.
 - Divergências de conteúdo entre o guia do site e o comportamento real (por exemplo, o guia `pgs-root` dizer "não lançado" enquanto o FAQ do site cita ativos Root na v0.0.19) são registradas na seção correspondente (09), não resolvidas por esta seção.
+
+### Modo de bolso e menu rápido
+
+Com o modo de bolso ligado, cobrir o sensor por meio segundo abre uma janela preta em tela cheia. Toque nela ou descubra o sensor para voltar. Um toque mantém a tela disponível até o sensor ser descoberto. O brilho e as barras da janela do jogo são preservados. O teste de uso em aparelho está pendente.
+
+O menu rápido já oferece **Enviar e abrir presentes** e **Capturar somente shinies**. Cada entrada pode ser ocultada e reordenada nas configurações. O treino do líder consulta o resultado no máximo uma vez por segundo.
 
 ---
 
@@ -1025,7 +1031,7 @@ observadas em um dispositivo; testes sem dispositivo não substituem essas obser
 
 ---
 
-# 11 — Upstream (PGRazor): política de integração
+# 11 — Upstream (jpitty03/PGRazor): política de integração
 
 
 ## Princípios
@@ -1557,7 +1563,7 @@ na fusão do CHANGELOG (inventário §3.4).
 
 A revisão cobriu a origem upstream v0.3.8 (`1106592a…`), compatível com o
 perfil Pokémon GO 0.439.0 / 2026111602, consultando issues, PRs e forks
-públicos do PGRazor. As mudanças da rodada formam uma **candidata PGS**;
+públicos do jpitty03/PGRazor. As mudanças da rodada formam uma **candidata PGS**;
 não constituem uma nova versão oficial do PGS.
 
 | Inventário | Quantidade |

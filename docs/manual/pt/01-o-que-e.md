@@ -45,7 +45,7 @@ na secção 8; não os copia, para não criar uma segunda cópia divergente.
   de aviso ou banimento da conta — o próprio CHANGELOG recomenda o uso
   de uma conta alternativa para o Shundo Sniper.
 - **Não é um substituto do projeto original (upstream).** O PGS é
-  construído sobre o trabalho upstream (PGRazor) e mantém compatibilidade
+  construído sobre o trabalho upstream (jpitty03/PGRazor) e mantém compatibilidade
   com os seus controles, bibliotecas nativas, símbolos Java/JNI e chaves
   de preferências salvas, para que as atualizações preservem os dados
   do utilizador.
@@ -54,7 +54,7 @@ na secção 8; não os copia, para não criar uma segunda cópia divergente.
 
 | Projeto / peça | Relação com o PGS |
 |---|---|
-| **PGRazor (upstream)** | Base de código da qual o PGS deriva os controles. As integrações upstream são acompanhadas por versão (v0.3.9, v0.3.10, v0.3.11 e seguintes) e por lotes de inclusão — ver secção 11. |
+| **jpitty03/PGRazor (upstream)** | Base de código da qual o PGS deriva os controles. As integrações upstream são acompanhadas por versão (v0.3.9, v0.3.10, v0.3.11 e seguintes) e por lotes de inclusão — ver secção 11. |
 | **PGBR** | Projeto anterior, em migração para dentro do PGS (ver Arquivo Mestre, abaixo). |
 | **PokeSearch** | Projeto anterior, em migração para dentro do PGS. |
 | **PvPPokeGo** | Projeto anterior, em migração para dentro do PGS. |

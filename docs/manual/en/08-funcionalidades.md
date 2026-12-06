@@ -58,3 +58,9 @@ Guides open on the site via `?guide=<id>` (e.g. `lucianotoscano.github.io/PGS/?g
 - Total indexed: **37 guides**. The inventory count (~30 guides) was an earlier estimate; the 37 `ids` above are the phase-1 list.
 - Not every feature has a guide: Shiny Scanner (experimental, checking shinies within 80 m without catching) and Spawn Booster (experimental, 80 m) are described in the site content (`content.en.js`) but have no `id` of their own in this list. If they gain a site guide, they enter here at the next review.
 - Content divergences between the site guide and actual behavior (for example, the `pgs-root` guide saying "not released" while the site FAQ cites Root assets in v0.0.19) are recorded in the corresponding section (09), not resolved by this section.
+
+### Pocket mode and quick menu
+
+When pocket mode is enabled, covering the sensor for half a second opens a full-screen black window. Tap it or uncover the sensor to restore the display. Tapping keeps the display available until the sensor is uncovered. The game window retains its brightness and system bar settings. Device acceptance is pending.
+
+The quick menu already offers **Send & Open Gifts** and **Catch only shinies**. Each entry can be hidden or reordered in Settings. Team Leader training polls for the result at most once per second.

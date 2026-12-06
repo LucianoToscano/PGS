@@ -7,7 +7,7 @@
 ## Community review (27/11/2026)
 
 The review covered upstream origin v0.3.8 (`1106592a…`), compatible with
-the Pokémon GO 0.439.0 / 2026111602 profile, consulting public PGRazor
+the Pokémon GO 0.439.0 / 2026111602 profile, consulting public jpitty03/PGRazor
 issues, PRs, and forks. The changes in this round form a **PGS candidate**;
 they do not constitute a new official PGS version.
 

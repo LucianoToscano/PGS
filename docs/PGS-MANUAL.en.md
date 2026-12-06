@@ -19,7 +19,7 @@
 - 8. Features
 - 9. Root and Zygisk
 - 10. Languages and translations
-- 11. Upstream (PGRazor)
+- 11. Upstream
 - 12. Risks, security and legal
 - 13. Contribute and governance
 - 14. Maintenance
@@ -146,13 +146,13 @@ The detailed guides for each feature (about 30 guides — map, catching, VGP+, M
 - **It is not the game.** PGS depends on one specific Pokémon GO version as its base game (see Section 0 and Section 3). Changing the base game requires a verified port; a newer game version does not automatically work with PGS.
 - **It is not affiliated with the game's publisher.** PGS is an independent project. Pokémon GO and its assets are not covered by the project's MIT license.
 - **It does not guarantee server-side outcomes or freedom from account restrictions.** Experimental features depend on the game version and the environment. Constant teleporting, for example, raises the risk of an account warning or ban — the CHANGELOG itself recommends using an alt account for the Shundo Sniper.
-- **It is not a replacement for the upstream project.** PGS is built on upstream work (PGRazor) and keeps compatibility with its controls, native libraries, Java/JNI symbols, and saved preference keys, so that updates preserve user data.
+- **It is not a replacement for the upstream project.** PGS is built on upstream work (jpitty03/PGRazor) and keeps compatibility with its controls, native libraries, Java/JNI symbols, and saved preference keys, so that updates preserve user data.
 
 ## Related projects
 
 | Project / piece | Relationship to PGS |
 |---|---|
-| **PGRazor (upstream)** | The code base from which PGS derives its controls. Upstream integrations are tracked by version (v0.3.9, v0.3.10, v0.3.11 and later) and by inclusion lots — see Section 11. |
+| **jpitty03/PGRazor (upstream)** | The code base from which PGS derives its controls. Upstream integrations are tracked by version (v0.3.9, v0.3.10, v0.3.11 and later) and by inclusion lots — see Section 11. |
 | **PGBR** | An earlier project, being migrated into PGS (see Master File, below). |
 | **PokeSearch** | An earlier project, being migrated into PGS. |
 | **PvPPokeGo** | An earlier project, being migrated into PGS. |
@@ -257,7 +257,7 @@ Anyone reading the repository meets three different numbers — and none of them
 | Axis | Example | What it identifies |
 |---|---|---|
 | **PGS** (`v0.0.x`) | v0.0.19 (public) | The project's own line. It is the release number and the updater's number. |
-| **Upstream** (`v0.2.x` / `v0.3.x`) | v0.3.11, v0.2.5 | The integrated PGRazor base. The v0.2.0–v0.2.5 notes in `docs/releases/` are **upstream** notes, not PGS releases. |
+| **Upstream** (`v0.2.x` / `v0.3.x`) | v0.3.11, v0.2.5 | The integrated jpitty03/PGRazor base. The v0.2.0–v0.2.5 notes in `docs/releases/` are **upstream** notes, not PGS releases. |
 | **Base game** (`0.439.0`) | 0.439.0 | The Pokémon GO version PGS is built on. |
 
 Reading rules: the visible PGS version is not the base game version and does not replace the Android `versionCode`. The Android `versionCode` is a fourth, monotonic number that prevents regressions: each release must have a higher code than the previous one (see Section 4).
@@ -268,7 +268,7 @@ Reading rules: the visible PGS version is not the base game version and does not
 - **Internal (not public):** v0.0.23, in homologation. It exists as a private candidate (request in `build-request.json`; signed private draft, `versionCode` 2026111632), but it is **not** a public release: there is no v0.0.20–v0.0.23 tag, no v0.0.23 release note on main, and full on-device acceptance is still pending.
 - **v0.0.20 candidate:** Android code 2026111628, verified from its receipts but **not device-tested** and **not published**. A replacement v0.0.20 candidate with code 2026111629 was requested — also not a public release. There is no release note for v0.0.20, v0.0.21, v0.0.22, or v0.0.23 in any releases folder.
 
-> **Conflict resolved here:** the repository README announces v0.0.7 as the "latest public release" and the CHANGELOG stops at v0.0.7 as the last published version. Both are out of date: the correct public version is **v0.0.19**, per `pgs/VERSION`, the baseline table in `docs/en/BUILDING.md`, the update policy (`docs/`), and the v0.0.8–v0.0.19 publication records in `docs/PGS_AUTO_BUILD.md`. This manual adopts v0.0.19 and does not repeat v0.0.7 as the current version. The README and CHANGELOG need to be fixed at the source; the same applies to the website, which contradicts itself internally (its content says v0.0.19 and its UI strings say v0.0.7).
+The README and changelog record **v0.0.19** as the public release. The README identifies **v0.0.23** as the internal candidate. Earlier acceptance records remain in their respective release notes.
 
 ## Summary history — PGS v0.0.1 → v0.0.19
 
@@ -654,7 +654,7 @@ They also run via `tools/check.py` in CI. The workflow runs offline tests on PRs
 ## Status of 0.441.0 — being ported, NOT supported
 
 - **0.441.0 is not compatible with PGS.** There are zero occurrences of `0.441.0` in repository files (verified in Lot 0); issue **#237** is the only record, and it lives outside the `.md` files.
-- Upstream PGRazor v0.3.13 already updated to 0.441.0 (commit `ef0bc217`). That commit changes bindings: the Unity player moves from W to X, `InventoryGuiContext` gains a 6th argument, gift/Pokeball offsets change, and the friend-request dialog appears in Auto-Raid.
+- Upstream jpitty03/PGRazor v0.3.13 already updated to 0.441.0 (commit `ef0bc217`). That commit changes bindings: the Unity player moves from W to X, `InventoryGuiContext` gains a 6th argument, gift/Pokeball offsets change, and the friend-request dialog appears in Auto-Raid.
 - **Lot 0 (port 0.439.0 → 0.441.0): blocked at step 1, awaiting authorized input.** Updating the base to 0.441.0 was authorized on 2026-12-06, but no authorized 0.441.0 input is available in any accessible source (the `build-inputs` draft is not listable, there is no local input and no public asset). Preparation is complete in `~/workspace/pgs-pgrazor-lotes/lote-0-4410/` (port plan, candidate profile notes, draft PR, execution status); 588 bindings change from 0.439.0 to 0.441.0.
 - Until Lot 0 is complete and a release declares the new base game, **0.439.0 remains the only supported version**. Do not update the game on your main device.
 
@@ -716,6 +716,12 @@ Guides open on the site via `?guide=<id>` (e.g. `lucianotoscano.github.io/PGS/?g
 - Total indexed: **37 guides**. The inventory count (~30 guides) was an earlier estimate; the 37 `ids` above are the phase-1 list.
 - Not every feature has a guide: Shiny Scanner (experimental, checking shinies within 80 m without catching) and Spawn Booster (experimental, 80 m) are described in the site content (`content.en.js`) but have no `id` of their own in this list. If they gain a site guide, they enter here at the next review.
 - Content divergences between the site guide and actual behavior (for example, the `pgs-root` guide saying "not released" while the site FAQ cites Root assets in v0.0.19) are recorded in the corresponding section (09), not resolved by this section.
+
+### Pocket mode and quick menu
+
+When pocket mode is enabled, covering the sensor for half a second opens a full-screen black window. Tap it or uncover the sensor to restore the display. Tapping keeps the display available until the sensor is uncovered. The game window retains its brightness and system bar settings. Device acceptance is pending.
+
+The quick menu already offers **Send & Open Gifts** and **Catch only shinies**. Each entry can be hidden or reordered in Settings. Team Leader training polls for the result at most once per second.
 
 ---
 
@@ -897,7 +903,7 @@ The Android build and signing/packaging checks complement these tests. Installat
 
 ---
 
-# 11 — Upstream (PGRazor): integration policy
+# 11 — Upstream (jpitty03/PGRazor): integration policy
 
 - **Last review:** 2026-12-06
 
@@ -1372,7 +1378,7 @@ CHANGELOG merge (inventory §3.4).
 ## Community review (27/11/2026)
 
 The review covered upstream origin v0.3.8 (`1106592a…`), compatible with
-the Pokémon GO 0.439.0 / 2026111602 profile, consulting public PGRazor
+the Pokémon GO 0.439.0 / 2026111602 profile, consulting public jpitty03/PGRazor
 issues, PRs, and forks. The changes in this round form a **PGS candidate**;
 they do not constitute a new official PGS version.
 

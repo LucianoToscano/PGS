@@ -1,12 +1,14 @@
 package dev.pgs;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.Window;
@@ -19,11 +21,9 @@ final class ProximityPocketMode implements SensorEventListener {
     private final FrameLayout parent;
     private final SensorManager manager;
     private final Sensor sensor;
-    private final View cover;
+    private Dialog blackout;
     private final PocketModePolicy policy = new PocketModePolicy();
-    private boolean registered, attempted, shown, closed;
-    private float previousBrightness;
-    private boolean previousKeepScreenOn;
+    private boolean registered, attempted, closed;
 
     private static SensorManager manager(Context context) {
         try { return (SensorManager) context.getSystemService(Context.SENSOR_SERVICE); }
@@ -40,14 +40,6 @@ final class ProximityPocketMode implements SensorEventListener {
         this.parent = parent;
         manager = manager(activity);
         sensor = sensor(manager);
-        cover = new View(activity);
-        cover.setBackgroundColor(Color.BLACK);
-        cover.setVisibility(View.GONE);
-        cover.setClickable(true);
-        cover.setFocusable(false);
-        cover.setContentDescription(I18n.t("Cover the proximity sensor to dim the display. Uncover or tap to restore."));
-        cover.setOnClickListener(v -> { policy.dismiss(); apply(false); });
-        parent.addView(cover, new FrameLayout.LayoutParams(-1, -1));
     }
 
     void sync(boolean enabled) {
@@ -76,37 +68,49 @@ final class ProximityPocketMode implements SensorEventListener {
     }
 
     private void apply(boolean dim) {
-        if (shown == dim) return;
-        Window window = activity.getWindow();
-        if (window == null) { cover.setVisibility(View.GONE); shown = false; return; }
-        if (dim) {
-            WindowManager.LayoutParams lp = window.getAttributes();
-            previousBrightness = lp.screenBrightness;
-            previousKeepScreenOn = (lp.flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
-            shown = true; // rollback even if only part of the window mutation succeeds
-            try {
-                lp.screenBrightness = 0f;
-                window.setAttributes(lp);
-                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                cover.bringToFront();
-                cover.setVisibility(View.VISIBLE);
-            } catch (RuntimeException error) {
-                policy.dismiss();
-                apply(false);
+        if (!dim) {
+            Dialog dialog = blackout;
+            blackout = null;
+            if (dialog != null) {
+                try { dialog.dismiss(); } catch (IllegalArgumentException detached) { /* host closed */ }
             }
-        } else {
-            cover.setVisibility(View.GONE);
-            shown = false;
-            try {
-                WindowManager.LayoutParams lp = window.getAttributes();
-                if (lp.screenBrightness == 0f) {
-                    lp.screenBrightness = previousBrightness;
-                    window.setAttributes(lp);
-                }
-            } catch (RuntimeException ignored) { /* window may already be detached */ }
-            try {
-                if (!previousKeepScreenOn) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            } catch (RuntimeException ignored) { /* window may already be detached */ }
+            return;
+        }
+        if (blackout != null) return;
+        Dialog dialog = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        Window window = dialog.getWindow();
+        if (window == null) { policy.dismiss(); return; }
+
+        View cover = new View(activity);
+        cover.setBackgroundColor(Color.BLACK);
+        cover.setContentDescription(I18n.t("Cover the proximity sensor to dim the display. Uncover or tap to restore."));
+        cover.setOnClickListener(v -> { policy.dismiss(); apply(false); });
+        dialog.setContentView(cover);
+        dialog.setCancelable(false);
+
+        // A touchable, non-focusable window keeps the host's foreground/sensor gate valid.
+        // Dismissing it restores the host's original brightness and bar settings automatically.
+        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        WindowManager.LayoutParams layout = window.getAttributes();
+        layout.width = layout.height = WindowManager.LayoutParams.MATCH_PARENT;
+        layout.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF;
+        if (Build.VERSION.SDK_INT >= 28) {
+            layout.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        window.setAttributes(layout);
+        window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        blackout = dialog;
+        try {
+            dialog.show();
+        } catch (RuntimeException unavailable) {
+            policy.dismiss();
+            apply(false);
         }
     }
     private void stop() {
@@ -122,7 +126,5 @@ final class ProximityPocketMode implements SensorEventListener {
         if (closed) return;
         closed = true;
         stop();
-        cover.setOnClickListener(null);
-        parent.removeView(cover);
     }
 }

@@ -8,7 +8,7 @@
 
 A revisão cobriu a origem upstream v0.3.8 (`1106592a…`), compatível com o
 perfil Pokémon GO 0.439.0 / 2026111602, consultando issues, PRs e forks
-públicos do PGRazor. As mudanças da rodada formam uma **candidata PGS**;
+públicos do jpitty03/PGRazor. As mudanças da rodada formam uma **candidata PGS**;
 não constituem uma nova versão oficial do PGS.
 
 | Inventário | Quantidade |

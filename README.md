@@ -41,7 +41,9 @@ As of 2026-12-06, the owner provided a screenshot showing v0.0.23 and the settin
 3. Review `build-info.json`, `PGS.json` and the [v0.0.19 release notes](docs/releases/v0.0.19.md). CI and signed build passed; full physical-device acceptance is not established by the release notes.
 4. For Root, the same public release includes `PGS-Root.apk`, `PGS-Root-module.zip` and `root-build-info.json`. Check the assets against `SHA256SUMS.txt` and read the [Root guide](docs/ROOTED.md). Separate Root device tests remain unverified.
 
-Do not downgrade an installed newer internal candidate to the older public release. Do not mistake source archives or preview-only packages for a complete APK. Original build inputs must remain private. Previous v0.0.7 acceptance records are preserved in [its release notes](docs/releases/v0.0.7.md).
+Do not downgrade an installed newer internal candidate to the older public release. Do not mistake source archives or preview-only packages for a complete APK. Original build inputs must remain private.
+
+Previous v0.0.7 acceptance records are preserved in [its release notes](docs/releases/v0.0.7.md).
 
 ## Project automation
 

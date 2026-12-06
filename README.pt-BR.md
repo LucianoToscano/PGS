@@ -41,7 +41,9 @@ Em 06/12/2026, o responsável forneceu uma captura mostrando a v0.0.23 e o paine
 3. Consulte `build-info.json`, `PGS.json` e as [notas da v0.0.19](docs/releases/v0.0.19.md). CI e compilação assinada passaram; a homologação física integral não está comprovada pelas notas.
 4. Para Root, o mesmo release público inclui `PGS-Root.apk`, `PGS-Root-module.zip` e `root-build-info.json`. Confira os arquivos em `SHA256SUMS.txt` e consulte o [guia Root](docs/ROOTED.md). Testes Root separados em aparelho continuam sem comprovação.
 
-Não faça downgrade de uma candidata interna mais recente para a versão pública anterior. Não confunda arquivos de código-fonte ou pacotes de prévia com o APK completo. As entradas originais de compilação devem permanecer privadas. O histórico de aceite da v0.0.7 permanece preservado nas [notas daquela versão](docs/releases/v0.0.7.md).
+Não faça downgrade de uma candidata interna mais recente para a versão pública anterior. Não confunda arquivos de código-fonte ou pacotes de prévia com o APK completo. As entradas originais de compilação devem permanecer privadas.
+
+O histórico de aceite da v0.0.7 permanece preservado nas [notas daquela versão](docs/releases/v0.0.7.md).
 
 ## Automação do projeto
 

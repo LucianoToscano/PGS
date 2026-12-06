@@ -10,6 +10,10 @@
 
 - World map: the layer filters can be collapsed and reopened alongside search without resetting selected layers or hiding nearby-data status (Central #233). Android visual verification remains pending.
 
+## PGS v0.0.19
+
+The public updater release and its build receipts are documented in the [version notes](docs/releases/v0.0.19.md). Feature acceptance on a device is recorded separately.
+
 ## PGS v0.0.7 — published, 2026-11-30
 
 - Upstream v0.3.9 integrated: Auto Max, PokéStop Tour, VGP+ count triggers, joystick lock, friendship Lucky Egg, IV background, encounter counter, recovery and grouped automation updates.

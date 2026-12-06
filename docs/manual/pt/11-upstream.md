@@ -1,4 +1,4 @@
-# 11 — Upstream (PGRazor): política de integração
+# 11 — Upstream (jpitty03/PGRazor): política de integração
 
 - **Owner:** Luciano Toscano
 - **Última revisão:** 2026-12-06

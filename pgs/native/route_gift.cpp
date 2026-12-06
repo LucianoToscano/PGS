@@ -1,4 +1,5 @@
 #include "route_gift.h"
+#include "vgp_results.h"
 #include "route_gift_policy.h"
 #include "game_bindings.h"
 #include "hook_engine.h"
@@ -21,6 +22,9 @@
 // ExitState tell us which encounter is running; only one whose steps include a gift exchange and no
 // Pokemon trade is helped, so Team GO Rocket and other characters that share these screens are never
 // pressed. Each press is the screen's own button handler, made on the Unity owner thread.
+// With "Pin postcards for Vivillon medal" on, Mateo's postcard is pinned before his gift is opened (the
+// CreatePostcard request the game's own pin toggle makes on Open) and then deleted again, as Send & Open
+// Gifts does for friends' gifts: medal progress stays and the Postcard Book stays free.
 namespace {
 struct Failure {const char *where;};
 void require(bool ok,const char *where){if(!ok)throw Failure{where};}
@@ -75,11 +79,13 @@ void status(const char *phase,const std::string &message){
 }
 void clear_exchange(){exchange_id=0;starting_at=0;}
 void new_exchange(uint64_t now){exchange_id=++exchange_counter;starting_at=now;}
+bool pin_wanted=false;  // the config's pin flag, read with the enabled flag
 bool configured(){
  auto tr=transport();if(!tr||!tr->sample||!tr->get_string)return false;PGSRuntimeTransportSample a{};
  if(tr->sample(&a)||!a.snapshot_fresh||a.fault)return false;
- char s[16];uint32_t n=0;bool on=false;
- return tr->get_string(24,s,sizeof(s),&n)==0&&n<sizeof(s)&&pgs_route_gift::parse_config(s,n,on)&&on;
+ char s[16];uint32_t n=0;bool on=false,pin=false;
+ if(tr->get_string(24,s,sizeof(s),&n)!=0||n>=sizeof(s)||!pgs_route_gift::parse_config(s,n,on,pin)||!on)return false;
+ pin_wanted=pin;return true;
 }
 
 // --- Hooks: which NPC encounter is running ----------------------------------------------
@@ -113,6 +119,110 @@ void install(){
  installed=true;
 }
 
+// --- Pinning Mateo's postcard -------------------------------------------------------------
+std::string text(void *s);
+void *handle_of(unsigned id){require(md&&md->opt_handles[id],"shared metadata");return const_cast<void*>(md->opt_handles[id]);}
+void *type_object(void *k){return fn<void*(*)(void*)>(exp("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(k));}
+// A game service from the app's dependency container (the lookup Send & Open Gifts uses). Rooted; 0 if absent.
+uintptr_t service(const char *ns,const char *name){
+ using namespace pgs_shared_meta;
+ if(!md||md->optional[OPT_ITEMS_LOOKUP]!=PGS_SHARED_OPT_AVAILABLE)return 0;
+ Root type(type_object(handle_of(H_IL_MAP)));void *a[]={type.get()};Root map(invoke(handle_of(H_IL_FIND_M),nullptr,a));if(!map)return 0;
+ Root container(invoke(handle_of(H_IL_CONTAINER_M),map.get()));if(!container)return 0;
+ Root wanted(type_object(cls(ns,name)));void *b[]={wanted.get()};return root(invoke(handle_of(H_IL_RESOLVE_M),container.get(),b));
+}
+// The one-parameter overload of name whose parameter is the given type (DeletePostcards(String) vs List).
+void *method_with(void *k,const char *name,const char *param){
+ void *iter=nullptr,*found=nullptr;
+ while(void *m=fn<void*(*)(void*,void**)>(exp("class_get_methods"))(k,&iter)){
+  if(std::strcmp(fn<const char*(*)(void*)>(exp("method_get_name"))(m),name)||fn<unsigned(*)(void*)>(boot.meta.method_get_param_count)(m)!=1)continue;
+  if(typename_of(fn<void*(*)(void*,unsigned)>(exp("method_get_param"))(m,0))!=param)continue;
+  require(!found,name);found=m;
+ }
+ require(found,name);return found;
+}
+// Name of the enum literal held in o.<name> (Result codes, VivillonRegion).
+std::string enum_name(void *o,const char *name){
+ void *f=field_info(klass(o),name);void *k=fn<void*(*)(void*)>(boot.meta.class_from_type)(fn<void*(*)(void*)>(boot.meta.field_get_type)(f));
+ const int value=read<int>(o,f);void *iter=nullptr;
+ while(void *ef=fn<void*(*)(void*,void**)>(exp("class_get_fields"))(k,&iter)){
+  if((fn<int(*)(void*)>(boot.meta.field_get_flags)(ef)&0x8050)!=0x8050)continue;
+  int n=0;fn<void(*)(void*,void*)>(boot.runtime.field_static_get_value)(ef,&n);
+  if(n==value)return fn<const char*(*)(void*)>(exp("field_get_name"))(ef);
+ }
+ return "Unknown "+std::to_string(value);
+}
+enum PinStage{PIN_IDLE,PIN_CREATE,PIN_DELETE,PIN_DONE};
+PinStage pin_stage=PIN_IDLE;uintptr_t pin_promise=0;uint64_t pin_since=0;
+std::string pin_card;       // the postcard this exchange pinned, deleted again before the gift is opened
+std::string encounter_id;   // Mateo's encounter, from his encounter proto
+bool pending_finish=false,pending_finish_ok=false;
+std::string pending_finish_msg;
+void pin_reset(){unroot(pin_promise);pin_stage=PIN_IDLE;pin_card.clear();}
+void pin_event(const char *phase,const std::string &message){
+ std::string j=std::string("{\"phase\":")+quote(phase)+",\"message\":"+quote(message);
+ if(!encounter_id.empty())j+=",\"encounter\":"+quote(encounter_id);
+ event(j+"}");
+}
+void pin_request(void *svc,void *m,void **args,PinStage stage,uint64_t now){
+ pin_promise=root(invoke(m,svc,args));require(pin_promise!=0,"postcard request");pin_stage=stage;pin_since=now;
+}
+// Starts the next postcard request while his gift is on screen. True when one was started.
+bool pin_start(void *screen,uint64_t now){
+ if(pin_stage==PIN_DONE)return false;
+ Root svc;svc.h=service("Niantic.Holoholo.Collections","IPostcardCollectionService");
+ if(pin_stage==PIN_DELETE){
+  pin_stage=PIN_DONE;if(!svc||pin_card.empty())return false;
+  Root card(fn<void*(*)(const char*)>(boot.runtime.string_new)(pin_card.c_str()));void *args[]={card.get()};
+  pin_request(svc.get(),method_with(klass(svc.get()),"DeletePostcards","System.String"),args,PIN_DELETE,now);return true;
+ }
+ pin_stage=PIN_DONE;
+ void *details=read<void*>(screen,field_of_type(klass(screen),"Holoholo.Rpc.GiftBoxDetailsProto"));
+ if(!details){pin_event("pin-skipped","Mateo's gift has no postcard to pin");return false;}
+ Root keep(details);
+ if(!read<uint64_t>(details,field_info(klass(details),"GiftboxId"))){pin_event("pin-skipped","Mateo's gift has no postcard to pin");return false;}
+ if(!text(read<void*>(details,field_info(klass(details),"PinnedPostcardId"))).empty()){pin_event("pin-skipped","Mateo's postcard is already pinned");return false;}
+ if(read<bool>(details,field_info(klass(details),"IsSponsored")))return false;
+ if(!svc){pin_event("pin-failed","Postcard service unavailable");return false;}
+ // The game sends the gift NPC service's encounter id with this pin request; fall back to the proto's.
+ std::string id;
+ {Root npc;npc.h=service("Niantic.Holoholo.NpcEncounter","IGiftNpcService");if(npc)id=text(call(npc.get(),"get_EncounterId"));}
+ if(id.empty())id=encounter_id;
+ Root id_string(id.empty()?nullptr:fn<void*(*)(const char*)>(boot.runtime.string_new)(id.c_str()));
+ void *args[]={details,id_string.get(),nullptr};
+ pin_request(svc.get(),method(klass(svc.get()),"CreatePostcard",3),args,PIN_CREATE,now);
+ return true;
+}
+// Reads the outstanding postcard reply. True while it is still pending.
+bool pin_poll(uint64_t now){
+ auto api=static_cast<const PgsVgpResultsApi*>(pgs_vgp_results_api(1));require(api&&api->poll,"Promise observer unavailable");
+ PgsVgpResultsResult out{};const int rc=api->poll(target(pin_promise),1,owner,&out);
+ if(rc==PGS_VR_PENDING){
+  if(now-pin_since<20000)return true;
+  unroot(pin_promise);pin_stage=PIN_DONE;pin_event("pin-failed","No reply to the postcard request; not retried");return false;
+ }
+ unroot(pin_promise);Root result;result.h=rc==PGS_VR_DONE?out.value_handle:0;
+ const PinStage stage=pin_stage;pin_stage=PIN_DONE;
+ if(!result){pin_event("pin-failed","Postcard request rejected");return false;}
+ const char *type=stage==PIN_CREATE?"CreatePostcardOutProto":"DeletePostcardsOutProto";
+ require(klass(result.get())==cls("Holoholo.Rpc",type),"postcard reply identity");
+ const std::string reason=enum_name(result.get(),"Result");
+ if(stage==PIN_DELETE){pin_event("unpinned",reason=="Success"?"Pinned postcard deleted":"Pinned postcard kept: "+reason);pin_card.clear();return false;}
+ if(reason!="Success"){
+  pin_event("pin-failed",reason=="ErrorPostcardInventoryFull"?"Postcard Book is full; Mateo's postcard not pinned":"Mateo's postcard not pinned: "+reason);
+  return false;
+ }
+ std::string message="Mateo's postcard pinned";
+ void *card=read<void*>(result.get(),field_info(klass(result.get()),"Postcard"));
+ if(card){pin_card=text(read<void*>(card,field_info(klass(card),"PostcardId")));if(pin_card.find('?')!=std::string::npos)pin_card.clear();}
+ void *medal=read<void*>(result.get(),field_info(klass(result.get()),"ButterflyCollectorUpdatedRegion"));
+ if(medal)message+="; Vivillon "+enum_name(medal,"Region")+" "+std::to_string(read<int32_t>(medal,field_info(klass(medal),"Progress")))
+  +"/"+std::to_string(read<int32_t>(medal,field_info(klass(medal),"Goal")));
+ pin_event("pinned",message);
+ if(!pin_card.empty())pin_stage=PIN_DELETE;
+ return false;
+}
+
 // --- Encounter and screens ---------------------------------------------------------------
 pgs_route_gift::State st;
 uint64_t seen_serial=0;     // the encounter last classified
@@ -121,9 +231,11 @@ bool reported_give_up=false;
 
 // Event values of the encounter's steps, read from the game's own proto (no guessed numbers).
 pgs_route_gift::EncounterKind classify_proto(void *proto,std::string &steps);
-pgs_route_gift::EncounterKind classify(void *state,std::string &steps){
+pgs_route_gift::EncounterKind classify(void *state,std::string &steps,std::string &id){
  void *proto=read<void*>(state,field_of_type(klass(state),"Holoholo.Rpc.NpcEncounterProto"));
  if(!proto)return pgs_route_gift::ENC_OTHER;
+ Root keep(proto);
+ id=text(read<void*>(proto,field_info(klass(proto),"EncounterId")));
  return classify_proto(proto,steps);
 }
 pgs_route_gift::EncounterKind classify_proto(void *proto,std::string &steps){
@@ -168,9 +280,12 @@ uintptr_t open_screen(void *k){
  return 0;
 }
 
-// Starting the encounter: the same MapPokestop.OnTap a tap on Mateo makes. OnTap begins the stop's NPC
-// encounter only while the stop shows its NPC (StyleGuideline.ShowNPC) and the encounter has a valid
-// character; otherwise it opens the stop, so both are checked first, with the player in range.
+// Starting the encounter: resolve INpcEncounterService and call BeginEncounter(proto, nullptr)
+// instead of MapGym/MapPokestop.OnTap, because OnTap passes a post-encounter Action callback that
+// opens the Gym (GymApproachGuiController) or PokéStop on top as soon as Mateo finishes. Calling
+// BeginEncounter(proto, nullptr) runs the same encounter start and cleanup path while returning
+// cleanly to the map afterward. Range, valid character, ShowNPC (for PokéStops), and service
+// registration (GetEncounter) are verified first.
 uint64_t last_start_scan=0;
 std::map<std::string,uint64_t> tapped;  // encounter id -> last tap
 std::string last_tapped;
@@ -219,31 +334,52 @@ bool try_start(uint64_t now){
  if(now-last_start_scan<2000||!map_ready())return false;
  last_start_scan=now;
  if(!route_recent(now))return false;
+ void *place_class=cls("Niantic.Holoholo.Map","AbstractMapPlace");
  void *stop_class=cls("Niantic.Holoholo.Pokestop","MapPokestop");
+ void *gym_class=cls("Niantic.Holoholo.Gym","MapGym");
  static void *find=nullptr;if(!find)find=method(cls("UnityEngine","Object"),"FindObjectsOfType",1);
- void *type=fn<void*(*)(void*)>(exp("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(stop_class));
+ void *type=fn<void*(*)(void*)>(exp("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(place_class));
  void *args[]={type};Root arr(invoke(find,nullptr,args));if(!arr)return false;
  const size_t n=fn<size_t(*)(void*)>(exp("array_length"))(arr.get());
- for(size_t i=0;i<n&&i<512;++i){
-  Root stop(reinterpret_cast<void**>(static_cast<char*>(arr.get())+32)[i]);
-  if(!stop||!alive(stop.get()))continue;
-  Root helper(call(stop.get(),"get_MapPlaceNpcHelper"));if(!helper)continue;
+ for(size_t i=0;i<n;++i){
+  Root place(reinterpret_cast<void**>(static_cast<char*>(arr.get())+32)[i]);
+  if(!place||!alive(place.get()))continue;
+  void *k=klass(place.get());
+  const bool is_stop=(k==stop_class);
+  const bool is_gym=(k==gym_class);
+  if(!is_stop&&!is_gym)continue;
+  // Range first: MapGym.get_IsPlayerInRange also accepts remote raid range, so Gyms require
+  // get_IsPlayerInNearRange (WhitePulseRadiusMeters) to match MapGym.OnTap's NPC range gate.
+  if(!unbox<bool>(call(place.get(),is_gym?"get_IsPlayerInNearRange":"get_IsPlayerInRange")))continue;
+  Root helper(call(place.get(),"get_MapPlaceNpcHelper"));if(!helper)continue;
   Root proto(call(helper.get(),"get_NpcEncounterProto"));if(!proto)continue;
   std::string steps;if(classify_proto(proto.get(),steps)!=ENC_GIFT)continue;
   const std::string id=text(read<void*>(proto.get(),field_info(klass(proto.get()),"EncounterId")));
   if(id.empty())continue;
   auto seen=tapped.find(id);if(seen!=tapped.end()&&(seen->second==kDone||now-seen->second<60000))continue;
   const char *why=nullptr;
-  if(!unbox<bool>(call(stop.get(),"get_IsPlayerInRange")))why="out of range";
-  else if(!unbox<bool>(call(helper.get(),"get_DoesNpcEncounterProtoHaveValidCharacter")))why="no valid character";
-  else{Root style(invoke(style_method(stop_class),stop.get()));
+  Root npc_svc;
+  if(!unbox<bool>(call(helper.get(),"get_DoesNpcEncounterProtoHaveValidCharacter")))why="no valid character";
+  else if(is_stop){Root style(invoke(style_method(stop_class),place.get()));
    if(!style||!read<bool>(style.get(),field_info(klass(style.get()),"ShowNPC")))why="not shown on the stop";}
+  if(!why){
+   try{
+    npc_svc.h=service("Niantic.Holoholo.NpcEncounter","INpcEncounterService");
+    if(!npc_svc)why="npc service unavailable";
+    else{
+     Root id_str(fn<void*(*)(const char*)>(boot.runtime.string_new)(id.c_str()));
+     void *get_args[]={id_str.get()};
+     Root registered(call(npc_svc.get(),"GetEncounter",1,get_args));
+     if(!registered)why="encounter not ready";
+    }
+   }catch(const Failure &){unroot(npc_svc.h);why="npc service unavailable";}
+  }
   if(why){
    static std::string last_skip;const std::string key=id+why;
    if(key!=last_skip){last_skip=key;event(std::string("{\"phase\":\"waiting\",\"reason\":\"")+why+"\"}");}
    continue;
   }
-  // Recheck the short transport lease before invoking the game's existing tap path.
+  // Recheck the short transport lease before invoking the game's existing encounter path.
   if(!configured())return false;
   if(tapped.size()>=2048){
    for(auto it=tapped.begin();it!=tapped.end();){
@@ -253,7 +389,7 @@ bool try_start(uint64_t now){
   }
   tapped[id]=now;last_tapped=id;new_exchange(now);
   status("starting","Starting Mateo's gift exchange");
-  void *tap_args[]={nullptr,nullptr};call(stop.get(),"OnTap",2,tap_args);
+  void *begin_args[]={proto.get(),nullptr};call(npc_svc.get(),"BeginEncounter",2,begin_args);
   return true;
  }
  return false;
@@ -263,32 +399,49 @@ void step(uint64_t now){
  using namespace pgs_route_gift;
  void *state=target(state_handle);
  if(st.active&&(state_exited||!state||seen_serial!=state_serial)){
-  if(st.presses[SC_SEND]&&!last_tapped.empty())tapped[last_tapped]=kDone;
+  const std::string &done_id=!encounter_id.empty()?encounter_id:last_tapped;
+  if(st.presses[SC_SEND]&&!done_id.empty())tapped[done_id]=kDone;
   // An exit is not a successful exchange unless both one-time buttons were attempted;
-  // route completion itself still requires a fresh server snapshot.
-  if(!st.gave_up&&st.presses[SC_SEND]&&st.presses[SC_OPEN])
-   status("finished","Mateo's encounter closed after the exchange");
-  else status("stopped","Mateo's encounter ended before exchange completion");
-  st.end();reported_give_up=false;clear_exchange();last_tapped.clear();
+  // route completion itself still requires a fresh server snapshot. The terminal event
+  // is held until any outstanding postcard pin/unpin drains (below).
+  pending_finish=true;
+  pending_finish_ok=!st.gave_up&&st.presses[SC_SEND]&&st.presses[SC_OPEN];
+  pending_finish_msg=pending_finish_ok?"Mateo's encounter closed after the exchange":"Mateo's encounter ended before exchange completion";
+  st.end();reported_give_up=false;
+ }
+ // Drain any outstanding postcard create/delete work even after the encounter exits, so Mateo's
+ // postcard is always deleted before "finished" lets Route automation complete the Route.
+ if(pin_promise){
+  try{if(pin_poll(now))return;}
+  catch(const Failure &f){unroot(pin_promise);pin_stage=PIN_DONE;pin_event("pin-failed",std::string("Postcard request failed: ")+f.where);}
+ }
+ if(!pin_promise&&pin_stage==PIN_DELETE){
+  try{if(pin_start(nullptr,now))return;}
+  catch(const Failure &f){unroot(pin_promise);pin_stage=PIN_DONE;pin_event("pin-failed",std::string("Postcard request failed: ")+f.where);}
+ }
+ if(pending_finish&&!pin_promise&&pin_stage!=PIN_DELETE){
+  pending_finish=false;
+  const bool ok=pending_finish_ok;pending_finish_ok=false;
+  const std::string msg=pending_finish_msg;pending_finish_msg.clear();
+  status(ok?"finished":"stopped",msg);
+  encounter_id.clear();clear_exchange();last_tapped.clear();
  }
  if(state&&!state_exited&&seen_serial!=state_serial){
-  seen_serial=state_serial;std::string steps;
-  const EncounterKind kind=classify(state,steps);
+  seen_serial=state_serial;std::string steps,id;
+  const EncounterKind kind=classify(state,steps,id);
   event(std::string("{\"phase\":\"encounter\",\"gift\":")+(kind==ENC_GIFT?"true":"false")+",\"steps\":["+steps+"]}");
   if(kind==ENC_GIFT){
-   void *proto=read<void*>(state,field_of_type(klass(state),"Holoholo.Rpc.NpcEncounterProto"));
-   std::string id=proto?text(read<void*>(proto,field_info(klass(proto),"EncounterId"))):std::string{};
    if(exchange_id&&(id.empty()||id!=last_tapped)){status("stopped","Mateo encounter changed");clear_exchange();}
    if(!exchange_id)new_exchange(now);
-   last_tapped=id;starting_at=0;st.begin(int64_t(now));status("exchanging","Exchanging gifts with Mateo");
-  }else if(exchange_id){status("stopped","A different encounter opened");clear_exchange();last_tapped.clear();}
+   last_tapped=id;starting_at=0;st.begin(int64_t(now));pin_reset();pending_finish=false;pending_finish_msg.clear();encounter_id=id;status("exchanging","Exchanging gifts with Mateo");
+  }else if(exchange_id&&!pending_finish){status("stopped","A different encounter opened");clear_exchange();last_tapped.clear();}
  }
  if(!st.active){
   if(exchange_id){
-   if(now>=starting_at&&now-starting_at>=10000){status("stopped","Mateo encounter did not open");clear_exchange();last_tapped.clear();}
+   if(!pending_finish&&now>=starting_at&&now-starting_at>=10000){status("stopped","Mateo encounter did not open");clear_exchange();last_tapped.clear();}
    else return;
   }
-  if(!state||state_exited)try_start(now);return;
+  if(!pending_finish&&!pin_promise&&pin_stage!=PIN_DELETE&&(!state||state_exited))try_start(now);return;
  }
  if(now-last_scan<250)return;last_scan=now;
  static const char *const names[SC_COUNT][2]={
@@ -300,6 +453,13 @@ void step(uint64_t now){
  struct ScreenRoots{uintptr_t handles[SC_COUNT]={};~ScreenRoots(){for(auto &h:handles)unroot(h);}} screens;
  bool open[SC_COUNT]={};
  for(int s=0;s<SC_COUNT;++s){screens.handles[s]=open_screen(cls(names[s][0],names[s][1]));open[s]=screens.handles[s]!=0;}
+ // His gift waits on screen while its postcard is pinned and deleted again.
+ if(pin_wanted&&pin_stage!=PIN_DONE&&!st.gave_up&&(open[SC_OPEN]||pin_stage==PIN_DELETE)){
+  bool started=false;
+  try{void *screen=open[SC_OPEN]?target(screens.handles[SC_OPEN]):nullptr;if(pin_stage==PIN_DELETE||(screen&&alive(screen)))started=pin_start(screen,now);}
+  catch(const Failure &f){unroot(pin_promise);pin_stage=PIN_DONE;pin_event("pin-failed",std::string("Postcard request failed: ")+f.where);}
+  if(started)return;
+ }
  const Action act=decide(st,true,open,int64_t(now));
  if(act!=ACT_NONE){
   void *screen=target(screens.handles[act]);
@@ -319,8 +479,8 @@ void pgs_route_gift_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata){
  owner=tid;md=metadata;
  const bool on=configured();
  if(!on){
-  if(st.active||exchange_id)status("off","Mateo gift exchange turned off");
-  st.end();clear_exchange();route_window.reset();last_tapped.clear();reported_give_up=false;
+  if(st.active||exchange_id||pending_finish||pin_promise||pin_stage==PIN_DELETE)status("off","Mateo gift exchange turned off");
+  st.end();pin_reset();pending_finish=false;pending_finish_ok=false;pending_finish_msg.clear();encounter_id.clear();clear_exchange();route_window.reset();last_tapped.clear();reported_give_up=false;
   // Do not replay a screen from a previous authorization.
   seen_serial=state_serial;
   return;
@@ -329,7 +489,7 @@ void pgs_route_gift_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata){
   if(!ready){auto api=static_cast<const PgsBootApi*>(pgs_runtime_bootstrap_api(1));boot.version=1;boot.size=sizeof(boot);require(api&&api->snapshot(&boot)==0,"Runtime unavailable");ready=true;}
   if(!installed){install();status("ready","Mateo gift exchange ready");}
   step(clock_ms());
- }catch(const Failure &f){faulted.store(true,std::memory_order_release);st.end();status("error",std::string("Mateo gift exchange stopped: ")+f.where);}
- catch(...){faulted.store(true,std::memory_order_release);st.end();status("error","Mateo gift exchange stopped: native failure");}
+ }catch(const Failure &f){faulted.store(true,std::memory_order_release);st.end();pin_reset();pending_finish=false;pending_finish_ok=false;pending_finish_msg.clear();status("error",std::string("Mateo gift exchange stopped: ")+f.where);encounter_id.clear();}
+ catch(...){faulted.store(true,std::memory_order_release);st.end();pin_reset();pending_finish=false;pending_finish_ok=false;pending_finish_msg.clear();status("error","Mateo gift exchange stopped: native failure");encounter_id.clear();}
 }
-void pgs_route_gift_stop(){st.end();clear_exchange();route_window.reset();last_tapped.clear();seen_serial=state_serial;}
+void pgs_route_gift_stop(){st.end();pending_finish=false;pending_finish_ok=false;pending_finish_msg.clear();encounter_id.clear();clear_exchange();route_window.reset();last_tapped.clear();seen_serial=state_serial;if(ready&&owner&&owner==uint64_t(gettid()))pin_reset();}

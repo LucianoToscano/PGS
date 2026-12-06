@@ -1,11 +1,11 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2466,
-  "text_files": 1381,
-  "remaining_files": 1275,
-  "remaining_occurrences": 36645,
+  "tracked_files": 2467,
+  "text_files": 1382,
+  "remaining_files": 1276,
+  "remaining_occurrences": 36684,
   "remaining_by_category": {
-    "documentation": 3687,
+    "documentation": 3726,
     "java": 145,
     "javascript": 9,
     "legal": 6,
@@ -726,6 +726,11 @@
       "path": "docs/pgs-manual-reconciliacao-2026-12-06.md",
       "category": "documentation",
       "occurrences": 27
+    },
+    {
+      "path": "docs/pgs-version-references-2026-12-06.md",
+      "category": "documentation",
+      "occurrences": 39
     },
     {
       "path": "docs/pt-BR/BUILDING.md",
@@ -6394,12 +6399,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 689,
-    "remaining_occurrences": 27409,
+    "remaining_files": 690,
+    "remaining_occurrences": 27416,
     "by_form": {
       "camelcase": 6088,
-      "lowercase": 4440,
-      "uppercase": 16881
+      "lowercase": 4445,
+      "uppercase": 16883
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -7250,6 +7255,14 @@
         "occurrences": 10,
         "by_form": {
           "uppercase": 10
+        }
+      },
+      {
+        "path": "docs/pgs-version-references-2026-12-06.md",
+        "occurrences": 7,
+        "by_form": {
+          "lowercase": 5,
+          "uppercase": 2
         }
       },
       {

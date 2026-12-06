@@ -64,6 +64,7 @@ class LiveShareClientPolicy(unittest.TestCase):
         self.assertIn('clearPendingEncounter();return;', self.new)
         # Revoking position also revokes encounters, on the client and the server.
         self.assertIn('boolean encounters=s.encounters&&!position;', self.new)
+        self.assertIn('PgsLiveShareCapture.buildEncounter(s.encounters,s.position&&p.position,true', self.new)
         self.assertIn('p.stopPosition().stopEncounters()', self.new)
 
     def test_legacy_transport_only_explicit_delete(self):
@@ -80,7 +81,7 @@ class LiveShareClientPolicy(unittest.TestCase):
         self.assertIn('getNoBackupFilesDir()', self.new)
         self.assertIn('Control.liveShareReady()&&Control.engine.enabled', self.new)
         self.assertIn('LiveShare.validCoordinates(lat,lon)', self.new)
-        self.assertIn('PgsLiveShareCapture.build(s.encounters,s.position&&p.position,true', self.new)
+        self.assertIn('PgsLiveShareCapture.build(true,s.position&&p.position,true', self.new)
         self.assertIn('PgsLiveShareCapture.verifiedEncounterCoordinates(', self.new)
         self.assertIn('PgsLiveShareCapture.activityOf(', self.new)
         self.assertIn('PgsLiveShareCapture.validAlias(value)', self.new)

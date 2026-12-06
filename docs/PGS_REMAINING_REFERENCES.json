@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2419,
-  "text_files": 1334,
-  "remaining_files": 1228,
-  "remaining_occurrences": 34915,
+  "tracked_files": 2422,
+  "text_files": 1337,
+  "remaining_files": 1231,
+  "remaining_occurrences": 34942,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26560,
-    "other": 3760,
+    "native": 26578,
+    "other": 3764,
     "release_history": 61,
-    "tests": 1554,
+    "tests": 1559,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -235,12 +235,12 @@
     {
       "path": "CHANGELOG.md",
       "category": "other",
-      "occurrences": 15
+      "occurrences": 16
     },
     {
       "path": "CHANGELOG.pt-BR.md",
       "category": "other",
-      "occurrences": 11
+      "occurrences": 12
     },
     {
       "path": "CONTRIBUTING.md",
@@ -835,7 +835,7 @@
     {
       "path": "pgs/axml.py",
       "category": "other",
-      "occurrences": 9
+      "occurrences": 11
     },
     {
       "path": "pgs/branding/pgs.svg",
@@ -1975,7 +1975,7 @@
     {
       "path": "pgs/native/menu_visibility.cpp",
       "category": "native",
-      "occurrences": 28
+      "occurrences": 41
     },
     {
       "path": "pgs/native/menu_visibility.h",
@@ -2006,6 +2006,16 @@
       "path": "pgs/native/native_artwork_policy.h",
       "category": "native",
       "occurrences": 2
+    },
+    {
+      "path": "pgs/native/nearby_policy.h",
+      "category": "native",
+      "occurrences": 4
+    },
+    {
+      "path": "pgs/native/nearby_policy_test.cpp",
+      "category": "native",
+      "occurrences": 1
     },
     {
       "path": "pgs/native/outgoing_gifts.cpp",
@@ -3350,7 +3360,7 @@
     {
       "path": "pgs/src/dev/pgs/AccountProfiles.java",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 6
     },
     {
       "path": "pgs/src/dev/pgs/AccountRestartActivity.java",
@@ -3375,7 +3385,7 @@
     {
       "path": "pgs/src/dev/pgs/AccountsDialog.java",
       "category": "other",
-      "occurrences": 2
+      "occurrences": 1
     },
     {
       "path": "pgs/src/dev/pgs/AutoMax.java",
@@ -3505,7 +3515,7 @@
     {
       "path": "pgs/src/dev/pgs/Control.java",
       "category": "other",
-      "occurrences": 57
+      "occurrences": 56
     },
     {
       "path": "pgs/src/dev/pgs/Cooldown.java",
@@ -5120,7 +5130,7 @@
     {
       "path": "pgs/test/test_control_java.py",
       "category": "tests",
-      "occurrences": 70
+      "occurrences": 71
     },
     {
       "path": "pgs/test/test_dex_location_rewrite.py",
@@ -5531,6 +5541,11 @@
       "path": "pgs/test/test_settings_writer_java.py",
       "category": "tests",
       "occurrences": 3
+    },
+    {
+      "path": "pgs/test/test_shared_login_permission_manifest.py",
+      "category": "tests",
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_shiny_scan_preferences_java.py",
@@ -6159,12 +6174,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 642,
-    "remaining_occurrences": 27039,
+    "remaining_files": 645,
+    "remaining_occurrences": 27049,
     "by_form": {
-      "camelcase": 6080,
-      "lowercase": 4397,
-      "uppercase": 16562
+      "camelcase": 6082,
+      "lowercase": 4401,
+      "uppercase": 16566
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -8533,11 +8548,11 @@
       },
       {
         "path": "pgs/native/menu_visibility.cpp",
-        "occurrences": 17,
+        "occurrences": 22,
         "by_form": {
-          "camelcase": 4,
-          "lowercase": 10,
-          "uppercase": 3
+          "camelcase": 6,
+          "lowercase": 9,
+          "uppercase": 7
         }
       },
       {
@@ -8584,6 +8599,20 @@
         "occurrences": 2,
         "by_form": {
           "camelcase": 1,
+          "lowercase": 1
+        }
+      },
+      {
+        "path": "pgs/native/nearby_policy.h",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/nearby_policy_test.cpp",
+        "occurrences": 1,
+        "by_form": {
           "lowercase": 1
         }
       },
@@ -11106,6 +11135,13 @@
         "occurrences": 2,
         "by_form": {
           "uppercase": 2
+        }
+      },
+      {
+        "path": "pgs/test/test_shared_login_permission_manifest.py",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 2
         }
       },
       {

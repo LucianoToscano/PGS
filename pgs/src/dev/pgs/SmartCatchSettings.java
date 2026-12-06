@@ -22,9 +22,7 @@ public final class SmartCatchSettings {
     private static boolean held;
     private static long checkedAt;
     private static String checkedKey="",heldStatus="";
-    private static final int[] BERRIES={0,701,703,705,706,708};
     private static final String[] SPEED_NAMES={"Normal (about 1.5 s)","Fast (about 1 s)","Fastest (about 0.5 s)","≈ 3 s","≈ 5 s"};
-    private static final String[] BERRY_NAMES={"Off","Razz","Nanab","Pinap","Golden Razz","Silver Pinap"};
     public static void init(Context context) {}
     public static void read(Properties p){preferences.read(p);triggers.read(p);synchronized(TRIGGER_LOCK){held=false;heldStatus="";checkedAt=0;checkedKey="";}}
     public static void write(Properties p){preferences.write(p);triggers.write(p);}
@@ -99,8 +97,13 @@ public final class SmartCatchSettings {
             int[] targets=Control.AUTO_BALL_TARGETS;int next=targets[0];
             for(int i=0;i<targets.length;i++)if(targets[i]==preferences.autoBallTarget()){next=targets[(i+1)%targets.length];break;}
             set("AutoBallTarget",next);autoTarget.setText(I18n.format("VGP+ auto ball target: %1$s%%", String.valueOf((Object)(next))));});
-        int berryIndex=0;for(int i=0;i<BERRIES.length;i++)if(BERRIES[i]==preferences.berry())berryIndex=i;
-        row(activity,options,I18n.t("Standard berry"),I18n.options(BERRY_NAMES),berryIndex,index->{set("Berry",BERRIES[index]);});
+        String berryTitle = I18n.t("Standard berries (in order)");
+        TextView berries = button(options, "");
+        Runnable showOrder = () -> berries.setText(berryTitle + " · " + BerryPriorityPicker.summary(preferences.standardBerries()));
+        showOrder.run();
+        BerryPriorityPicker picker = new BerryPriorityPicker(activity, showOrder, preferences::standardBerries,
+                id -> set("Berries", BerryPriority.select(preferences.standardBerries(), id)), berryTitle);
+        berries.setOnClickListener(v -> picker.show());
         CheckBox special=new CheckBox(ui);special.setText(I18n.t("Shiny: Ultra Ball + Golden Razz"));special.setChecked(preferences.premium());options.addView(special);
         special.setOnCheckedChangeListener((v,on)->{set("Premium",on);});
         CheckBox highIv=new CheckBox(ui);highIv.setText(I18n.t("IV ≥90%: Ultra Ball + Golden Razz"));highIv.setChecked(preferences.premiumIv());options.addView(highIv);
@@ -139,7 +142,7 @@ public final class SmartCatchSettings {
         limits[1]=number(activity,triggerOptions,I18n.t("Turn back on below (0 to the off value)"),triggers::on,value->setTrigger("On",value),showLimits);
         showLimits.run();
         TextView triggerNow=new TextView(ui);triggerOptions.addView(triggerNow);
-        Runnable refresh=()->{mode.setChecked(preferences.enabled());trigger.setChecked(triggers.enabled());triggerNow.setText(triggerNow());showLimits.run();gymSpin.setChecked(preferences.spinGyms());auto.setChecked(preferences.autoBall());shinyOnly.setChecked(preferences.shinyOnly());SettingsUi.enabled(mode,Control.vgpOverlay());SettingsUi.enabled(options,Control.vgpOverlay()&&preferences.enabled());if(Control.vgpOverlay()&&preferences.enabled()){SettingsUi.enabled(autoTarget,preferences.autoBall());SettingsUi.enabled(standard,!preferences.autoBall());SettingsUi.enabled(rating,preferences.variety()==0);SettingsUi.enabled(triggerOptions,triggers.enabled());}};
+        Runnable refresh=()->{picker.refresh();mode.setChecked(preferences.enabled());trigger.setChecked(triggers.enabled());triggerNow.setText(triggerNow());showLimits.run();gymSpin.setChecked(preferences.spinGyms());auto.setChecked(preferences.autoBall());shinyOnly.setChecked(preferences.shinyOnly());SettingsUi.enabled(mode,Control.vgpOverlay());SettingsUi.enabled(options,Control.vgpOverlay()&&preferences.enabled());if(Control.vgpOverlay()&&preferences.enabled()){SettingsUi.enabled(autoTarget,preferences.autoBall());SettingsUi.enabled(standard,!preferences.autoBall());SettingsUi.enabled(rating,preferences.variety()==0);SettingsUi.enabled(triggerOptions,triggers.enabled());}};
         afterVariety[0]=refresh;
         auto.setOnCheckedChangeListener((v,on)->{if(on!=preferences.autoBall())set("AutoBall",on);refresh.run();});
         mode.setOnCheckedChangeListener((v,on)->{if(on!=preferences.enabled())set("Enabled",on);refresh.run();});

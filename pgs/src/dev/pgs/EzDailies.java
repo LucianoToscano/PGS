@@ -33,7 +33,7 @@ public final class EzDailies {
     public static final Step[] ORDER = {Step.BOX, Step.GIFTS, Step.BUDDY, Step.MEGA, Step.RAID, Step.STAMP, Step.LEADER, Step.ROUTE};
     /** Buddy: treat, play, snapshot and the snapshot's Smeargle photobomb. */
     private static final int BUDDY_OPTIONS = 1 | 2 | 4 | 8;
-    private static final long NATIVE_LIMIT_MS = 200000, LEADER_LIMIT_MS = 660000, ROUTE_LIST_MS = 30000, ROUTE_LIMIT_MS = 3 * 3600000L;
+    private static final long NATIVE_LIMIT_MS = 200000, LEADER_LIMIT_MS = 660000, ROUTE_LIMIT_MS = 3 * 3600000L;
 
     private static final Object LOCK = new Object();
     private static int steps = ALL, doneMask;
@@ -44,6 +44,7 @@ public final class EzDailies {
     private static int queue, current = -1;
     private static boolean started;  // the current step's work was handed out
     private static boolean walkingRoute;
+    private static final DailyRouteWait routeWait = new DailyRouteWait();
     private static boolean again;  // this run repeats steps already done today  // the Route step found a Route and is walking it
     private static String message = "Not running";
     private static final String[] results = new String[Step.values().length];
@@ -227,21 +228,36 @@ public final class EzDailies {
         long now = SystemClock.elapsedRealtime();
         if (begin) {
             Control.setGameRoutesPlanning(true);  // asks the game for the nearby Routes
-            synchronized (LOCK) { if (current(Step.ROUTE)) { started = true; walkingRoute = false; since = now; message = Step.ROUTE.label + ": looking for a Route"; } }
+            synchronized (LOCK) { if (current(Step.ROUTE)) { started = true; walkingRoute = false; since = now; routeWait.begin(now); message = Step.ROUTE.label + ": looking for a Route"; } }
             return;
         }
         boolean walking = Control.gameRoutesRunning();
         String routeStatus = Control.gameRoutesStatus();
+        boolean mapVisible = Control.mapHudVisible();
         boolean release = false, tryStart = false, stopRoute = false;
         synchronized (LOCK) {
             if (!current(Step.ROUTE)) return;
             long age = now - since;
             if (!walkingRoute) {
                 if (walking) { walkingRoute = true; since = now; release = true; message = Step.ROUTE.label + ": " + routeStatus; }
-                else if (age > ROUTE_LIST_MS) {
-                    finishStep(Step.ROUTE, "Skipped: " + (routeStatus == null || routeStatus.isEmpty() ? "no Route nearby" : routeStatus), false);
-                    release = true;
-                } else tryStart = true;
+                else {
+                    switch (routeWait.sample(mapVisible, now)) {
+                        case WAIT_FOR_MAP:
+                            message = Step.ROUTE.label + ": waiting for the map";
+                            break;
+                        case MAP_TIMEOUT:
+                            finishStep(Step.ROUTE, "Skipped: map did not become visible", false);
+                            release = true;
+                            break;
+                        case LIST_TIMEOUT:
+                            finishStep(Step.ROUTE, "Skipped: " + (routeStatus == null || routeStatus.isEmpty() ? "no Route nearby" : routeStatus), false);
+                            release = true;
+                            break;
+                        case TRY_ROUTE:
+                            tryStart = true;
+                            break;
+                    }
+                }
             } else if (!walking) {
                 boolean done = routeStatus != null && routeStatus.startsWith("Done: 1 ");
                 finishStep(Step.ROUTE, done ? "Completed a Route" : "Stopped: " + routeStatus, done);
@@ -252,6 +268,7 @@ public final class EzDailies {
         }
         if (release) Control.setGameRoutesPlanning(false);
         if (stopRoute) Control.stopGameRoutes();
+        if (tryStart && !Control.mapHudVisible()) return;
         if (tryStart) { try { Control.startGameRoutes(1); } catch (IllegalArgumentException notReady) { } }
     }
 }

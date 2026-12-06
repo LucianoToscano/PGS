@@ -16,6 +16,9 @@ final class BerryPriorityPicker {
     static String iconPath(int id){return PgsAssetManager.berryPath(id);}
     private final Activity activity;
     private final Runnable changed;
+    private final java.util.function.Supplier<String> choices;
+    private final java.util.function.IntConsumer select;
+    private final String title;
     private final Bitmap[] icons=new Bitmap[IDS.length];
     private AlertDialog picker;
     private LinearLayout[] rows;
@@ -24,15 +27,21 @@ final class BerryPriorityPicker {
     private long artRevision = -1, nextArtRefresh;
     private Context pickerContext;
     BerryPriorityPicker(Activity activity,Runnable changed){
+        this(activity, changed, Control::berryPriority, Control::selectBerryPriority, I18n.t("Berry priority"));
+    }
+    BerryPriorityPicker(Activity activity, Runnable changed, java.util.function.Supplier<String> choices,
+                       java.util.function.IntConsumer select, String title) {
         this.activity=activity;this.changed=changed;
+        this.choices=choices;this.select=select;this.title=title;
         for(int i=1;i<IDS.length;i++)icons[i]=PgsAssetManager.berry(activity,IDS[i]);
     }
     private int dp(float n){return MapTheme.dp(activity,n);}
     private int pickerDp(float n){return MapTheme.dp(pickerContext,n);}
     void close(){if(picker!=null)picker.dismiss();}
-    static String summary(){
+    static String summary(){return summary(Control.berryPriority());}
+    static String summary(String value){
         StringBuilder names=new StringBuilder();
-        for(int id:BerryPriority.parse(Control.berryPriority()))for(int i=1;i<IDS.length;i++)if(IDS[i]==id){
+        for(int id:BerryPriority.parse(value))for(int i=1;i<IDS.length;i++)if(IDS[i]==id){
             if(names.length()>0)names.append(" \u2192 ");names.append(I18n.t(NAMES[i]));break;
         }
         return names.length()==0?I18n.t("Off"):names.toString();
@@ -54,11 +63,11 @@ final class BerryPriorityPicker {
             TextView name=new TextView(ui);name.setTextSize(15);name.setPadding(pickerDp(8),0,0,0);labels[i]=name;row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
             TextView rank=new TextView(ui);rank.setGravity(Gravity.CENTER);rank.setTextSize(18);rank.setTypeface(Typeface.DEFAULT_BOLD);ranks[i]=rank;row.addView(rank,new LinearLayout.LayoutParams(pickerDp(34),pickerDp(40)));
             body.addView(row,new LinearLayout.LayoutParams(-1,pickerDp(54)));
-            row.setOnClickListener(v->{Control.selectBerryPriority(id);refresh();changed.run();});
+            row.setOnClickListener(v->{select.accept(id);refresh();changed.run();});
         }
         ScrollView scroll=new ScrollView(ui);scroll.addView(body);
-        picker=new AlertDialog.Builder(ui).setTitle(I18n.t("Berry priority")).setView(scroll).setPositiveButton(I18n.t("Done"),null).create();
-        picker.setOnDismissListener(d->{picker=null;rows=null;labels=null;ranks=null;imageViews=null;pickerContext=null;});
+        picker=new AlertDialog.Builder(ui).setTitle(title).setView(scroll).setPositiveButton(I18n.t("Done"),null).create();
+        DialogLifecycle.bind(activity,picker,()->{picker=null;rows=null;labels=null;ranks=null;imageViews=null;pickerContext=null;});
         picker.show();
         int baseWidth=Math.min(dp(400),activity.getResources().getDisplayMetrics().widthPixels-dp(48));
         if(picker.getWindow()!=null)picker.getWindow().setLayout(Math.max(1,Math.round(baseWidth*scale)),android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -72,7 +81,7 @@ final class BerryPriorityPicker {
             artRevision=revision;nextArtRefresh=now+PgsAssetManager.ART_REFRESH_NS;
             for(int i=1;i<IDS.length;i++){icons[i]=PgsAssetManager.berry(activity,IDS[i]);imageViews[i].setImageBitmap(icons[i]);}
         }
-        int[] priority=BerryPriority.parse(Control.berryPriority());
+        int[] priority=BerryPriority.parse(choices.get());
         for(int i=0;i<IDS.length;i++){
             int rank=0;for(int j=0;j<priority.length;j++)if(priority[j]==IDS[i])rank=j+1;
             boolean selected=rank>0||(IDS[i]==0&&priority.length==0);

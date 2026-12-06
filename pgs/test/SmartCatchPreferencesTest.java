@@ -50,6 +50,15 @@ public final class SmartCatchPreferencesTest {
         legacy.setProperty("smartCatchSpinGyms","false");legacy.setProperty("gymAutomationSpin","true");
         restored.read(legacy);eq(false,restored.spinGyms()); // New key wins over legacy.
         restored.read(new Properties());eq(defaults,restored.config());eq(false,restored.spinGyms());
+        p.set("Berries","705,701,708");
+        eq(705,p.berry());eq("705,701,708",p.standardBerries());
+        Properties ranked=new Properties();p.write(ranked);restored.read(ranked);
+        eq("705,701,708",restored.standardBerries());eq("705",ranked.getProperty("smartCatchBerry"));
+        eq(true,restored.config().startsWith("10;1;3;705,701,708;"));
+        reject(()->p.set("Berries","705,705"));eq("705,701,708",p.standardBerries());
+        p.set("Berry","703");eq("703",p.standardBerries());
+        p.set("Berries","");eq(0,p.berry());
+        ranked.setProperty("smartCatchBerries","703,bad");restored.read(ranked);eq("705",restored.standardBerries());
         String[][] invalid={{"Enabled","yes"},{"Ball","4"},{"Berry","707"},{"Premium","TRUE"},{"HighCp","-1"},{"HighLevel","51"},{"Grade","4"},{"Variety","4"},{"Curve","1"},{"SpinGyms","1"},{"AutoBall","1"},{"AutoBallTarget","0"},{"CandySpecies","0"},{"CatchSpecies","2001"}};
         Properties bad=new Properties();for(String[] v:invalid)bad.setProperty("smartCatch"+v[0],v[1]);
         p.read(bad);eq(defaults,p.config());

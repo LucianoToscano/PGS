@@ -78,13 +78,15 @@ public final class GiftBatchSettings {
         }
     }
     /** Compact, multi-line status for the dialog. */
-    public static String status() {
+    public static String status() { return status(s -> s); }
+
+    static String status(java.util.function.Function<String,String> translate) {
         synchronized (LOCK) {
             tick();
             String label = phase.isEmpty() ? "" : phase.substring(0, 1).toUpperCase(Locale.US) + phase.substring(1);
-            return label + ": " + message
-                + "\nSent " + sent + "   Opened " + opened + "   Skipped " + skipped
-                + (pinPostcards || pinned > 0 ? "   Pinned " + pinned : "");
+            return translate.apply(label) + ": " + translate.apply(message)
+                + "\n" + translate.apply("Sent") + " " + sent + "   " + translate.apply("Opened") + " " + opened + "   " + translate.apply("Skipped") + " " + skipped
+                + (pinPostcards || pinned > 0 ? "   " + translate.apply("Pinned") + " " + pinned : "");
         }
     }
 

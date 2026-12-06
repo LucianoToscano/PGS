@@ -103,6 +103,18 @@ int main(){
  // With pinning on, the opening limit only stops opening: remaining postcards are still pinned.
  fixture(OPEN);session.command.pin=true;result_code=3;poll();assert(session.active&&session.open_off&&session.open_cursor==1&&session.skipped==1);
  assert(events.back().find("pinning the remaining")!=std::string::npos);clean();
+ for(Stage stage:{SEND_CHECK,SEND}){
+  fixture(stage);result_code=3;poll();assert(session.active && session.stage==OPEN && !session.send_authorized && !session.sent);
+  assert(events.back().find("Daily sending limit reached")!=std::string::npos);clean();
+ }
+ fixture(PIN);session.received.resize(1);session.command.pin=true;poll_code=PGS_VR_REJECTED;
+ for(unsigned attempt=1;attempt<=3;++attempt){
+  if(attempt>1){session.stage=PIN;session.promise=Root(&promise_object);}
+  poll();assert(session.stage==OPEN && session.received[0].tried && session.pin_off==(attempt==3));
+ }
+ assert(session.active);clean();
+ fixture(UNPIN);session.received.resize(1);session.received[0].postcard="local-test";poll_code=PGS_VR_REJECTED;
+ poll();assert(session.received[0].postcard.empty() && session.stage==OPEN && session.active);clean();
  fixture();session.canceled=true;poll();assert(!session.active&&events.back().find("\"sent\":1")!=std::string::npos);clean();
  fixture();poll_code=PGS_VR_REJECTED;pgs_gift_batch_tick(owner,nullptr);assert(!session.active&&polls==1&&events.back().find("without retry")!=std::string::npos);clean();
  fixture();account="account-b";pgs_gift_batch_tick(owner,nullptr);assert(!session.active&&polls==0&&events.back().find("Account changed")!=std::string::npos);clean();

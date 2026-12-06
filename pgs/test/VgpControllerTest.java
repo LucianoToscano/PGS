@@ -169,6 +169,16 @@ public final class VgpControllerTest {
         Control.observeRealLocation(-3.73,-38.52);
         check(Control.locationKnown()&&Control.vgpAllowed(),"A complete provider fix enables VGP without spoofing");
         check(Control.currentLatitude()==-3.73&&Control.currentLongitude()==-38.52,"Provider coordinates stored together");
+        long fixAt=android.os.SystemClock.now;
+        android.os.SystemClock.now+=30_001;
+        check(!Control.locationKnown()&&!Control.vgpAllowed()&&Double.isNaN(Control.currentLatitude()),"Expired fix blocks passive use");
+        Control.observeRealCoordinate(true,12);
+        android.os.SystemClock.now+=1001;
+        Control.observeRealCoordinate(false,43);
+        check(!Control.locationKnown(),"Coordinates from different sampling windows cannot be paired");
+        Control.observeRealCoordinate(true,11);
+        check(Control.currentLatitude()==11 && Control.currentLongitude()==43,"Recent components form a fix");
+        android.os.SystemClock.now=fixAt;Control.observeRealLocation(-3.73,-38.52);
         Control.observeRealLocation(4,Double.NaN);
         check(Control.currentLatitude()==-3.73&&Control.currentLongitude()==-38.52,"Invalid pair leaves both real coordinates unchanged");
         desired.setBoolean(null,true);Control.observeRealLocation(4,5);desired.setBoolean(null,false);

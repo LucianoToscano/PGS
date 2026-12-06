@@ -56,6 +56,15 @@ int main() {
     megas[1].deployed = true; assert(pick_mega(megas) == 0);
     megas[0].cooldown = true; assert(pick_mega(megas) == -1);
 
+    assert(!training_party_timed_out(24000) && !training_party_timed_out(45000));
+    assert(training_party_timed_out(45001));
+    TrainingResultPoll poll;
+    assert(poll.due(0));
+    assert(!poll.due(0) && !poll.due(999));
+    assert(poll.due(1000) && !poll.due(1001));
+    assert(poll.due(5));  // Clock restarted.
+    assert(TrainingResultPoll{}.due(0));  // New training session.
+
     std::vector<TrainingLeague> leagues={{"Great League"},{"Master League"},{"Ultra League"},{"Other"}};
     assert(pick_training_league(leagues)==1);
     leagues[1].locked=true;assert(pick_training_league(leagues)==2);

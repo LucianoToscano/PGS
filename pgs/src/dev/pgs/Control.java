@@ -43,6 +43,7 @@ public final class Control {
     /** The account the preview frame belongs to; empty when no identity is verified yet. */
     static String accountId(){return AccountProfiles.currentId();}
     static void quiesceAccounts() throws IOException {
+        clearRealLocation();
         PokemonDumpSettings.reset();
         EzDailies.accountChanged();
         ResearchSettings.resetPreview();
@@ -124,7 +125,9 @@ public final class Control {
     private static volatile boolean leaseExpired;
     private static volatile boolean preview = true, backendReady;
     private static volatile boolean desiredEnabled = true;
+    private static final long REAL_FIX_MAX_AGE_MS = 30_000L;
     private static volatile double[] realLocation;
+    private static long realComponentAt = -1;
     private static double realLatitude=Double.NaN,realLongitude=Double.NaN;
     private static volatile boolean foreground;
     private static volatile boolean cameraDiagnosticsConfigured;
@@ -307,7 +310,7 @@ public final class Control {
     // independently by the native smart-catch owner, which falls back to the normal VGP+ ball rules
     // when a permitted Safari Ball is unavailable. Null host application => flag off. Then append the
     // VGP+ catch speed (0 normal, 1 fast, 2 fastest, 3 slow, 4 slowest), then the catch-only-shinies flag (0/1), then the
-    // catch-only-backgrounds flag (0/1), then independent high-IV premium catching. Version 9 is emitted.
+    // catch-only-backgrounds flag (0/1), then independent high-IV premium catching. A ranked standard berry list uses version 10; single choices retain version 9.
     public static String smartCatchConfig(){
         String base=SmartCatchSettings.config();
         if(base.startsWith("4;"))base="9;"+base.substring(2);
@@ -977,27 +980,41 @@ public final class Control {
     public static boolean desiredEnabled() { return desiredEnabled; }
     public static synchronized void setLocationSpoofing(boolean enabled) {
         gameRoutes.stop("Location mode changed");
-        desiredEnabled=enabled; if(!enabled){realLocation=null;realLatitude=Double.NaN;realLongitude=Double.NaN;} mapTapEpoch++; autoWalkPlanning=false;
+        desiredEnabled=enabled; clearRealLocation(); mapTapEpoch++; autoWalkPlanning=false;
         engine.pause(); invalidateCameraHeading("Location mode changed");
         restoreRuntime("location-setting"); saveSettings(); saveState();
         event("location-spoofing",enabled?"ON":"OFF; using device location");
     }
     public static synchronized void observeRealCoordinate(boolean latitude,double value) {
-        if(desiredEnabled||!Double.isFinite(value)||Math.abs(value)>(latitude?90:180))return;
+        if(desiredEnabled||!foreground||!Double.isFinite(value)||Math.abs(value)>(latitude?90:180))return;
+        long now=SystemClock.elapsedRealtime();
+        if(realComponentAt<0 || now<realComponentAt || now-realComponentAt>1000){
+            realLatitude=realLongitude=Double.NaN;
+        }
+        realComponentAt=now;
         if(latitude)realLatitude=value;else realLongitude=value;
         if(Double.isFinite(realLatitude)&&Double.isFinite(realLongitude))
-            realLocation=new double[]{realLatitude,realLongitude};
+            observeRealLocation(realLatitude,realLongitude);
     }
     /** A provider callback supplies one complete fix even when framework getter hooks do not run. */
     public static synchronized void observeRealLocation(double latitude,double longitude) {
-        if(desiredEnabled||!Double.isFinite(latitude)||!Double.isFinite(longitude)
+        if(desiredEnabled||!foreground||!Double.isFinite(latitude)||!Double.isFinite(longitude)
                 ||Math.abs(latitude)>90||Math.abs(longitude)>180)return;
-        realLatitude=latitude;realLongitude=longitude;
-        realLocation=new double[]{latitude,longitude};
+        realLatitude=realLongitude=Double.NaN; realComponentAt=-1;
+        realLocation=new double[]{latitude,longitude,SystemClock.elapsedRealtime()};
     }
-    public static boolean locationKnown(){return desiredEnabled||realLocation!=null;}
-    public static double currentLatitude(){double[] fix=realLocation;return desiredEnabled?engine.latitude:fix==null?Double.NaN:fix[0];}
-    public static double currentLongitude(){double[] fix=realLocation;return desiredEnabled?engine.longitude:fix==null?Double.NaN:fix[1];}
+    private static synchronized void clearRealLocation(){
+        realLocation=null; realLatitude=realLongitude=Double.NaN; realComponentAt=-1;
+    }
+    private static double[] freshRealLocation(){
+        double[] fix=realLocation;
+        if(fix==null || !foreground)return null;
+        long age=SystemClock.elapsedRealtime()-(long)fix[2];
+        return age>=0 && age<=REAL_FIX_MAX_AGE_MS ? fix : null;
+    }
+    public static boolean locationKnown(){return desiredEnabled||freshRealLocation()!=null;}
+    public static double currentLatitude(){double[] fix=freshRealLocation();return desiredEnabled?engine.latitude:fix==null?Double.NaN:fix[0];}
+    public static double currentLongitude(){double[] fix=freshRealLocation();return desiredEnabled?engine.longitude:fix==null?Double.NaN:fix[1];}
     public static void configureCameraSteering(boolean configured) {
         synchronized (cameraHeading) {
             cameraSteeringConfigured=configured;
@@ -1234,7 +1251,7 @@ public final class Control {
         StampRally.reset();
         GiftBatchSettings.reset();
         EzDailies.reset();
-        foreground = false; autoWalkPlanning=false;mapPoiOpen=false;mapPoiSnapshot="";mapPoiAt=0; mapTapEpoch++; invalidateQuickBallOutcome(); cameraSampleRequest.set(false); invalidateCameraHeading("App backgrounded");
+        foreground = false; clearRealLocation(); autoWalkPlanning=false;mapPoiOpen=false;mapPoiSnapshot="";mapPoiAt=0; mapTapEpoch++; invalidateQuickBallOutcome(); cameraSampleRequest.set(false); invalidateCameraHeading("App backgrounded");
         // Losing the foreground switches VGP off, clears any target, and never auto-resumes.
         vgp.suspend();
         engine.pause(); saveState();

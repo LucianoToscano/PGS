@@ -57,6 +57,7 @@ public final class ShinyScanner {
         if (AutoRocket.running()) return "Paused while Auto Rocket runs";
         if (AutoMax.running()) return "Paused while Auto Max runs";
         if (StampRally.running()) return "Paused while PokéStop Tour runs";
+        if (EzDailies.running()) return I18n.t("Paused") + ": " + I18n.t("EZ Button Dailies");
         return null;
     }
     /** Read by the native transport (string slot 23). */
@@ -106,6 +107,8 @@ public final class ShinyScanner {
     public static void publish(String detail) {
         boolean shiny = false, notify = false, stop = false; int species = 0; String notice = "";
         ScannerAlertPolicy.Kind alertKind = null;
+        // Read outside LOCK: the daily runner also coordinates other automations.
+        final boolean dailiesRunning = EzDailies.running();
         try {
             JSONObject o = new JSONObject(detail);
             String phase = o.optString("phase");
@@ -132,7 +135,7 @@ public final class ShinyScanner {
                 if (o.optBoolean("shiny")) {
                     species = o.optInt("species"); double lat = o.optDouble("lat"), lon = o.optDouble("lon");
                     if (species > 0 && Double.isFinite(lat) && Double.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-                        shiny = true; shinies++; notify = prefs.notify && alertReceipts.accept(o.optString("id", "")); stop = prefs.stopWalking; catching = gone = false;
+                        shiny = true; shinies++; notify = prefs.notify && alertReceipts.accept(o.optString("id", "")); stop = prefs.stopWalking && !dailiesRunning; catching = gone = false;
                         foundSpecies = species; foundCp = o.optInt("cp"); foundLat = lat; foundLon = lon; foundAt = SystemClock.elapsedRealtime();
                         org.json.JSONArray iv = o.optJSONArray("iv");
                         for (int i = 0; i < 3; i++) foundIv[i] = iv == null ? -1 : iv.optInt(i, -1);
@@ -161,6 +164,8 @@ public final class ShinyScanner {
 
     /** Ends the current walk, autowalk route or in-game Route so the player stays next to the shiny. */
     private static void stopWalking() {
+        // A late scanner result may have been queued before the daily runner started.
+        if (EzDailies.running()) return;
         try {
             if (Control.engine.walking) Control.event("walk-cancelled", "Shiny found");
             Control.engine.stop();

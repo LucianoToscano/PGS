@@ -118,7 +118,7 @@ final class AccountProfiles {
         });
     }
     static SharedPreferences preferences(Context context,String scope){
-        SharedPreferences prefs=context.getSharedPreferences(store==null?scope:store.preferenceName(startupId,scope),Context.MODE_PRIVATE);
+        SharedPreferences prefs=context.getSharedPreferences(store==null?scope:store.activePreferenceName(startupId,scope),Context.MODE_PRIVATE);
         openPreferences.add(prefs);return prefs;
     }
     private static void flush() throws IOException {
@@ -227,23 +227,44 @@ final class AccountProfiles {
         Context context=activity.getApplicationContext();
         final boolean takeSettings=deleteTakesSettings(id);
         io.execute(()->{
-            byte[] previous=null;boolean moved=false;
-            try{
-                // The current account becomes main (store.remove), so it keeps the settings in use now.
-                if(takeSettings){
-                    File own=store.dataFile(startupId,SETTINGS_FILE);
-                    previous=own.isFile()?java.nio.file.Files.readAllBytes(own.toPath()):null;
-                    Control.retargetSettings(own);moved=true;
+            synchronized (SavedPlaces.LOCK) {
+                byte[] previous=null;
+                boolean moved=false;
+                SharedPreferences destination=null;
+                java.util.Map<String,?> previousPlaces=null;
+                try {
+                    if(takeSettings){
+                        File own=store.dataFile(startupId,SETTINGS_FILE);
+                        previous=own.isFile()?java.nio.file.Files.readAllBytes(own.toPath()):null;
+                        Control.retargetSettings(own);moved=true;
+                        String scope=AccountProfileStore.FAVORITES_SCOPE;
+                        SharedPreferences source=context.getSharedPreferences(store.preferenceName(id,scope),Context.MODE_PRIVATE);
+                        destination=context.getSharedPreferences(store.preferenceName(startupId,scope),Context.MODE_PRIVATE);
+                        previousPlaces=destination.getAll();
+                        writePlaces(destination,source.getAll());
+                    }
+                    AccountSessions.deleteProfile(context,store,id);
+                    final boolean kept=moved;
+                    main.post(()->{deleting=false;message=store.selected().label;diag("account-command","account removed"+(kept?"; current account is main with the settings in use":""));removed.run();});
+                } catch(Exception error){
+                    if(previousPlaces!=null) {
+                        try { writePlaces(destination, previousPlaces); }
+                        catch(Exception failed) { diag("account-settings","could not restore favorites after a failed deletion"); }
+                    }
+                    if(moved)restoreSettings(id,previous);
+                    main.post(()->{deleting=false;message="Could not finish deleting the account. Please retry.";diag("account-command","account delete failed");});
                 }
-                AccountSessions.deleteProfile(context,store,id);
-                final boolean kept=moved;
-                main.post(()->{deleting=false;message=store.selected().label;diag("account-command","account removed"+(kept?"; current account is main with the settings in use":""));removed.run();});
-            }
-            catch(Exception error){
-                if(moved)restoreSettings(id,previous);
-                main.post(()->{deleting=false;message="Could not finish deleting the account. Please retry.";diag("account-command","account delete failed");});
             }
         });
+    }
+    private static void writePlaces(SharedPreferences destination, java.util.Map<String,?> source) throws IOException {
+        SharedPreferences.Editor edit=destination.edit();
+        for(String key:new String[]{"places","recovered-from"}){
+            Object value=source.get(key);
+            if(value!=null && !(value instanceof String))throw new IOException("Invalid saved places");
+            edit.putString(key,(String)value);  // null removes a previous list, including an empty source
+        }
+        if(!edit.commit())throw new IOException("Favorites save did not finish");
     }
     // A failed delete leaves the main account in place: point settings back at it and put back this
     // account's own settings file as it was.

@@ -92,6 +92,9 @@ public class SettingsBackupRulesTest {
         JSONObject tapSetting=valid();tapSetting.getJSONObject("settings").put("mapTap","3");SettingsBackupRules.validate(tapSetting);
         for(String speed:new String[]{"0","1","2","3","4"}){JSONObject pacing=valid();pacing.getJSONObject("settings").put("smartCatchSpeed",speed);SettingsBackupRules.validate(pacing);}
         for(String speed:new String[]{"-1","5","3.5"}){JSONObject pacing=valid();pacing.getJSONObject("settings").put("smartCatchSpeed",speed);rejects(pacing);}
+        JSONObject rankedBerries=valid();
+        rankedBerries.getJSONObject("settings").put("smartCatchBerries","708,703,701");SettingsBackupRules.validate(rankedBerries);
+        rankedBerries.getJSONObject("settings").put("smartCatchBerries","701,701");rejects(rankedBerries);
         JSONObject quickMenu=valid();quickMenu.getJSONObject("settings").put("quickMenuHidden","65535");SettingsBackupRules.validate(quickMenu);
         quickMenu.getJSONObject("settings").put("quickMenuHidden","131071");SettingsBackupRules.validate(quickMenu);
         quickMenu.getJSONObject("settings").put("quickMenuHidden","131072");rejects(quickMenu);

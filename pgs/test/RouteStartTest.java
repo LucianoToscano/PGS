@@ -8,6 +8,16 @@ public final class RouteStartTest {
     }
 
     public static void main(String[] args) {
+        DailyRouteWait wait = new DailyRouteWait();
+        wait.begin(500);
+        require(wait.sample(false, 30000) == DailyRouteWait.State.WAIT_FOR_MAP, "map may load slowly");
+        require(wait.sample(true, 31000) == DailyRouteWait.State.TRY_ROUTE, "list time starts at map");
+        require(wait.sample(false, 32000) == DailyRouteWait.State.WAIT_FOR_MAP, "dialog blocks walking");
+        require(wait.sample(true, 40000) == DailyRouteWait.State.TRY_ROUTE, "map recovered");
+        require(wait.sample(true, 70000) == DailyRouteWait.State.LIST_TIMEOUT, "visible list timeout");
+        wait.begin(100000);
+        require(wait.sample(false, 400000) == DailyRouteWait.State.MAP_TIMEOUT, "hidden map expires");
+        require(wait.sample(true, 400001) == DailyRouteWait.State.MAP_TIMEOUT, "late map cannot start an expired route");
         // Roughly 111 m between stops, going north along a meridian.
         double[][] route = {{37.0, -122.0}, {37.001, -122.0}, {37.002, -122.0}, {37.003, -122.0}};
         double m = RouteStart.meters(37.0, -122.0, 37.001, -122.0);

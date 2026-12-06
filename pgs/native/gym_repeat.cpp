@@ -730,8 +730,13 @@ void cleanup_roots() {
     }
 }
 
+void log_end(EndReason reason) {
+    __android_log_print(ANDROID_LOG_INFO, "PGSGymRepeat", "ended: reason=%s rounds=%d",
+                        end_reason_label(reason), policy.rounds);
+}
 void report_end() {
     if (!policy.ended()) return;
+    log_end(policy.end);
     g_last_end = policy.end; // preserved for the sample surface; not reset to END_NONE
     std::string m = std::string("Gym repeat ended: ") + end_reason_label(policy.end);
     status(m.c_str());
@@ -748,6 +753,7 @@ void report_end() {
 // host's terminal stop). No managed actions beyond releasing GC roots.
 void end_session_local(EndReason r) {
     if (policy.armed()) {
+        log_end(r);
         g_last_end = r;
         std::string m = std::string("Gym repeat ended: ") + end_reason_label(r);
         status(m.c_str());

@@ -43,8 +43,12 @@ public final class AccountProfileStoreTest {
         Profile alt = store.add("Alt");
         check(!store.globalSettings() && store.mainId().equals(AccountProfileStore.DEFAULT_ID), "global settings default off, main is the default profile");
         check(store.settingsOwner(alt.id).equals(alt.id), "off: each account owns its settings");
+        check(store.activePreferenceName(alt.id,"pgs-saved-places-v1").equals(store.preferenceName(alt.id,"pgs-saved-places-v1")), "private favorites before global selection");
         store.setGlobalSettings(true, alt.id);
         check(store.settingsOwner(AccountProfileStore.DEFAULT_ID).equals(alt.id) && store.settingsOwner(alt.id).equals(alt.id), "on: every account uses the main's settings");
+        String fav="pgs-saved-places-v1";
+        check(store.activePreferenceName(AccountProfileStore.DEFAULT_ID,fav).equals(store.preferenceName(alt.id,fav)), "favorites follow global owner");
+        check(store.activePreferenceName(AccountProfileStore.DEFAULT_ID,"pgs-local-events-v1").equals("pgs-local-events-v1"), "private event bookmarks keep their owner");
         AccountProfileStore reopened = new AccountProfileStore(filesDir);
         check(reopened.globalSettings() && reopened.mainId().equals(alt.id), "global settings survive a restart");
         boolean rejected = false;

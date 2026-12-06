@@ -20,7 +20,7 @@ final class AccountsDialog {
         LinearLayout globalRow=new LinearLayout(ui);globalRow.setOrientation(0);globalRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView globalLabel=new TextView(ui);globalLabel.setText(I18n.t("Global settings"));globalLabel.setTextSize(16);globalRow.addView(globalLabel,new LinearLayout.LayoutParams(0,-2,1));
         Switch global=new Switch(ui);global.setContentDescription(I18n.t("Global settings"));global.setChecked(AccountProfiles.globalSettings());globalRow.addView(global);body.addView(globalRow);
-        TextView globalNote=new TextView(ui);globalNote.setText(I18n.t("Every account uses the main account's settings. Each account's own settings come back when this is off."));
+        TextView globalNote=new TextView(ui);globalNote.setText(I18n.t("Every account uses the main account’s settings and favorites. Turn this off to use each account’s own lists."));
         globalNote.setPadding(0,0,0,pad/2);body.addView(globalNote);
         ScrollView scroll=new ScrollView(ui);LinearLayout rows=new LinearLayout(ui);rows.setOrientation(1);scroll.addView(rows);body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         AccountProfileStore store=AccountProfiles.store();
@@ -67,7 +67,7 @@ final class AccountsDialog {
                 if(Control.trainerPrivacy()!=privacy)return;
                 showChild(activity,children,new AlertDialog.Builder(ui).setTitle(I18n.format("Delete %1$s?",display.apply(profile.id)))
                     .setMessage(I18n.format("Remove this saved sign-in, settings, location, favorites and routes from this device? Your Pokémon GO account will not be deleted.%1$s",
-                        AccountProfiles.deleteTakesSettings(profile.id)?"\n\n"+display.apply(AccountProfiles.currentId())+" becomes the main account and keeps the global settings in use now, replacing its own saved settings.":""))
+                        AccountProfiles.deleteTakesSettings(profile.id)?"\n\n"+I18n.format("%1$s becomes the main account and keeps the shared settings and favorites, replacing its own.",display.apply(AccountProfiles.currentId())):""))
                     .setNegativeButton(I18n.t("Cancel"),null).setPositiveButton(I18n.t("Delete"),(d,w)->{
                         if(Control.trainerPrivacy()!=privacy)return;
                         AccountProfiles.delete(activity,profile.id,()->{switches.remove(change);deletions.remove(delete);rows.removeView(row);labels.remove(profile.id);mains.remove(profile.id);marks.run();});

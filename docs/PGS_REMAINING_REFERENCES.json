@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2459,
-  "text_files": 1374,
-  "remaining_files": 1268,
-  "remaining_occurrences": 36588,
+  "tracked_files": 2461,
+  "text_files": 1376,
+  "remaining_files": 1270,
+  "remaining_occurrences": 36613,
   "remaining_by_category": {
-    "documentation": 3683,
-    "java": 145,
+    "documentation": 3685,
+    "java": 146,
     "javascript": 9,
     "legal": 6,
-    "native": 26555,
-    "other": 3806,
+    "native": 26565,
+    "other": 3807,
     "release_history": 61,
-    "tests": 1554,
+    "tests": 1565,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -486,6 +486,11 @@
       "path": "docs/engineering/updater-policy-505.md",
       "category": "documentation",
       "occurrences": 1
+    },
+    {
+      "path": "docs/engineering/upstream-lotes/lote-10.md",
+      "category": "documentation",
+      "occurrences": 2
     },
     {
       "path": "docs/engineering/upstream-v0311-java-automation.md",
@@ -1825,7 +1830,7 @@
     {
       "path": "pgs/native/gift_batch.cpp",
       "category": "native",
-      "occurrences": 30
+      "occurrences": 31
     },
     {
       "path": "pgs/native/gift_batch.h",
@@ -1835,7 +1840,7 @@
     {
       "path": "pgs/native/gift_batch_test.cpp",
       "category": "native",
-      "occurrences": 28
+      "occurrences": 30
     },
     {
       "path": "pgs/native/gym_automation.cpp",
@@ -1865,7 +1870,7 @@
     {
       "path": "pgs/native/gym_repeat.cpp",
       "category": "native",
-      "occurrences": 79
+      "occurrences": 80
     },
     {
       "path": "pgs/native/gym_repeat.h",
@@ -2960,7 +2965,7 @@
     {
       "path": "pgs/native/smart_catch_test.cpp",
       "category": "native",
-      "occurrences": 173
+      "occurrences": 179
     },
     {
       "path": "pgs/native/smart_encounter_validation.h",
@@ -3530,7 +3535,7 @@
     {
       "path": "pgs/src/dev/pgs/AccountProfileStore.java",
       "category": "java",
-      "occurrences": 4
+      "occurrences": 5
     },
     {
       "path": "pgs/src/dev/pgs/AccountProfiles.java",
@@ -3709,6 +3714,11 @@
     },
     {
       "path": "pgs/src/dev/pgs/CoordinateInput.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
+      "path": "pgs/src/dev/pgs/DailyRouteWait.java",
       "category": "other",
       "occurrences": 1
     },
@@ -4620,7 +4630,7 @@
     {
       "path": "pgs/test/AccountProfileStoreTest.java",
       "category": "tests",
-      "occurrences": 10
+      "occurrences": 15
     },
     {
       "path": "pgs/test/AccountSessionTransactionTest.java",
@@ -5230,7 +5240,7 @@
     {
       "path": "pgs/test/test_account_restart_lifecycle.py",
       "category": "tests",
-      "occurrences": 17
+      "occurrences": 20
     },
     {
       "path": "pgs/test/test_account_restart_manifest.py",
@@ -5610,7 +5620,7 @@
     {
       "path": "pgs/test/test_pokemon_categories.py",
       "category": "tests",
-      "occurrences": 6
+      "occurrences": 7
     },
     {
       "path": "pgs/test/test_pokemon_dump_java.py",
@@ -5680,7 +5690,7 @@
     {
       "path": "pgs/test/test_route_start_java.py",
       "category": "tests",
-      "occurrences": 3
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_runtime_health_java.py",
@@ -5730,7 +5740,7 @@
     {
       "path": "pgs/test/test_smart_catch_preferences_java.py",
       "category": "tests",
-      "occurrences": 3
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_source_bundle.py",
@@ -6359,12 +6369,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 686,
-    "remaining_occurrences": 27388,
+    "remaining_files": 687,
+    "remaining_occurrences": 27398,
     "by_form": {
       "camelcase": 6083,
-      "lowercase": 4432,
-      "uppercase": 16873
+      "lowercase": 4439,
+      "uppercase": 16876
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -6923,6 +6933,13 @@
         "by_form": {
           "lowercase": 3,
           "uppercase": 1
+        }
+      },
+      {
+        "path": "docs/engineering/upstream-lotes/lote-10.md",
+        "occurrences": 1,
+        "by_form": {
+          "lowercase": 1
         }
       },
       {
@@ -8478,11 +8495,11 @@
       },
       {
         "path": "pgs/native/gift_batch.cpp",
-        "occurrences": 26,
+        "occurrences": 27,
         "by_form": {
           "camelcase": 13,
           "lowercase": 11,
-          "uppercase": 2
+          "uppercase": 3
         }
       },
       {
@@ -8495,11 +8512,11 @@
       },
       {
         "path": "pgs/native/gift_batch_test.cpp",
-        "occurrences": 23,
+        "occurrences": 25,
         "by_form": {
           "camelcase": 6,
           "lowercase": 12,
-          "uppercase": 5
+          "uppercase": 7
         }
       },
       {
@@ -10371,10 +10388,10 @@
       },
       {
         "path": "pgs/native/smart_catch_test.cpp",
-        "occurrences": 168,
+        "occurrences": 174,
         "by_form": {
           "camelcase": 15,
-          "lowercase": 123,
+          "lowercase": 129,
           "uppercase": 30
         }
       },

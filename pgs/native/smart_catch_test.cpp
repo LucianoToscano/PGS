@@ -206,6 +206,26 @@ int main(){
  for(auto member:{&PgsSmartBinding::class_encounter_out,&PgsSmartBinding::class_wild_proto,&PgsSmartBinding::f_encounter_status,&PgsSmartBinding::f_response_wild,&PgsSmartBinding::f_wild_pokemon}){bad=b;bad.*member=nullptr;assert(pgs_smart_bind(&bad)==PGS_SMART_ERR_MISSING_PTR);}
  assert(pgs_smart_bind(&b)==0);assert(pgs_smart_bind(&b)==0);bad=b;bad.rpc_id++;assert(pgs_smart_bind(&bad)==PGS_SMART_ERR_RECONFIG);
  auto tid=uint64_t(gettid());PgsSmartDecision d{};stock[1]=10;stock[4]=999;stock[705]=5;
+ const std::string ranked="10;1;1;701,703,705;0;0;0;3;1;0;75;;;0;0;0;0;0;0";
+ config=ranked;
+ stock[701]=0;stock[703]=4;
+ assert(pgs_smart_plan(&wild,&bag,tid,&d)==0 && d.berry==703);
+ stock[701]=2;
+ assert(pgs_smart_plan(&wild,&bag,tid,&d)==0 && d.berry==701);
+ stock[701]=stock[703]=0;
+ assert(pgs_smart_plan(&wild,&bag,tid,&d)==0 && d.berry==705);
+ stock[705]=0;
+ assert(pgs_smart_plan(&wild,&bag,tid,&d)==0 && d.berry==0);
+ stock[701]=2;shiny=true;
+ config="10;1;1;701,703,705;1;0;0;3;1;0;75;25;;0;0;0;0;0;0";
+ assert(pgs_smart_plan(&wild,&bag,tid,&d)==0 && d.berry==0); // Golden Razz unavailable
+ shiny=false;
+ assert(pgs_smart_plan(&wild,&bag,tid,&d)==0 && d.berry==0); // Candy rule, no Pinap
+ for (const char *badOrder : {"701,701","701,707","701;703","703,","","701,703,705,708"}){
+  auto badSettings=parse("10;1;1;"+std::string(badOrder)+";0;0;0;3;1;0;75;;;0;0;0;0;0;0");
+  assert(!badSettings.enabled);
+ }
+ stock[701]=0;stock[705]=5;
  config="1;1;3;705;1;1500;30;3;1;25";
  assert(pgs_smart_plan(&wild,&bag,tid,&d)==0&&d.ball==1&&d.berry==705);assert(roots.empty());
  stock[705]=5;stock[706]=5;stock[3]=10;shiny=false;

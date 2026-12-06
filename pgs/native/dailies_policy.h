@@ -93,6 +93,8 @@ inline int pick_mega(const std::vector<Mega> &all){
 
 // Prefer the highest offered training league; never retry an already pressed candidate.
 // During training the resolution screen only needs to be polled once per second.
+inline bool training_party_timed_out(uint64_t elapsed_ms) { return elapsed_ms > 45000; }
+
 struct TrainingResultPoll {
     uint64_t last_ms = 0;
     bool sampled = false;

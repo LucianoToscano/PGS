@@ -64,3 +64,9 @@ Os guias são abertos no site por `?guide=<id>` (ex.: `lucianotoscano.github.io/
 Com o modo de bolso ligado, cobrir o sensor por meio segundo abre uma janela preta em tela cheia. Toque nela ou descubra o sensor para voltar. Um toque mantém a tela disponível até o sensor ser descoberto. O brilho e as barras da janela do jogo são preservados. O teste de uso em aparelho está pendente.
 
 O menu rápido já oferece **Enviar e abrir presentes** e **Capturar somente shinies**. Cada entrada pode ser ocultada e reordenada nas configurações. O treino do líder consulta o resultado no máximo uma vez por segundo.
+
+### Frutas, favoritos e tarefas diárias
+
+Em VGP+, escolha até três frutas padrão em ordem de preferência. A primeira em estoque é usada. A regra Premium usa Fruta Frambo Dourada e a regra Candy usa Fruta Caxí. Os favoritos acompanham a conta principal enquanto as configurações globais estão ligadas. Ao desligá-las, cada perfil volta à sua lista.
+
+A Rota Diária espera o mapa por até cinco minutos. Com o mapa visível, procura a rota por até 30 segundos. O treino aguarda até 45 segundos após a última tentativa de iniciar a batalha. Os limites de presentes aparecem no estado da operação. A homologação em aparelho e a execução completa na localização real estão pendentes.

@@ -2,6 +2,8 @@
 
 ## Unreleased — next PGS candidate
 
+- Upstream v0.3.12 remainder, Lote 8 (Central #576, #575): sync location across accounts — every account can use the main account's spoofed location while keeping its own saved location for when sync is off; Campfire side-by-side install keeps its shared-login permission under the PGS name; the joystick stays visible under game toasts (quest progress, item rewards, gym badges) and a new `joystick-visibility` log line records why it leaves the map; Nearby contributes only its dependency-free view rules (`nearby_policy`, 34 host checks) — the snapshot reader, map UI and iFlowGo feed are not included. LivePokeMap refresh pacing, settings-backup Global rules, Trainer Privacy (instead of upstream conceal username) and the run-log picker were verified already present or equivalent and not duplicated. Candidate only: full source/Android checks, review, device acceptance and signed delivery remain required.
+
 - Upstream v0.3.11 candidate integration (Central #529, PR #144): EZ Button Dailies with account-isolated history; background-only catching and independent shiny/high-IV rules; reorderable quick menu with gift shortcut preserved; clipboard coordinate prefill; favorites local time; map GPX progress and start choices; Rocket dialog and team fixes; conditional live Root updates. 52 interface messages added across all eleven catalogs. Candidate only: full source/Android checks, review, device acceptance and signed delivery remain required.
 
 - Export integrity (Central #314): settings and GPX exports are read back and checked by SHA-256 and size; local Root exports stage a verified sibling before atomic replacement. Provider and device acceptance pending.

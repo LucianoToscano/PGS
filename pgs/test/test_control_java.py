@@ -119,6 +119,7 @@ public class NotificationManager {
 }''',
     'dev/pgs/AccountProfiles.java': """package dev.pgs;
 public class AccountProfiles {
+ public static final String LOCATION_FILE="pgs-location-state-v1.txt";
  public static java.io.File directory;
  public static void init(android.app.Application app){}
  public static boolean allowed(){return true;}

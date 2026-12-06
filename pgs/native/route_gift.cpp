@@ -245,7 +245,12 @@ bool try_start(uint64_t now){
   }
   // Recheck the short transport lease before invoking the game's existing tap path.
   if(!configured())return false;
-  if(tapped.size()>=2048)tapped.clear();
+  if(tapped.size()>=2048){
+   for(auto it=tapped.begin();it!=tapped.end();){
+    if(it->second!=kDone&&now>=it->second&&now-it->second>=60000)it=tapped.erase(it);else ++it;
+   }
+   if(tapped.size()>=2048)return false; // do not forget completed encounters and replay them
+  }
   tapped[id]=now;last_tapped=id;new_exchange(now);
   status("starting","Starting Mateo's gift exchange");
   void *tap_args[]={nullptr,nullptr};call(stop.get(),"OnTap",2,tap_args);
@@ -292,15 +297,17 @@ void step(uint64_t now){
   {"Niantic.Holoholo.Social.Gifting.UI","SendGiftGuiController"},
   {"Niantic.Holoholo.Social.Gifting.UI","OpenGiftGuiController"}};
  static const char *const buttons[SC_COUNT]={"ClickedToContinue","PressChallenge","OnSendClick","OnOpenClick"};
- uintptr_t screens[SC_COUNT]={};bool open[SC_COUNT]={};
- for(int s=0;s<SC_COUNT;++s){screens[s]=open_screen(cls(names[s][0],names[s][1]));open[s]=screens[s]!=0;}
+ struct ScreenRoots{uintptr_t handles[SC_COUNT]={};~ScreenRoots(){for(auto &h:handles)unroot(h);}} screens;
+ bool open[SC_COUNT]={};
+ for(int s=0;s<SC_COUNT;++s){screens.handles[s]=open_screen(cls(names[s][0],names[s][1]));open[s]=screens.handles[s]!=0;}
  const Action act=decide(st,true,open,int64_t(now));
  if(act!=ACT_NONE){
-  void *screen=target(screens[act]);
-  try{if(screen&&alive(screen)&&configured())call(screen,buttons[act]);else{st.gave_up=true;st.why="Mateo screen or permission changed";}event(std::string("{\"phase\":\"pressed\",\"button\":\"")+buttons[act]+"\"}");}
+  void *screen=target(screens.handles[act]);
+  try{if(screen&&alive(screen)&&configured()){
+   call(screen,buttons[act]);event(std::string("{\"phase\":\"pressed\",\"button\":\"")+buttons[act]+"\"}");
+  }else{st.gave_up=true;st.why="Mateo screen or permission changed";}}
   catch(const Failure &f){st.gave_up=true;st.why="Mateo button failed";event(std::string("{\"phase\":\"press-failed\",\"button\":")+quote(buttons[act])+",\"why\":"+quote(f.where)+"}");}
  }
- for(auto &h:screens)unroot(h);
  if(st.gave_up&&!reported_give_up){reported_give_up=true;status("stopped",st.why);}
 }
 }  // namespace

@@ -43,6 +43,7 @@ public final class GameRoutesTest {
         asyncTimeoutStops();
         mateoWaitsAndRejectsStaleEvents();
         mateoDiscoveryAndTimeout();
+        mateoEarlyEventRetained();
         System.out.println("PASS: game-routes lifecycle, reversal, cooldown, malformed, takeover, host, active, timeout");
     }
 
@@ -56,6 +57,17 @@ public final class GameRoutesTest {
         stepUntilIdle(engine);c.acceptSnapshot(snap(ELIGIBLE));c.tick(true);
         check(lastCommand(c)==null,"hold route completion for Mateo");
         return c;
+    }
+    private static void mateoEarlyEventRetained()throws Exception{
+        long[] clock={0};MotionEngine engine=new MotionEngine();engine.position(0,0);engine.speed(30);
+        GameRoutesController c=new GameRoutesController(engine,()->clock[0],()->0L,()->true);
+        c.setReady(true);c.acceptSnapshot(snap(null));c.start(1);c.tick(true);lastCommand(c);
+        c.acceptSnapshot(snap(STARTED));c.tick(true);c.acceptRouteGiftEvent(mateo("starting",31));
+        stepUntilIdle(engine);c.tick(true);
+        clock[0]=9000;c.acceptSnapshot(snap(ELIGIBLE));c.tick(true);
+        check(lastCommand(c)==null,"early event remains active past discovery window");
+        c.acceptRouteGiftEvent(mateo("finished",31));c.tick(true);
+        check("complete".equals(lastCommand(c).optString("action")),"matching finish allows completion");
     }
     private static String mateo(String p,long id){return "{\"phase\":\""+p+"\",\"exchange\":"+id+"}";}
     private static void mateoWaitsAndRejectsStaleEvents()throws Exception{

@@ -230,9 +230,9 @@ final class GameRoutesController {
                 boolean fresh=exchange>mateoWatermark;
                 if(fresh)mateoWatermark=exchange;
                 if(!running||mateoDone||(phase!=Phase.TRAVERSE&&phase!=Phase.AWAIT_ELIGIBLE&&phase!=Phase.AWAIT_MATEO))return;
-                CurrentRoute c=freshCurrent();
-                if(c==null||selectedId==null||!selectedId.equals(c.id)||!c.started||c.paused||!c.inRangeOfEnd)return;
                 if(start){
+                    CurrentRoute c=freshCurrent();
+                    if(c==null||selectedId==null||!selectedId.equals(c.id)||!c.started||c.paused)return;
                     if(mateoExchange==exchange)return; // duplicate does not extend the deadline
                     if(!fresh||mateoExchange!=0||!waitForMateo.getAsBoolean())return;
                     mateoExchange=exchange;mateoDeadline=monotonic.getAsLong()+MATEO_EXCHANGE_LIMIT_MS;
@@ -358,6 +358,10 @@ final class GameRoutesController {
             case WALKING: return;
             case LOST: halt("Stopped mid-route before the end."); return;
             case ARRIVED:
+                if(mateoExchange!=0){
+                    if(waitForMateo.getAsBoolean())beginMateoWait();else halt("Mateo exchange disabled. Finish the encounter in game.");
+                    return;
+                }
                 if(c.started&&c.completedWalk&&c.inRangeOfEnd&&!c.isCompleting){
                     if(waitForMateo.getAsBoolean()&&!mateoDone)beginMateoWait();else requestCompletion();
                     return;
@@ -372,8 +376,11 @@ final class GameRoutesController {
         CurrentRoute c = freshCurrent();
         if (c == null || !selectedId.equals(c.id)) { if (timedOut()) halt("Lost the active route before completion."); return; }
         if (c.paused) { halt("Route paused. Finish or cancel it in game before restarting."); return; }
+        if(mateoExchange!=0){
+            if(waitForMateo.getAsBoolean())beginMateoWait();else halt("Mateo exchange disabled. Finish the encounter in game.");
+            return;
+        }
         if (c.started && c.inRangeOfEnd && c.completedWalk && !c.isCompleting) {
-            if(mateoExchange!=0&&!waitForMateo.getAsBoolean()){halt("Mateo exchange disabled. Finish the encounter in game.");return;}
             if(waitForMateo.getAsBoolean()&&!mateoDone)beginMateoWait();else requestCompletion();
             return;
         }

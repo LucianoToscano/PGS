@@ -56,6 +56,17 @@ bool number(const std::string &s,int lo,int hi,int &v){
  for(char c:s){if(c<'0'||c>'9')return false;n=n*10+c-'0';}
  if(n<lo||n>hi)return false;v=n;return true;
 }
+// Ordered, unique standard berries; an empty string is Off.
+bool berry_list(const std::string &text,int32_t *ids,uint32_t &count){
+ count=0;if(text.empty())return true;
+ size_t pos=0;while(pos<=text.size()){
+  size_t end=text.find(',',pos);if(end==std::string::npos)end=text.size();int id=0;
+  if(count==PGS_SMART_MAX_BERRIES||!number(text.substr(pos,end-pos),701,708,id)||!berry_valid(id))return false;
+  for(uint32_t i=0;i<count;++i)if(ids[i]==id)return false;
+  ids[count++]=id;if(end==text.size())break;pos=end+1;
+ }
+ return true;
+}
 // Comma-separated dex ids into an ascending, de-duplicated array; an empty string is an empty list.
 bool species_list(const std::string &text,int32_t *ids,uint32_t &count){
  count=0;if(text.empty())return true;
@@ -148,16 +159,10 @@ extern "C" int pgs_smart_parse_settings(const char *text,size_t len,PgsSmartSett
  PgsSmartSettings s{};s.auto_target=75;
  if(v2&&(!number(parts[9],0,1,s.auto_ball)||!number(parts[10],1,99,s.auto_target)))return 0;
  const std::string &species=parts[v2?11:9];
- if(v10){
-  const auto &order=parts[3];
-  if(order.size()!=7 && order.size()!=11)return 0;
-  int ids[3]={};
-  for(size_t i=0;i<(order.size()+1)/4;i++){
-   if((i && order[4*i-1]!=',') || !number(order.substr(4*i,3),0,708,ids[i]) || !berry_valid(ids[i]))return 0;
-   for(size_t j=0;j<i;j++)if(ids[j]==ids[i])return 0;
-  }
-  s.berry=ids[0];s.berry_fallbacks[0]=ids[1];s.berry_fallbacks[1]=ids[2];
- } else if(!number(parts[3],0,708,s.berry)||(s.berry&&!berry_valid(s.berry)))return 0;
+ // Version 10 sends an ordered berry list; older versions send one berry number, 0 for Off.
+ int single=0;
+ if(v10?!berry_list(parts[3],s.berries,s.berry_count):(!number(parts[3],0,708,single)||(single&&!berry_valid(single))))return 0;
+ if(!v10&&single){s.berries[0]=single;s.berry_count=1;}
  if(!number(parts[1],0,1,s.enabled)||!number(parts[2],1,3,s.ball)||!number(parts[4],0,1,s.premium)||!number(parts[5],0,10000,s.high_cp)||
     !number(parts[6],0,50,s.high_level)||!number(parts[7],0,3,s.grade)||!number(parts[8],0,1,s.curve))return 0;
  if(!species_list(species,s.species,s.species_count))return 0;
@@ -184,14 +189,28 @@ uint32_t random32(){
  z=(z^(z>>30))*0xbf58476d1ce4e5b9ull;z=(z^(z>>27))*0x94d049bb133111ebull;return uint32_t((z^(z>>31))>>32);
 }
 }  // namespace
+namespace {
+bool premium_target(const PgsSmartSettings *s,bool shiny,int iv_sum,bool iv_valid){return (s->premium&&shiny)||(s->premium_iv&&iv_valid&&iv_sum>=41&&iv_sum<=45);}
+}  // namespace
+extern "C" int pgs_smart_rule_berry(const PgsSmartSettings *s,bool shiny,int iv_sum,bool iv_valid,int species){
+ if(!s)return 0;
+ if(premium_target(s,shiny,iv_sum,iv_valid))return 706;
+ return std::binary_search(s->species,s->species+s->species_count,species)?705:0;
+}
+extern "C" int pgs_smart_standard_berry(const PgsSmartSettings *s,const int stock[PGS_SMART_MAX_BERRIES]){
+ if(!s||!stock)return 0;
+ for(uint32_t i=0;i<s->berry_count&&i<PGS_SMART_MAX_BERRIES;++i)if(stock[i]>0)return s->berries[i];
+ return 0;
+}
 extern "C" void pgs_smart_decide(const PgsSmartSettings *s,bool shiny,int iv_sum,bool iv_valid,int cp,int level_half,int species,PgsSmartDecision *out){
  if(!out)return;*out={};if(!s||!s->enabled)return;
  out->enabled=true;out->ball=s->auto_ball?1:s->ball;  // auto ball replaces the standard ball
- out->berry=s->berry;out->grade=s->grade;out->curve=s->curve!=0;
- if((s->premium&&shiny)||(s->premium_iv&&iv_valid&&iv_sum>=41&&iv_sum<=45)){out->ball=3;out->berry=706;return;}
+ out->grade=s->grade;out->curve=s->curve!=0;
+ // The first standard berry; plan() moves down the list to the first one in stock.
+ const int rule=pgs_smart_rule_berry(s,shiny,iv_sum,iv_valid,species);
+ out->berry=rule?rule:s->berry_count?s->berries[0]:0;
+ if(premium_target(s,shiny,iv_sum,iv_valid)){out->ball=3;return;}
  if((s->high_cp>0&&cp>=s->high_cp)||(s->high_level>0&&level_half>=2*s->high_level))out->ball=3;
- if(std::binary_search(s->species,s->species+s->species_count,species))out->berry=705;
- else out->standard_berry=true;
 }
 extern "C" int pgs_smart_bind(const PgsSmartBinding *value){
  if(!value)return PGS_SMART_ERR_NULL_ARG;
@@ -246,7 +265,8 @@ extern "C" int pgs_smart_plan(void *target,void *itemBag,uint64_t owner,PgsSmart
    }
   }
  }
- pgs_smart_decide(&settings,shiny,atk+def+sta,atk>=0&&atk<=15&&def>=0&&def<=15&&sta>=0&&sta<=15,cp,level_half,species,out);
+ const bool iv_valid=atk>=0&&atk<=15&&def>=0&&def<=15&&sta>=0&&sta<=15;
+ pgs_smart_decide(&settings,shiny,atk+def+sta,iv_valid,cp,level_half,species,out);
  // Throw variety: this throw's rating, picked before auto ball so its chance uses the same one.
  if(settings.variety)out->grade=pgs_smart_variety_grade(settings.variety,random32());
  bool use_safari=false,offered=false;int safari_stock=-1;
@@ -270,16 +290,13 @@ extern "C" int pgs_smart_plan(void *target,void *itemBag,uint64_t owner,PgsSmart
   for(int item=1;item<=3;++item){int rc=quantity(bag,item,stocks[item]);if(rc)return rc;}
   if(stocks[out->ball]<1){out->ball=0;for(int item=1;item<=3;++item)if(stocks[item]>0){out->ball=item;break;}}
  }
- if(out->berry){
-  const int choices[]={out->berry,settings.berry_fallbacks[0],settings.berry_fallbacks[1]};
-  const int limit=out->standard_berry ? 3 : 1;
-  out->berry=0;
-  for(int i=0;i<limit && choices[i];++i){
-   int count=0;
-   int rc=quantity(bag,choices[i],count);
-   if(rc)return rc;
-   if(count>0){out->berry=choices[i];break;}
-  }
+ if(pgs_smart_rule_berry(&settings,shiny,atk+def+sta,iv_valid,species)||!settings.berry_count){
+  if(out->berry){int count=0;int rc=quantity(bag,out->berry,count);if(rc)return rc;if(!count)out->berry=0;}
+ }else{
+  // Standard berries: the first one in stock, in the chosen order.
+  int stock[PGS_SMART_MAX_BERRIES]={};
+  for(uint32_t i=0;i<settings.berry_count;++i){int rc=quantity(bag,settings.berries[i],stock[i]);if(rc)return rc;if(stock[i]>0)break;}
+  out->berry=pgs_smart_standard_berry(&settings,stock);
  }
  // Auto ball: start from the cheapest ball (or the Ultra Ball a rule asked for) and move up only
  // while the chance is below the target.

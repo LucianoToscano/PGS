@@ -168,7 +168,7 @@ class PackageTests(unittest.TestCase):
 
     def test_stale_source_rejected(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'build') as temp,patch.object(nonroot,'ROOT',Path(temp)):
-            work=Path(temp); (work/'build').mkdir(); (work/'src').mkdir(); (work/'AndroidManifest.xml').write_text('new')
+            work=Path(temp); (work/'build').mkdir(); (work/'src').mkdir(); (work/'AndroidManifest.preview.xml').write_text('new')
             (work/'VERSION').write_text('0.1.6')
             (work/'build/build-state.json').write_text(json.dumps({'sources':{}}))
             with self.assertRaisesRegex(RuntimeError,'stale'): nonroot.validated_build()
@@ -177,7 +177,7 @@ class PackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=ROOT/'build') as temp, patch.object(nonroot,'ROOT',Path(temp)), \
              patch.dict(nonroot.build.os.environ, {'PGS_VERSION':'v0.1.6'}):
             work=Path(temp); (work/'build').mkdir(); (work/'src').mkdir()
-            (work/'AndroidManifest.xml').write_text('manifest')
+            (work/'AndroidManifest.preview.xml').write_text('manifest')
             (work/'VERSION').write_text('0.1.6')
             (work/'src/Example.java').write_text('class Example {}')
             dex=work/'build/pgs.dex'; dex.write_bytes(b'dex\nLdev/pgs/BootstrapProvider;')

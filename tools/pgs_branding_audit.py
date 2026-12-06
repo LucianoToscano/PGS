@@ -17,7 +17,7 @@ ACTIVE_TEXT = (
     "website/src/content.en.js",
     "website/src/content.pt-BR.js",
     "website/src/uiText.js",
-    "pgs/AndroidManifest.xml",
+    "pgs/AndroidManifest.preview.xml",
     "pgs/root-installer/AndroidManifest.xml",
     "pgs/src/dev/pgs/EncounterCounter.java",
     "pgs/src/dev/pgs/GpxCodec.java",

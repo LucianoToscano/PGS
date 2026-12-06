@@ -254,7 +254,7 @@ def inspect_manifest(data):
     """
     _, chunks, pool, _, _ = _parse(data)
     result = {'package': None, 'split': None, 'versionCode': None, 'versionName': None,
-              'minSdkVersion': None, 'providers': [], 'activities': []}
+              'minSdkVersion': None, 'debuggable': None, 'providers': [], 'activities': []}
     manifests = 0
     applications = 0
     for _, event, name, attrs, depth in _walk(chunks, pool):
@@ -267,7 +267,9 @@ def inspect_manifest(data):
             result['versionName'] = attrs.get((ANDROID_NS, 'versionName'))
         if name == 'uses-sdk' and depth == 1:
             result['minSdkVersion'] = attrs.get((ANDROID_NS, 'minSdkVersion'))
-        if name == 'application' and depth == 1: applications += 1
+        if name == 'application' and depth == 1:
+            applications += 1
+            result['debuggable'] = attrs.get((ANDROID_NS, 'debuggable'))
         if name == 'provider':
             result['providers'].append({key: attrs.get((ANDROID_NS, key)) for key in ATTR_IDS})
         if name == 'activity':

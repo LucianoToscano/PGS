@@ -50,7 +50,7 @@ class PgsRuntimeIdentityTests(unittest.TestCase):
 
     def test_standalone_preview_package_is_pgs(self):
         import xml.etree.ElementTree as ET
-        manifest = ET.parse(PROJECT / "AndroidManifest.xml").getroot()
+        manifest = ET.parse(PROJECT / "AndroidManifest.preview.xml").getroot()
         self.assertEqual(manifest.get("package"), "dev.pgs.preview")
         source = (PROJECT / "nonroot.py").read_text(encoding="utf-8")
         self.assertIn("package_name!='dev.pgs.preview'", source)

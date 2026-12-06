@@ -128,6 +128,25 @@ def verify_pgs_release_signer(apk, is_pgs):
         raise RuntimeError('Signed PGS APK certificate mismatch; release blocked')
 
 
+def assert_apk_not_debuggable(apk):
+    """Fail closed if the APK about to be signed is debuggable.
+
+    This checks the merged artefact itself, not the input manifest:
+    merge()/standalone_manifest() rewrite the manifest, so only a check
+    after merge() covers what apksigner is about to sign. The predicate
+    mirrors the existing input check in release(): anything that is not
+    None/False counts as debuggable.
+    """
+    apk = Path(apk)
+    with zipfile.ZipFile(apk) as archive:
+        try:
+            data = archive.read('AndroidManifest.xml')
+        except KeyError:
+            raise ValueError('APK has no AndroidManifest.xml; refusing to sign ' + str(apk)) from None
+    if axml.inspect_manifest(data).get('debuggable') not in (None, False):
+        raise ValueError('Debuggable APK cannot be packaged as a PGS release')
+
+
 def release(run, destination, *, candidate_floor=None):
     run = Path(run).resolve(); destination = Path(destination).resolve()
     report = json.loads((run/'report.json').read_text(encoding='utf8'))
@@ -161,6 +180,9 @@ def release(run, destination, *, candidate_floor=None):
     aligned = destination / 'aligned.apk'
     signed = destination / output_name
     merge(apks, unsigned, pgs_previous_version_code=previous_pgs_version)
+    # Guard the artefact that is about to be signed, not just the input:
+    # merge()/standalone_manifest() rewrite the manifest.
+    assert_apk_not_debuggable(unsigned)
     with zipfile.ZipFile(unsigned) as preview:
         apk_version_code = axml.inspect_manifest(preview.read('AndroidManifest.xml'))['versionCode']
     nonroot.command(build.android_tool('zipalign'), '-f', '-P', '16', '4', unsigned, aligned)

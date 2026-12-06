@@ -13,7 +13,7 @@ import json
 ROOT = Path(__file__).resolve().parent
 
 def source_fingerprints(root):
-    paths = [*sorted((root/'src').rglob('*.java')), root/'VERSION', root/'AndroidManifest.xml']
+    paths = [*sorted((root/'src').rglob('*.java')), root/'VERSION', root/'AndroidManifest.preview.xml']
     return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
 
 def release_version(root):
@@ -121,6 +121,8 @@ def signing_args(*, preview=False, require_configured=False):
         if (not key.is_file() or not os.environ.get('PGS_KEY_ALIAS')
                 or not os.environ.get('PGS_STORE_PASSWORD') or not os.environ.get('PGS_KEY_PASSWORD')):
             raise RuntimeError('Configured signing key, alias or password environment variables are missing')
+        if os.environ.get('PGS_STORE_PASSWORD') == 'android' or os.environ.get('PGS_KEY_PASSWORD') == 'android':
+            raise RuntimeError('The public development password "android" is forbidden for signing')
         if require_configured and key.resolve() == development.resolve():
             raise RuntimeError('Development signing key is forbidden for a release')
         return ['--ks', key, '--ks-pass', 'env:PGS_STORE_PASSWORD', '--key-pass',
@@ -128,11 +130,16 @@ def signing_args(*, preview=False, require_configured=False):
     if require_configured:
         raise RuntimeError('Existing PGS release keystore is required; development signing is forbidden')
 
-    # The default is intentionally public and local-only. Never read the release
-    # password or alias for a preview; keep old default development keys usable.
+    # Development signing has no default password. The preview passwords must
+    # come from the environment; refusing to guess keeps a public password
+    # out of every build. Never read the release password or alias for a preview.
+    store_password = os.environ.get('PGS_PREVIEW_STORE_PASSWORD')
+    key_password = os.environ.get('PGS_PREVIEW_KEY_PASSWORD')
+    if not store_password or not key_password:
+        raise RuntimeError('PGS_PREVIEW_STORE_PASSWORD and PGS_PREVIEW_KEY_PASSWORD must be set in the environment; there is no default development password')
+    if store_password == 'android' or key_password == 'android':
+        raise RuntimeError('The public development password "android" is forbidden; set private preview passwords')
     key = development
-    os.environ.setdefault('PGS_PREVIEW_STORE_PASSWORD', 'android')
-    os.environ.setdefault('PGS_PREVIEW_KEY_PASSWORD', 'android')
     print('Local development signing only; not a release APK.', flush=True)
     if not key.exists():
         key.parent.mkdir(parents=True, exist_ok=True)
@@ -188,7 +195,7 @@ def main():
         for path in classes.rglob('*.class'): out.write(path,path.relative_to(classes).as_posix())
     run(android_tool('d8'),'--min-api','28','--lib',ANDROID,'--output',BUILD/'dex',jar)
     unsigned=BUILD/'preview-unsigned.apk'
-    run(android_tool('aapt'),'package','-f','-M',ROOT/'AndroidManifest.xml','-I',ANDROID,'-F',unsigned)
+    run(android_tool('aapt'),'package','-f','-M',ROOT/'AndroidManifest.preview.xml','-I',ANDROID,'-F',unsigned)
     with zipfile.ZipFile(unsigned,'a',zipfile.ZIP_DEFLATED) as out:
         out.write(BUILD/'dex/classes.dex','classes.dex')
         out.write(launcher_branding_asset(), 'assets/' + LAUNCHER_BRANDING_ASSET)

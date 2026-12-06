@@ -98,12 +98,18 @@ public final class SettingsBackupRules {
                     else if(key.equals("librarySort"))integer(value,4,key);
                     else{require(Arrays.asList("Stops","Gyms","Raids","Team GO Rocket","nearPoiCard","classicMapStyle","lightweightVector").contains(key),"Unknown map setting");bool(value,key);}
                 }
-                else if(scope.equals("pgs-overlays")){require(Arrays.asList("cooldown.fx","cooldown.fy","vgp.fx","vgp.fy","transfer.fx","transfer.fy","gym-feed.fx","gym-feed.fy","local-time.fx","local-time.fy").contains(key),"Unknown overlay setting");number(value,0,1,key);}
+                else if(scope.equals("pgs-overlays")){require(Arrays.asList("cooldown.fx","cooldown.fy","vgp.fx","vgp.fy","transfer.fx","transfer.fy","gym-feed.fx","gym-feed.fy","local-time.fx","local-time.fy","nearby.fx","nearby.fy").contains(key),"Unknown overlay setting");number(value,0,1,key);}
                 else if(scope.equals("pgs-saved-places-v1")){require(key.equals("places")&&value instanceof String,"Invalid favorites");places((String)value);}
                 else if(key.equals("category"))integer(value,5,key);
                 else if(key.equals("radius"))integer(value,3,key);
                 else if(key.equals("minIv"))integer(value,3,key);
                 else if(key.equals("myShinies"))bool(value,key);
+                else if(key.equals("nearbyShow"))integer(value,63,key);
+                else if(key.equals("nearbyMinIv"))integer(value,100,key);
+                else if(key.equals("nearbyOverlay"))integer(value,2,key);
+                else if(key.equals("nearbyOverlayAlpha"))integer(value,100,key);
+                else if(key.equals("nearbyOverlayTap"))integer(value,2,key);
+                else if(key.matches("nearbyOverlay[WH][12]"))integer(value,4000,key);
                 else if(key.equals("filters_v1")||key.equals("filter_presets_v1")){
                     require(value instanceof String&&((String)value).length()<=150000,"Invalid feed filters");
                     Object parsed=new JSONTokener((String)value).nextValue();require(parsed instanceof JSONObject||parsed instanceof JSONArray,"Invalid feed filters");

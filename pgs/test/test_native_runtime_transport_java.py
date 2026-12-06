@@ -45,6 +45,7 @@ def control_shell():
     specs.append(('eggPreviewConfig', '', 'String'))
     specs.append(('trainerPrivacyConfig', '', 'String'))
     specs.append(('pokemonDumpConfig', '', 'String'))
+    specs.append(('nearbyConfig', '', 'String'))
     methods = []
     for name, params, expected_result in specs:
         actual = re.search(r'public static\s+(?:synchronized\s+)?([\w\[\]]+)\s+' + name + r'\(([^)]*)\)', source)
@@ -84,6 +85,8 @@ def control_shell():
             body = 'reads++;return "P1|2|1|LocalAlias";'
         elif name == 'pokemonDumpConfig':
             body = 'reads++;return dumpConfig;'
+        elif name == 'nearbyConfig':
+            body = 'reads++;return "Y1|9|1";'
         elif name == 'routeGiftConfig':
             body = 'reads++;return "M1|1";'
         elif name == 'evolveTransferConfig':

@@ -3,8 +3,9 @@
 ## Linux CI (no device)
 
 - The existing `native-regressions` job discovers Python host wrappers (`pgs/test/test_*_native.py`).
-- The `native-host-fixtures` job runs `python -B pgs/native_host_harness.py` and compiles/runs 26 reviewed standalone C++ fixtures, including policy, ranking, diagnostics and controller fixtures. It needs only a Linux C++17 compiler; assertions remain enabled. `--list` lists the allowlist; pass individual stems to repeat selected tests.
+- The `native-host-fixtures` job runs `python -B pgs/native_host_harness.py` and compiles/runs 27 reviewed standalone C++ fixtures, including policy, ranking, diagnostics and controller fixtures. It needs only a Linux C++17 compiler; assertions remain enabled. `--list` lists the allowlist; pass individual stems to repeat selected tests.
 - The scene cache fixtures are `pgs_scene_cache` (the weak header without its implementation: every helper degrades to the plain search) and `pgs_scene_cache_impl` (the implementation against a fake il2cpp universe: cached map, generation bumps, 500 ms retry window, unsorted search method, shared base, non-owner thread, one search per pulse). The harness also syntax-checks `pgs_scene_cache.cpp` on every run.
+- The Nearby fixture is `pgs_nearby_snapshot` (the snapshot reader against a fake runtime transport: silence with the view closed/off/stale, Unavailable when the runtime echoes a session without a snapshot, stop on session end, fresh session re-read, stop no-op, wrong-thread silence). It syntax-checks `pgs_nearby_snapshot.cpp` on every run.
 - This allowlist is not a claim that every other C++ file requires a device. The remaining fixtures must be classified by dependencies, linking strategy and runtime before promotion to host CI. Do not blindly invoke all C++ files.
 - Failure or timeout is a CI failure. A host test uses simulated state and does not establish Android ABI, live game or physical device compatibility.
 
@@ -30,7 +31,7 @@ Each 5 s window prints the frame pacing seen from the Unity loop (time between p
 
 ## Português (Brasil)
 
-A CI Linux mantém os testes host existentes e acrescenta 26 fixtures C++ independentes, compiladas e executadas sem Android, ADB, jogo ou segredos. Os demais testes precisam de classificação de dependências antes de inclusão. O harness Android permanece separado: sem serial ele apenas compila; com serial explícito executa testes selecionados usando a biblioteca revisada e ABI correspondente. Nenhum desses resultados substitui a homologação em aparelho físico.
+A CI Linux mantém os testes host existentes e acrescenta 27 fixtures C++ independentes, compiladas e executadas sem Android, ADB, jogo ou segredos. Os demais testes precisam de classificação de dependências antes de inclusão. O harness Android permanece separado: sem serial ele apenas compila; com serial explícito executa testes selecionados usando a biblioteca revisada e ABI correspondente. Nenhum desses resultados substitui a homologação em aparelho físico.
 
 A medição opt-in de tempo por quadro (`pulse_perf`) fica desligada por padrão: ligue com `adb shell setprop debug.pgs.perf 1` e leia com `adb logcat -s PGSPref`. Cada janela de 5 s mostra o ritmo de quadros, o tempo por host nativo e o getter da câmera. Nada é medido ou registrado enquanto estiver desligado.
 

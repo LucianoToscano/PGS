@@ -808,6 +808,7 @@ final class SettingsPanel {
         LinearLayout giftC = group(page, "Friend gifts"); summaryGated.add((View)giftC.getParent());
         String[] giftLabels={"Auto open gifts","Auto send gifts","Add an owned sticker"};
         for(int i=0;i<3;i++){final int bit=1<<i;CheckBox box=new CheckBox(activity);label(box,giftLabels[i]);box.setChecked((Control.giftOptions()&bit)!=0);giftChoices[i]=box;giftC.addView(box);box.setOnClickListener(v->Control.setGiftOptions(box.isChecked()?Control.giftOptions()|bit:Control.giftOptions()&~bit));}
+        CheckBox pinBox=new CheckBox(activity);label(pinBox,"Pin postcards for Vivillon medal");pinBox.setChecked(GiftBatchSettings.pinPostcardsDefault());giftC.addView(pinBox);pinBox.setOnClickListener(v->GiftBatchSettings.setChoices(GiftBatchSettings.fullBagDefault(),pinBox.isChecked()));
         giftStatus = caption(giftC, "");
         launch(giftC, "Send & Open Gifts", () -> GiftBatchDialog.show(activity));
     }

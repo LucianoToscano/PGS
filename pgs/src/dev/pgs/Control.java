@@ -43,6 +43,7 @@ public final class Control {
     /** The account the preview frame belongs to; empty when no identity is verified yet. */
     static String accountId(){return AccountProfiles.currentId();}
     static void quiesceAccounts() throws IOException {
+        clearRealLocation();
         PokemonDumpSettings.reset();
         EzDailies.accountChanged();
         ResearchSettings.resetPreview();
@@ -124,7 +125,9 @@ public final class Control {
     private static volatile boolean leaseExpired;
     private static volatile boolean preview = true, backendReady;
     private static volatile boolean desiredEnabled = true;
+    private static final long REAL_FIX_MAX_AGE_MS = 30_000L;
     private static volatile double[] realLocation;
+    private static long realComponentAt = -1;
     private static double realLatitude=Double.NaN,realLongitude=Double.NaN;
     private static volatile boolean foreground;
     private static volatile boolean cameraDiagnosticsConfigured;
@@ -302,21 +305,24 @@ public final class Control {
     private static volatile long encounterBerrySeen;
     public static void setEncounterBerry(boolean active,boolean busy){encounterBerryActive=active;encounterBerryBusy=busy;encounterBerrySeen=SystemClock.elapsedRealtime();}
     public static boolean catchScreenVisible(){long age=SystemClock.elapsedRealtime()-encounterBerrySeen;return encounterBerryActive&&age>=0&&age<2000&&foreground&&quickSummaryReady();}
-    // Wrap SmartCatchPreferences' version-4 line as version 6: append the Go Wild November 2026
+    // Wrap SmartCatchPreferences' version-5 line (ordered berry list) as version 10: append the Go Wild November 2026
     // "Use Safari Balls in VGP+" flag (0/1). The flag applies only to Mighty Pokemon and is validated
     // independently by the native smart-catch owner, which falls back to the normal VGP+ ball rules
     // when a permitted Safari Ball is unavailable. Null host application => flag off. Then append the
     // VGP+ catch speed (0 normal, 1 fast, 2 fastest, 3 slow, 4 slowest), then the catch-only-shinies flag (0/1), then the
-    // catch-only-backgrounds flag (0/1), then independent high-IV premium catching. Version 9 is emitted.
+    // catch-only-backgrounds flag (0/1), then independent high-IV premium catching. Version 10 is emitted.
     public static String smartCatchConfig(){
         String base=SmartCatchSettings.config();
-        if(base.startsWith("4;"))base="9;"+base.substring(2);
+        if(base.startsWith("5;"))base="10;"+base.substring(2);
         Application app=hostApplication;
         return base+";"+(app!=null&&dev.pgs.events.EventSettings.wildVgpSafari(app)?1:0)+";"+SmartCatchSettings.speed()+";"+(SmartCatchSettings.shinyOnly()?1:0)+";"+(SmartCatchSettings.backgroundOnly()?1:0)+";"+(SmartCatchSettings.premiumIv()?1:0);
     }
     public static String gymAutomationConfig(){return GymAutomationSettings.config();}
     public static String buddyEmotionConfig(){return BuddyEmotionSettings.config();}
     public static boolean automationReady(){return hostLive()&&active()&&itemAccessAllowed();}
+    /** For automations that walk or teleport: they need Location spoofing. */
+    public static boolean travelReady(){return desiredEnabled&&automationReady();}
+    public static final String NEEDS_SPOOFING="Turn on Location spoofing to use this.";
     public static boolean automationPlanning(){return autoWalkPlanning||gameRoutesPlanning;}
     public static String oneShotAutomationConfig(){String raid=AutoRaid.config();if(raid!=null)return raid;String rocket=AutoRocket.config();if(rocket!=null)return rocket;String max=AutoMax.config();if(max!=null)return max;String stamp=StampRally.config();if(stamp!=null)return stamp;String dailies=EzDailies.config();if(dailies!=null)return dailies;String gift=GiftBatchSettings.config();return gift!=null?gift:OneShotAutomation.config();}
     public static String batchEvolutionConfig(){return BatchEvolutionSettings.config();}
@@ -977,27 +983,41 @@ public final class Control {
     public static boolean desiredEnabled() { return desiredEnabled; }
     public static synchronized void setLocationSpoofing(boolean enabled) {
         gameRoutes.stop("Location mode changed");
-        desiredEnabled=enabled; if(!enabled){realLocation=null;realLatitude=Double.NaN;realLongitude=Double.NaN;} mapTapEpoch++; autoWalkPlanning=false;
+        desiredEnabled=enabled; clearRealLocation(); mapTapEpoch++; autoWalkPlanning=false;
         engine.pause(); invalidateCameraHeading("Location mode changed");
         restoreRuntime("location-setting"); saveSettings(); saveState();
         event("location-spoofing",enabled?"ON":"OFF; using device location");
     }
     public static synchronized void observeRealCoordinate(boolean latitude,double value) {
-        if(desiredEnabled||!Double.isFinite(value)||Math.abs(value)>(latitude?90:180))return;
+        if(desiredEnabled||!foreground||!Double.isFinite(value)||Math.abs(value)>(latitude?90:180))return;
+        long now=SystemClock.elapsedRealtime();
+        if(realComponentAt<0 || now<realComponentAt || now-realComponentAt>1000){
+            realLatitude=realLongitude=Double.NaN;
+        }
+        realComponentAt=now;
         if(latitude)realLatitude=value;else realLongitude=value;
         if(Double.isFinite(realLatitude)&&Double.isFinite(realLongitude))
-            realLocation=new double[]{realLatitude,realLongitude};
+            observeRealLocation(realLatitude,realLongitude);
     }
     /** A provider callback supplies one complete fix even when framework getter hooks do not run. */
     public static synchronized void observeRealLocation(double latitude,double longitude) {
-        if(desiredEnabled||!Double.isFinite(latitude)||!Double.isFinite(longitude)
+        if(desiredEnabled||!foreground||!Double.isFinite(latitude)||!Double.isFinite(longitude)
                 ||Math.abs(latitude)>90||Math.abs(longitude)>180)return;
-        realLatitude=latitude;realLongitude=longitude;
-        realLocation=new double[]{latitude,longitude};
+        realLatitude=realLongitude=Double.NaN; realComponentAt=-1;
+        realLocation=new double[]{latitude,longitude,SystemClock.elapsedRealtime()};
     }
-    public static boolean locationKnown(){return desiredEnabled||realLocation!=null;}
-    public static double currentLatitude(){double[] fix=realLocation;return desiredEnabled?engine.latitude:fix==null?Double.NaN:fix[0];}
-    public static double currentLongitude(){double[] fix=realLocation;return desiredEnabled?engine.longitude:fix==null?Double.NaN:fix[1];}
+    private static synchronized void clearRealLocation(){
+        realLocation=null; realLatitude=realLongitude=Double.NaN; realComponentAt=-1;
+    }
+    private static double[] freshRealLocation(){
+        double[] fix=realLocation;
+        if(fix==null || !foreground)return null;
+        long age=SystemClock.elapsedRealtime()-(long)fix[2];
+        return age>=0 && age<=REAL_FIX_MAX_AGE_MS ? fix : null;
+    }
+    public static boolean locationKnown(){return desiredEnabled||freshRealLocation()!=null;}
+    public static double currentLatitude(){double[] fix=freshRealLocation();return desiredEnabled?engine.latitude:fix==null?Double.NaN:fix[0];}
+    public static double currentLongitude(){double[] fix=freshRealLocation();return desiredEnabled?engine.longitude:fix==null?Double.NaN:fix[1];}
     public static void configureCameraSteering(boolean configured) {
         synchronized (cameraHeading) {
             cameraSteeringConfigured=configured;
@@ -1234,7 +1254,7 @@ public final class Control {
         StampRally.reset();
         GiftBatchSettings.reset();
         EzDailies.reset();
-        foreground = false; autoWalkPlanning=false;mapPoiOpen=false;mapPoiSnapshot="";mapPoiAt=0; mapTapEpoch++; invalidateQuickBallOutcome(); cameraSampleRequest.set(false); invalidateCameraHeading("App backgrounded");
+        foreground = false; clearRealLocation(); autoWalkPlanning=false;mapPoiOpen=false;mapPoiSnapshot="";mapPoiAt=0; mapTapEpoch++; invalidateQuickBallOutcome(); cameraSampleRequest.set(false); invalidateCameraHeading("App backgrounded");
         // Losing the foreground switches VGP off, clears any target, and never auto-resumes.
         vgp.suspend();
         engine.pause(); saveState();
@@ -1383,7 +1403,7 @@ public final class Control {
     /** Confirmed map HUD, independent of joystick preference and VGP activation. */
     static boolean mapHudVisible(){return hostLive()&&joystickMapState.visible(SystemClock.elapsedRealtime());}
     static boolean joystickOnMap(){
-        return joystickVisible&&(preview||mapHudVisible());
+        return joystickVisible&&desiredEnabled&&(preview||mapHudVisible());
     }
     public static void setDarkTheme(boolean value){darkTheme=value;saveSettings();}
     public static void setJoystickVisible(boolean value){joystickVisible=value;saveSettings();}
@@ -1978,7 +1998,10 @@ public final class Control {
     }
     public static File currentLog() { return logFile; }
     // The staged profile's stationary fix is needed before login/map identity is available.
-    public static boolean active() { return desiredEnabled && foreground && backendReady && connected() && engine.enabled; }
+    /** PGS is supplying the player location. */
+    public static boolean spoofing() { return desiredEnabled && foreground && backendReady && connected() && engine.enabled; }
+    /** The game is in front with a known player position: the spoofed one, or the device fix when spoofing is off. */
+    public static boolean active() { return desiredEnabled ? spoofing() : foreground && backendReady && connected() && freshRealLocation() != null; }
     public static double latitude() { latitudeReads++; return currentLatitude(); }
     public static double longitude() { longitudeReads++; return currentLongitude(); }
     public static float speed() { return (float)engine.metersPerSecond(); }

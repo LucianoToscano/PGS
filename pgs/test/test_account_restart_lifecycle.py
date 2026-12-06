@@ -9,12 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 STUBS = {
     'android/content/Context.java': '''package android.content;
 public class Context { public static final int MODE_PRIVATE=0;
+public static String lastPreferencesName;
 public java.io.File getFilesDir(){return null;}
-public SharedPreferences getSharedPreferences(String n,int m){return null;}
+public SharedPreferences getSharedPreferences(String n,int m){lastPreferencesName=n;return new SharedPreferences(){public Editor edit(){return new Editor(){public boolean commit(){return true;} public Editor putString(String k,String v){return this;} public Editor remove(String k){return this;}};} public String getString(String k,String d){return d;}};}
 public Context getApplicationContext(){return this;}}''',
     'android/content/Intent.java': 'package android.content; public class Intent {}',
     'android/content/SharedPreferences.java': '''package android.content;
-public interface SharedPreferences {Editor edit(); interface Editor {boolean commit();}}''',
+public interface SharedPreferences {Editor edit(); String getString(String k,String d); interface Editor {boolean commit(); Editor putString(String k,String v); Editor remove(String k);}}''',
     'android/app/Application.java': 'package android.app; public class Application extends android.content.Context {}',
     'android/app/Activity.java': '''package android.app; public class Activity extends android.content.Context {
 public boolean finishing,destroyed; public boolean isFinishing(){return finishing;}
@@ -47,9 +48,9 @@ Profile get(String id){return new Profile();} Profile observeIdentity(String id,
 void rename(String id,String name){} void selectVerified(String id){} void activatePending(){}
 void prepareSwitch(String id){} Profile add(String name){return new Profile();}
 java.io.File dataFile(String id,String name) throws java.io.IOException{return null;}
-String preferenceName(String id,String scope){return scope;}
+String preferenceName(String id,String scope){return DEFAULT_ID.equals(id)?scope:scope+"__"+id;}
 static final String DEFAULT_ID="default";boolean globalSettings(){return false;}boolean globalLocation(){return false;}String mainId(){return DEFAULT_ID;}
-String settingsOwner(String id){return id;}String locationOwner(String id){return id;}void setGlobalSettings(boolean on,boolean loc,String main){}}''',
+static String owner="default";String settingsOwner(String id){return owner;}String locationOwner(String id){return id;}void setGlobalSettings(boolean on,boolean loc,String main){}}''',
     'dev/pgs/AccountSessions.java': '''package dev.pgs; class AccountSessions {
 static void deleteProfile(android.content.Context c,AccountProfileStore s,String id){}}''',
     'dev/pgs/AccountRestartActivity.java': '''package dev.pgs; class AccountRestartActivity {
@@ -88,7 +89,21 @@ field("switching",true);require(!AccountProfiles.allowed());field("switching",fa
 field("restarting",true);require(!AccountProfiles.allowed());field("restarting",false);
 support.invoke(null,true);require(!AccountProfiles.allowed()); // supported: wait for the verified identity as before
 field("verified",true);require(AccountProfiles.allowed());
-System.out.println("PASS account restart lifecycle: resume gap, duplicate request, timeout, destroyed activity, unavailable helper, immediate handoff");
+// Favorites follow the main account while global settings are on; other scopes stay per-account.
+Field storeField=AccountProfiles.class.getDeclaredField("store");storeField.setAccessible(true);
+storeField.set(null,new AccountProfileStore(null));
+Field startupField=AccountProfiles.class.getDeclaredField("startupId");startupField.setAccessible(true);
+startupField.set(null,AccountProfileStore.DEFAULT_ID);
+AccountProfileStore.owner="alt";
+Activity favoritesActivity=new Activity();
+AccountProfiles.preferences(favoritesActivity,"pgs-saved-places-v1");
+require(android.content.Context.lastPreferencesName.equals("pgs-saved-places-v1__alt"));
+AccountProfiles.preferences(favoritesActivity,"pgs-local-events-v1");
+require(android.content.Context.lastPreferencesName.equals("pgs-local-events-v1"));
+AccountProfileStore.owner="default";
+AccountProfiles.preferences(favoritesActivity,"pgs-saved-places-v1");
+require(android.content.Context.lastPreferencesName.equals("pgs-saved-places-v1"));
+System.out.println("PASS account restart lifecycle: resume gap, duplicate request, timeout, destroyed activity, unavailable helper, immediate handoff, shared favorites routing");
 }}
 ''',
 }

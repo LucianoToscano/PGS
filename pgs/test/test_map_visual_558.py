@@ -182,7 +182,7 @@ public final class FilterFixture {
     def test_local_event_library_uses_separate_private_storage(self):
         store=(ROOT/"src/dev/pgs/SavedPlaces.java").read_text(encoding="utf-8")
         dialog=(ROOT/"src/dev/pgs/WorldMapDialog.java").read_text(encoding="utf-8")
-        self.assertIn('eventBookmarks?"pgs-local-events-v1":"pgs-saved-places-v1"',store)
+        self.assertRegex(store, r'scope\s*=\s*eventBookmarks\s*\?\s*"pgs-local-events-v1"\s*:\s*"pgs-saved-places-v1"\s*;')
         self.assertIn('this(context,false)',store)
         self.assertIn('category|=MapPlaceOrder.EVENT',dialog)
         self.assertIn('(event?eventStore():store()).add(entry)',dialog)

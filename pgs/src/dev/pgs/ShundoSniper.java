@@ -247,6 +247,7 @@ public final class ShundoSniper {
     }
 
     static void setEnabled(Context context, boolean on) {
+        if(on&&!Control.desiredEnabled()){Toast.makeText(context,I18n.t("Turn on Location spoofing to use this."),Toast.LENGTH_SHORT).show();return;}
         if(on&&AutoRaid.running()){Toast.makeText(context,I18n.t("Stop Auto-Raid first."),Toast.LENGTH_SHORT).show();return;}
         if(on&&AutoRocket.running()){Toast.makeText(context,I18n.t("Stop Auto Rocket first."),Toast.LENGTH_SHORT).show();return;}
         if(on&&AutoMax.running()){Toast.makeText(context,I18n.t("Stop Auto Max first."),Toast.LENGTH_SHORT).show();return;}

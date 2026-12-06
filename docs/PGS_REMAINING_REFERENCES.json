@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2414,
-  "text_files": 1329,
-  "remaining_files": 1224,
-  "remaining_occurrences": 34898,
+  "tracked_files": 2419,
+  "text_files": 1334,
+  "remaining_files": 1228,
+  "remaining_occurrences": 34915,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26560,
-    "other": 3743,
+    "other": 3760,
     "release_history": 61,
     "tests": 1554,
     "workflows": 769
@@ -23,9 +23,24 @@
       "occurrences": 3
     },
     {
+      "path": ".github/CODEOWNERS",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": ".github/FUNDING.yml",
       "category": "other",
       "occurrences": 2
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+      "category": "other",
+      "occurrences": 3
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+      "category": "other",
+      "occurrences": 3
     },
     {
       "path": ".github/pull_request_template.md",
@@ -256,6 +271,11 @@
       "path": "README.pt-BR.md",
       "category": "documentation",
       "occurrences": 44
+    },
+    {
+      "path": "SECURITY.md",
+      "category": "other",
+      "occurrences": 10
     },
     {
       "path": "THIRD_PARTY.md",

@@ -186,9 +186,10 @@ void read_reward(void *reward,RewardInput &out,void *i18n,std::string &name,void
  name.clear();if(display_out)*display_out=nullptr;
  void *type_class=nullptr;
  const int type=enum_field(reward,"Type","Holoholo.Rpc.QuestRewardProto.Types.Type",&type_class);
- if(literal_name(type_class,type)!="PokemonEncounter")return;
- out.is_encounter=true;
+ const bool type_is_encounter=literal_name(type_class,type)=="PokemonEncounter";
  Root encounter(try_call(reward,"get_PokemonEncounter"));
+ if(!is_encounter_reward(encounter.get()!=nullptr,type_is_encounter))return;
+ out.is_encounter=true;
  int species=0,cp=-1,attack=-1,defense=-1,stamina=-1;
  bool full_pokemon=false;
  if(encounter){

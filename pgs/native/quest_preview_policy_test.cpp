@@ -38,6 +38,11 @@ bool has(const std::string &h, const char *n) { return h.find(n) != std::string:
 }  // namespace
 
 int main() {
+  // The concrete encounter getter wins over an enum value that cannot be named by this build.
+  assert(is_encounter_reward(true, false));
+  assert(is_encounter_reward(false, true));
+  assert(!is_encounter_reward(false, false));
+
   // Two missions can carry the same species; only the actual reward object identifies the slot.
   {
     int bulbasaur_a=1,bulbasaur_b=1,herdier=507;

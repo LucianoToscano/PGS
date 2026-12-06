@@ -91,6 +91,24 @@ inline int pick_mega(const std::vector<Mega> &all){
  return best;
 }
 
+// Prefer the highest offered training league; never retry an already pressed candidate.
+struct TrainingLeague {std::string name;bool locked=false,interactable=true,tried=false;};
+inline int training_league_rank(std::string label){
+ for(char &c:label)if(c>='A'&&c<='Z')c=char(c+32);
+ if(label.find("master")!=std::string::npos||label.find("mestra")!=std::string::npos)return 3;
+ if(label.find("ultra")!=std::string::npos)return 2;
+ if(label.find("great")!=std::string::npos||label.find("grande")!=std::string::npos)return 1;
+ return 0;
+}
+inline int pick_training_league(const std::vector<TrainingLeague> &all){
+ int best=-1,best_rank=-1;
+ for(size_t i=0;i<all.size();++i){
+  const auto &v=all[i];if(v.locked||!v.interactable||v.tried)continue;
+  int rank=training_league_rank(v.name);if(rank>best_rank){best=int(i);best_rank=rank;}
+ }
+ return best;
+}
+
 // Great-circle distance in metres.
 inline double distance_m(double lat1,double lon1,double lat2,double lon2){
  const double r=6371008.8,p=3.14159265358979323846/180;

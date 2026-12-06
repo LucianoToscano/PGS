@@ -64,6 +64,7 @@ static_assert(sizeof(void *) == 8, "SmartCatch native ABI requires LP64");
 enum PgsSmartInfo {
   PGS_SMART_BINDING_VERSION = 2,
   PGS_SMART_MAX_SPECIES     = 200,   // candy-species cap (mirrors SmartCatchSettings.java)
+  PGS_SMART_MAX_BERRIES     = 3,     // ordered standard-berry list cap (mirrors BerryPriority.java)
   PGS_SMART_CONFIG_MAX      = 4096,  // transport index-7 byte ceiling (fail closed above)
   PGS_SMART_MAX_LEASE_MS    = 2500,  // residual foreground lease ceiling (matches VGP siblings)
   PGS_SMART_SENDRPC_ARITY   = 5,     // SendRpc<Req,Out>(rpcId, request, 0, 10000, 0)
@@ -110,8 +111,9 @@ enum PgsSmartStatus {
 
 // Parsed Smart Catcher settings (transport index 7). Format, exactly as emitted by
 // SmartCatchSettings.config():
-//   "9;enabled;ball;berry;premium;highCp;highLevel;grade;curve;autoBall;autoTarget;<candy ids>;<catch ids>;variety;mightySafari;speed;shinyOnly;backgroundOnly;premiumIv"
-// Version 10 accepts two or three distinct ordered IDs in the standard berry field.
+//   "10;enabled;ball;<berry ids>;premium;highCp;highLevel;grade;curve;autoBall;autoTarget;<candy ids>;<catch ids>;variety;mightySafari;speed;shinyOnly;backgroundOnly;premiumIv"
+// <berry ids> is an ordered, comma-separated list of up to three unique berries (empty is Off).
+// Versions 1-9 have one berry number (0 is Off) in place of the list.
 // Version 9 separates high-IV premium catching; versions 1-8 use premium for both conditions.
 // Version 7 omits backgroundOnly (defaults off); version 6 also omits shinyOnly.
 // Version 5 omits speed (defaults to normal); version 4 also omits mightySafari (defaults off).
@@ -122,7 +124,8 @@ enum PgsSmartStatus {
 struct PgsSmartSettings {
   int32_t  enabled;        // 0/1
   int32_t  ball;           // 1..3 (default 1)
-  int32_t  berry;          // 0 or {701,703,705,706,708} (default 0 == Off)
+  uint32_t berry_count;    // standard berries in berries[] (0 == Off)
+  int32_t  berries[PGS_SMART_MAX_BERRIES];  // ordered, unique {701,703,705,706,708}; the first in stock is fed
   int32_t  premium;        // 0/1 (shiny -> Ultra + Golden Razz; also IV>=90% in versions 1-8)
   int32_t  high_cp;        // 0..10000
   int32_t  high_level;     // 0..50
@@ -139,7 +142,6 @@ struct PgsSmartSettings {
   int32_t  speed;          // version 6: catch pacing, 0 normal, 1 fast, 2 fastest, 3 slow, 4 slowest
   int32_t  shiny_only;     // version 7: encounter as usual, but only a shiny is thrown at
   int32_t  background_only;// version 8: only a Pokemon with a background is thrown at
-  int32_t  berry_fallbacks[2];  // ordered alternatives for the standard rule only
   int32_t  premium_iv;     // version 9: IV>=90% -> Ultra + Golden Razz, independent of shiny
 };
 
@@ -170,7 +172,6 @@ struct PgsSmartDecision {
   bool     enabled;   // false -> smart disabled; the controller keeps its own default catch strategy
   int      ball;      // regular or resolved inventory Safari id; 0 when no ball is selected
   int      berry;     // selected berry id (0 == none / out of stock)
-  bool     standard_berry;  // premium and candy ignore the standard fallbacks
   int      grade;     // throw rating 0..3 (passthrough from settings)
   bool     curve;     // curveball (passthrough from settings)
   uint64_t delay_ms;  // reserved for controller-driven throw pacing (0: no helper-imposed delay)
@@ -284,6 +285,13 @@ int pgs_smart_variety_grade(int variety, uint32_t random);
 // the DESIRED ball/berry/grade/curve (stock is applied later by plan()). enabled follows settings.enabled.
 void pgs_smart_decide(const PgsSmartSettings *s, bool shiny, int iv_sum, bool iv_valid, int cp,
                       int level_half, int species_id, PgsSmartDecision *out);
+
+// The berry a rule asks for: Golden Razz for a premium target, Pinap for a candy species, else 0 (the
+// standard berry list applies). Same precedence as pgs_smart_decide().
+int pgs_smart_rule_berry(const PgsSmartSettings *s, bool shiny, int iv_sum, bool iv_valid, int species_id);
+
+// The first standard berry with stock, or 0. stock[i] is the count of s->berries[i].
+int pgs_smart_standard_berry(const PgsSmartSettings *s, const int stock[PGS_SMART_MAX_BERRIES]);
 
 // ----- RUNTIME helpers (owner thread only, after bind) ------------------------------
 

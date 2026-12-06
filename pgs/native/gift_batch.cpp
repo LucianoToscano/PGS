@@ -118,8 +118,8 @@ struct Session {
  std::set<std::string> seen_friends;std::set<uint64_t> seen_gifts;
  size_t friend_cursor=0,gift_cursor=0,open_cursor=0;unsigned scanned=0,sent=0,opened=0,skipped=0,pinned=0;
  Stage stage=LIST;uint64_t since=0,next=0,started=0;bool send_authorized=false,pending_lookup=true;
- unsigned consecutive_pin_rejections=0;
  bool pin_off=false,open_off=false;  // pinning stopped (book full) / opening stopped but pins continue
+ unsigned pin_failures=0;             // pin requests in a row that the game rejected
  std::vector<std::pair<std::string,std::string>> regions;  // Vivillon region -> "progress/goal"
 };
 Session session;bool busy=false;
@@ -218,19 +218,17 @@ void poll(){
  PgsVgpResultsResult out{};int rc=api->poll(session.promise.get(),1,owner,&out);Root result;result.h=out.value_handle;
  if(!rc){if(clock_ms()-session.since>=20000)finish("error","Request outcome unknown; not retried");return;}
  session.promise.reset();
- if(rc==PGS_VR_REJECTED && (session.stage==PIN || session.stage==UNPIN)){
-  auto &gift=session.received[session.open_cursor];
-  std::string note;
+ // A postcard request the game rejects is not worth the whole batch: that postcard is left alone and
+ // the batch moves on. Three rejected pins in a row stop pinning only.
+ if(!(rc==PGS_VR_DONE&&result)&&(session.stage==PIN||session.stage==UNPIN)){
+  std::string message;
   if(session.stage==PIN){
-   gift.tried=true;
-   session.pin_off=++session.consecutive_pin_rejections>=3;
-   note=session.pin_off?"Pinning stopped after three rejected postcards":"Postcard request rejected";
-  }else{
-   gift.postcard.clear();
-   note="Pinned postcard kept";
-  }
+   if(++session.pin_failures>=3){session.pin_off=true;message="Pinning stopped: the game rejected 3 pin requests in a row";}
+   else message="Postcard not pinned: request rejected ("+std::to_string(rc)+")";
+  }else{message="Pinned postcard kept: request rejected ("+std::to_string(rc)+")";session.received[session.open_cursor].postcard.clear();}
   session.stage=OPEN;session.next=clock_ms()+kGiftPauseMs;
-  if(session.canceled)finish("stopped","Batch stopped");else event("running",note);
+  event("running",message);
+  if(session.canceled)finish("stopped","Batch stopped");
   return;
  }
  require(rc==PGS_VR_DONE&&result,"Request failed; batch stopped without retry");
@@ -246,7 +244,7 @@ void poll(){
   auto &g=session.received[session.open_cursor];std::string message;
   if(session.stage==PIN){
    if(ok){
-    ++session.pinned;session.consecutive_pin_rejections=0;message="Postcard pinned";
+    ++session.pinned;session.pin_failures=0;message="Postcard pinned";
     Root card=reference(result.get(),"Postcard");
     if(card)g.postcard=string(field<void*>(card.get(),"PostcardId","System.String"));
     if(g.postcard=="<non-ascii>")g.postcard.clear();
@@ -261,7 +259,6 @@ void poll(){
    }else{
     message="Postcard not pinned: "+reason;
     if(reason=="ErrorPostcardInventoryFull"){session.pin_off=true;message="Postcard Book is full; pinning stopped";}
-    else if(++session.consecutive_pin_rejections>=3){session.pin_off=true;message="Pinning stopped after three rejected postcards";}
    }
   }else{
    message=ok?"Pinned postcard deleted":"Pinned postcard kept: "+reason;
@@ -270,12 +267,6 @@ void poll(){
   session.stage=OPEN;session.next=clock_ms()+kGiftPauseMs;
   event("running",message);
   if(session.canceled)finish("stopped","Batch stopped");
-  return;
- }
- if((session.stage==SEND_CHECK||session.stage==SEND) && reason=="ErrorPlayerLimitReached"){
-  session.stage=OPEN;session.send_authorized=false;session.next=clock_ms()+kGiftPauseMs;
-  ++session.skipped;
-  if(session.canceled)finish("stopped","Batch stopped");else event("running","Daily sending limit reached");
   return;
  }
  if(session.stage==SEND_CHECK){

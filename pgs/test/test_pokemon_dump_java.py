@@ -32,7 +32,7 @@ class PokemonDumpJavaTests(unittest.TestCase):
                 target = work / original.name
                 target.write_text(text, encoding='utf-8')
                 sources.append(target)
-            sources += [ROOT / 'src/dev/pgs/PokemonDump.java', ROOT / 'test/PokemonDumpTest.java']
+            sources += [ROOT / 'src/dev/pgs/PokemonDump.java', ROOT / 'src/dev/pgs/PokemonDumpArchive.java', ROOT / 'test/PokemonDumpTest.java']
             result = subprocess.run([str(compiler), '-encoding', 'UTF-8', '-d', str(work), *map(str, sources)],
                                     capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

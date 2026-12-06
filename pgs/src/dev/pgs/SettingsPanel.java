@@ -994,6 +994,7 @@ final class SettingsPanel {
             else activity.startActivity(new Intent(activity,LogActivity.class).putExtra("settingsBackup",true));
         });
         launch(data, "Run log / export", () -> LogActivity.open(activity));
+        launch(data, PokemonDumpSettings.label(), () -> PokemonDumpSettings.show(activity));
         LinearLayout live = group(page, "Live map");
         caption(live, LiveShareDialog.summary());
         launch(live, "Live map sharing", () -> LiveShare.show(activity));

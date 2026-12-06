@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2468,
-  "text_files": 1383,
-  "remaining_files": 1277,
-  "remaining_occurrences": 36738,
+  "tracked_files": 2467,
+  "text_files": 1382,
+  "remaining_files": 1276,
+  "remaining_occurrences": 36684,
   "remaining_by_category": {
-    "documentation": 3728,
+    "documentation": 3726,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26627,
-    "other": 3826,
+    "native": 26585,
+    "other": 3824,
     "release_history": 61,
-    "tests": 1567,
+    "tests": 1559,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -506,11 +506,6 @@
       "path": "docs/engineering/updater-policy-505.md",
       "category": "documentation",
       "occurrences": 1
-    },
-    {
-      "path": "docs/engineering/upstream-lotes/lote-10.md",
-      "category": "documentation",
-      "occurrences": 2
     },
     {
       "path": "docs/engineering/upstream-v0311-java-automation.md",
@@ -1855,7 +1850,7 @@
     {
       "path": "pgs/native/gift_batch.cpp",
       "category": "native",
-      "occurrences": 31
+      "occurrences": 30
     },
     {
       "path": "pgs/native/gift_batch.h",
@@ -1865,7 +1860,7 @@
     {
       "path": "pgs/native/gift_batch_test.cpp",
       "category": "native",
-      "occurrences": 30
+      "occurrences": 28
     },
     {
       "path": "pgs/native/gym_automation.cpp",
@@ -1895,7 +1890,7 @@
     {
       "path": "pgs/native/gym_repeat.cpp",
       "category": "native",
-      "occurrences": 81
+      "occurrences": 79
     },
     {
       "path": "pgs/native/gym_repeat.h",
@@ -2605,7 +2600,7 @@
     {
       "path": "pgs/native/routes_host.cpp",
       "category": "native",
-      "occurrences": 420
+      "occurrences": 419
     },
     {
       "path": "pgs/native/routes_host.h",
@@ -2970,12 +2965,12 @@
     {
       "path": "pgs/native/smart_catch.cpp",
       "category": "native",
-      "occurrences": 109
+      "occurrences": 97
     },
     {
       "path": "pgs/native/smart_catch.h",
       "category": "native",
-      "occurrences": 95
+      "occurrences": 87
     },
     {
       "path": "pgs/native/smart_catch_binding.cpp",
@@ -3000,7 +2995,7 @@
     {
       "path": "pgs/native/smart_catch_test.cpp",
       "category": "native",
-      "occurrences": 189
+      "occurrences": 173
     },
     {
       "path": "pgs/native/smart_encounter_validation.h",
@@ -3575,7 +3570,7 @@
     {
       "path": "pgs/src/dev/pgs/AccountProfiles.java",
       "category": "other",
-      "occurrences": 7
+      "occurrences": 6
     },
     {
       "path": "pgs/src/dev/pgs/AccountRestartActivity.java",
@@ -3730,7 +3725,7 @@
     {
       "path": "pgs/src/dev/pgs/Control.java",
       "category": "other",
-      "occurrences": 57
+      "occurrences": 56
     },
     {
       "path": "pgs/src/dev/pgs/Cooldown.java",
@@ -5270,7 +5265,7 @@
     {
       "path": "pgs/test/test_account_restart_lifecycle.py",
       "category": "tests",
-      "occurrences": 23
+      "occurrences": 17
     },
     {
       "path": "pgs/test/test_account_restart_manifest.py",
@@ -5650,7 +5645,7 @@
     {
       "path": "pgs/test/test_pokemon_categories.py",
       "category": "tests",
-      "occurrences": 7
+      "occurrences": 6
     },
     {
       "path": "pgs/test/test_pokemon_dump_java.py",
@@ -5775,7 +5770,7 @@
     {
       "path": "pgs/test/test_smart_catch_preferences_java.py",
       "category": "tests",
-      "occurrences": 4
+      "occurrences": 3
     },
     {
       "path": "pgs/test/test_source_bundle.py",
@@ -6404,12 +6399,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 691,
-    "remaining_occurrences": 27459,
+    "remaining_files": 690,
+    "remaining_occurrences": 27416,
     "by_form": {
-      "camelcase": 6094,
-      "lowercase": 4470,
-      "uppercase": 16895
+      "camelcase": 6088,
+      "lowercase": 4445,
+      "uppercase": 16883
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -6968,13 +6963,6 @@
         "by_form": {
           "lowercase": 3,
           "uppercase": 1
-        }
-      },
-      {
-        "path": "docs/engineering/upstream-lotes/lote-10.md",
-        "occurrences": 1,
-        "by_form": {
-          "lowercase": 1
         }
       },
       {
@@ -8538,11 +8526,11 @@
       },
       {
         "path": "pgs/native/gift_batch.cpp",
-        "occurrences": 27,
+        "occurrences": 26,
         "by_form": {
           "camelcase": 13,
           "lowercase": 11,
-          "uppercase": 3
+          "uppercase": 2
         }
       },
       {
@@ -8555,11 +8543,11 @@
       },
       {
         "path": "pgs/native/gift_batch_test.cpp",
-        "occurrences": 25,
+        "occurrences": 23,
         "by_form": {
           "camelcase": 6,
           "lowercase": 12,
-          "uppercase": 7
+          "uppercase": 5
         }
       },
       {
@@ -8602,11 +8590,11 @@
       },
       {
         "path": "pgs/native/gym_repeat.cpp",
-        "occurrences": 67,
+        "occurrences": 65,
         "by_form": {
-          "camelcase": 13,
+          "camelcase": 12,
           "lowercase": 11,
-          "uppercase": 43
+          "uppercase": 42
         }
       },
       {
@@ -9779,11 +9767,11 @@
       },
       {
         "path": "pgs/native/routes_host.cpp",
-        "occurrences": 403,
+        "occurrences": 402,
         "by_form": {
           "camelcase": 90,
           "lowercase": 13,
-          "uppercase": 300
+          "uppercase": 299
         }
       },
       {
@@ -10391,20 +10379,20 @@
       },
       {
         "path": "pgs/native/smart_catch.cpp",
-        "occurrences": 108,
+        "occurrences": 96,
         "by_form": {
-          "camelcase": 21,
-          "lowercase": 30,
-          "uppercase": 57
+          "camelcase": 18,
+          "lowercase": 25,
+          "uppercase": 53
         }
       },
       {
         "path": "pgs/native/smart_catch.h",
-        "occurrences": 95,
+        "occurrences": 87,
         "by_form": {
-          "camelcase": 16,
-          "lowercase": 23,
-          "uppercase": 56
+          "camelcase": 14,
+          "lowercase": 20,
+          "uppercase": 53
         }
       },
       {
@@ -10445,10 +10433,10 @@
       },
       {
         "path": "pgs/native/smart_catch_test.cpp",
-        "occurrences": 184,
+        "occurrences": 168,
         "by_form": {
           "camelcase": 15,
-          "lowercase": 139,
+          "lowercase": 123,
           "uppercase": 30
         }
       },

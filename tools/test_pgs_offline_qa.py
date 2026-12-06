@@ -59,6 +59,26 @@ class OfflineQA(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Duplicate'):
             qa.asset_audit(self.root, [row, row])
 
+    def test_webp_structure(self):
+        def riff(body):
+            return b'RIFF' + (len(body) + 4).to_bytes(4, 'little') + b'WEBP' + body
+
+        def chunk(kind, data):
+            return kind + len(data).to_bytes(4, 'little') + data + (b'\0' if len(data) & 1 else b'')
+
+        lossless = chunk(b'VP8L', b'\x2f\0\0\0\0')
+        for body in (lossless, chunk(b'VP8 ', b'\0' * 10), chunk(b'VP8X', b'\0' * 10) + lossless):
+            with self.subTest(body=body):
+                raw = riff(body)
+                row = {'path': 'fixture.webp', 'sha256': self.write('fixture.webp', raw)}
+                self.assertEqual(qa.asset_audit(self.root, [row])['assets_checked'], 1)
+        for body in (b'', b'VP8L', b'VP8L\x20\0\0\0x', chunk(b'JUNK', b'x'),
+                     chunk(b'VP8L', b''), lossless[:-1], lossless[:-1] + b'x'):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                raw = riff(body)
+                row = {'path': 'fixture.webp', 'sha256': self.write('fixture.webp', raw)}
+                qa.asset_audit(self.root, [row])
+
     def test_brand_pin_mismatch(self):
         row = self.asset()
         self.write('sprite.png', png(2, 1))

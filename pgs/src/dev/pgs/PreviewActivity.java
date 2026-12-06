@@ -115,7 +115,7 @@ public final class PreviewActivity extends Activity {
         public void run() {
             Location value = new Location("pgs-synthetic-probe"); value.setLatitude(12.5); value.setLongitude(45.25); value.setSpeed(2); value.setBearing(30);
             double latitude = value.getLatitude(), longitude = value.getLongitude();
-            boolean active = Control.active();
+            boolean active = Control.spoofing();
             boolean match = active ? Math.abs(latitude-Control.engine.latitude)<1e-8 && Math.abs(longitude-Control.engine.longitude)<1e-8 : latitude==12.5 && longitude==45.25;
             consumer.setText(latitude+", "+longitude);
             statusText.setText(match ? I18n.t("Synthetic consumer passing") : I18n.t("Synthetic consumer mismatch"));

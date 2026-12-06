@@ -187,6 +187,69 @@ public final class AccountProfileStore {
         mainId = main;
     }
 
+    /**
+     * Builds a candidate appearance-only settings snapshot for an inactive profile.
+     * No persistence or account transition occurs here. The host must supply the verified,
+     * flushed source snapshot and the destination's own settings, and serialize the eventual
+     * write with account switching/deletion. Global settings are deliberately excluded.
+     * Absent or malformed source values leave the destination unchanged.
+     */
+    public synchronized Properties prepareAppearanceCopy(String sourceId, String targetId,
+                                                          Properties source, Properties destination) {
+        requireKnownId(sourceId);
+        requireKnownId(targetId);
+        if (!selected.equals(sourceId) || sourceId.equals(targetId) || !profiles.get(sourceId).bound()
+                || globalSettings || !pending.isEmpty())
+            throw new IllegalStateException("Appearance copy requires a bound current profile and an inactive target with global settings off.");
+        if (source == null || destination == null)
+            throw new IllegalArgumentException("Both settings snapshots are required.");
+        Properties result = new Properties();
+        result.putAll(destination);
+        for (String key : new String[]{"darkTheme", "joystickVisible", "cooldownOverlay",
+                "localTimeOverlay", "encounterOverlay", "vgpOverlay"}) {
+            String value = source.getProperty(key);
+            if ("true".equals(value) || "false".equals(value)) result.setProperty(key, value);
+        }
+        copyAppearanceNumber(source, result, "uiScalePercent", 25, 100, 25);
+        copyAppearanceNumber(source, result, "quickMenuHidden", 0, 65535, 1);
+        copyAppearanceNumber(source, result, "cooldownWaitColor", 0, 3, 1);
+        copyAppearanceNumber(source, result, "localTimeFormat", 0, 2, 1);
+        copyAppearanceNumber(source, result, "localTimeStyle", 0, 3, 1);
+        copyAppearanceNumber(source, result, "localTimeBackground", 0, 2, 1);
+        copyAppearanceNumber(source, result, "localTimeDetails", 0, 3, 1);
+        if ("0".equals(source.getProperty("joystickRadiusDp"))) result.setProperty("joystickRadiusDp", "0");
+        else copyAppearanceNumber(source, result, "joystickRadiusDp", 32, 96, 1);
+        String order = source.getProperty("quickMenuOrder");
+        if (order != null && order.length() <= 47) {
+            String[] parts = order.split(",", -1);
+            boolean[] seen = new boolean[16];
+            boolean valid = parts.length == seen.length;
+            for (String part : parts) {
+                try {
+                    int id = Integer.parseInt(part);
+                    if (id < 0 || id >= seen.length || seen[id] || !Integer.toString(id).equals(part)) {
+                        valid = false;
+                        break;
+                    }
+                    seen[id] = true;
+                } catch (NumberFormatException invalid) { valid = false; break; }
+            }
+            if (valid) result.setProperty("quickMenuOrder", order);
+        }
+        return result;
+    }
+
+    private static void copyAppearanceNumber(Properties source, Properties destination,
+                                             String key, int min, int max, int step) {
+        String raw = source.getProperty(key);
+        if (raw == null || raw.length() > 5) return;
+        try {
+            int value = Integer.parseInt(raw);
+            if (value >= min && value <= max && (value - min) % step == 0
+                    && Integer.toString(value).equals(raw)) destination.setProperty(key, raw);
+        } catch (NumberFormatException invalid) { /* Preserve the destination. */ }
+    }
+
     /** The id of the pending switch target, or {@code ""} when none is queued. */
     public synchronized String pendingId() {
         return pending;

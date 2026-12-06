@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2406,
-  "text_files": 1321,
-  "remaining_files": 1216,
-  "remaining_occurrences": 34760,
+  "tracked_files": 2411,
+  "text_files": 1326,
+  "remaining_files": 1221,
+  "remaining_occurrences": 34838,
   "remaining_by_category": {
     "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26440,
-    "other": 3738,
+    "native": 26507,
+    "other": 3739,
     "release_history": 61,
-    "tests": 1541,
+    "tests": 1551,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -2026,6 +2026,16 @@
       "path": "pgs/native/pgs_native_api_compat.h",
       "category": "native",
       "occurrences": 4
+    },
+    {
+      "path": "pgs/native/pokemon_dump.h",
+      "category": "native",
+      "occurrences": 12
+    },
+    {
+      "path": "pgs/native/pokemon_dump_test.cpp",
+      "category": "native",
+      "occurrences": 55
     },
     {
       "path": "pgs/native/profile_scroll.cpp",
@@ -4073,6 +4083,11 @@
       "occurrences": 1
     },
     {
+      "path": "pgs/src/dev/pgs/PokemonDump.java",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": "pgs/src/dev/pgs/PokemonOptionFilter.java",
       "category": "other",
       "occurrences": 1
@@ -4716,6 +4731,11 @@
       "path": "pgs/test/PokemonCategoriesTest.java",
       "category": "tests",
       "occurrences": 1
+    },
+    {
+      "path": "pgs/test/PokemonDumpTest.java",
+      "category": "tests",
+      "occurrences": 7
     },
     {
       "path": "pgs/test/PokemonOptionFilterTest.java",
@@ -5371,6 +5391,11 @@
       "path": "pgs/test/test_pokemon_categories.py",
       "category": "tests",
       "occurrences": 6
+    },
+    {
+      "path": "pgs/test/test_pokemon_dump_java.py",
+      "category": "tests",
+      "occurrences": 3
     },
     {
       "path": "pgs/test/test_pokemon_option_filter_java.py",
@@ -6099,11 +6124,11 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 639,
-    "remaining_occurrences": 26924,
+    "remaining_files": 641,
+    "remaining_occurrences": 26991,
     "by_form": {
-      "camelcase": 6060,
-      "lowercase": 4313,
+      "camelcase": 6067,
+      "lowercase": 4373,
       "uppercase": 16551
     },
     "tracked_name_matches": [
@@ -8592,6 +8617,22 @@
         },
         "occurrences": 4,
         "path": "pgs/native/pgs_native_api_compat.h"
+      },
+      {
+        "path": "pgs/native/pokemon_dump.h",
+        "occurrences": 12,
+        "by_form": {
+          "camelcase": 2,
+          "lowercase": 10
+        }
+      },
+      {
+        "path": "pgs/native/pokemon_dump_test.cpp",
+        "occurrences": 55,
+        "by_form": {
+          "camelcase": 5,
+          "lowercase": 50
+        }
       },
       {
         "by_form": {

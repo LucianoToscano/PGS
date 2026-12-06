@@ -52,6 +52,10 @@ struct UniqueRewardMatch {
 enum ReadState { UNREAD = 0, READ = 1, FAILED = 2 };
 enum Kind { K_NO_ENCOUNTER = 0, K_SPECIES = 1, K_UNKNOWN_ENCOUNTER = 2 };
 
+inline bool is_encounter_reward(bool has_pokemon_encounter, bool type_is_pokemon_encounter) {
+  return has_pokemon_encounter || type_is_pokemon_encounter;
+}
+
 // Optional metadata must not invalidate an independently read species. Catch only the
 // caller's checked metadata failure; unexpected exceptions still fail the entire scan.
 template<class MetadataFailure, class Read>

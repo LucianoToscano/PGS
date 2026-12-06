@@ -140,6 +140,22 @@ test("position revocation is permanent for the installation and purges coordinat
   assert.equal(rows.length,2);for(const row of rows){assert.equal(JSON.parse(row.data).lat,undefined);assert.equal(JSON.parse(row.data).lon,undefined);}
 });
 
+test("position revocation also revokes encounters and deletes their coordinates", async () => {
+  const f=fixture();const u=await (await f.reg(true,true,true)).json();
+  await f.send(u.secret,[f.pos,f.cat,f.enc]);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n,1);
+  assert.equal((await f.call("/v1/me/position","DELETE",undefined,u.secret)).status,200);
+  const history=await (await f.call("/v1/me","GET",undefined,u.secret)).json();
+  assert.equal(history.consent.position,false);assert.equal(history.consent.encounters,false);
+  assert.equal(history.consent.catches,true);assert.equal(history.encounters.length,0);
+  assert.equal(history.position,null);assert.equal(history.catches.length,1);
+  assert.equal(history.catches[0].lat,undefined);assert.equal(history.catches[0].lon,undefined);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n,0);
+  // No new encounter can be stored after the position revocation.
+  assert.equal((await (await f.send(u.secret,[{...f.enc,eid:"5000000000000001"}])).json()).accepted,0);
+  assert.equal(f.raw.prepare("SELECT count(*) n FROM encounters").get().n,0);
+});
+
 test("catch revocation deletes history without deleting position or another installation",async()=>{
   const f=fixture();const u=await (await f.reg()).json();const other=await (await f.reg()).json();
   await f.send(u.secret,[f.pos,f.cat]);await f.send(other.secret,[f.cat]);

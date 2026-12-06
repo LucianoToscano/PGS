@@ -50,11 +50,13 @@ async function acceptance(env){
     const map=await call("/v1/admin/map","GET",null,admin);
     expect("authenticated-map",map.status===200&&map.body.positions.length===1&&map.body.catches.length===3&&map.body.encounters.length===1&&map.body.stats.recent_encounters===1&&map.cache==="no-store");
     expect("no-public-map",(await call("/v1/public/map")).status===404);
-    const revokeE=await call("/v1/me/encounters","DELETE",null,u.secret);
-    expect("revoke-encounters",revokeE.status===200&&(await scalar("SELECT count(*) AS n FROM encounters WHERE install_id=?",u.id)).n===0&&(await send(u.secret,[enc])).body.accepted===0);
+    // Position is revoked first, while an encounter is still stored, so the
+    // gate verifies that revoking position also deletes the encounters.
     const revokeP=await call("/v1/me/position","DELETE",null,u.secret);
     const av=await call("/v1/me","GET",null,u.secret);
-    expect("revoke-position",revokeP.status===200&&av.body.position===null&&av.body.consent.position===false&&av.body.catches[0].lat===undefined);
+    expect("revoke-position",revokeP.status===200&&av.body.position===null&&av.body.consent.position===false&&av.body.consent.encounters===false&&av.body.encounters.length===0&&av.body.catches[0].lat===undefined);
+    const revokeE=await call("/v1/me/encounters","DELETE",null,u.secret);
+    expect("revoke-encounters",revokeE.status===200&&(await scalar("SELECT count(*) AS n FROM encounters WHERE install_id=?",u.id)).n===0&&(await send(u.secret,[enc])).body.accepted===0);
     const after=await send(u.secret,[pos,{...cat,eid:"0000000000000004"}]);
     expect("revoked-position-not-restored",after.body.accepted===1&&(await scalar("SELECT count(*) AS n FROM catches WHERE install_id=? AND json_extract(data,'$.lat') IS NOT NULL",u.id)).n===0);
     const revokeC=await call("/v1/me/catches","DELETE",null,u.secret);

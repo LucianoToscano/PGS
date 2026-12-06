@@ -171,16 +171,23 @@ async function revokeScope(env,user,scope,now){
   const auth=[user.id,user.secret_hash];
   const position=scope==="position", encounters=scope==="encounters";
   const change=position
-    ? "UPDATE installs SET share_position=0,lat=NULL,lon=NULL,activity=NULL,last_seen=? WHERE id=? AND secret_hash=?"
+    ? "UPDATE installs SET share_position=0,share_encounters=0,lat=NULL,lon=NULL,activity=NULL,last_seen=? WHERE id=? AND secret_hash=?"
     : encounters
     ? "UPDATE installs SET share_encounters=0,last_seen=? WHERE id=? AND secret_hash=?"
     : "UPDATE installs SET share_catches=0,last_seen=? WHERE id=? AND secret_hash=?";
-  const purge=position
-    ? "UPDATE catches SET data=json_remove(data,'$.lat','$.lon') WHERE install_id IN (SELECT id FROM installs WHERE id=? AND secret_hash=?)"
-    : encounters
-    ? "DELETE FROM encounters WHERE install_id IN (SELECT id FROM installs WHERE id=? AND secret_hash=?)"
-    : "DELETE FROM catches WHERE install_id IN (SELECT id FROM installs WHERE id=? AND secret_hash=?)";
-  const result=await db.batch([q(db,change,now,...auth),q(db,purge,...auth)]);
+  const statements=[q(db,change,now,...auth)];
+  if(position){
+    // Encounters carry coordinates, so revoking position also revokes them:
+    // strip coordinates from stored catches and delete encounter rows instead
+    // of leaving them visible for up to 30 minutes.
+    statements.push(q(db,"UPDATE catches SET data=json_remove(data,'$.lat','$.lon') WHERE install_id IN (SELECT id FROM installs WHERE id=? AND secret_hash=?)",...auth));
+    statements.push(q(db,"DELETE FROM encounters WHERE install_id IN (SELECT id FROM installs WHERE id=? AND secret_hash=?)",...auth));
+  } else if(encounters){
+    statements.push(q(db,"DELETE FROM encounters WHERE install_id IN (SELECT id FROM installs WHERE id=? AND secret_hash=?)",...auth));
+  } else {
+    statements.push(q(db,"DELETE FROM catches WHERE install_id IN (SELECT id FROM installs WHERE id=? AND secret_hash=?)",...auth));
+  }
+  const result=await db.batch(statements);
   return result[0].meta.changes?json({revoked:scope}):fail(401,"unknown_installation");
 }
 async function admin(req,env,now){

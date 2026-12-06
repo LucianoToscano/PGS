@@ -196,7 +196,7 @@ class AxmlTests(unittest.TestCase):
         android=sdk/'platforms'/os.environ.get('PGS_ANDROID_PLATFORM','android-36.1')/'android.jar'
         if not android.is_file(): self.skipTest('Installed Android platform unavailable')
         fixture_apk=folder/'own-manifest-fixture.apk'
-        subprocess.run([str(aapt),'package','-f','-M',str(ROOT/'AndroidManifest.xml'),'-I',str(android),'-F',str(fixture_apk)],check=True,capture_output=True)
+        subprocess.run([str(aapt),'package','-f','-M',str(ROOT/'AndroidManifest.preview.xml'),'-I',str(android),'-F',str(fixture_apk)],check=True,capture_output=True)
         tested=0
         for apk in [fixture_apk]:
             if not apk.is_file(): continue

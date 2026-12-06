@@ -22,11 +22,24 @@ class PreviewSigningTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {}, clear=True))
         self.run = self.enterContext(patch.object(build, 'run'))
 
-    def test_default_creates_only_local_development_key(self):
+    def test_missing_preview_passwords_fail_closed(self):
+        with self.assertRaisesRegex(RuntimeError, 'must be set in the environment'):
+            build.signing_args()
+        with self.assertRaisesRegex(RuntimeError, 'must be set in the environment'):
+            build.signing_args(preview=True)
+        os.environ.update(PGS_PREVIEW_STORE_PASSWORD='android',
+                          PGS_PREVIEW_KEY_PASSWORD='android')
+        with self.assertRaisesRegex(RuntimeError, 'forbidden'):
+            build.signing_args()
+        self.run.assert_not_called()
+
+    def test_env_passwords_create_only_local_development_key(self):
+        os.environ.update(PGS_PREVIEW_STORE_PASSWORD='test-preview-store',
+                          PGS_PREVIEW_KEY_PASSWORD='test-preview-key')
         args = build.signing_args()
         self.assertEqual(args[1], self.folder / 'pgs-development.jks')
         self.assertIn('env:PGS_PREVIEW_STORE_PASSWORD', args)
-        self.assertEqual(os.environ['PGS_PREVIEW_STORE_PASSWORD'], 'android')
+        self.assertEqual(os.environ['PGS_PREVIEW_STORE_PASSWORD'], 'test-preview-store')
         self.assertNotIn('PGS_STORE_PASSWORD', os.environ)
         self.run.assert_called_once()
         self.assertNotIn('android', self.run.call_args.args)
@@ -50,6 +63,8 @@ class PreviewSigningTests(unittest.TestCase):
         key.touch()
         os.environ.update(PGS_KEYSTORE=str(key), PGS_KEY_ALIAS='release',
                           PGS_STORE_PASSWORD='dummy-store', PGS_KEY_PASSWORD='dummy-key')
+        os.environ.update(PGS_PREVIEW_STORE_PASSWORD='test-preview-store',
+                          PGS_PREVIEW_KEY_PASSWORD='test-preview-key')
         args = build.signing_args(preview=True)
         self.assertEqual(args[1], self.folder / 'pgs-development.jks')
         self.assertNotIn('release', args)
@@ -78,6 +93,8 @@ class PreviewSigningTests(unittest.TestCase):
 
     def test_existing_development_key_is_not_recreated(self):
         (self.folder / 'pgs-development.jks').touch()
+        os.environ.update(PGS_PREVIEW_STORE_PASSWORD='test-preview-store',
+                          PGS_PREVIEW_KEY_PASSWORD='test-preview-key')
         build.signing_args(preview=True)
         self.run.assert_not_called()
 
@@ -91,7 +108,7 @@ class PreviewSigningTests(unittest.TestCase):
         self.run.assert_not_called()
 
     def test_preview_manifest_has_distinct_package_and_label(self):
-        manifest = ET.parse(build.ROOT / 'AndroidManifest.xml').getroot()
+        manifest = ET.parse(build.ROOT / 'AndroidManifest.preview.xml').getroot()
         ns = '{http://schemas.android.com/apk/res/android}'
         self.assertEqual(manifest.get('package'), 'dev.pgs.preview')
         self.assertEqual(manifest.find('application').get(ns + 'debuggable'), 'true')

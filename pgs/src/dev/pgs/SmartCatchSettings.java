@@ -23,7 +23,7 @@ public final class SmartCatchSettings {
     private static long checkedAt;
     private static String checkedKey="",heldStatus="";
     private static final int[] BERRIES={0,701,703,705,706,708};
-    private static final String[] SPEED_NAMES={"Normal (about 1.5 s)","Fast (about 1 s)","Fastest (about 0.5 s)"};
+    private static final String[] SPEED_NAMES={"Normal (about 1.5 s)","Fast (about 1 s)","Fastest (about 0.5 s)","≈ 3 s","≈ 5 s"};
     private static final String[] BERRY_NAMES={"Off","Razz","Nanab","Pinap","Golden Razz","Silver Pinap"};
     public static void init(Context context) {}
     public static void read(Properties p){preferences.read(p);triggers.read(p);synchronized(TRIGGER_LOCK){held=false;heldStatus="";checkedAt=0;checkedKey="";}}
@@ -34,6 +34,7 @@ public final class SmartCatchSettings {
     public static String normalizeSpecies(String value){return SmartCatchPreferences.normalizeSpecies(value);}
     static int speed(){return preferences.speed();}
     static boolean shinyOnly(){return preferences.shinyOnly();}
+    static void setShinyOnly(boolean value){if(value!=preferences.shinyOnly())set("ShinyOnly",value);}
     static boolean backgroundOnly(){return preferences.backgroundOnly();}
     static boolean premiumIv(){return preferences.premiumIv();}
     static String candySpecies(){return preferences.candySpecies();}
@@ -138,7 +139,7 @@ public final class SmartCatchSettings {
         limits[1]=number(activity,triggerOptions,I18n.t("Turn back on below (0 to the off value)"),triggers::on,value->setTrigger("On",value),showLimits);
         showLimits.run();
         TextView triggerNow=new TextView(ui);triggerOptions.addView(triggerNow);
-        Runnable refresh=()->{mode.setChecked(preferences.enabled());trigger.setChecked(triggers.enabled());triggerNow.setText(triggerNow());showLimits.run();gymSpin.setChecked(preferences.spinGyms());auto.setChecked(preferences.autoBall());SettingsUi.enabled(mode,Control.vgpOverlay());SettingsUi.enabled(options,Control.vgpOverlay()&&preferences.enabled());if(Control.vgpOverlay()&&preferences.enabled()){SettingsUi.enabled(autoTarget,preferences.autoBall());SettingsUi.enabled(standard,!preferences.autoBall());SettingsUi.enabled(rating,preferences.variety()==0);SettingsUi.enabled(triggerOptions,triggers.enabled());}};
+        Runnable refresh=()->{mode.setChecked(preferences.enabled());trigger.setChecked(triggers.enabled());triggerNow.setText(triggerNow());showLimits.run();gymSpin.setChecked(preferences.spinGyms());auto.setChecked(preferences.autoBall());shinyOnly.setChecked(preferences.shinyOnly());SettingsUi.enabled(mode,Control.vgpOverlay());SettingsUi.enabled(options,Control.vgpOverlay()&&preferences.enabled());if(Control.vgpOverlay()&&preferences.enabled()){SettingsUi.enabled(autoTarget,preferences.autoBall());SettingsUi.enabled(standard,!preferences.autoBall());SettingsUi.enabled(rating,preferences.variety()==0);SettingsUi.enabled(triggerOptions,triggers.enabled());}};
         afterVariety[0]=refresh;
         auto.setOnCheckedChangeListener((v,on)->{if(on!=preferences.autoBall())set("AutoBall",on);refresh.run();});
         mode.setOnCheckedChangeListener((v,on)->{if(on!=preferences.enabled())set("Enabled",on);refresh.run();});

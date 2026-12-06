@@ -2,6 +2,10 @@
 
 ## Unreleased — next PGS candidate
 
+- Upstream v0.3.14, Lote 10: VGP+ standard berry takes up to 3 berries in order and uses the first one in stock, with Premium and Candy rules keeping their own berry; Favorites become global when Global settings are on (the main account's list, moved to the next main account if it is deleted) while per-account isolation is preserved otherwise; EZ Dailies waits longer for slow battle loading (party screen up to 45 s, adaptive battle pacing) and waits up to 5 minutes for the map before walking a Route; gift batches skip postcards the game refuses to pin (pinning stops after 3 consecutive refusals) and Battle until defeated logs game error dialogs and re-enters the same gym up to twice; with Location spoofing off the game uses the real position — VGP+, catching, battle, healing and gym features stay on, while walking, teleporting, Routes and the travelling automations are gated off and their entries are dimmed. 6 interface messages added across all eleven catalogs (1577 each). Candidate only: full source/Android checks, review, device acceptance (including E5) and signed delivery remain required; the 0.441.0 game-base candidate (#243) is still unverified.
+
+- Upstream v0.3.12 remainder, Lote 8 (Central #576, #575): sync location across accounts — every account can use the main account's spoofed location while keeping its own saved location for when sync is off; Campfire side-by-side install keeps its shared-login permission under the PGS name; the joystick stays visible under game toasts (quest progress, item rewards, gym badges) and a new `joystick-visibility` log line records why it leaves the map; Nearby contributes only its dependency-free view rules (`nearby_policy`, 34 host checks) — the snapshot reader, map UI and iFlowGo feed are not included. LivePokeMap refresh pacing, settings-backup Global rules, Trainer Privacy (instead of upstream conceal username) and the run-log picker were verified already present or equivalent and not duplicated. Candidate only: full source/Android checks, review, device acceptance and signed delivery remain required.
+
 - Upstream v0.3.11 candidate integration (Central #529, PR #144): EZ Button Dailies with account-isolated history; background-only catching and independent shiny/high-IV rules; reorderable quick menu with gift shortcut preserved; clipboard coordinate prefill; favorites local time; map GPX progress and start choices; Rocket dialog and team fixes; conditional live Root updates. 52 interface messages added across all eleven catalogs. Candidate only: full source/Android checks, review, device acceptance and signed delivery remain required.
 
 - Export integrity (Central #314): settings and GPX exports are read back and checked by SHA-256 and size; local Root exports stage a verified sibling before atomic replacement. Provider and device acceptance pending.
@@ -9,10 +13,6 @@
 - Session statistics (Central #301): require a verified account, isolate each profile, preserve incompatible stored values and retry pending saves; an unsuccessful durable save stops account switching without deleting data. Device validation pending.
 
 - World map: the layer filters can be collapsed and reopened alongside search without resetting selected layers or hiding nearby-data status (Central #233). Android visual verification remains pending.
-
-## PGS v0.0.19
-
-The public updater release and its build receipts are documented in the [version notes](docs/releases/v0.0.19.md). Feature acceptance on a device is recorded separately.
 
 ## PGS v0.0.7 — published, 2026-11-30
 

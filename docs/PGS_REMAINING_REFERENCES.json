@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2459,
-  "text_files": 1374,
-  "remaining_files": 1268,
-  "remaining_occurrences": 36588,
+  "tracked_files": 2422,
+  "text_files": 1337,
+  "remaining_files": 1231,
+  "remaining_occurrences": 34988,
   "remaining_by_category": {
-    "documentation": 3683,
+    "documentation": 2051,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26555,
-    "other": 3806,
+    "native": 26620,
+    "other": 3766,
     "release_history": 61,
-    "tests": 1554,
+    "tests": 1561,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -23,9 +23,24 @@
       "occurrences": 3
     },
     {
+      "path": ".github/CODEOWNERS",
+      "category": "other",
+      "occurrences": 1
+    },
+    {
       "path": ".github/FUNDING.yml",
       "category": "other",
       "occurrences": 2
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+      "category": "other",
+      "occurrences": 3
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+      "category": "other",
+      "occurrences": 3
     },
     {
       "path": ".github/pull_request_template.md",
@@ -250,12 +265,17 @@
     {
       "path": "README.md",
       "category": "documentation",
-      "occurrences": 45
+      "occurrences": 43
     },
     {
       "path": "README.pt-BR.md",
       "category": "documentation",
-      "occurrences": 47
+      "occurrences": 44
+    },
+    {
+      "path": "SECURITY.md",
+      "category": "other",
+      "occurrences": 10
     },
     {
       "path": "THIRD_PARTY.md",
@@ -296,16 +316,6 @@
       "path": "docs/NATIVE_MIGRATION.md",
       "category": "documentation",
       "occurrences": 28
-    },
-    {
-      "path": "docs/PGS-MANUAL.en.md",
-      "category": "documentation",
-      "occurrences": 370
-    },
-    {
-      "path": "docs/PGS-MANUAL.md",
-      "category": "documentation",
-      "occurrences": 378
     },
     {
       "path": "docs/PGS_AUTO_BACKUP.md",
@@ -511,201 +521,6 @@
       "path": "docs/engineering/vgp-explorer-native-496.md",
       "category": "documentation",
       "occurrences": 3
-    },
-    {
-      "path": "docs/manual/en/00-capa.md",
-      "category": "documentation",
-      "occurrences": 14
-    },
-    {
-      "path": "docs/manual/en/01-o-que-e.md",
-      "category": "documentation",
-      "occurrences": 27
-    },
-    {
-      "path": "docs/manual/en/02-instalar-atualizar.md",
-      "category": "documentation",
-      "occurrences": 22
-    },
-    {
-      "path": "docs/manual/en/03-versoes-releases.md",
-      "category": "documentation",
-      "occurrences": 26
-    },
-    {
-      "path": "docs/manual/en/04-politica-atualizacao-assinatura.md",
-      "category": "documentation",
-      "occurrences": 37
-    },
-    {
-      "path": "docs/manual/en/05-arquitetura.md",
-      "category": "documentation",
-      "occurrences": 10
-    },
-    {
-      "path": "docs/manual/en/06-build.md",
-      "category": "documentation",
-      "occurrences": 60
-    },
-    {
-      "path": "docs/manual/en/07-jogo-base.md",
-      "category": "documentation",
-      "occurrences": 20
-    },
-    {
-      "path": "docs/manual/en/08-funcionalidades.md",
-      "category": "documentation",
-      "occurrences": 9
-    },
-    {
-      "path": "docs/manual/en/09-root-zygisk.md",
-      "category": "documentation",
-      "occurrences": 46
-    },
-    {
-      "path": "docs/manual/en/10-idiomas.md",
-      "category": "documentation",
-      "occurrences": 14
-    },
-    {
-      "path": "docs/manual/en/11-upstream.md",
-      "category": "documentation",
-      "occurrences": 26
-    },
-    {
-      "path": "docs/manual/en/12-riscos-seguranca-legal.md",
-      "category": "documentation",
-      "occurrences": 15
-    },
-    {
-      "path": "docs/manual/en/13-contribuir-governanca.md",
-      "category": "documentation",
-      "occurrences": 12
-    },
-    {
-      "path": "docs/manual/en/14-manutencao.md",
-      "category": "documentation",
-      "occurrences": 4
-    },
-    {
-      "path": "docs/manual/en/apendice-a-historico-releases.md",
-      "category": "documentation",
-      "occurrences": 13
-    },
-    {
-      "path": "docs/manual/en/apendice-b-comunidade-forks.md",
-      "category": "documentation",
-      "occurrences": 43
-    },
-    {
-      "path": "docs/manual/en/apendice-c-diario-migracao-nativa.md",
-      "category": "documentation",
-      "occurrences": 3
-    },
-    {
-      "path": "docs/manual/en/apendice-d-ferramentas-backends.md",
-      "category": "documentation",
-      "occurrences": 24
-    },
-    {
-      "path": "docs/manual/pt/00-capa.md",
-      "category": "documentation",
-      "occurrences": 14
-    },
-    {
-      "path": "docs/manual/pt/01-o-que-e.md",
-      "category": "documentation",
-      "occurrences": 27
-    },
-    {
-      "path": "docs/manual/pt/02-instalar-atualizar.md",
-      "category": "documentation",
-      "occurrences": 22
-    },
-    {
-      "path": "docs/manual/pt/03-versoes-releases.md",
-      "category": "documentation",
-      "occurrences": 26
-    },
-    {
-      "path": "docs/manual/pt/04-politica-atualizacao-assinatura.md",
-      "category": "documentation",
-      "occurrences": 37
-    },
-    {
-      "path": "docs/manual/pt/05-arquitetura.md",
-      "category": "documentation",
-      "occurrences": 10
-    },
-    {
-      "path": "docs/manual/pt/06-build.md",
-      "category": "documentation",
-      "occurrences": 60
-    },
-    {
-      "path": "docs/manual/pt/07-jogo-base.md",
-      "category": "documentation",
-      "occurrences": 20
-    },
-    {
-      "path": "docs/manual/pt/08-funcionalidades.md",
-      "category": "documentation",
-      "occurrences": 9
-    },
-    {
-      "path": "docs/manual/pt/09-root-zygisk.md",
-      "category": "documentation",
-      "occurrences": 46
-    },
-    {
-      "path": "docs/manual/pt/10-idiomas.md",
-      "category": "documentation",
-      "occurrences": 15
-    },
-    {
-      "path": "docs/manual/pt/11-upstream.md",
-      "category": "documentation",
-      "occurrences": 26
-    },
-    {
-      "path": "docs/manual/pt/12-riscos-seguranca-legal.md",
-      "category": "documentation",
-      "occurrences": 15
-    },
-    {
-      "path": "docs/manual/pt/13-contribuir-governanca.md",
-      "category": "documentation",
-      "occurrences": 12
-    },
-    {
-      "path": "docs/manual/pt/14-manutencao.md",
-      "category": "documentation",
-      "occurrences": 4
-    },
-    {
-      "path": "docs/manual/pt/apendice-a-historico-releases.md",
-      "category": "documentation",
-      "occurrences": 13
-    },
-    {
-      "path": "docs/manual/pt/apendice-b-comunidade-forks.md",
-      "category": "documentation",
-      "occurrences": 44
-    },
-    {
-      "path": "docs/manual/pt/apendice-c-diario-migracao-nativa.md",
-      "category": "documentation",
-      "occurrences": 3
-    },
-    {
-      "path": "docs/manual/pt/apendice-d-ferramentas-backends.md",
-      "category": "documentation",
-      "occurrences": 24
-    },
-    {
-      "path": "docs/pgs-manual-reconciliacao-2026-12-06.md",
-      "category": "documentation",
-      "occurrences": 27
     },
     {
       "path": "docs/pt-BR/BUILDING.md",
@@ -1020,7 +835,7 @@
     {
       "path": "pgs/axml.py",
       "category": "other",
-      "occurrences": 9
+      "occurrences": 11
     },
     {
       "path": "pgs/branding/pgs.svg",
@@ -1825,7 +1640,7 @@
     {
       "path": "pgs/native/gift_batch.cpp",
       "category": "native",
-      "occurrences": 30
+      "occurrences": 31
     },
     {
       "path": "pgs/native/gift_batch.h",
@@ -1835,7 +1650,7 @@
     {
       "path": "pgs/native/gift_batch_test.cpp",
       "category": "native",
-      "occurrences": 28
+      "occurrences": 30
     },
     {
       "path": "pgs/native/gym_automation.cpp",
@@ -1865,7 +1680,7 @@
     {
       "path": "pgs/native/gym_repeat.cpp",
       "category": "native",
-      "occurrences": 79
+      "occurrences": 81
     },
     {
       "path": "pgs/native/gym_repeat.h",
@@ -2160,7 +1975,7 @@
     {
       "path": "pgs/native/menu_visibility.cpp",
       "category": "native",
-      "occurrences": 28
+      "occurrences": 41
     },
     {
       "path": "pgs/native/menu_visibility.h",
@@ -2191,6 +2006,16 @@
       "path": "pgs/native/native_artwork_policy.h",
       "category": "native",
       "occurrences": 2
+    },
+    {
+      "path": "pgs/native/nearby_policy.h",
+      "category": "native",
+      "occurrences": 4
+    },
+    {
+      "path": "pgs/native/nearby_policy_test.cpp",
+      "category": "native",
+      "occurrences": 1
     },
     {
       "path": "pgs/native/outgoing_gifts.cpp",
@@ -2490,7 +2315,7 @@
     {
       "path": "pgs/native/route_gift.cpp",
       "category": "native",
-      "occurrences": 37
+      "occurrences": 42
     },
     {
       "path": "pgs/native/route_gift.h",
@@ -2565,7 +2390,7 @@
     {
       "path": "pgs/native/routes_host.cpp",
       "category": "native",
-      "occurrences": 419
+      "occurrences": 420
     },
     {
       "path": "pgs/native/routes_host.h",
@@ -2930,12 +2755,12 @@
     {
       "path": "pgs/native/smart_catch.cpp",
       "category": "native",
-      "occurrences": 97
+      "occurrences": 109
     },
     {
       "path": "pgs/native/smart_catch.h",
       "category": "native",
-      "occurrences": 87
+      "occurrences": 95
     },
     {
       "path": "pgs/native/smart_catch_binding.cpp",
@@ -2960,7 +2785,7 @@
     {
       "path": "pgs/native/smart_catch_test.cpp",
       "category": "native",
-      "occurrences": 173
+      "occurrences": 189
     },
     {
       "path": "pgs/native/smart_encounter_validation.h",
@@ -3535,7 +3360,7 @@
     {
       "path": "pgs/src/dev/pgs/AccountProfiles.java",
       "category": "other",
-      "occurrences": 4
+      "occurrences": 7
     },
     {
       "path": "pgs/src/dev/pgs/AccountRestartActivity.java",
@@ -3560,7 +3385,7 @@
     {
       "path": "pgs/src/dev/pgs/AccountsDialog.java",
       "category": "other",
-      "occurrences": 2
+      "occurrences": 1
     },
     {
       "path": "pgs/src/dev/pgs/AutoMax.java",
@@ -5305,7 +5130,7 @@
     {
       "path": "pgs/test/test_control_java.py",
       "category": "tests",
-      "occurrences": 70
+      "occurrences": 71
     },
     {
       "path": "pgs/test/test_dex_location_rewrite.py",
@@ -5610,7 +5435,7 @@
     {
       "path": "pgs/test/test_pokemon_categories.py",
       "category": "tests",
-      "occurrences": 6
+      "occurrences": 7
     },
     {
       "path": "pgs/test/test_pokemon_dump_java.py",
@@ -5718,6 +5543,11 @@
       "occurrences": 3
     },
     {
+      "path": "pgs/test/test_shared_login_permission_manifest.py",
+      "category": "tests",
+      "occurrences": 4
+    },
+    {
       "path": "pgs/test/test_shiny_scan_preferences_java.py",
       "category": "tests",
       "occurrences": 4
@@ -5730,7 +5560,7 @@
     {
       "path": "pgs/test/test_smart_catch_preferences_java.py",
       "category": "tests",
-      "occurrences": 3
+      "occurrences": 4
     },
     {
       "path": "pgs/test/test_source_bundle.py",
@@ -5808,11 +5638,6 @@
       "occurrences": 4
     },
     {
-      "path": "tools/build_manual.py",
-      "category": "other",
-      "occurrences": 19
-    },
-    {
       "path": "tools/central/gate-r715.mjs",
       "category": "other",
       "occurrences": 5
@@ -5836,11 +5661,6 @@
       "path": "tools/check.py",
       "category": "other",
       "occurrences": 2
-    },
-    {
-      "path": "tools/check_manual.py",
-      "category": "other",
-      "occurrences": 23
     },
     {
       "path": "tools/dex_bridge/BridgeRewriter.java",
@@ -6045,7 +5865,7 @@
     {
       "path": "tools/pgs_branding_audit.py",
       "category": "other",
-      "occurrences": 56
+      "occurrences": 52
     },
     {
       "path": "tools/pgs_build_request.py",
@@ -6141,11 +5961,6 @@
       "path": "tools/pgs_v019_updater_publish.py",
       "category": "other",
       "occurrences": 55
-    },
-    {
-      "path": "tools/pgs_version_check.py",
-      "category": "other",
-      "occurrences": 15
     },
     {
       "path": "tools/pgs_version_monitor.py",
@@ -6359,12 +6174,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 686,
-    "remaining_occurrences": 27388,
+    "remaining_files": 645,
+    "remaining_occurrences": 27091,
     "by_form": {
-      "camelcase": 6083,
-      "lowercase": 4432,
-      "uppercase": 16873
+      "camelcase": 6088,
+      "lowercase": 4425,
+      "uppercase": 16578
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -6427,7 +6242,6 @@
       "tools/pgs_v017_updater_publish.py",
       "tools/pgs_v018_updater_publish.py",
       "tools/pgs_v019_updater_publish.py",
-      "tools/pgs_version_check.py",
       "tools/pgs_version_monitor.py"
     ],
     "files": [
@@ -6745,24 +6559,6 @@
         }
       },
       {
-        "path": "docs/PGS-MANUAL.en.md",
-        "occurrences": 56,
-        "by_form": {
-          "camelcase": 1,
-          "lowercase": 7,
-          "uppercase": 48
-        }
-      },
-      {
-        "path": "docs/PGS-MANUAL.md",
-        "occurrences": 61,
-        "by_form": {
-          "camelcase": 1,
-          "lowercase": 7,
-          "uppercase": 53
-        }
-      },
-      {
         "path": "docs/PGS_AUTO_BACKUP.md",
         "occurrences": 2,
         "by_form": {
@@ -6930,291 +6726,6 @@
         "occurrences": 1,
         "by_form": {
           "lowercase": 1
-        }
-      },
-      {
-        "path": "docs/manual/en/00-capa.md",
-        "occurrences": 3,
-        "by_form": {
-          "uppercase": 3
-        }
-      },
-      {
-        "path": "docs/manual/en/01-o-que-e.md",
-        "occurrences": 2,
-        "by_form": {
-          "uppercase": 2
-        }
-      },
-      {
-        "path": "docs/manual/en/02-instalar-atualizar.md",
-        "occurrences": 2,
-        "by_form": {
-          "uppercase": 2
-        }
-      },
-      {
-        "path": "docs/manual/en/03-versoes-releases.md",
-        "occurrences": 7,
-        "by_form": {
-          "uppercase": 7
-        }
-      },
-      {
-        "path": "docs/manual/en/04-politica-atualizacao-assinatura.md",
-        "occurrences": 11,
-        "by_form": {
-          "lowercase": 1,
-          "uppercase": 10
-        }
-      },
-      {
-        "path": "docs/manual/en/05-arquitetura.md",
-        "occurrences": 4,
-        "by_form": {
-          "lowercase": 2,
-          "uppercase": 2
-        }
-      },
-      {
-        "path": "docs/manual/en/06-build.md",
-        "occurrences": 24,
-        "by_form": {
-          "uppercase": 24
-        }
-      },
-      {
-        "path": "docs/manual/en/07-jogo-base.md",
-        "occurrences": 6,
-        "by_form": {
-          "lowercase": 2,
-          "uppercase": 4
-        }
-      },
-      {
-        "path": "docs/manual/en/08-funcionalidades.md",
-        "occurrences": 3,
-        "by_form": {
-          "uppercase": 3
-        }
-      },
-      {
-        "path": "docs/manual/en/09-root-zygisk.md",
-        "occurrences": 2,
-        "by_form": {
-          "lowercase": 1,
-          "uppercase": 1
-        }
-      },
-      {
-        "path": "docs/manual/en/10-idiomas.md",
-        "occurrences": 5,
-        "by_form": {
-          "uppercase": 5
-        }
-      },
-      {
-        "path": "docs/manual/en/11-upstream.md",
-        "occurrences": 5,
-        "by_form": {
-          "uppercase": 5
-        }
-      },
-      {
-        "path": "docs/manual/en/12-riscos-seguranca-legal.md",
-        "occurrences": 1,
-        "by_form": {
-          "uppercase": 1
-        }
-      },
-      {
-        "path": "docs/manual/en/13-contribuir-governanca.md",
-        "occurrences": 3,
-        "by_form": {
-          "uppercase": 3
-        }
-      },
-      {
-        "path": "docs/manual/en/14-manutencao.md",
-        "occurrences": 1,
-        "by_form": {
-          "uppercase": 1
-        }
-      },
-      {
-        "path": "docs/manual/en/apendice-a-historico-releases.md",
-        "occurrences": 4,
-        "by_form": {
-          "uppercase": 4
-        }
-      },
-      {
-        "path": "docs/manual/en/apendice-b-comunidade-forks.md",
-        "occurrences": 11,
-        "by_form": {
-          "lowercase": 1,
-          "uppercase": 10
-        }
-      },
-      {
-        "path": "docs/manual/en/apendice-c-diario-migracao-nativa.md",
-        "occurrences": 2,
-        "by_form": {
-          "uppercase": 2
-        }
-      },
-      {
-        "path": "docs/manual/en/apendice-d-ferramentas-backends.md",
-        "occurrences": 6,
-        "by_form": {
-          "camelcase": 1,
-          "uppercase": 5
-        }
-      },
-      {
-        "path": "docs/manual/pt/00-capa.md",
-        "occurrences": 3,
-        "by_form": {
-          "uppercase": 3
-        }
-      },
-      {
-        "path": "docs/manual/pt/01-o-que-e.md",
-        "occurrences": 2,
-        "by_form": {
-          "uppercase": 2
-        }
-      },
-      {
-        "path": "docs/manual/pt/02-instalar-atualizar.md",
-        "occurrences": 2,
-        "by_form": {
-          "uppercase": 2
-        }
-      },
-      {
-        "path": "docs/manual/pt/03-versoes-releases.md",
-        "occurrences": 7,
-        "by_form": {
-          "uppercase": 7
-        }
-      },
-      {
-        "path": "docs/manual/pt/04-politica-atualizacao-assinatura.md",
-        "occurrences": 11,
-        "by_form": {
-          "lowercase": 1,
-          "uppercase": 10
-        }
-      },
-      {
-        "path": "docs/manual/pt/05-arquitetura.md",
-        "occurrences": 4,
-        "by_form": {
-          "lowercase": 2,
-          "uppercase": 2
-        }
-      },
-      {
-        "path": "docs/manual/pt/06-build.md",
-        "occurrences": 24,
-        "by_form": {
-          "uppercase": 24
-        }
-      },
-      {
-        "path": "docs/manual/pt/07-jogo-base.md",
-        "occurrences": 6,
-        "by_form": {
-          "lowercase": 2,
-          "uppercase": 4
-        }
-      },
-      {
-        "path": "docs/manual/pt/08-funcionalidades.md",
-        "occurrences": 3,
-        "by_form": {
-          "uppercase": 3
-        }
-      },
-      {
-        "path": "docs/manual/pt/09-root-zygisk.md",
-        "occurrences": 2,
-        "by_form": {
-          "lowercase": 1,
-          "uppercase": 1
-        }
-      },
-      {
-        "path": "docs/manual/pt/10-idiomas.md",
-        "occurrences": 5,
-        "by_form": {
-          "uppercase": 5
-        }
-      },
-      {
-        "path": "docs/manual/pt/11-upstream.md",
-        "occurrences": 5,
-        "by_form": {
-          "uppercase": 5
-        }
-      },
-      {
-        "path": "docs/manual/pt/12-riscos-seguranca-legal.md",
-        "occurrences": 1,
-        "by_form": {
-          "uppercase": 1
-        }
-      },
-      {
-        "path": "docs/manual/pt/13-contribuir-governanca.md",
-        "occurrences": 3,
-        "by_form": {
-          "uppercase": 3
-        }
-      },
-      {
-        "path": "docs/manual/pt/14-manutencao.md",
-        "occurrences": 1,
-        "by_form": {
-          "uppercase": 1
-        }
-      },
-      {
-        "path": "docs/manual/pt/apendice-a-historico-releases.md",
-        "occurrences": 4,
-        "by_form": {
-          "uppercase": 4
-        }
-      },
-      {
-        "path": "docs/manual/pt/apendice-b-comunidade-forks.md",
-        "occurrences": 11,
-        "by_form": {
-          "lowercase": 1,
-          "uppercase": 10
-        }
-      },
-      {
-        "path": "docs/manual/pt/apendice-c-diario-migracao-nativa.md",
-        "occurrences": 2,
-        "by_form": {
-          "uppercase": 2
-        }
-      },
-      {
-        "path": "docs/manual/pt/apendice-d-ferramentas-backends.md",
-        "occurrences": 6,
-        "by_form": {
-          "camelcase": 1,
-          "uppercase": 5
-        }
-      },
-      {
-        "path": "docs/pgs-manual-reconciliacao-2026-12-06.md",
-        "occurrences": 10,
-        "by_form": {
-          "uppercase": 10
         }
       },
       {
@@ -8478,11 +7989,11 @@
       },
       {
         "path": "pgs/native/gift_batch.cpp",
-        "occurrences": 26,
+        "occurrences": 27,
         "by_form": {
           "camelcase": 13,
           "lowercase": 11,
-          "uppercase": 2
+          "uppercase": 3
         }
       },
       {
@@ -8495,11 +8006,11 @@
       },
       {
         "path": "pgs/native/gift_batch_test.cpp",
-        "occurrences": 23,
+        "occurrences": 25,
         "by_form": {
           "camelcase": 6,
           "lowercase": 12,
-          "uppercase": 5
+          "uppercase": 7
         }
       },
       {
@@ -8542,11 +8053,11 @@
       },
       {
         "path": "pgs/native/gym_repeat.cpp",
-        "occurrences": 65,
+        "occurrences": 67,
         "by_form": {
-          "camelcase": 12,
+          "camelcase": 13,
           "lowercase": 11,
-          "uppercase": 42
+          "uppercase": 43
         }
       },
       {
@@ -9037,11 +8548,11 @@
       },
       {
         "path": "pgs/native/menu_visibility.cpp",
-        "occurrences": 17,
+        "occurrences": 22,
         "by_form": {
-          "camelcase": 4,
-          "lowercase": 10,
-          "uppercase": 3
+          "camelcase": 6,
+          "lowercase": 9,
+          "uppercase": 7
         }
       },
       {
@@ -9088,6 +8599,20 @@
         "occurrences": 2,
         "by_form": {
           "camelcase": 1,
+          "lowercase": 1
+        }
+      },
+      {
+        "path": "pgs/native/nearby_policy.h",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 2
+        }
+      },
+      {
+        "path": "pgs/native/nearby_policy_test.cpp",
+        "occurrences": 1,
+        "by_form": {
           "lowercase": 1
         }
       },
@@ -9575,11 +9100,11 @@
       },
       {
         "path": "pgs/native/route_gift.cpp",
-        "occurrences": 30,
+        "occurrences": 34,
         "by_form": {
-          "camelcase": 6,
-          "lowercase": 18,
-          "uppercase": 6
+          "camelcase": 7,
+          "lowercase": 20,
+          "uppercase": 7
         }
       },
       {
@@ -9705,11 +9230,11 @@
       },
       {
         "path": "pgs/native/routes_host.cpp",
-        "occurrences": 402,
+        "occurrences": 403,
         "by_form": {
           "camelcase": 90,
           "lowercase": 13,
-          "uppercase": 299
+          "uppercase": 300
         }
       },
       {
@@ -10317,20 +9842,20 @@
       },
       {
         "path": "pgs/native/smart_catch.cpp",
-        "occurrences": 96,
+        "occurrences": 108,
         "by_form": {
-          "camelcase": 18,
-          "lowercase": 25,
-          "uppercase": 53
+          "camelcase": 21,
+          "lowercase": 30,
+          "uppercase": 57
         }
       },
       {
         "path": "pgs/native/smart_catch.h",
-        "occurrences": 87,
+        "occurrences": 95,
         "by_form": {
-          "camelcase": 14,
-          "lowercase": 20,
-          "uppercase": 53
+          "camelcase": 16,
+          "lowercase": 23,
+          "uppercase": 56
         }
       },
       {
@@ -10371,10 +9896,10 @@
       },
       {
         "path": "pgs/native/smart_catch_test.cpp",
-        "occurrences": 168,
+        "occurrences": 184,
         "by_form": {
           "camelcase": 15,
-          "lowercase": 123,
+          "lowercase": 139,
           "uppercase": 30
         }
       },
@@ -11613,6 +11138,13 @@
         }
       },
       {
+        "path": "pgs/test/test_shared_login_permission_manifest.py",
+        "occurrences": 2,
+        "by_form": {
+          "lowercase": 2
+        }
+      },
+      {
         "path": "pgs/test/test_trainer_privacy_java.py",
         "occurrences": 2,
         "by_form": {
@@ -11628,25 +11160,10 @@
         }
       },
       {
-        "path": "tools/build_manual.py",
-        "occurrences": 8,
-        "by_form": {
-          "uppercase": 8
-        }
-      },
-      {
         "path": "tools/check.py",
         "occurrences": 1,
         "by_form": {
           "lowercase": 1
-        }
-      },
-      {
-        "path": "tools/check_manual.py",
-        "occurrences": 10,
-        "by_form": {
-          "lowercase": 7,
-          "uppercase": 3
         }
       },
       {
@@ -11853,14 +11370,6 @@
         "by_form": {
           "lowercase": 5,
           "uppercase": 11
-        }
-      },
-      {
-        "path": "tools/pgs_version_check.py",
-        "occurrences": 4,
-        "by_form": {
-          "lowercase": 2,
-          "uppercase": 2
         }
       },
       {

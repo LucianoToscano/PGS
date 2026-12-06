@@ -59,7 +59,11 @@ public final class Control {
         engine.stop(); saveState();
         if(stateWriteFailed)throw new IOException("Location save did not finish");
     }
-    static void flushAccountWrites() throws IOException { flushSettings(2500); Cooldown.flush(); SessionStats.flushAccountWrites(); }
+    static void flushAccountWrites() throws IOException {
+        saveState();
+        if(stateWriteFailed)throw new IOException("Location save did not finish");
+        flushSettings(2500); Cooldown.flush(); SessionStats.flushAccountWrites();
+    }
     public static boolean adventureSyncDismissAllowed() {
         Application app=hostApplication;
         // Spoofing owns this policy. Real Android location grants do not enable Adventure Sync.
@@ -75,7 +79,7 @@ public final class Control {
     public static String mapPoiSnapshot(){return SystemClock.elapsedRealtime()-mapPoiAt<10000?mapPoiSnapshot:"";}
     public static final MotionEngine engine = new MotionEngine();
     private static final GameRoutesController gameRoutes = new GameRoutesController(
-        engine, SystemClock::elapsedRealtime, System::currentTimeMillis);
+        engine, SystemClock::elapsedRealtime, System::currentTimeMillis, Control::mateoEnabled);
     private static volatile boolean gameRoutesPlanning;
     private static String gameRoutesLastStatus="";
     private static volatile String gameRoutesReadiness="Waiting for Route support";
@@ -298,21 +302,24 @@ public final class Control {
     private static volatile long encounterBerrySeen;
     public static void setEncounterBerry(boolean active,boolean busy){encounterBerryActive=active;encounterBerryBusy=busy;encounterBerrySeen=SystemClock.elapsedRealtime();}
     public static boolean catchScreenVisible(){long age=SystemClock.elapsedRealtime()-encounterBerrySeen;return encounterBerryActive&&age>=0&&age<2000&&foreground&&quickSummaryReady();}
-    // Wrap SmartCatchPreferences' version-4 line as version 6: append the Go Wild November 2026
+    // Wrap SmartCatchPreferences' version-5 line (ordered berry list) as version 10: append the Go Wild November 2026
     // "Use Safari Balls in VGP+" flag (0/1). The flag applies only to Mighty Pokemon and is validated
     // independently by the native smart-catch owner, which falls back to the normal VGP+ ball rules
     // when a permitted Safari Ball is unavailable. Null host application => flag off. Then append the
     // VGP+ catch speed (0 normal, 1 fast, 2 fastest, 3 slow, 4 slowest), then the catch-only-shinies flag (0/1), then the
-    // catch-only-backgrounds flag (0/1), then independent high-IV premium catching. Version 9 is emitted.
+    // catch-only-backgrounds flag (0/1), then independent high-IV premium catching. Version 10 is emitted.
     public static String smartCatchConfig(){
         String base=SmartCatchSettings.config();
-        if(base.startsWith("4;"))base="9;"+base.substring(2);
+        if(base.startsWith("5;"))base="10;"+base.substring(2);
         Application app=hostApplication;
         return base+";"+(app!=null&&dev.pgs.events.EventSettings.wildVgpSafari(app)?1:0)+";"+SmartCatchSettings.speed()+";"+(SmartCatchSettings.shinyOnly()?1:0)+";"+(SmartCatchSettings.backgroundOnly()?1:0)+";"+(SmartCatchSettings.premiumIv()?1:0);
     }
     public static String gymAutomationConfig(){return GymAutomationSettings.config();}
     public static String buddyEmotionConfig(){return BuddyEmotionSettings.config();}
     public static boolean automationReady(){return hostLive()&&active()&&itemAccessAllowed();}
+    /** For automations that walk or teleport: they need Location spoofing. */
+    public static boolean travelReady(){return desiredEnabled&&automationReady();}
+    public static final String NEEDS_SPOOFING="Turn on Location spoofing to use this.";
     public static boolean automationPlanning(){return autoWalkPlanning||gameRoutesPlanning;}
     public static String oneShotAutomationConfig(){String raid=AutoRaid.config();if(raid!=null)return raid;String rocket=AutoRocket.config();if(rocket!=null)return rocket;String max=AutoMax.config();if(max!=null)return max;String stamp=StampRally.config();if(stamp!=null)return stamp;String dailies=EzDailies.config();if(dailies!=null)return dailies;String gift=GiftBatchSettings.config();return gift!=null?gift:OneShotAutomation.config();}
     public static String batchEvolutionConfig(){return BatchEvolutionSettings.config();}
@@ -802,9 +809,10 @@ public final class Control {
     public static boolean routeGiftExchange(){return routeGiftExchange;}
     public static void setRouteGiftExchange(boolean on){routeGiftExchange=on;saveSettings();event("route-gift-setting",on?"ON":"OFF");}
     /** Raw setting for transport string slot 24 (native route_gift). */
+    static boolean mateoEnabled(){return routeGiftExchange||EzDailies.routeRunning();}
     static boolean pokemonExportAllowed(){return hostLive()&&AccountProfiles.statisticsAllowed()&&accountId()!=null&&!accountId().isEmpty();}
     public static String pokemonDumpConfig(){return PokemonDumpSettings.config();}
-    public static String routeGiftConfig(){return "M1|"+(routeGiftExchange?1:0);}
+    public static String routeGiftConfig(){return "M1|"+(hostLive()&&mateoEnabled()?1:0);}
     // Battery usage (each off by default): the native module draws the 3D view at a lower resolution, caps
     // the game at 20 fps, and turns off shadows, anti-aliasing and far detail, putting the game's own
     // values back when a setting is turned off.
@@ -1270,7 +1278,7 @@ public final class Control {
     }
     private static void loadState(Application app) {
         synchronized (stateLock) {
-            stateFile = new AtomicFile(AccountProfiles.file(app, "pgs-location-state-v1.txt"));
+            stateFile = new AtomicFile(AccountProfiles.file(app, AccountProfiles.LOCATION_FILE));
             LocationState state = LocationState.defaults();
             String source = "defaults";
             StrictMode.ThreadPolicy policy = StrictMode.allowThreadDiskReads();
@@ -1376,7 +1384,7 @@ public final class Control {
     /** Confirmed map HUD, independent of joystick preference and VGP activation. */
     static boolean mapHudVisible(){return hostLive()&&joystickMapState.visible(SystemClock.elapsedRealtime());}
     static boolean joystickOnMap(){
-        return joystickVisible&&(preview||mapHudVisible());
+        return joystickVisible&&desiredEnabled&&(preview||mapHudVisible());
     }
     public static void setDarkTheme(boolean value){darkTheme=value;saveSettings();}
     public static void setJoystickVisible(boolean value){joystickVisible=value;saveSettings();}
@@ -1721,6 +1729,31 @@ public final class Control {
                                               error->event("settings-save-error",error.toString()));
         }
     }
+    /**
+     * Points this session's location state at another file, first writing the current coordinates there.
+     * Used when the main account is deleted while sync location is on: the account that becomes main
+     * keeps the spoofed location in use, and later checkpoints stop going to the deleted account's folder.
+     */
+    static void retargetState(File file) throws IOException {
+        synchronized(stateLock) {
+            if(stateFile==null)throw new IOException("Location state is not ready");
+            AtomicFile next=new AtomicFile(file);
+            String encoded=LocationState.capture(engine,desiredEnabled).encode();
+            FileOutputStream out=null;
+            StrictMode.ThreadPolicy policy=StrictMode.allowThreadDiskWrites();
+            try {
+                out=next.startWrite();
+                out.write(encoded.getBytes(StandardCharsets.UTF_8));
+                next.finishWrite(out); out=null;
+            } finally {
+                if(out!=null)next.failWrite(out);
+                StrictMode.setThreadPolicy(policy);
+            }
+            stateFile=next;
+            lastSaved=encoded;
+            stateWriteFailed=false;
+        }
+    }
     /** Blocks until queued settings writes are durable; IO failures reach the caller synchronously. */
     static void flushSettings(long timeoutMillis) throws IOException {
         SettingsWriter writer;
@@ -1801,6 +1834,7 @@ public final class Control {
         if("auto-rocket".equals(kind))AutoRocket.publish(detail);
         if("auto-max".equals(kind))AutoMax.publish(detail);
         if("ez-dailies".equals(kind))EzDailies.publish(detail);
+        if("route-gift".equals(kind))gameRoutes.acceptRouteGiftEvent(detail);
         if("stamp-rally".equals(kind))StampRally.publish(detail);
         if("map-auto-throw".equals(kind)){
             try{org.json.JSONObject result=new org.json.JSONObject(detail);
@@ -1945,7 +1979,10 @@ public final class Control {
     }
     public static File currentLog() { return logFile; }
     // The staged profile's stationary fix is needed before login/map identity is available.
-    public static boolean active() { return desiredEnabled && foreground && backendReady && connected() && engine.enabled; }
+    /** PGS is supplying the player location. */
+    public static boolean spoofing() { return desiredEnabled && foreground && backendReady && connected() && engine.enabled; }
+    /** The game is in front with a known player position: the spoofed one, or the device fix when spoofing is off. */
+    public static boolean active() { return desiredEnabled ? spoofing() : foreground && backendReady && connected() && realLocation != null; }
     public static double latitude() { latitudeReads++; return currentLatitude(); }
     public static double longitude() { longitudeReads++; return currentLongitude(); }
     public static float speed() { return (float)engine.metersPerSecond(); }

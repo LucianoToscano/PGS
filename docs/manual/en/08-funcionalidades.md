@@ -64,3 +64,9 @@ Guides open on the site via `?guide=<id>` (e.g. `lucianotoscano.github.io/PGS/?g
 When pocket mode is enabled, covering the sensor for half a second opens a full-screen black window. Tap it or uncover the sensor to restore the display. Tapping keeps the display available until the sensor is uncovered. The game window retains its brightness and system bar settings. Device acceptance is pending.
 
 The quick menu already offers **Send & Open Gifts** and **Catch only shinies**. Each entry can be hidden or reordered in Settings. Team Leader training polls for the result at most once per second.
+
+### Berries, favorites and dailies
+
+VGP+ accepts up to three standard berries in priority order and picks the first one in stock. Premium uses Golden Razz and Candy uses Pinap. With global settings enabled, Favorites follow the main account. Turning the option off restores each profile’s own list.
+
+Daily Route waits up to five minutes for the map and allows 30 seconds for the route list once the map is visible. Team Leader training allows up to 45 seconds after the last attempt to start the battle. Gift limits appear in the batch status. Device acceptance and the full set of features at the real location are pending.

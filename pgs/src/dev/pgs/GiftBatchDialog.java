@@ -49,7 +49,7 @@ public final class GiftBatchDialog {
         pinCaption.setText(I18n.t("Pins each gift's postcard, then deletes it so your book stays free."));
         body.addView(pinCaption);
 
-        TextView status = new TextView(ui); status.setText(GiftBatchSettings.status()); body.addView(status);
+        TextView status = new TextView(ui); status.setText(GiftBatchSettings.status(I18n::t)); body.addView(status);
         Button start = new Button(ui); start.setAllCaps(false); start.setText(I18n.t("Start")); body.addView(start);
         Button stop = new Button(ui); stop.setAllCaps(false); stop.setText(I18n.t("Stop")); body.addView(stop);
 
@@ -63,7 +63,7 @@ public final class GiftBatchDialog {
             SettingsUi.enabled(pin,!busy);
             start.setEnabled(!busy);
             stop.setEnabled(busy && !GiftBatchSettings.stopPending());
-            status.setText(GiftBatchSettings.status());
+            status.setText(GiftBatchSettings.status(I18n::t));
         };
         fullBag.setOnClickListener(v -> GiftBatchSettings.setChoices(fullBag.isChecked(),pin.isChecked()));
         pin.setOnClickListener(v -> GiftBatchSettings.setChoices(fullBag.isChecked(),pin.isChecked()));

@@ -100,7 +100,7 @@ public final class NativeRuntimeTransport {
     private final Exchange exchange;
     private final Method[] boolReaders, intReaders, doubleReaders, stringReaders, pulseReaders, actions;
     private final Class<?>[][] actionParams;
-    private final Method snapshotReader, smartCatchReader, gymAutomationReader, buddyEmotionReader, buddyEmotionHistoryReader, batchEvolutionReader, automationReader, researchReader, storageIvReader, catchChanceReader, pvpKeepReader, cutsceneSkipReader, healReader, shundoReader, shinyScanReader, batteryReader, smartBattleReader, evolveTransferReader, routeGiftReader, transferKeepIvReader, autoBoostReader, eggPreviewReader, trainerPrivacyReader, eventAction;
+    private final Method snapshotReader, smartCatchReader, gymAutomationReader, buddyEmotionReader, buddyEmotionHistoryReader, batchEvolutionReader, automationReader, researchReader, storageIvReader, catchChanceReader, pvpKeepReader, cutsceneSkipReader, healReader, shundoReader, shinyScanReader, batteryReader, smartBattleReader, evolveTransferReader, routeGiftReader, transferKeepIvReader, autoBoostReader, eggPreviewReader, trainerPrivacyReader, pokemonDumpReader, eventAction;
     private final long[] pulseCounts = new long[PULSE_READERS.length];
     private ByteBuffer snapshotBuffer, eventBuffer;
     // The settings strings are sent 20 times a second but rarely change: each slot keeps its last text and
@@ -158,6 +158,7 @@ public final class NativeRuntimeTransport {
         autoBoostReader = reader("autoBoostConfig", String.class);
         eggPreviewReader = reader("eggPreviewConfig", String.class);
         trainerPrivacyReader = reader("trainerPrivacyConfig", String.class);
+        pokemonDumpReader = reader("pokemonDumpConfig", String.class);
         actions = new Method[ACTIONS.length];
         actionParams = new Class<?>[ACTIONS.length][];
         if (ACTIONS.length != ACTION_COUNT) throw invalid();
@@ -397,7 +398,7 @@ public final class NativeRuntimeTransport {
         putString(buffer, readSnapshot(autoBoostReader)); // slot 26
         putString(buffer, readSnapshot(eggPreviewReader)); // slot 27
         putString(buffer, readSnapshot(trainerPrivacyReader)); // slot 28: visual privacy
-        putString(buffer, ""); // slot 29 reserved for explicitly authorized one-shot export; not implemented
+        putString(buffer, readSnapshot(pokemonDumpReader)); // slot 29: explicit one-shot Pokemon export
         int frameSize = buffer.position();
         buffer.putInt(OFF_MAGIC, MAGIC_SNAPSHOT);
         buffer.putInt(OFF_VERSION, FRAME_VERSION);

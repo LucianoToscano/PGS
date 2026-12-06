@@ -214,7 +214,7 @@ public final class PokemonDump {
     static final class ChunkReader {
         private static final int MAX_BYTES=192*1024,MAX_PARTS=1024,MAX_ROWS=40000;
         private final long token;
-        private int expectedIndex,totalParts=-1;
+        private int expectedIndex,totalParts=-1,receivedBytes;
         private boolean terminal,allNamed=true;
         private final List<Entry> collected=new ArrayList<>();
         private final Set<String> ids=new HashSet<>();
@@ -237,7 +237,9 @@ public final class PokemonDump {
                 if(rows.length()>MAX_ROWS-collected.size()||(!last&&rows.length()==0))throw new IllegalArgumentException("Invalid export size");
                 List<Entry> part=entries(rows,names);
                 for(Entry row:part){Object id=row.details[0];if(id!=null&&!ids.add((String)id))throw new IllegalArgumentException("Duplicate Pokemon id");}
-                totalParts=count;expectedIndex++;allNamed&=event.optBoolean("named");collected.addAll(part);
+                int bytes=text.getBytes(StandardCharsets.UTF_8).length;
+                if(bytes>32*1024*1024-receivedBytes)throw new IllegalArgumentException("Export byte limit");
+                receivedBytes+=bytes;totalParts=count;expectedIndex++;allNamed&=event.optBoolean("named");collected.addAll(part);
                 if(!last)return null;
                 terminal=true;List<Entry> result=Collections.unmodifiableList(new ArrayList<>(collected));collected.clear();ids.clear();return result;
             }catch(org.json.JSONException|RuntimeException bad){terminal=true;collected.clear();ids.clear();throw bad;}

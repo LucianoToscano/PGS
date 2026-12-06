@@ -49,7 +49,7 @@ public class PrivacyFixture {
         control=(ROOT/"src/dev/pgs/Control.java").read_text(encoding="utf-8")
         self.assertIn("privacy.display(names.get(id)",accounts)
         self.assertIn("if(!privacy.privateMode())name.setText",accounts)
-        self.assertIn("if(!privacy.privateMode())try{",accounts)
+        self.assertIn("if(store==null||privacy.privateMode()){coords.setText(\"\");return;}",accounts)
         self.assertIn("dismissChildren(children);dialog.dismiss()",accounts)
         self.assertIn("trainerPrivacy.config(AccountProfiles.statisticsAllowed())",control)
         self.assertIn('pgs-trainer-privacy-v1.properties',control)

@@ -1,9 +1,44 @@
+# PROPOSTA de .gitignore — aplicar como .gitignore na raiz do repo.
+#
+# NOTA — por que trocar o `*.txt` genérico e remover a linha `AGENTS.md`:
+#
+# 1) `*.txt` genérico é uma armadilha: ele ignora QUALQUER .txt novo no repo,
+#    inclusive documentação legítima (ex.: READMEs, notas de pesquisa, guias).
+#    Hoje ele só "funciona" por causa das exceções `!/pgs/research/README.txt`
+#    e `!**/CMakeLists.txt` — exceções que só existem para desfazer o estrago
+#    do próprio curinga. Cada .txt novo passaria a exigir uma nova exceção.
+#    A troca é: listar explicitamente os .txt que são material local
+#    (os dois arquivos de handoff/prompt de LLM já listados abaixo) e deixar
+#    qualquer outro .txt ser versionado normalmente, como o restante da
+#    documentação do projeto. As duas negações (`!...README.txt` e
+#    `!**/CMakeLists.txt`) morrem junto com o curinga: sem `*.txt`, não há
+#    nada a "des-ignorar", e `CMakeLists.txt` nunca foi ignorado por outro
+#    motivo. Se no futuro surgir um .txt local, ele entra aqui pelo nome
+#    exato, com um comentário dizendo o porquê.
+#
+# 2) A linha `AGENTS.md` deve sair: AGENTS.md É UM ARQUIVO RASTREADO do
+#    repositório (é o manual de operação do workspace / orientação de
+#    contribuição). `.gitignore` NÃO afeta arquivos já rastreados — a linha
+#    não impede commit nem protege nada; ela só confunde: quem lê o
+#    .gitignore conclui que AGENTS.md não deveria estar no repo, enquanto
+#    `git ls-files` mostra o contrário. Se a intenção era ignorar edições
+#    locais de AGENTS.md, .gitignore não faz isso para arquivo rastreado
+#    (o mecanismo correto seria `git update-index --assume-unchanged`,
+#    local e por decisão de quem edita — não uma regra do repo).
+#    Conteúdo atual do .gitignore na main (blob
+#    e2f498f450498b727e74b6f2ec9e75d6cad7e0da): todo o restante é mantido
+#    idêntico, na mesma ordem.
+#
+# Verificado contra a main 55b43b91 em 2026-12-06. Aplicar por PR, com
+# `git status` conferindo que nenhum arquivo rastreado passa a aparecer
+# como untracked (em especial: nenhum .txt rastreado deve sumir do índice
+# — a remoção do curinga só ADICIONA visibilidade, nunca remove).
+
 # Local builds, game inputs, keys, logs, and investigation material never belong in Git.
 .artifacts/
 .local/
 hermes-swarm/
 frida-monitor/
-AGENTS.md
 *_HANDOFF.*
 PGS_NEXT_LLM.txt
 NEXT_LLM_PROMPT.txt
@@ -38,8 +73,5 @@ Thumbs.db
 /website/dist/
 /website/test-results/
 /website/playwright-report/
-*.txt
-!**/CMakeLists.txt
 *.gpx
-!/pgs/research/README.txt
 /user-reports

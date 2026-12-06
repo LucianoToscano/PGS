@@ -43,6 +43,7 @@ public final class Control {
     /** The account the preview frame belongs to; empty when no identity is verified yet. */
     static String accountId(){return AccountProfiles.currentId();}
     static void quiesceAccounts() throws IOException {
+        PokemonDumpSettings.reset();
         EzDailies.accountChanged();
         ResearchSettings.resetPreview();
         OneShotAutomation.reset();
@@ -58,7 +59,11 @@ public final class Control {
         engine.stop(); saveState();
         if(stateWriteFailed)throw new IOException("Location save did not finish");
     }
-    static void flushAccountWrites() throws IOException { flushSettings(2500); Cooldown.flush(); SessionStats.flushAccountWrites(); }
+    static void flushAccountWrites() throws IOException {
+        saveState();
+        if(stateWriteFailed)throw new IOException("Location save did not finish");
+        flushSettings(2500); Cooldown.flush(); SessionStats.flushAccountWrites();
+    }
     public static boolean adventureSyncDismissAllowed() {
         Application app=hostApplication;
         // Spoofing owns this policy. Real Android location grants do not enable Adventure Sync.
@@ -74,7 +79,7 @@ public final class Control {
     public static String mapPoiSnapshot(){return SystemClock.elapsedRealtime()-mapPoiAt<10000?mapPoiSnapshot:"";}
     public static final MotionEngine engine = new MotionEngine();
     private static final GameRoutesController gameRoutes = new GameRoutesController(
-        engine, SystemClock::elapsedRealtime, System::currentTimeMillis);
+        engine, SystemClock::elapsedRealtime, System::currentTimeMillis, Control::mateoEnabled);
     private static volatile boolean gameRoutesPlanning;
     private static String gameRoutesLastStatus="";
     private static volatile String gameRoutesReadiness="Waiting for Route support";
@@ -801,21 +806,26 @@ public final class Control {
     public static boolean routeGiftExchange(){return routeGiftExchange;}
     public static void setRouteGiftExchange(boolean on){routeGiftExchange=on;saveSettings();event("route-gift-setting",on?"ON":"OFF");}
     /** Raw setting for transport string slot 24 (native route_gift). */
-    public static String routeGiftConfig(){return "M1|"+(routeGiftExchange?1:0);}
+    static boolean mateoEnabled(){return routeGiftExchange||EzDailies.routeRunning();}
+    static boolean pokemonExportAllowed(){return hostLive()&&AccountProfiles.statisticsAllowed()&&accountId()!=null&&!accountId().isEmpty();}
+    public static String pokemonDumpConfig(){return PokemonDumpSettings.config();}
+    public static String routeGiftConfig(){return "M1|"+(hostLive()&&mateoEnabled()?1:0)+"|"+(GiftBatchSettings.pinPostcardsDefault()?1:0);}
     // Battery usage (each off by default): the native module draws the 3D view at a lower resolution, caps
     // the game at 20 fps, and turns off shadows, anti-aliasing and far detail, putting the game's own
     // values back when a setting is turned off.
-    private static volatile boolean batteryLowRes, batteryFps20, batteryLowQuality, proximityPocketMode;
+    private static volatile boolean batteryLowRes, batteryFps20, batteryLowQuality, proximityPocketMode, pocketBlackout;
     public static boolean batteryLowRes(){return batteryLowRes;}
     public static boolean batteryFps20(){return batteryFps20;}
     public static boolean batteryLowQuality(){return batteryLowQuality;}
     public static boolean proximityPocketMode(){return proximityPocketMode;}
-    public static void setProximityPocketMode(boolean on){proximityPocketMode=on;saveSettings();event("battery","proximity pocket mode "+(on?"ON":"OFF"));}
+    public static boolean pocketBlackout(){return pocketBlackout;}
+    public static void setProximityPocketMode(boolean on){proximityPocketMode=on;if(!on)pocketBlackout=false;saveSettings();event("battery","proximity pocket mode "+(on?"ON":"OFF"));}
+    static void setPocketBlackout(boolean on){pocketBlackout=on;}
     public static void setBatteryLowRes(boolean on){batteryLowRes=on;saveSettings();event("battery","lower resolution "+(on?"ON":"OFF"));}
     public static void setBatteryFps20(boolean on){batteryFps20=on;saveSettings();event("battery","20 fps cap "+(on?"ON":"OFF"));}
     public static void setBatteryLowQuality(boolean on){batteryLowQuality=on;saveSettings();event("battery","low graphics quality "+(on?"ON":"OFF"));}
     /** "B2|lowRes|fps20|lowQuality|blackScreen" for the native graphics module (transport slot 20). */
-    public static String batteryConfig(){return "B2|"+(batteryLowRes?1:0)+"|"+(batteryFps20?1:0)+"|"+(batteryLowQuality?1:0)+"|"+(ShundoSniper.dark()?1:0);}
+    public static String batteryConfig(){return "B2|"+(batteryLowRes?1:0)+"|"+(batteryFps20?1:0)+"|"+(batteryLowQuality?1:0)+"|"+((ShundoSniper.dark()||pocketBlackout)?1:0);}
     // Smart healing (off by default): the native module heals with the cheapest mix of potions and
     // revives. healWhen: 0 after battles, 1 periodically, 2 both. healThreshold: heal below this percent
     // of max HP, 100 = any missing HP. healStatus is the module's last problem or this session's items.
@@ -1155,6 +1165,7 @@ public final class Control {
         catch (RuntimeException error) { suspendForBackground(); event("panel-error", error.toString()); }
     }
     public static void disconnect() {
+        PokemonDumpSettings.reset();
         engine.pause(); backendReady = false;
         setQuickSummaryReady(false,"Catch summary support disconnected");
         setQuickBallReady(false,"Ball animation support disconnected");
@@ -1211,6 +1222,7 @@ public final class Control {
         saveState();return next;
     }
     public static void suspendForBackground() {
+        PokemonDumpSettings.reset();
         gameRoutes.stop("App left foreground; check the active in-game Route before restarting");
         gameRoutesPlanning=false;gameRoutes.setPlanning(false);
         requestInteractionStop();
@@ -1265,7 +1277,7 @@ public final class Control {
     }
     private static void loadState(Application app) {
         synchronized (stateLock) {
-            stateFile = new AtomicFile(AccountProfiles.file(app, "pgs-location-state-v1.txt"));
+            stateFile = new AtomicFile(AccountProfiles.file(app, AccountProfiles.LOCATION_FILE));
             LocationState state = LocationState.defaults();
             String source = "defaults";
             StrictMode.ThreadPolicy policy = StrictMode.allowThreadDiskReads();
@@ -1716,6 +1728,31 @@ public final class Control {
                                               error->event("settings-save-error",error.toString()));
         }
     }
+    /**
+     * Points this session's location state at another file, first writing the current coordinates there.
+     * Used when the main account is deleted while sync location is on: the account that becomes main
+     * keeps the spoofed location in use, and later checkpoints stop going to the deleted account's folder.
+     */
+    static void retargetState(File file) throws IOException {
+        synchronized(stateLock) {
+            if(stateFile==null)throw new IOException("Location state is not ready");
+            AtomicFile next=new AtomicFile(file);
+            String encoded=LocationState.capture(engine,desiredEnabled).encode();
+            FileOutputStream out=null;
+            StrictMode.ThreadPolicy policy=StrictMode.allowThreadDiskWrites();
+            try {
+                out=next.startWrite();
+                out.write(encoded.getBytes(StandardCharsets.UTF_8));
+                next.finishWrite(out); out=null;
+            } finally {
+                if(out!=null)next.failWrite(out);
+                StrictMode.setThreadPolicy(policy);
+            }
+            stateFile=next;
+            lastSaved=encoded;
+            stateWriteFailed=false;
+        }
+    }
     /** Blocks until queued settings writes are durable; IO failures reach the caller synchronously. */
     static void flushSettings(long timeoutMillis) throws IOException {
         SettingsWriter writer;
@@ -1778,6 +1815,7 @@ public final class Control {
             catch(RuntimeException ignored){}
             return;
         }
+        if("pokemon-dump".equals(kind)){PokemonDumpSettings.publish(detail);return;} // private, never log or share
         if("catch-record".equals(kind)){LiveShare.recordCatchJson(detail);return;}  // not logged: one per catch, sent on only when sharing
         if("joystick-menu".equals(kind)){
             long sampled=0;boolean clear=false;
@@ -1795,6 +1833,7 @@ public final class Control {
         if("auto-rocket".equals(kind))AutoRocket.publish(detail);
         if("auto-max".equals(kind))AutoMax.publish(detail);
         if("ez-dailies".equals(kind))EzDailies.publish(detail);
+        if("route-gift".equals(kind))gameRoutes.acceptRouteGiftEvent(detail);
         if("stamp-rally".equals(kind))StampRally.publish(detail);
         if("map-auto-throw".equals(kind)){
             try{org.json.JSONObject result=new org.json.JSONObject(detail);

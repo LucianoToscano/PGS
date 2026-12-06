@@ -5,6 +5,7 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.LongSupplier;
+import java.util.function.BooleanSupplier;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -43,7 +44,8 @@ final class GameRoutesController {
     /** A snapshot older than this is treated as unknown; we never act on stale current state. */
     static final long SNAPSHOT_STALE_MS = 20_000L;
 
-    private enum Phase { IDLE, WALK_TO_START, AWAIT_START, TRAVERSE, AWAIT_ELIGIBLE, AWAIT_COMPLETE }
+    static final long MATEO_DISCOVER_WAIT_MS=8000L, MATEO_EXCHANGE_LIMIT_MS=225000L;
+    private enum Phase { IDLE, WALK_TO_START, AWAIT_START, TRAVERSE, AWAIT_ELIGIBLE, AWAIT_MATEO, AWAIT_COMPLETE }
     private enum Move { WALKING, ARRIVED, LOST }
 
     private static final class RouteInfo {
@@ -66,6 +68,7 @@ final class GameRoutesController {
     private final Object lock = new Object();
     private final MotionEngine engine;
     private final LongSupplier monotonic, wallClock;
+    private final BooleanSupplier waitForMateo;
     private final Deque<String> pending = new ArrayDeque<>();
     private final Set<String> visited = new HashSet<>();
 
@@ -90,9 +93,14 @@ final class GameRoutesController {
     private long ownedToken; private int ownedTotal;
     private int seq; private int outstandingSeq = -1; private String outstandingAction = ""; private long requestDeadline;
 
+    private long mateoExchange,mateoWatermark,mateoDeadline;
+    private boolean mateoDone;
     GameRoutesController(MotionEngine engine, LongSupplier monotonic, LongSupplier wallClock) {
-        if (engine == null || monotonic == null || wallClock == null) throw new IllegalArgumentException("null dependency");
-        this.engine = engine; this.monotonic = monotonic; this.wallClock = wallClock;
+        this(engine,monotonic,wallClock,()->false);
+    }
+    GameRoutesController(MotionEngine engine, LongSupplier monotonic, LongSupplier wallClock,BooleanSupplier waitForMateo) {
+        if (engine == null || monotonic == null || wallClock == null || waitForMateo==null) throw new IllegalArgumentException("null dependency");
+        this.engine = engine; this.monotonic = monotonic; this.wallClock = wallClock;this.waitForMateo=waitForMateo;
     }
 
     void setReady(boolean value) { synchronized(lock) { ready=value; if(!value) { halt("Waiting for Route support."); snapshotReceived=false; } } }
@@ -209,6 +217,34 @@ final class GameRoutesController {
         }
     }
 
+    /** Only accept owner-native events with a new exchange token or the matching active token. */
+    void acceptRouteGiftEvent(String json){
+        if(json==null||json.length()>4096)return;
+        synchronized(lock){
+            try{
+                JSONObject o=new JSONObject(json);long exchange=o.optLong("exchange",0);String p=o.optString("phase","");
+                if(exchange<=0)return;
+                boolean start="starting".equals(p)||"exchanging".equals(p);
+                boolean terminal="finished".equals(p)||"stopped".equals(p)||"error".equals(p)||"off".equals(p);
+                if(!start&&!terminal)return;
+                boolean fresh=exchange>mateoWatermark;
+                if(fresh)mateoWatermark=exchange;
+                if(!running||mateoDone||(phase!=Phase.TRAVERSE&&phase!=Phase.AWAIT_ELIGIBLE&&phase!=Phase.AWAIT_MATEO))return;
+                if(start){
+                    CurrentRoute c=freshCurrent();
+                    if(c==null||selectedId==null||!selectedId.equals(c.id)||!c.started||c.paused)return;
+                    if(mateoExchange==exchange)return; // duplicate does not extend the deadline
+                    if(!fresh||mateoExchange!=0||!waitForMateo.getAsBoolean())return;
+                    mateoExchange=exchange;mateoDeadline=monotonic.getAsLong()+MATEO_EXCHANGE_LIMIT_MS;
+                    if(phase==Phase.AWAIT_MATEO)status="Exchanging gifts with Mateo…";
+                }else if(mateoExchange==exchange){
+                    if(!"finished".equals(p)){halt("Mateo exchange stopped. Finish the encounter in game.");return;}
+                    mateoExchange=0;mateoDone=true;
+                }
+            }catch(JSONException ignored){}
+        }
+    }
+
     /** Begin automation; refuses if support is not ready or a game Route is already active. */
     void start(int max) {
         synchronized (lock) {
@@ -222,7 +258,7 @@ final class GameRoutesController {
                 if(current.started && current.completedWalk && !current.paused && !current.isCompleting) {
                     for(RouteInfo r:routes) if(r.id.equals(current.id)) {
                         maxCompletions=max<=0?DEFAULT_MAX_COMPLETIONS:Math.min(max,MAX_COMPLETIONS_CAP);
-                        pending.clear();completions=0;visited.clear();running=true;selectedId=r.id;selectedReversed=current.reversed;
+                        pending.clear();completions=0;visited.clear();running=true;selectedId=r.id;selectedReversed=current.reversed;resetMateo();
                         selectedPoints=current.reversed?reversed(r.points):copy(r.points);
                         if(!issueWalk(new double[][]{selectedPoints[selectedPoints.length-1]})){halt("Could not reach the Route endpoint.");return;}
                         phase=Phase.TRAVERSE;status="Returning to the completed Route's endpoint…";return;
@@ -252,6 +288,7 @@ final class GameRoutesController {
                 case AWAIT_START: pumpAwaitStart(); break;
                 case TRAVERSE: pumpTraverse(); break;
                 case AWAIT_ELIGIBLE: pumpAwaitEligible(); break;
+                case AWAIT_MATEO: pumpAwaitMateo(); break;
                 case AWAIT_COMPLETE: pumpAwaitComplete(); break;
                 default: break;
             }
@@ -276,6 +313,7 @@ final class GameRoutesController {
             }
         }
         if (best == null) { finish("No eligible routes available."); return; }
+        resetMateo();
         selectedId = best.id; selectedReversed = bestReversed;
         selectedPoints = bestReversed ? reversed(best.points) : copy(best.points);
         status = "Walking to the start of " + label(best) + "…";
@@ -311,11 +349,23 @@ final class GameRoutesController {
         CurrentRoute c = freshCurrent();
         if(c==null||!selectedId.equals(c.id)){halt("Stopped: active game Route changed.");return;}
         if (c.paused) { halt("Route paused. Finish or cancel it in game before restarting."); return; }
-        if(c.started && c.completedWalk && c.inRangeOfEnd && !c.isCompleting) { requestCompletion(); return; }
+        if(c.started && c.completedWalk && c.inRangeOfEnd && !c.isCompleting) {
+            if(mateoDone||!waitForMateo.getAsBoolean()){if(mateoExchange!=0){halt("Mateo exchange disabled. Finish the encounter in game.");return;}requestCompletion();return;}
+            if(mateoExchange!=0){beginMateoWait();return;}
+            // Keep moving to the actual endpoint before the brief discovery window.
+        }
         switch (observeMovement()) {
             case WALKING: return;
             case LOST: halt("Stopped mid-route before the end."); return;
             case ARRIVED:
+                if(mateoExchange!=0){
+                    if(waitForMateo.getAsBoolean())beginMateoWait();else halt("Mateo exchange disabled. Finish the encounter in game.");
+                    return;
+                }
+                if(c.started&&c.completedWalk&&c.inRangeOfEnd&&!c.isCompleting){
+                    if(waitForMateo.getAsBoolean()&&!mateoDone)beginMateoWait();else requestCompletion();
+                    return;
+                }
                 status = "At the end — waiting for the game to allow completion…";
                 requestDeadline = monotonic.getAsLong() + REQUEST_TIMEOUT_MS;
                 phase = Phase.AWAIT_ELIGIBLE;
@@ -326,11 +376,38 @@ final class GameRoutesController {
         CurrentRoute c = freshCurrent();
         if (c == null || !selectedId.equals(c.id)) { if (timedOut()) halt("Lost the active route before completion."); return; }
         if (c.paused) { halt("Route paused. Finish or cancel it in game before restarting."); return; }
-        if (c.inRangeOfEnd && c.completedWalk && !c.isCompleting) {
-            requestCompletion();
+        if(mateoExchange!=0){
+            if(waitForMateo.getAsBoolean())beginMateoWait();else halt("Mateo exchange disabled. Finish the encounter in game.");
+            return;
+        }
+        if (c.started && c.inRangeOfEnd && c.completedWalk && !c.isCompleting) {
+            if(waitForMateo.getAsBoolean()&&!mateoDone)beginMateoWait();else requestCompletion();
             return;
         }
         if (timedOut()) halt("The route did not become eligible for completion in time.");
+    }
+
+    private void resetMateo(){mateoExchange=0;mateoDeadline=0;mateoDone=false;}
+    private void beginMateoWait(){
+        engine.stop();ownedToken=engine.routeGeneration();ownedTotal=0;phase=Phase.AWAIT_MATEO;
+        if(mateoExchange==0){mateoDeadline=monotonic.getAsLong()+MATEO_DISCOVER_WAIT_MS;status="Checking for Mateo before completing route…";}
+        else status="Exchanging gifts with Mateo…";
+    }
+    private void pumpAwaitMateo(){
+        CurrentRoute c=freshCurrent();
+        if(c==null||!selectedId.equals(c.id)){halt("Lost the active route while waiting for Mateo.");return;}
+        if(c.acquiredReward){completeConfirmedRoute();return;}
+        if(c.paused||c.isCompleting){halt("Route changed while waiting for Mateo.");return;}
+        if(mateoExchange!=0){
+            if(!waitForMateo.getAsBoolean()||monotonic.getAsLong()>=mateoDeadline)
+                halt("Mateo exchange stopped. Finish the encounter in game.");
+            return;
+        }
+        if(!mateoDone&&waitForMateo.getAsBoolean()&&monotonic.getAsLong()<mateoDeadline)return;
+        mateoDone=true;
+        if(c.started&&c.completedWalk&&c.inRangeOfEnd){requestCompletion();return;}
+        requestDeadline=monotonic.getAsLong()+REQUEST_TIMEOUT_MS;phase=Phase.AWAIT_ELIGIBLE;
+        status="At the end — waiting for the game to allow completion…";
     }
 
     private void requestCompletion() {
@@ -344,17 +421,21 @@ final class GameRoutesController {
         CurrentRoute c = freshCurrent();
         if ((c != null && selectedId.equals(c.id) && c.acquiredReward) ||
             (selectedId.equals(rewardedId) && rewardedSeq==outstandingSeq)) {
-            completions++; visited.add(selectedId);
-            RouteInfo rewardedRoute=routeById(selectedId);
-            lastReward=rewardedRoute==null?"Route":label(rewardedRoute);
-            pendingReward="Route rewards received: " + lastReward;
-            engine.stop(); ownedToken = 0; ownedTotal = 0;
-            status = "Completed " + completions + " route(s). Selecting the next…";
-            phase = Phase.IDLE;
-            selectNext();
+            completeConfirmedRoute();
             return;
         }
         if (timedOut()) halt("The game did not confirm the reward in time.");
+    }
+
+    private void completeConfirmedRoute(){
+        completions++; visited.add(selectedId);
+        RouteInfo rewardedRoute=routeById(selectedId);
+        lastReward=rewardedRoute==null?"Route":label(rewardedRoute);
+        pendingReward="Route rewards received: " + lastReward;
+        engine.stop(); ownedToken = 0; ownedTotal = 0;
+        status = "Completed " + completions + " route(s). Selecting the next…";
+        phase = Phase.IDLE;
+        selectNext();
     }
 
     // --- helpers ------------------------------------------------------------
@@ -390,7 +471,7 @@ final class GameRoutesController {
     private void halt(String message) {
         // Release movement only if we still own it, so we never cancel a manual takeover.
         if (ownedToken != 0 && engine.activeRouteToken() == ownedToken) engine.stop();
-        ownedToken = 0; ownedTotal = 0; pending.clear(); outstandingSeq=-1; running = false; phase = Phase.IDLE; status = message;
+        ownedToken = 0; ownedTotal = 0; pending.clear(); outstandingSeq=-1; running = false; phase = Phase.IDLE; status = message;resetMateo();
     }
 
     private void queue(String action, String id, Boolean reversed) {

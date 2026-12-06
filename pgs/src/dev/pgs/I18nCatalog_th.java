@@ -7,7 +7,7 @@ import java.util.HashMap;
 final class I18nCatalog_th {
     private I18nCatalog_th() {}
     static Map<String, String> load() {
-        Map<String, String> values = new HashMap<>(3108);
+        Map<String, String> values = new HashMap<>(3142);
         fill0(values);
         fill1(values);
         fill2(values);
@@ -41,6 +41,7 @@ final class I18nCatalog_th {
         values.put("%1$s (stop %2$s)", "%1$s (จุด %2$s)");
         values.put("%1$s Long-press 'Continue to Feed' to start again.", "%1$s กด “ไปยังฟีด” ค้างไว้เพื่อเริ่มใหม่");
         values.put("%1$s away", "ห่าง %1$s");
+        values.put("%1$s becomes the main account and keeps the %2$s in use now, replacing its own %3$s.", "%1$s becomes the main account and keeps the %2$s in use now, replacing its own %3$s.");
         values.put("%1$s checked, %2$s shinies · %3$s in 24 h", "ตรวจแล้ว %1$s ตัว ไชนี %2$s ตัว · %3$s ตัวใน 24 ชม.");
         values.put("%1$s checked, %2$s shiny · %3$s in 24 h", "ตรวจแล้ว %1$s ตัว ไชนี %2$s ตัว · %3$s ตัวใน 24 ชม.");
         values.put("%1$s eligible Pokemon will be evolved once. %2$s%3$s No Lucky Egg will be used automatically.", "โปเกมอนที่เข้าเงื่อนไข %1$s ตัวจะวิวัฒนาการหนึ่งครั้ง %2$s%3$s จะไม่ใช้ไข่แห่งความสุขโดยอัตโนมัติ");
@@ -151,9 +152,9 @@ final class I18nCatalog_th {
         values.put("Always curveball", "ใช้ลูกโค้งเสมอ");
         values.put("Always hit", "โดนเป้าหมายเสมอ");
         values.put("Always keep", "เก็บไว้เสมอ");
-        values.put("Always show (exceptions to the filters)", "แสดงเสมอ (ข้อยกเว้นของตัวกรอง)");
     }
     private static void fill1(Map<String, String> values) {
+        values.put("Always show (exceptions to the filters)", "แสดงเสมอ (ข้อยกเว้นของตัวกรอง)");
         values.put("Any", "ทั้งหมด");
         values.put("Any boss (no selection)", "บอสใดก็ได้ (ไม่ได้เลือก)");
         values.put("Any tier", "ทุกระดับ");
@@ -281,9 +282,9 @@ final class I18nCatalog_th {
         values.put("Catch chance target used by Auto ball.", "อัตราจับเป้าหมายสำหรับเลือกบอลอัตโนมัติ");
         values.put("Catch chance target used by VGP+ auto ball.", "อัตราจับเป้าหมายสำหรับเลือกบอลอัตโนมัติของ VGP+");
         values.put("Catch did not finish", "การจับไม่เสร็จสิ้น");
-        values.put("Catch it", "จับเลย");
     }
     private static void fill2(Map<String, String> values) {
+        values.put("Catch it", "จับเลย");
         values.put("Catch it: opens the encounter, or throws for you if it has left the map.", "จับ: เปิดหน้าเผชิญหน้า หรือขว้างบอลให้หากออกจากแผนที่แล้ว");
         values.put("Catch it: opens the encounter.", "จับ: เปิดหน้าเผชิญหน้า");
         values.put("Catch on map (tap Pokémon)", "จับบนแผนที่ (แตะโปเกมอน)");
@@ -411,9 +412,9 @@ final class I18nCatalog_th {
         values.put("Create a separate profile, then sign in with Google or PTC.", "สร้างโปรไฟล์แยก แล้วเข้าสู่ระบบด้วย Google หรือ PTC");
         values.put("Current name (optional)", "ชื่อปัจจุบัน (ไม่บังคับ)");
         values.put("Curve VGP+ throws.", "ใช้ลูกโค้งในการขว้างของ VGP+");
-        values.put("Curve every automatic throw.", "ใช้ลูกโค้งในการขว้างอัตโนมัติทุกครั้ง");
     }
     private static void fill3(Map<String, String> values) {
+        values.put("Curve every automatic throw.", "ใช้ลูกโค้งในการขว้างอัตโนมัติทุกครั้ง");
         values.put("Curveball", "ลูกโค้ง");
         values.put("Custom keep list", "รายการเก็บที่กำหนดเอง");
         values.put("Custom keep list (%1$s)", "รายการเก็บที่กำหนดเอง (%1$s)");
@@ -499,6 +500,7 @@ final class I18nCatalog_th {
         values.put("Event settings", "การตั้งค่าอีเวนต์");
         values.put("Events", "อีเวนต์");
         values.put("Every account uses the main account's settings. Each account's own settings come back when this is off.", "ทุกบัญชีใช้การตั้งค่าของบัญชีหลัก เมื่อปิด แต่ละบัญชีจะกลับไปใช้การตั้งค่าของตนเอง");
+        values.put("Every account uses the main account's spoofed location. Each account's own saved location comes back when this is off.", "Every account uses the main account's spoofed location. Each account's own saved location comes back when this is off.");
         values.put("Every hour while the app is active; retry after 30 minutes if a check fails.", "ทุกชั่วโมงขณะเปิดใช้งานแอป หากตรวจสอบล้มเหลวให้ลองอีกครั้งหลัง 30 นาที");
         values.put("Every species", "ทุกสายพันธุ์");
         values.put("Every species (no selection)", "ทุกสายพันธุ์ (ไม่ได้เลือก)");
@@ -540,10 +542,10 @@ final class I18nCatalog_th {
         values.put("Favorites could not be read. You can add new places here.", "อ่านรายการโปรดไม่ได้ คุณเพิ่มสถานที่ใหม่ที่นี่ได้");
         values.put("Feed the gyms you defend once with surplus berries.", "ใช้ผลไม้ส่วนเกินให้อาหารยิมที่คุณป้องกันหนึ่งรอบ");
         values.put("Feeding berries", "กำลังให้ผลไม้");
-        values.put("Feeding priority", "ลำดับการให้อาหาร");
-        values.put("Feeding priority: %1$s", "ลำดับการให้อาหาร: %1$s");
     }
     private static void fill4(Map<String, String> values) {
+        values.put("Feeding priority", "ลำดับการให้อาหาร");
+        values.put("Feeding priority: %1$s", "ลำดับการให้อาหาร: %1$s");
         values.put("Feeds", "ฟีด");
         values.put("Feeds the first selected berry with stock above its reserve. The reserve applies separately to every berry. Golden Razz and Silver Pinap are optional premium choices; none are selected by default. Clear the list to disable feeding.", "ให้ผลไม้ชนิดแรกในรายการที่มีมากกว่าจำนวนสำรอง โดยแยกจำนวนสำรองของแต่ละชนิด ผลราสสีทองและผลพินัปสีเงินเป็นตัวเลือกพรีเมียมและไม่ถูกเลือกโดยค่าเริ่มต้น ล้างรายการเพื่อปิดการให้อาหาร");
         values.put("Feeds the gyms you currently defend once, using surplus berries. Nanab is fed down to its reserve, then surplus Razz. Pinap is optional and off by default. A single batch runs now — there is no recurring schedule. The game's own server limits still apply, so some feeds may be declined. No dust or candy payout is promised.", "ใช้ผลไม้ส่วนเกินให้อาหารยิมที่คุณป้องกันอยู่หนึ่งรอบ ใช้ผลนานับจนถึงจำนวนสำรอง แล้วใช้ผลราสส่วนเกิน ผลพินัปเป็นตัวเลือกที่ปิดไว้โดยค่าเริ่มต้น ทำงานชุดเดียวทันที ไม่มีการตั้งเวลาซ้ำ ยังคงทำตามข้อจำกัดเซิร์ฟเวอร์ของเกม จึงอาจถูกปฏิเสธบางครั้ง ไม่รับประกันสตาร์ดัสต์หรือลูกอม");
@@ -670,10 +672,10 @@ final class I18nCatalog_th {
         values.put("Joins nearby raids of the tiers and bosses you pick", "เข้าร่วมเรดใกล้เคียงตามระดับและบอสที่เลือก");
         values.put("Joystick", "จอยสติ๊ก");
         values.put("Joystick and coordinate controls, drawn with the same tokens as the in-game panel.\nThis preview does not change device GPS or connect to Pokémon GO. Movement pauses when you leave the app.", "การควบคุมจอยสติ๊กและพิกัด ใช้รูปแบบเดียวกับแผงในเกม\nตัวอย่างนี้ไม่เปลี่ยน GPS ของอุปกรณ์หรือเชื่อมต่อกับ Pokémon GO การเคลื่อนที่จะหยุดเมื่อออกจากแอป");
-        values.put("Joystick follows the camera", "จอยสติ๊กตามทิศกล้อง");
-        values.put("Joystick locked; hold the lock icon to stop", "ล็อกจอยสติ๊กแล้ว กดไอคอนล็อกค้างไว้เพื่อหยุด");
     }
     private static void fill5(Map<String, String> values) {
+        values.put("Joystick follows the camera", "จอยสติ๊กตามทิศกล้อง");
+        values.put("Joystick locked; hold the lock icon to stop", "ล็อกจอยสติ๊กแล้ว กดไอคอนล็อกค้างไว้เพื่อหยุด");
         values.put("Joystick unlocked", "ปลดล็อกจอยสติ๊กแล้ว");
         values.put("KEEP", "เก็บ");
         values.put("Keep %1$s PvP IVs", "เก็บค่า IV สำหรับ PvP ของ %1$s");
@@ -800,10 +802,11 @@ final class I18nCatalog_th {
         values.put("Minimum players in lobby: %1$s", "ผู้เล่นขั้นต่ำในล็อบบี้: %1$s");
         values.put("Minimum trainers", "จำนวนเทรนเนอร์ขั้นต่ำ");
         values.put("Minimum trainers in the lobby, including you (%1$s-%2$s)", "จำนวนเทรนเนอร์ขั้นต่ำในล็อบบี้รวมคุณ (%1$s-%2$s)");
-        values.put("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet.", "การเคลื่อนที่และระบบอัตโนมัติจะหยุด เกมจะเริ่มใหม่ด้วยข้อมูลเข้าสู่ระบบและตำแหน่งที่บันทึกของบัญชีนี้ หากยังไม่เคยบันทึกบัญชีนี้ โปรดเข้าสู่ระบบ");
-        values.put("My Shinies filters", "ตัวกรองไชนีของฉัน");
     }
     private static void fill6(Map<String, String> values) {
+        values.put("Movement and automation will stop. The game will restart with this account's saved sign-in and location. Sign in if this account hasn't been saved yet.", "การเคลื่อนที่และระบบอัตโนมัติจะหยุด เกมจะเริ่มใหม่ด้วยข้อมูลเข้าสู่ระบบและตำแหน่งที่บันทึกของบัญชีนี้ หากยังไม่เคยบันทึกบัญชีนี้ โปรดเข้าสู่ระบบ");
+        values.put("Movement and automation will stop. The game will restart with this account's saved sign-in at the synced location. Sign in if this account hasn't been saved yet.", "Movement and automation will stop. The game will restart with this account's saved sign-in at the synced location. Sign in if this account hasn't been saved yet.");
+        values.put("My Shinies filters", "ตัวกรองไชนีของฉัน");
         values.put("Mythical", "มายา");
         values.put("NEWS · LAST SEARCH", "ข่าว · การค้นหาล่าสุด");
         values.put("Name this preset", "ตั้งชื่อพรีเซ็ตนี้");
@@ -929,11 +932,11 @@ final class I18nCatalog_th {
         values.put("Pause Virtual Go Plus during the estimated cooldown.", "พัก Virtual Go Plus ระหว่างคูลดาวน์โดยประมาณ");
         values.put("Paused", "หยุดชั่วคราว");
         values.put("Paused for active cooldown; tap VGP to resume once it clears", "หยุดชั่วคราวเนื่องจากคูลดาวน์ แตะ VGP เพื่อทำต่อหลังหมดเวลา");
+    }
+    private static void fill7(Map<String, String> values) {
         values.put("Paused while Auto Rocket runs", "หยุดชั่วคราวขณะระบบร็อกเก็ตอัตโนมัติทำงาน");
         values.put("Paused while Auto-Raid runs", "หยุดชั่วคราวขณะเรดอัตโนมัติทำงาน");
         values.put("Paused while Shundo Sniper runs", "หยุดชั่วคราวขณะ Shundo Sniper ทำงาน");
-    }
-    private static void fill7(Map<String, String> values) {
         values.put("Paused while VGP+ is on", "หยุดชั่วคราวขณะเปิด VGP+");
         values.put("Pauses while VGP+, Shundo Sniper or Auto-Raid runs.", "พักขณะ VGP+, Shundo Sniper หรือเรดอัตโนมัติทำงาน");
         values.put("Perfect (100% IV)", "สมบูรณ์แบบ (IV 100%)");
@@ -1059,15 +1062,17 @@ final class I18nCatalog_th {
         values.put("Reserve per berry: %1$s", "สำรองต่อชนิดผลไม้: %1$s");
         values.put("Reset", "รีเซ็ต");
         values.put("Reset order", "รีเซ็ตลำดับ");
+    }
+    private static void fill8(Map<String, String> values) {
         values.put("Reset progress", "รีเซ็ตความคืบหน้า");
         values.put("Reset progress?", "รีเซ็ตความคืบหน้าหรือไม่");
         values.put("Reset sign-in choices", "รีเซ็ตตัวเลือกเข้าสู่ระบบ");
-    }
-    private static void fill8(Map<String, String> values) {
         values.put("Reset sign-in choices?", "รีเซ็ตตัวเลือกเข้าสู่ระบบหรือไม่?");
         values.put("Resize the joystick and map overlays.", "ปรับขนาดจอยสติ๊กและโอเวอร์เลย์แผนที่");
         values.put("Restart", "เริ่มใหม่");
+        values.put("Restart to apply changes?", "Restart to apply changes?");
         values.put("Restart to load settings?", "เริ่มใหม่เพื่อโหลดการตั้งค่าหรือไม่?");
+        values.put("Restart to sync location?", "Restart to sync location?");
         values.put("Restoring backup...", "กำลังกู้คืนข้อมูลสำรอง…");
         values.put("Result", "ผลลัพธ์");
         values.put("Results", "ผลลัพธ์");
@@ -1187,13 +1192,13 @@ final class I18nCatalog_th {
         values.put("Shiny", "ไชนี");
         values.put("Shiny %1$s", "ไชนี %1$s");
         values.put("Shiny Pokémon here", "โปเกมอนไชนีที่นี่");
+    }
+    private static void fill9(Map<String, String> values) {
         values.put("Shiny Scanner", "ตัวสแกนไชนี");
         values.put("Shiny Scanner (Experimental)", "ตัวสแกนไชนี (ทดลอง)");
         values.put("Shiny Scanner on", "ตัวสแกนไชนีเปิดอยู่");
         values.put("Shiny fled", "ไชนีหนีไปแล้ว");
         values.put("Shiny only", "เฉพาะไชนี");
-    }
-    private static void fill9(Map<String, String> values) {
         values.put("Shiny or IV ≥90%: Ultra Ball + Golden Razz", "ไชนีหรือ IV ≥90%: อัลตราบอล + ผลราสสีทอง");
         values.put("Shiny: Ultra Ball + Golden Razz", "ไชนี: อัลตร้าบอล + ผลราสทอง");
         values.put("Show %1$s on the map", "แสดง %1$s บนแผนที่");
@@ -1317,13 +1322,13 @@ final class I18nCatalog_th {
         values.put("Stop route", "หยุดเส้นทาง");
         values.put("Stop route?", "หยุดเส้นทางหรือไม่?");
         values.put("Stop session", "หยุดเซสชัน");
+    }
+    private static void fill10(Map<String, String> values) {
         values.put("Stop the current Automation task first.", "หยุดงานอัตโนมัติปัจจุบันก่อน");
         values.put("Stop walking when found", "หยุดเดินเมื่อพบ");
         values.put("Stopped", "หยุดแล้ว");
         values.put("Stopped editing the preset; the filters stay as they are.", "หยุดแก้ไขพรีเซ็ตแล้ว ตัวกรองยังคงเดิม");
         values.put("Stops", "จุดแวะ");
-    }
-    private static void fill10(Map<String, String> values) {
         values.put("Stops (loading):", "จุดแวะ (กำลังโหลด):");
         values.put("Stops (none nearby):", "จุดแวะ (ไม่มีในบริเวณใกล้เคียง):");
         values.put("Storage list IV display", "แสดง IV ในรายการที่เก็บ");
@@ -1338,6 +1343,7 @@ final class I18nCatalog_th {
         values.put("Switch to light theme", "เปลี่ยนเป็นธีมสว่าง");
         values.put("Switch, add or manage game accounts.", "สลับ เพิ่ม หรือจัดการบัญชีเกม");
         values.put("Switching account…", "กำลังสลับบัญชี…");
+        values.put("Sync location across accounts", "Sync location across accounts");
         values.put("Synthetic consumer mismatch", "ตัวรับข้อมูลจำลองไม่ตรงกัน");
         values.put("Synthetic consumer passing", "ตัวรับข้อมูลจำลองผ่านการตรวจสอบ");
         values.put("System", "ระบบ");
@@ -1374,6 +1380,11 @@ final class I18nCatalog_th {
         values.put("That result has no valid location.", "ผลลัพธ์นั้นไม่มีตำแหน่งที่ถูกต้อง");
         values.put("That result just expired.", "ผลลัพธ์นั้นเพิ่งหมดอายุ");
         values.put("That would exceed %1$s %2$s; narrow the list first.", "จะเกินขีดจำกัด %1$s %2$s โปรดลดรายการก่อน");
+        values.put("The game restarts and this account uses %1$s's settings and spoofed location. This account's own settings and location are kept for when global options are off.", "The game restarts and this account uses %1$s's settings and spoofed location. This account's own settings and location are kept for when global options are off.");
+        values.put("The game restarts and this account uses %1$s's settings. This account's own settings are kept for when global settings are off.", "The game restarts and this account uses %1$s's settings. This account's own settings are kept for when global settings are off.");
+        values.put("The game restarts and this account uses %1$s's spoofed location. This account's own saved location is kept for when sync location is off.", "The game restarts and this account uses %1$s's spoofed location. This account's own saved location is kept for when sync location is off.");
+        values.put("The game restarts to load this account's updated settings and spoofed location.", "The game restarts to load this account's updated settings and spoofed location.");
+        values.put("The game restarts with this account's own saved location.", "The game restarts with this account's own saved location.");
         values.put("The game restarts with this account's own settings.", "เกมจะเริ่มใหม่ด้วยการตั้งค่าเฉพาะของบัญชีนี้");
         values.put("The game will restart and ask for your date of birth again. Enter your own date of birth to see the sign-in methods available to you.", "เกมจะเริ่มใหม่และถามวันเกิดอีกครั้ง ป้อนวันเกิดของคุณเองเพื่อดูวิธีเข้าสู่ระบบที่ใช้ได้");
         values.put("The site allows up to %1$s km — searching Global.", "เว็บไซต์อนุญาตสูงสุด %1$s กม. กำลังค้นหาทั่วโลก");
@@ -1441,6 +1452,8 @@ final class I18nCatalog_th {
         values.put("Undo last route stop", "เลิกทำจุดแวะล่าสุดของเส้นทาง");
         values.put("Unexpected update check error.", "เกิดข้อผิดพลาดที่ไม่คาดคิดในการตรวจสอบอัปเดต");
         values.put("Unknown Pokémon", "โปเกมอนที่ไม่รู้จัก");
+    }
+    private static void fill11(Map<String, String> values) {
         values.put("Unlimited incubator only", "ใช้เฉพาะเครื่องฟักไข่ไม่จำกัด");
         values.put("Up to %1$s km around your current location. Global searches worldwide.", "รอบตำแหน่งปัจจุบันสูงสุด %1$s กม. ตัวเลือกทั่วโลกจะค้นหาทั้งโลก");
         values.put("Up to 3 a second", "สูงสุด 3 ตัวต่อวินาที");
@@ -1452,8 +1465,6 @@ final class I18nCatalog_th {
         values.put("Update check timed out.", "หมดเวลาตรวจสอบอัปเดต");
         values.put("Use Max attacks automatically in Dynamax battles.", "ใช้ท่าแมกซ์อัตโนมัติในการต่อสู้ไดแมกซ์");
         values.put("Use Premium Battle passes", "ใช้พรีเมียมแบตเทิลพาส");
-    }
-    private static void fill11(Map<String, String> values) {
         values.put("Use Safari Balls in Auto Ball", "ใช้ซาฟารีบอลในระบบเลือกบอลอัตโนมัติ");
         values.put("Use Safari Balls in VGP+", "ใช้ซาฟารีบอลใน VGP+");
         values.put("Use a Golden Razz Berry on bonus catches", "ใช้ผลราสสีทองในการจับโบนัส");
@@ -1566,9 +1577,13 @@ final class I18nCatalog_th {
         values.put("caught", "จับได้");
         values.put("current transfer rules", "กฎการส่งปัจจุบัน");
         values.put("eyJ…", "eyJ…");
+        values.put("global settings", "global settings");
+        values.put("global settings and synced location", "global settings and synced location");
         values.put("hatched", "ฟักแล้ว");
         values.put("idle", "ว่าง");
         values.put("items", "ไอเท็ม");
+    }
+    private static void fill12(Map<String, String> values) {
         values.put("keep manual catches", "เก็บโปเกมอนที่จับเอง");
         values.put("left the map", "ออกจากแผนที่แล้ว");
         values.put("longest", "ยาวที่สุด");
@@ -1582,8 +1597,9 @@ final class I18nCatalog_th {
         values.put("place", "สถานที่");
         values.put("rolling", "กำลังหมุน");
         values.put("running", "กำลังทำงาน");
-    }
-    private static void fill12(Map<String, String> values) {
+        values.put("saved location", "saved location");
+        values.put("saved settings", "saved settings");
+        values.put("saved settings and location", "saved settings and location");
         values.put("seen", "พบแล้ว");
         values.put("seen · %d%% caught", "พบแล้ว · จับได้ %d%%");
         values.put("selected species only", "เฉพาะสายพันธุ์ที่เลือก");
@@ -1596,6 +1612,7 @@ final class I18nCatalog_th {
         values.put("stop", "จุดแวะ");
         values.put("stopped", "หยุดแล้ว");
         values.put("stops", "จุดแวะ");
+        values.put("synced location", "synced location");
         values.put("use normal transfer rules", "ใช้กฎการส่งปกติ");
         values.put("walked", "เดินแล้ว");
         values.put("“%1$s” will be removed. Any active walk is unaffected.", "จะลบ “%1$s” การเดินที่กำลังดำเนินอยู่จะไม่ได้รับผลกระทบ");

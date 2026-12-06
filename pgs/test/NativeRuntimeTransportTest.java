@@ -150,8 +150,13 @@ public final class NativeRuntimeTransportTest {
         at += 4 + "E1|1".length(); // Egg Preview slot 27.
         require(readString(snap,at).equals("P1|2|1|LocalAlias"));
         at += 4 + "P1|2|1|LocalAlias".length(); // Trainer privacy slot 28.
-        require(readString(snap,at).isEmpty());at+=4; // Reserved export slot 29.
+        require(readString(snap,at).isEmpty());at+=4; // Unarmed export slot 29.
         require(at == fake.lastSnapshot.length);
+        final int dumpAt=at-4;
+        Control.dumpConfig="D|123456789";t.tick();
+        require(readString(ByteBuffer.wrap(fake.lastSnapshot).order(ByteOrder.LITTLE_ENDIAN),dumpAt).equals("D|123456789"));
+        Control.dumpConfig="";t.tick();
+        require(readString(ByteBuffer.wrap(fake.lastSnapshot).order(ByteOrder.LITTLE_ENDIAN),dumpAt).isEmpty());
 
         // The new setting must reach native as true, then clear on the following snapshot.
         Control.gymRepeat = true;

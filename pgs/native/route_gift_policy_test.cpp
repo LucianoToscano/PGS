@@ -17,10 +17,30 @@ int main() {
     bool on = true;
     assert(parse_config("M1|1", 4, on) && on);
     assert(parse_config("M1|0", 4, on) && !on);
+    bool pin = true;
+    assert(parse_config("M1|1", 4, on, pin) && on && !pin);
+    assert(parse_config("M1|1|1", 6, on, pin) && on && pin);
+    assert(parse_config("M1|0|1", 6, on, pin) && !on && pin);
+    assert(parse_config("M1|1|0", 6, on, pin) && on && !pin);
+    for (const char *bad : {"M1|1|", "M1|1|2", "M1|1-1", "M1|1|11"}) {
+        on = pin = true;
+        assert(!parse_config(bad, uint32_t(__builtin_strlen(bad)), on, pin) && !on && !pin);
+    }
     for (const char *bad : {"", "M1|", "M1|2", "M2|1", "M1|10", "m1|1"}) {
         on = true;
         assert(!parse_config(bad, uint32_t(__builtin_strlen(bad)), on) && !on);
     }
+
+    RouteWindow route;
+    assert(!route.allow(0,true,false));
+    assert(route.allow(100,true,true));
+    assert(!route.allow(101,false,false));
+    assert(route.allow(180099,true,false));
+    assert(!route.allow(180100,true,false));
+    assert(route.allow(200000,true,true));
+    assert(!route.allow(199999,true,false));
+    assert(route.allow(300000,true,true));
+    route.reset();assert(!route.allow(300001,true,false));
 
     // Only an encounter with a gift exchange and no Pokemon trade is helped.
     const int gift[] = {0, YESNO, GIFT, END};

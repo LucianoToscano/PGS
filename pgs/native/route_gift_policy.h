@@ -8,12 +8,31 @@
 // most once per encounter, and gives up (leaving the screen to the player) when a press has no effect.
 namespace pgs_route_gift {
 
-inline bool parse_config(const char *s, uint32_t n, bool &enabled) {
-    enabled = false;
-    if (!s || n != 4 || std::memcmp(s, "M1|", 3) != 0 || (s[3] != '0' && s[3] != '1')) return false;
+// M1|enabled or M1|enabled|pin: pin=1 also pins Mateo's postcard (Vivillon medal), as Send & Open
+// Gifts does for friends' gifts.
+inline bool parse_config(const char *s, uint32_t n, bool &enabled, bool &pin) {
+    enabled = pin = false;
+    if (!s || (n != 4 && n != 6) || std::memcmp(s, "M1|", 3) != 0 || (s[3] != '0' && s[3] != '1')) return false;
+    if (n == 6 && (s[4] != '|' || (s[5] != '0' && s[5] != '1'))) return false;
     enabled = s[3] == '1';
+    pin = n == 6 && s[5] == '1';
     return true;
 }
+inline bool parse_config(const char *s, uint32_t n, bool &enabled) { bool pin; return parse_config(s, n, enabled, pin); }
+
+// Search only on a confirmed Route or within three minutes of the last confirmed following state.
+// Unknown state never starts a new encounter; a clock reset invalidates the old window.
+constexpr uint64_t kAfterRouteMs=180000;
+struct RouteWindow {
+    bool seen=false;uint64_t last=0;
+    bool allow(uint64_t now,bool known,bool following){
+        if(seen&&now<last)reset();
+        if(!known)return false;
+        if(following){seen=true;last=now;return true;}
+        return seen&&now-last<kAfterRouteMs;
+    }
+    void reset(){seen=false;last=0;}
+};
 
 enum EncounterKind { ENC_NONE = 0, ENC_GIFT = 1, ENC_OTHER = 2 };
 

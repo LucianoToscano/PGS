@@ -24,7 +24,7 @@ STUBS = {
  public void one(){Runnable r; synchronized(this){if(pending.isEmpty())return;r=pending.remove(0);}r.run();} }''',
     'android/os/SystemClock.java': 'package android.os; public class SystemClock {public static long elapsedRealtimeNanos(){return 1234567L;}}',
     'dev/pgs/Control.java': '''package dev.pgs; public class Control {
- public static boolean active(){return true;} public static double latitude(){return 1;} public static double longitude(){return 2;}
+ public static boolean active(){return true;} public static boolean spoofing(){return true;} public static double latitude(){return 1;} public static double longitude(){return 2;}
  public static boolean desiredEnabled(){return true;} public static void observeRealLocation(double lat,double lon){}
  public static float speed(){return 3;} public static float bearing(){return 4;} public static void event(String k,String v){} }''',
     'com/nianticlabs/nia/contextservice/ContextService.java': '''package com.nianticlabs.nia.contextservice;

@@ -40,6 +40,9 @@ public final class QuickMenu {
     // Append-only order: persisted visibility bits must not follow icon IDs (some are shared).
     static final String[] CUSTOMIZABLE = {"Map", "Walking speed", "Autowalk", "In-game Routes", "Feeds", "Favorites", "Hotspots", "Teleport", "Switch account", "Events", "Automation", "Research", "Hide overlay", "Send & Open Gifts", "Auto throw", "Game map tap", "Catch only shinies"};
     private static final int AUTO_THROW_BIT=16384, MAP_TAP_BIT=32768, SHINY_ONLY_BIT=65536;
+    // Walk, Autowalk, In-game Routes, Favorites, Hotspots, Teleport and Game map tap move the player.
+    // With Location spoofing off the game uses the real position, so these entries are dimmed and do nothing.
+    private static final int SPOOFING_BITS=2|4|8|32|64|128|32768;
     private static final String[] MAP_TAP_LABELS={"Do nothing","Walk","Teleport","Walk / double tap teleport"};
     private final List<View> rows = new ArrayList<>();
     private final List<Integer> visibilityBits = new ArrayList<>();
@@ -116,7 +119,10 @@ public final class QuickMenu {
         if (enabled && action != null) {
             r.setClickable(true); r.setFocusable(true);
             r.setBackground(new RippleDrawable(ColorStateList.valueOf(SettingsUi.rippleColor()), null, SettingsUi.rounded(activity, 0xffffffff, 8)));
-            r.setOnClickListener(v -> {if(kind!=WALK&&visibilityBit!=AUTO_THROW_BIT&&visibilityBit!=MAP_TAP_BIT&&visibilityBit!=SHINY_ONLY_BIT)hide();action.run();});
+            final boolean spoofingRequired=(SPOOFING_BITS&visibilityBit)!=0;
+            r.setOnClickListener(v -> {
+                if(spoofingRequired&&!Control.desiredEnabled()){Control.event("quick-menu",label+" needs Location spoofing");return;}
+                if(kind!=WALK&&visibilityBit!=AUTO_THROW_BIT&&visibilityBit!=MAP_TAP_BIT&&visibilityBit!=SHINY_ONLY_BIT)hide();action.run();});
         }
         rows.add(r); visibilityBits.add(visibilityBit);
         rowIcons.add(icon); rowLabels.add(t); rowEnabled.add(enabled);
@@ -143,6 +149,9 @@ public final class QuickMenu {
         if(!tapping.contentEquals(mapTapLabel.getText()))mapTapLabel.setText(tapping);
         if(!shiny.contentEquals(shinyOnlyLabel.getText()))shinyOnlyLabel.setText(shiny);
         if(changed && isShowing())card.post(this::position);
+        // Entries that move the player are dimmed while Location spoofing is off.
+        float alpha=Control.desiredEnabled()?1f:0.45f;
+        for(int i=0;i<rows.size();i++)if((SPOOFING_BITS&visibilityBits.get(i))!=0)rows.get(i).setAlpha(alpha);
     }
 
     /** Places the entries in the saved order; Settings stays last. Returns whether anything moved. */

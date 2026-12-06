@@ -43,31 +43,34 @@ public final class AutomationPanel {
         final java.util.List<Runnable> recolor = new java.util.ArrayList<>();
         category(ui, body, "Daily", recolor);
         task(ui, body, holder, recolor, null, false, "EZ Button Dailies", "Runs your daily tasks in one go",
-            EzDailies.running(), () -> EzDailiesDialog.show(activity));
+            false, EzDailies.running(), () -> EzDailiesDialog.show(activity));
         category(ui, body, "Catching", recolor);
         task(ui, body, holder, recolor, "auto-shundo.png", true, "Shundo Sniper", "Experimental · teleports to 100% IV spawns and catches the shiny ones",
-            ShundoSniper.active(), () -> ShundoSniper.show(activity));
+            true, ShundoSniper.active(), () -> ShundoSniper.show(activity));
         task(ui, body, holder, recolor, "auto-shiny-scan.png", true, "Shiny Scanner", "Experimental · checks wild Pokémon within 80 m for shinies",
-            ShinyScanner.enabled(), () -> ShinyScanner.show(activity));
+            false, ShinyScanner.enabled(), () -> ShinyScanner.show(activity));
         category(ui, body, "Battles", recolor);
         task(ui, body, holder, recolor, "auto-raid.png", false, "Auto-Raid", "Joins nearby raids of the tiers and bosses you pick",
-            AutoRaid.running(), () -> AutoRaidDialog.show(activity));
+            true, AutoRaid.running(), () -> AutoRaidDialog.show(activity));
         task(ui, body, holder, recolor, "auto-rocket.png", false, "Auto Rocket", "Battles Team GO Rocket at nearby PokéStops",
-            AutoRocket.running(), () -> AutoRocketDialog.show(activity));
+            true, AutoRocket.running(), () -> AutoRocketDialog.show(activity));
         task(ui, body, holder, recolor, "auto-max.png", false, "Auto Max", "Joins Max Battles at nearby Power Spots",
-            AutoMax.running(), () -> AutoMaxDialog.show(activity));
+            true, AutoMax.running(), () -> AutoMaxDialog.show(activity));
         category(ui, body, "Exploring", recolor);
         task(ui, body, holder, recolor, "auto-tour.png", false, "PokéStop Tour", "Visits a GPX list of PokéStops to stamp or spin them",
-            StampRally.running(), () -> StampRallyDialog.show(activity));
+            true, StampRally.running(), () -> StampRallyDialog.show(activity));
         task(ui, body, holder, recolor, "auto-incense.png", false, "Daily Incense Session", "Walks a straight line while Daily Adventure Incense is active",
-            OneShotAutomation.incenseRunning(), () -> showIncense(activity));
+            true, OneShotAutomation.incenseRunning(), () -> showIncense(activity));
         category(ui, body, "Gyms, Friends & Pokémon", recolor);
         task(ui, body, holder, recolor, "auto-gym-feed.png", false, "Remote Gym Feeding", "Feeds the gyms you defend with surplus berries",
-            OneShotAutomation.remoteFeedRunning(), () -> showRemoteFeed(activity));
+            false, OneShotAutomation.remoteFeedRunning(), () -> showRemoteFeed(activity));
         task(ui, body, holder, recolor, "auto-gifts.png", false, "Send & Open Gifts", "Sends gifts to friends, then opens the ones you received",
-            GiftBatchSettings.running(), () -> GiftBatchDialog.show(activity));
+            false, GiftBatchSettings.running(), () -> GiftBatchDialog.show(activity));
         task(ui, body, holder, recolor, "auto-evolve.png", false, "Mass Evolve", "Evolves a tagged group of Pokémon",
-            BatchEvolutionSettings.enabled(), () -> BatchEvolutionSettings.show(activity));
+            false, BatchEvolutionSettings.enabled(), () -> BatchEvolutionSettings.show(activity));
+        TextView footnote = new TextView(ui); footnote.setText("* " + I18n.t("Needs Location spoofing")); footnote.setTextSize(12);
+        footnote.setPadding(MapTheme.dp(ui, 10), MapTheme.dp(ui, 8), 0, 0); body.addView(footnote);
+        recolor.add(() -> footnote.setTextColor(SettingsUi.muted()));
         ScrollView scroll = new ScrollView(ui); scroll.addView(body);
         AlertDialog dialog = new AlertDialog.Builder(ui).setTitle(I18n.t("Automation")).setView(scroll)
             .setPositiveButton(I18n.t("Close"), null).create();
@@ -89,7 +92,7 @@ public final class AutomationPanel {
 
     /** One task row: icon tile, name, a line about it (or "Running"), chevron; tapping opens its dialog. */
     private static void task(Context ui, LinearLayout body, AlertDialog[] holder, java.util.List<Runnable> recolor, String icon, boolean tint,
-                             String name, String about, boolean running, Runnable open) {
+                             String name, String about, boolean travels, boolean running, Runnable open) {
         LinearLayout row = new LinearLayout(ui); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(MapTheme.dp(ui, 60)); row.setPadding(MapTheme.dp(ui, 10), MapTheme.dp(ui, 8), MapTheme.dp(ui, 8), MapTheme.dp(ui, 8));
         row.setClickable(true); row.setFocusable(true); row.setContentDescription(I18n.t(name));
@@ -105,8 +108,10 @@ public final class AutomationPanel {
         }
         row.addView(tile, new LinearLayout.LayoutParams(MapTheme.dp(ui, 40), MapTheme.dp(ui, 40)));
         LinearLayout texts = new LinearLayout(ui); texts.setOrientation(LinearLayout.VERTICAL); texts.setPadding(MapTheme.dp(ui, 12), 0, 0, 0);
-        TextView title = new TextView(ui); title.setText(I18n.t(name)); title.setTextSize(15); title.setTypeface(SettingsUi.medium()); texts.addView(title);
-        TextView line = new TextView(ui); line.setText(running ? I18n.t("Running") : I18n.t(about)); line.setTextSize(12); line.setMaxLines(2);
+        TextView title = new TextView(ui); title.setText(I18n.t(name) + (travels ? " *" : "")); title.setTextSize(15); title.setTypeface(SettingsUi.medium()); texts.addView(title);
+        boolean spoofingOff = travels && !Control.desiredEnabled();
+        TextView line = new TextView(ui); line.setText(running ? I18n.t("Running") : spoofingOff ? I18n.t("Needs Location spoofing") : I18n.t(about)); line.setTextSize(12); line.setMaxLines(2);
+        if (spoofingOff) row.setAlpha(0.45f);
         line.setEllipsize(android.text.TextUtils.TruncateAt.END); texts.addView(line);
         row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(new SettingsUi.Chevron(ui), new LinearLayout.LayoutParams(MapTheme.dp(ui, 24), MapTheme.dp(ui, 24)));

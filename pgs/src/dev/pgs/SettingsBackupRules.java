@@ -41,6 +41,8 @@ public final class SettingsBackupRules {
             if(key.equals("quickMenuOrder")){quickMenuOrder(value);continue;}
             // Old backups used 707 for Silver Pinap. Validation stays read-only; Control migrates on load.
             if(key.equals("berryPriority")){try{BerryPriority.migrateLegacy(value);}catch(IllegalArgumentException invalid){throw new JSONException("Invalid berry priorities");}continue;}
+            // "0" is the off value of backups made before VGP+ took an ordered berry list.
+            if(key.equals("smartCatchBerry")){if(value.equals("0"))continue;try{BerryPriority.parse(value,BerryPriority::validVgpId);}catch(IllegalArgumentException invalid){throw new JSONException("Invalid smart catch berry");}continue;}
             int n;try{n=Integer.parseInt(value);}catch(NumberFormatException e){throw new JSONException("Invalid "+key);}
             if(key.equals("shinyScanSpeed")){require(n>=0&&n<=2,"Invalid Shiny Scanner speed");continue;}
             if(key.equals("shinyScanDailyLimit")){require(n==0||n==2000||n==5000||n==8000,"Invalid Shiny Scanner daily limit");continue;}
@@ -64,7 +66,6 @@ public final class SettingsBackupRules {
             if(key.equals("localTimeFormat")||key.equals("localTimeBackground")){require(n>=0&&n<=2,"Invalid local clock preference");continue;}
             if(key.equals("localTimeStyle")||key.equals("localTimeDetails")){require(n>=0&&n<=3,"Invalid local clock preference");continue;}
             if(key.equals("buddyBerry")||key.equals("autoBerry")){require(n==0||BerryPriority.validId(BerryPriority.migrateLegacyId(n)),"Invalid berry");continue;}
-            if(key.equals("smartCatchBerry")){require(n==0||n==701||n==703||n==705||n==706||n==708,"Invalid smart catch berry");continue;}
             if(key.equals("buddyEmotionBerry")){require(n==0||n==701||n==703||n==705,"Invalid buddy emotion berry");continue;}
             if(key.equals("buddyEmotionReserve")){require(n>=0&&n<=1000,"Invalid buddy emotion reserve");continue;}
             if(key.equals("gymAutomationNanabReserve")||key.equals("gymAutomationRazzReserve")){require(n>=0&&n<=1000,"Invalid gym berry reserve");continue;}

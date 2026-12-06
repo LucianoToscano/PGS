@@ -49,7 +49,7 @@ const en = {
     lead: 'Every release ships with a changelog, a SHA-256 checksum, and build information.',
     download: 'Download release', discord: 'Join the Discord',
     badge: 'Published', build: 'PGS ' + currentTag + ' build',
-    afterBuild: 'is the latest public release. Owner screenshots confirm the in-app update from v0.0.6 and opening v0.0.7. Individual feature and Root device tests remain unverified.',
+    afterBuild: 'is the latest public release. Internal validation build v0.0.23 was observed with the settings panel open on 2026-12-06; it is not a public release. Full device, individual feature and Root acceptance remain unverified. Do not downgrade a newer internal build.',
     faqTitle: 'Good to know',
   },
   gallery: {
@@ -125,7 +125,7 @@ const ptBR = {
     lead: 'Cada release inclui registro de mudanças, checksum SHA-256 e informações da compilação.',
     download: 'Baixar versão', discord: 'Entrar no Discord',
     badge: 'Publicada', build: 'Compilação PGS ' + currentTag,
-    afterBuild: 'é a última versão pública. Capturas do responsável confirmam atualização interna da v0.0.6 e abertura da v0.0.7. Testes individuais e Root em aparelho não foram verificados.',
+    afterBuild: 'é a última versão pública. A build interna v0.0.23 foi observada com o painel de configurações aberto em 06/12/2026; não é um release público. A homologação física integral, os testes individuais e Root continuam sem comprovação. Não faça downgrade de uma build interna mais recente.',
     faqTitle: 'Informações importantes',
   },
   gallery: {

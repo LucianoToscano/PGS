@@ -24,23 +24,24 @@
 
 | Property | Value |
 |---|---|
-| Latest public release | **PGS v0.0.7** |
-| Status | **In-app update from v0.0.5, installation and startup confirmed by owner screenshots; first-audit follow-up accepted by the owner** |
+| Latest internal validation build | **PGS v0.0.23** — signed candidate, in homologation |
+| Latest public release | **[PGS v0.0.19](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.19)** |
+| Published source version | **0.0.19** (`pgs/VERSION`) |
 | Reference candidate | [PGS v0.0.2](https://github.com/LucianoToscano/PGS/releases/tag/untagged-268fa715660bc21061a4) |
-| Base game | Pokémon GO **0.439.0** |
+| Public release base game | Pokémon GO **0.439.0** |
 | Installed app name | **Pokémon GO** |
 | Android package | `com.nianticlabs.pokemongo` |
 
-The PGS project version is distinct from the base game's version. The latest public release is offered by the in-app updater.
+As of 2026-12-06, the owner provided a screenshot showing v0.0.23 and the settings panel open. Internal validation is not a public release, nor does opening the panel establish gameplay or Root acceptance. The installed APK hash and in-place update remain unverified. The private Central ledger (`versoes/atual.json`) tracks the latest valid internal build independently of published releases. The project and base-game versions are distinct.
 
 ## Download and install
 
-1. Open the [PGS v0.0.7 release](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.7).
-2. Download `PGS.v0.0.7.apk` and compare its SHA-256 with `SHA256SUMS.txt`: `551b02f334cd000c5afddce3802f0104c90628e44d95f8bf31ae09fe3785f115`.
-3. Review the attached `build-info.json` and `PGS.json`. Owner screenshots confirm the in-app upgrade from v0.0.5, successful startup and retained session/settings. Google sign-in and other features were accepted by the owner, without separate detailed test logs.
-4. For Root, the same release includes `PGS-Root.apk`, `PGS-Root-module.zip` and `root-build-info.json`. Check the assets against `SHA256SUMS.txt` and read the [Root guide](docs/ROOTED.md). Root packaging passed automated checks; separate Root device tests for this version remain unverified. The owner confirmed the non-root in-app update and opening.
+1. Open the [public PGS v0.0.19 release](https://github.com/LucianoToscano/PGS/releases/tag/v0.0.19).
+2. Download `PGS.v0.0.19.apk` and compare its SHA-256 with `SHA256SUMS.txt`: `d75f851d35e1a1e3446e3f58cd1de27fa4fad01dde6d034c4e8e5f442a94556a`.
+3. Review `build-info.json`, `PGS.json` and the [v0.0.19 release notes](docs/releases/v0.0.19.md). CI and signed build passed; full physical-device acceptance is not established by the release notes.
+4. For Root, the same public release includes `PGS-Root.apk`, `PGS-Root-module.zip` and `root-build-info.json`. Check the assets against `SHA256SUMS.txt` and read the [Root guide](docs/ROOTED.md). Separate Root device tests remain unverified.
 
-Do not mistake source archives or preview-only packages for a complete APK. Original build inputs must remain private.
+Do not downgrade an installed newer internal candidate to the older public release. Do not mistake source archives or preview-only packages for a complete APK. Original build inputs must remain private. Previous v0.0.7 acceptance records are preserved in [its release notes](docs/releases/v0.0.7.md).
 
 ## Project automation
 

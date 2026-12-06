@@ -1,0 +1,78 @@
+# 09 — Root e Zygisk
+
+- **Owner:** Luciano Toscano
+- **Última revisão:** 2026-12-06
+- **Fonte(s):** `docs/ROOTED.md`; `pgs/root-installer/README.md`; `website/src/content.en.js` e `website/src/content.pt-BR.js` (FAQ)
+- **Versão pública de referência:** {{PGS_PUBLIC_VERSION}} · **Jogo-base:** {{GAME_VERSION}}
+
+## Estado: PGS Root não está lançado
+
+**O PGS Root não está lançado.** O guia do site o classifica como "PGS Root (not released)" e o README do instalador (`pgs/root-installer/README.md`) abre com "módulo Root ainda não lançado" e descreve o diretório como código histórico do instalador experimental. Não trate o instalador Root nem o módulo como release pública, e não afirme lançamento.
+
+> **Divergência em aberto (não resolvida nesta seção):** `docs/ROOTED.md` afirma que a v0.0.6 publica `PGS-Root.apk`, `PGS-Root-module.zip` e `root-build-info.json`, e o FAQ do site afirma que a v0.0.19 inclui os ativos Root com recibo e checksums. Essas afirmações conflitam com o "não lançado" do README do instalador e do guia do site. Até decisão do responsável, vale o estado **não lançado**.
+
+O restante desta seção descreve o produto Root **como documentado nas fontes**, não como disponibilidade.
+
+## O que é o PGS Root
+
+O PGS Root é um instalador separado (`dev.pgs.root`) para o aplicativo oficial do Pokémon GO, assinado pela Niantic. Ele carrega um módulo Zygisk e o instala por meio de Magisk 27+, KernelSU ou APatch. KernelSU e APatch também precisam de um provedor Zygisk. O `PGS.apk` corrigido (patched) continua sendo o build não-root. Os builds com e sem root são mantidos juntos na main e produzidos pelo workflow autorizado de candidatas PGS AUTO BUILD. O suporte com root continua **experimental**: a instalação de hooks nativos ainda pode falhar em alguns aparelhos Samsung. Instalar o módulo não modifica o APK do jogo nem seu certificado de assinatura.
+
+Se o overlay funcionar mas os recursos nativos continuarem indisponíveis, verifique `native-bootstrap-pending` e `native-runtime-health` no Run log. O loader tenta bibliotecas de sistema já carregadas quando o símbolo padrão do loader Android não está disponível; ele nunca carrega um segundo runtime do jogo. Um motivo de símbolo indisponível ou namespace-open-null precisa de um log específico do aparelho. Se o bootstrap tiver sucesso mas o `native-runtime-start` relatar `scheduler-install` / `invoke-hook` com `invokeRc=-1`, o gameplay nativo não iniciou; o Re-check no instalador só lê o status e não tenta esses hooks novamente. Se o Shundo Sniper relatar espera de conta, abra Switch account para detalhes; uma restauração de conta inacabada mantém a automação pausada até o jogo reiniciar e verificar a conta.
+
+## Instalação
+
+1. Instale o `PGS-Root.apk` e abra-o.
+2. Verifique o status e conceda acesso root ao instalador no seu gerenciador de root.
+3. Confirme que a versão oficial do jogo corresponde à versão exibida pelo instalador.
+4. Toque em Install, revise o resultado e reinicie quando solicitado.
+5. Abra o Pokémon GO. O painel PGS aparece quando o módulo inicia com sucesso.
+
+Para desligar, desative o módulo `pgs` no seu gerenciador de root e reinicie. Desinstalar somente o APK do instalador **não** desinstala o módulo. Para instalação manual, instale o `PGS-Root-module.zip` pelo instalador de módulos do seu gerenciador de root e reinicie. Use a versão oficial do jogo suportada por aquele release. Você também pode instalar o `PGS-Root.apk` para verificações de status e reinícios automáticos de troca de conta; não é preciso instalar o módulo novamente pelo APK. Sem o APK do instalador, as trocas de conta exigem fechar e reabrir o jogo manualmente. O `PGS.apk` é o jogo corrigido não-root separado, não o APK companheiro Root. O runtime exige a versão exata do jogo empacotada e o certificado oficial de assinatura. Um jogo mais recente não é aceito automaticamente só porque os nomes das pontes Java continuam iguais: o gameplay nativo também depende do build do jogo suportado. Status de root e configuração do Zygisk, por si só, não provam que a injeção teve sucesso; o Run log no jogo registra a inicialização.
+
+## O que o instalador faz
+
+- Mostra o status do aparelho com honestidade: acesso root, gerenciador de root (Magisk 27+, KernelSU, APatch), provedor Zygisk, o módulo PGS instalado e a instalação oficial do Pokémon GO (versão + assinatura).
+- Instala o módulo embutido com um toque explícito em **Install**, pelo gerenciador detectado: Magisk `magisk --install-module <zip>`; KernelSU `<ksud|/system/xbin/dusk|/data/adb/ksud> module install <zip>`; APatch `<apd> module install <zip>`.
+- Exibe a saída completa do comando em um log na tela e relata erros claros. Oferece **PGS: On / Off** e um botão **Reboot** sempre disponível. Mudanças pendentes de módulo mostram **Reboot to activate**, inclusive após reabrir o instalador. Nada reinicia automaticamente. Todo o trabalho root roda fora da thread principal, com espera limitada de processo; um comando de gerenciador de root com timeout pode continuar em segundo plano; a detecção é somente leitura.
+
+## PGS: On / Off
+
+Um módulo construído com o interruptor de lançamento carrega um marcador vazio de capacidade `pgs/toggle-v1`; o instalador usa esse marcador para distinguir um módulo com suporte a toggle de um módulo mais antigo. Uma vez instalado esse módulo, o PGS pode ser ligado e desligado **sem reinstalar nem desativar o módulo** no gerenciador de root:
+
+- **Off** é um interruptor *suave*: o instalador cria um flag vazio `pgs/injection-off` no módulo ativo. Na próxima inicialização a frio do jogo, o loader Zygisk vê o flag e recusa injetar, enquanto o módulo continua habilitado. **On** remove o flag, e o próximo lançamento injeta novamente.
+- Como o flag é lido uma vez por início de processo, a mudança só vale no próximo lançamento do jogo. O instalador, portanto, **força a parada do jogo** ao mudar o interruptor; **nenhum reboot** é necessário para ligar ou desligar o PGS. (Um reboot único ainda é necessário na primeira instalação ou atualização do loader, como em qualquer módulo Zygisk.) **Reboot** é sempre oferecido quando há acesso root — primeira instalação, atualização de loader ou habilitação do Zygisk. Enquanto um módulo recém-instalado ou atualizado está preparado mas ainda não ativo, o status mostra um rótulo de ativação pendente até um reboot.
+
+O módulo nunca é entregue no estado Off — uma instalação nova usa On por padrão. Ao **atualizar** um módulo que está Off, o `customize.sh` do módulo carrega a escolha Off do módulo ativo para a atualização; se não puder preservar essa escolha, ele **aborta a instalação** em vez de ligar o PGS de volta em silêncio. Isso vale tanto para atualizações instaladas direto pelo gerenciador de root quanto para as instaladas por este APK. Diretórios de preparação são apagados e reextraídos pelo gerenciador antes de o `customize.sh` rodar, então o módulo ativo é a única fonte de verdade do interruptor.
+
+## Build
+
+Use o SDK, o JDK, os NDKs fixados e o ambiente de assinatura descritos na seção 06 (Build). Na raiz do repositório: `py -3.12 -B pgs/rooted.py pgs/input/game.apkm --download --output dist/release`. O `--skip-build` reutiliza o DEX existente somente após validar seus fingerprints de origem. O `--module-only` produz o ZIP do módulo para desenvolvimento sem o instalador. O APK/APKM de origem deve ter o certificado confiável do jogo; a validação de pontes roda antes do empacotamento.
+
+Cada execução vive em `pgs/build/rooted/<run>/` e registra módulo, payload, DEX, hashes do instalador, versão do jogo suportada e arquiteturas no `report.json`. A saída de release contém `PGS-Root.apk`, `PGS-Root-module.zip`, `root-build-info.json` e entradas de checksum para ambos os downloads Root no `SHA256SUMS.txt`. O PGS AUTO BUILD verifica ambas as variantes e pode reter arquivos de candidatas autorizadas em um rascunho privado. A publicação continua sendo um passo autorizado separadamente. O `cleanup.ps1 -RootedOnly` mostra uma prévia da limpeza com root; adicione `-Apply` para executar. O empacotamento invoca essa limpeza após concluir seu relatório. Arquivos copiados `input-*.apk` são descartáveis após a verificação de um módulo completo. As três pastas de execução mais recentes e as entradas `pinnedRootedRuns` no `build-retention.json` local protegem as saídas de módulo/instalador. Mantenha fixados a candidata implantada e um rollback testado. A limpeza preserva relatórios, insumos originais, código e chaves, e grava um recibo em `build/cleanup/`.
+
+O `rooted_installer.py` expõe `build_installer(module_zip, target, version, folder) -> Path` (APK do instalador assinado), usando o tooling offline de SDK/JDK do projeto e a mesma chave do APK corrigido; `rooted.package()` constrói esse instalador após montar o módulo e registra ambos os hashes em seu relatório. Para um build standalone a partir de uma execução existente: `py -3.12 -X utf8 pgs/rooted_installer.py pgs/build/rooted/<run>/report.json`. O `InstallerConfig.java` é **gerado por build** por `rooted_installer.build_installer` (alvo do jogo, versão do PGS, nome do asset do módulo e o digest do certificado Niantic confiável reutilizado de `nonroot.NIANTIC_CERT_SHA256`) e não é versionado, da mesma forma que o `build.py` gera o `BuildVersion.java`.
+
+## Inicialização e binding nativo
+
+O loader Zygisk seleciona somente o processo principal do jogo, lê o DEX e o payload antes da especialização e então inicia o runtime Java como UID do jogo. O runtime verifica o alvo do jogo, instala as pontes Java e chama a inicialização compartilhada do PGS. Uma instalação parcial de pontes permanece inativa e encaminha as chamadas originais. No MuMu, os hooks ART usam a ABI x86_64 real do processo, determinada a partir de `/proc/self/exe`. O gameplay usa o núcleo ARM64 traduzido. O carregamento nativo com root aguarda a mensagem de renderização do Unity para que o jogo estabeleça primeiro seu namespace de biblioteca traduzida.
+
+O bootstrap nativo primeiro mantém sua busca existente por `dlopen(..., RTLD_NOLOAD)`. Se a separação de namespace do Android impedir essa busca, ele descobre uma imagem carregada exata e única e usa o loader do Android com o namespace dessa imagem. Ele mantém o `RTLD_NOLOAD`, nunca carrega à força outro runtime IL2CPP e deixa loaders não suportados indisponíveis. O mecanismo segue a seleção de namespace por endereço do chamador no dynamic linker do Android e no libdl. A inicialização nativa é confirmada por `native-bootstrap-ready` seguido de `native-scheduler-ready`. Esses marcadores estabelecem o binding e a inicialização do scheduler; o comportamento dos recursos ainda exige verificações de gameplay. Mudanças compartilhadas também exigem uma verificação de regressão de aparelho com APK corrigido antes de um release público. As verificações nativas standalone podem ser reproduzidas contra um núcleo revisado com `py -3.12 -B pgs/native_harness.py runtime_bootstrap runtime_bootstrap_namespace --serial DEVICE_SERIAL --adb PATH_TO_ADB`; esses harnesses não operam o jogo e seus recibos registram o hash real da biblioteca e a saída do teste.
+
+### Encadeamento de hooks ARM64
+
+O payload do loader Root não lançado corrige um crash de inicialização observado com o Vector em um OnePlus 15 com Android 17. O motor ART privado do PGS pode instalar um salto de 12 bytes (ADRP/ADD/BR) antes de o Vector instalar seu salto de 16 bytes (LDR/BR/endereço) na mesma função. Um backup que retorna à função original no byte 12 executaria então o literal de endereço do Vector. O build ART agora reloca pelo menos 16 bytes em ARM64, de modo que esse backup retome além do patch posterior. As fontes fixadas de fornecedor e o motor de hooks de gameplay não mudam. Isso corrige a sequência de sobrescrita observada; não estabelece compatibilidade com todo motor de hooks, largura de patch, ordem de módulos ou aparelho.
+
+Após compilar o ART com o `art_build.py`, habilite a regressão standalone no diretório CMake ARM64 gerado (`cmake -S pgs/art -B pgs/build/art/RUN/arm64-v8a/cmake -DPGS_ART_CHAIN_TEST=ON`, compile o alvo `pgs_art_chain_test`, envie-o para `/data/local/tmp/` e execute-o; substitua `RUN` pelo diretório do build concluído). A fixture instala o hook Dobby ART de produção em sua própria função e então substitui essa entrada por um salto absoluto de 16 bytes que encadeia pelo primeiro hook. Ela verifica o backup original e ambas as substituições. Roda em um processo separado, não precisa de root e é excluída do payload. Desabilitar somente a correção de relocação em um build de controle separado reproduz SIGILL no telefone testado. Ambas as ABIs ART compilam; a validação de inicialização live cobre a configuração ARM64 do OnePlus, não o MuMu nem o gameplay não-root.
+
+## UI Root
+
+O Run log abre dentro do jogo e salva o segmento atual do log na pasta de arquivos externos do jogo. **Save log + settings (.zip)** inclui esse log e um snapshot `settings.json` de uma linha com as preferências de recursos; a exportação em texto simples também está disponível. O snapshot de configurações exclui tokens de login, dados de conta e locais salvos. Os logs incluem motivos de falha de hook, prontidão de conta e VGP+, saúde da execução nativa, detalhes do telefone e indicadores passivos de root. Root oculto pode não ser detectado; a sessão também identifica o runtime com root explicitamente.
+
+O backup de configurações também usa a pasta de arquivos externos, em `PGS-settings.json`; copie o arquivo para outro lugar antes de desinstalar o jogo. A importação lê o mesmo caminho e pergunta antes de substituir as configurações. Trocas de conta são enfileiradas de forma durável e aplicadas antes de o Unity iniciar no próximo processo. O instalador fornece um helper de reinício em primeiro plano para reabrir o jogo após a saída do processo antigo. Instalações somente de módulo, sem o instalador, exigem fechar e reabrir o jogo manualmente. O helper aceita somente requisições cujo package chamador é o jogo oficial e não realiza operações de root ou de dados de conta. O APK oficial do jogo não precisa de activities do PGS adicionadas ao seu manifesto. A API Zygisk fixada é a v5, cuja tabela de compatibilidade upstream exige Magisk 27 ou mais recente. Versões mais antigas do Magisk são rejeitadas pelo instalador. KernelSU/APatch exigem um provedor compatível com a API v5.
+
+## Limitações
+
+- O root continua experimental; a instalação de hooks nativos ainda pode falhar em alguns aparelhos Samsung.
+- **O status do Zygisk é melhor esforço.** Para Magisk, ele lê `magisk --sqlite`; para KernelSU/APatch, procura o módulo provedor `zygisksu`/`rezygisk`. Quando nenhum pode ser lido, ele relata "Unknown" em vez de adivinhar. O Zygisk desligado não é bloqueado na instalação — o módulo instala, mas o PGS não carrega até o Zygisk estar ativo.
+- **A instalação é bloqueada somente por root + um gerenciador suportado.** Uma versão de jogo incompatível, uma assinatura de jogo não confiável ou um jogo ausente são relatados como avisos, não bloqueios: o portão de versão/assinatura é aplicado em runtime pelo `RootedRuntime`, e o módulo pode ser instalado antes do jogo.
+- O build e a instalação/reboot do instalador foram exercitados na instância 1 do MuMu com KernelSU e Zygisk Next; On/Off, bloqueio de módulo antigo, reboot pendente após reabrir o instalador e Off sobrevivendo a atualização/reboot foram exercitados na instância 2 do MuMu com root, com KernelSU e Zygisk Next. A instalação em aparelho com Magisk/APatch e telefones físicos com root permanecem não verificados. Veja o recibo interno para hashes de candidatas e evidências de gameplay.

@@ -20,7 +20,8 @@ public final class SavedPlaces {
     public static final int NAME_LIMIT = 40;
     private static final int JSON_LIMIT = 64 * 1024;
     static final Object LOCK = new Object();
-    private final SharedPreferences preferences;
+    private final Context context;
+    private final String scope;
 
     public static final class Entry {
         public final String id, name;
@@ -49,14 +50,15 @@ public final class SavedPlaces {
     public SavedPlaces(Context context) { this(context,false); }
     /** Separate local event bookmarks; never overwrite or migrate the user's favorites. */
     SavedPlaces(Context context,boolean eventBookmarks) {
-        preferences = AccountProfiles.preferences(context.getApplicationContext(),eventBookmarks?"pgs-local-events-v1":"pgs-saved-places-v1");
+        this.context = context.getApplicationContext();
+        scope = eventBookmarks ? "pgs-local-events-v1" : "pgs-saved-places-v1";
     }
 
     public Snapshot read() { synchronized (LOCK) {
         List<Entry> entries = new ArrayList<>();
         boolean damaged = false;
         try {
-            String raw = preferences.getString("places", "[]");
+            String raw = AccountProfiles.preferences(context, scope).getString("places", "[]");
             if (raw == null || raw.length() > JSON_LIMIT) return new Snapshot(entries, true);
             JSONArray array = new JSONArray(raw);
             Set<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER), ids = new HashSet<>();
@@ -137,6 +139,7 @@ public final class SavedPlaces {
         } catch (JSONException e) { throw new IOException("Could not encode favorites.", e); }
         String encoded = array.toString();
         if (encoded.length() > JSON_LIMIT) throw new IOException("Favorites exceed the storage limit.");
+        SharedPreferences preferences = AccountProfiles.preferences(context, scope);
         SharedPreferences.Editor editor = preferences.edit();
         // Preserve one bounded copy of a damaged document before replacing it with salvaged valid entries.
         if (read().damaged) {

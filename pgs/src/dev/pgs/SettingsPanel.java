@@ -104,6 +104,8 @@ final class SettingsPanel {
     private final CheckBox[] quickMenuChoices=new CheckBox[QuickMenu.CUSTOMIZABLE.length];
     private final View[] quickMenuRows=new View[QuickMenu.CUSTOMIZABLE.length];
     private final java.util.List<View> quickMenuGrips=new java.util.ArrayList<>();
+    // Rows that move the player: disabled while Location spoofing is off.
+    private final java.util.List<View> spoofGated=new java.util.ArrayList<>();
     private LinearLayout quickMenuList;
     private DragReorder quickMenuDrag;
     private final CheckBox[] rocketChoices=new CheckBox[3];
@@ -418,17 +420,20 @@ final class SettingsPanel {
         LinearLayout loc = page(MenuIcon.TELEPORT, "Location & Map");
         LinearLayout core = group(loc, "Location & movement");
         locationSwitch=switchRow(core,"Location spoofing");locationSwitch.setChecked(Control.desiredEnabled());
-        locationSwitch.setOnCheckedChangeListener((v,checked)->{if(checked==Control.desiredEnabled())return;host.releaseJoystick(true);Control.setLocationSpoofing(checked);host.refresh();});
+        locationSwitch.setOnCheckedChangeListener((v,checked)->{if(checked==Control.desiredEnabled())return;if(!checked)stopTravelAutomation();host.releaseJoystick(true);Control.setLocationSpoofing(checked);host.refresh();});
+        caption(core, "With Location spoofing off the game uses your real position: walking, teleporting, Routes and the travelling automations are switched off. VGP+, catching, battle and gift features keep working.");
         steeringStatus = caption(core, "Joystick follows the camera");
-        launch(core, "Coordinates & speed", host::editLocation);
+        spoofGated.add(launch(core, "Coordinates & speed", host::editLocation));
         launch(core, "World map", host::openMap);
         joystickSwitch = switchRow(core, "Show joystick"); joystickSwitch.setChecked(Control.joystickVisible());
+        spoofGated.add((View)joystickSwitch.getParent());
         joystickSwitch.setOnCheckedChangeListener((v,checked) -> { if(checked==Control.joystickVisible())return; host.setJoystickVisible(checked); });
         joystickSize=button(joystickSizeLabel());core.addView(joystickSize);
         joystickSize.setOnClickListener(v->chooseJoystickSize());
         Button joystickSkin=button(sizeText("Joystick image","Imagem do joystick"));core.addView(joystickSkin);
         joystickSkin.setOnClickListener(v->chooseJoystickSkin());
         idleWalkSwitch = switchRow(core, "Idle walking");idleWalkSwitch.setChecked(Control.idleWalking());
+        spoofGated.add((View)idleWalkSwitch.getParent());
         idleWalkSwitch.setOnCheckedChangeListener((v,checked)->{if(checked!=Control.idleWalking())Control.setIdleWalking(checked);});
         caption(core, "When idle, start walking in a circle. Speed 0 pauses it.");
 
@@ -703,7 +708,7 @@ final class SettingsPanel {
             box.setOnClickListener(v->Control.setRocketOptions(box.isChecked()?Control.rocketOptionsSetting()|bit:Control.rocketOptionsSetting()&~bit));}
         caption(rocketC, "While any of these is on, the next Pokémon is picked automatically when one faints.");
         rocketStatus = caption(rocketC, "");
-        launch(rocketC, "Auto Rocket", () -> AutoRocketDialog.show(activity));
+        spoofGated.add(launch(rocketC, "Auto Rocket", () -> AutoRocketDialog.show(activity)));
 
         LinearLayout gymC = group(battleC, "Gyms");
         launch(gymC, "Gym Slotter & Berry Feeder", () -> GymAutomationSettings.show(activity));
@@ -719,7 +724,7 @@ final class SettingsPanel {
         battleChoice(raidC,0,"Auto quick attack");
         battleChoice(raidC,1,"Auto charged attack");
         battleChoice(raidC,7,"Auto dodge");
-        launch(raidC, "Auto-Raid", () -> AutoRaidDialog.show(activity));
+        spoofGated.add(launch(raidC, "Auto-Raid", () -> AutoRaidDialog.show(activity)));
 
         LinearLayout maxC = group(battleC, "Dynamax");
         battleChoice(maxC,4,"Auto quick attack");
@@ -727,7 +732,7 @@ final class SettingsPanel {
         battleChoice(maxC,6,"Auto Max attack");
         battleChoice(maxC,9,"Auto dodge");
         caption(maxC,"Automatically moves toward nearby Max energy orbs during battle while PGS is active.");
-        launch(maxC, "Auto Max", () -> AutoMaxDialog.show(activity));
+        spoofGated.add(launch(maxC, "Auto Max", () -> AutoMaxDialog.show(activity)));
         battleStatus = caption(battleC, "");
     }
 
@@ -817,13 +822,13 @@ final class SettingsPanel {
         LinearLayout page = page(MenuIcon.AUTOMATION, "Automation");
         LinearLayout tasks = group(page, "One-shot tasks");
         caption(tasks, "Each task runs when you start it.");
-        launch(tasks, "Shundo Sniper (Experimental)", () -> ShundoSniper.show(activity));
+        spoofGated.add(launch(tasks, "Shundo Sniper (Experimental)", () -> ShundoSniper.show(activity)));
         launch(tasks, "Shiny Scanner (Experimental)", () -> ShinyScanner.show(activity));
-        launch(tasks, "Auto-Raid", () -> AutoRaidDialog.show(activity));
-        launch(tasks, "Auto Rocket", () -> AutoRocketDialog.show(activity));
-        launch(tasks, "Auto Max", () -> AutoMaxDialog.show(activity));
-        launch(tasks, "PokéStop Tour", () -> StampRallyDialog.show(activity));
-        launch(tasks, "Daily Incense Session", () -> AutomationPanel.showIncense(activity));
+        spoofGated.add(launch(tasks, "Auto-Raid", () -> AutoRaidDialog.show(activity)));
+        spoofGated.add(launch(tasks, "Auto Rocket", () -> AutoRocketDialog.show(activity)));
+        spoofGated.add(launch(tasks, "Auto Max", () -> AutoMaxDialog.show(activity)));
+        spoofGated.add(launch(tasks, "PokéStop Tour", () -> StampRallyDialog.show(activity)));
+        spoofGated.add(launch(tasks, "Daily Incense Session", () -> AutomationPanel.showIncense(activity)));
         launch(tasks, "Remote Gym Feeding", () -> AutomationPanel.showRemoteFeed(activity));
         launch(tasks, "Send & Open Gifts", () -> GiftBatchDialog.show(activity));
         launch(tasks, "Mass Evolve", () -> BatchEvolutionSettings.show(activity));
@@ -1454,6 +1459,12 @@ final class SettingsPanel {
         refreshDependencies();
     }
 
+    /** Stops the automations that travel when Location spoofing is switched off. */
+    private void stopTravelAutomation() {
+        AutoRaid.stop(); AutoRocket.stop(); AutoMax.stop(); StampRally.stop();
+        OneShotAutomation.stopIncense(); ShundoSniper.setEnabled(activity, false);
+    }
+
     private void refreshDependencies(){
         for(CheckBox box:vgpChoices)SettingsUi.enabled(box,Control.vgpOverlay());
         SettingsUi.enabled(vgpCooldownStop,Control.vgpOverlay());smartRefresh.run();
@@ -1470,7 +1481,7 @@ final class SettingsPanel {
         SettingsUi.enabled(evolveTransferList,evolveOn&&Control.evolveTransferMode()==1);
         SettingsUi.enabled(incubatorPriority,Control.autoIncubate()&&Control.incubatorAvailable());
         SettingsUi.enabled(giftChoices[2],(Control.giftOptions()&2)!=0);
-        SettingsUi.enabled((View)joystickSwitch.getParent(),Control.desiredEnabled());
+        for(View view:spoofGated)SettingsUi.enabled(view,Control.desiredEnabled());
         SettingsUi.enabled(mapTap,Control.desiredEnabled()&&Control.quickBallConfigured());
     }
 

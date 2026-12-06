@@ -1,16 +1,16 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2422,
-  "text_files": 1337,
-  "remaining_files": 1231,
-  "remaining_occurrences": 34954,
+  "tracked_files": 2424,
+  "text_files": 1339,
+  "remaining_files": 1233,
+  "remaining_occurrences": 35008,
   "remaining_by_category": {
-    "documentation": 2056,
+    "documentation": 2095,
     "java": 145,
     "javascript": 9,
     "legal": 6,
     "native": 26585,
-    "other": 3764,
+    "other": 3779,
     "release_history": 61,
     "tests": 1559,
     "workflows": 769
@@ -521,6 +521,11 @@
       "path": "docs/engineering/vgp-explorer-native-496.md",
       "category": "documentation",
       "occurrences": 3
+    },
+    {
+      "path": "docs/pgs-version-references-2026-12-06.md",
+      "category": "documentation",
+      "occurrences": 39
     },
     {
       "path": "docs/pt-BR/BUILDING.md",
@@ -5963,6 +5968,11 @@
       "occurrences": 55
     },
     {
+      "path": "tools/pgs_version_check.py",
+      "category": "other",
+      "occurrences": 15
+    },
+    {
       "path": "tools/pgs_version_monitor.py",
       "category": "other",
       "occurrences": 3
@@ -6174,12 +6184,12 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 645,
-    "remaining_occurrences": 27056,
+    "remaining_files": 647,
+    "remaining_occurrences": 27067,
     "by_form": {
       "camelcase": 6084,
-      "lowercase": 4403,
-      "uppercase": 16569
+      "lowercase": 4410,
+      "uppercase": 16573
     },
     "tracked_name_matches": [
       "docs/PGS_AUTO_BACKUP.md",
@@ -6242,6 +6252,7 @@
       "tools/pgs_v017_updater_publish.py",
       "tools/pgs_v018_updater_publish.py",
       "tools/pgs_v019_updater_publish.py",
+      "tools/pgs_version_check.py",
       "tools/pgs_version_monitor.py"
     ],
     "files": [
@@ -6726,6 +6737,14 @@
         "occurrences": 1,
         "by_form": {
           "lowercase": 1
+        }
+      },
+      {
+        "path": "docs/pgs-version-references-2026-12-06.md",
+        "occurrences": 7,
+        "by_form": {
+          "lowercase": 5,
+          "uppercase": 2
         }
       },
       {
@@ -11370,6 +11389,14 @@
         "by_form": {
           "lowercase": 5,
           "uppercase": 11
+        }
+      },
+      {
+        "path": "tools/pgs_version_check.py",
+        "occurrences": 4,
+        "by_form": {
+          "lowercase": 2,
+          "uppercase": 2
         }
       },
       {

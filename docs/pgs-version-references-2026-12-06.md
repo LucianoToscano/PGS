@@ -165,7 +165,7 @@ Verificado via `list_commits` na `main` (antes do bloqueio 429):
   "Integrate v0.3.12 training leagues and scanner coordination (#238)",
   2026-12-06T04:35:26Z.
 - `main` atual: `55b43b9199813d7d43c731aaec155fcb317222a6` —
-  "Integrate validated owned-Pokemon export core (#239) — PGS — PGRazor
+  "Integrate validated owned-Pokemon export core (#239) — PGS — upstream
   v0.3.12/13: lote 5 (núcleo de exportação Pokémon)",
   2026-12-06T05:22:38Z.
 - **Commits na `main` posteriores à base da PR: 2**
@@ -189,7 +189,7 @@ Verificado via `list_commits` na `main` (antes do bloqueio 429):
   O campo `mergeable` não veio na resposta do `get`; só o
   `mergeable_state: unstable`, que reflete checks falhando, não conflito.
   Indício fraco (não evidência): os dois commits são do lote 5 do
-  PGRazor — núcleo de exportação de Pokémon — e nada no título indica
+  projeto de referência upstream — núcleo de exportação de Pokémon — e nada no título indica
   toque na tabela de versão do README ou no texto do site. Não trate
   isso como garantia.
 - Ação: após o fim do rate limit, verificar com `list_commits`

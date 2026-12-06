@@ -383,13 +383,6 @@ public final class AccountProfileStore {
      * The default profile keeps the unsuffixed legacy name; others get a per-id suffix so their
      * preferences stay separate. {@code scope} must be a safe base name.
      */
-    static final String FAVORITES_SCOPE = "pgs-saved-places-v1";
-
-    /** Resolve the live view; deletion and migration must still use the physical profile name. */
-    public synchronized String activePreferenceName(String profileId, String scope) {
-        return preferenceName(FAVORITES_SCOPE.equals(scope) ? settingsOwner(profileId) : profileId, scope);
-    }
-
     public synchronized String preferenceName(String profileId, String scope) {
         requireKnownId(profileId);
         if (!isSafeName(scope)) throw new IllegalArgumentException("Unsafe preference scope.");

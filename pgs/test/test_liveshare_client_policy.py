@@ -56,6 +56,16 @@ class LiveShareClientPolicy(unittest.TestCase):
         self.assertIn('Encontros ativos: ', self.new)
         self.assertIn('Revogar encontros / repetir', self.new)
 
+    def test_encounter_link_and_revocation_guards(self):
+        # A catch without coordinates never reuses the pending encounter eid.
+        self.assertIn('!Double.isNaN(encLat)&&!Double.isNaN(encLon)', self.new)
+        self.assertNotIn('Double.isNaN(encLat)||Double.isNaN(pendingEncounterLat)', self.new)
+        # Early returns in noteEncounterPosition clear the pending eid.
+        self.assertIn('clearPendingEncounter();return;', self.new)
+        # Revoking position also revokes encounters, on the client and the server.
+        self.assertIn('boolean encounters=s.encounters&&!position;', self.new)
+        self.assertIn('p.stopPosition().stopEncounters()', self.new)
+
     def test_legacy_transport_only_explicit_delete(self):
         self.assertEqual(self.old.count("live.faustusfoundry.com"), 1)
         self.assertEqual(self.old.count("openConnection()"), 1)
@@ -70,7 +80,7 @@ class LiveShareClientPolicy(unittest.TestCase):
         self.assertIn('getNoBackupFilesDir()', self.new)
         self.assertIn('Control.liveShareReady()&&Control.engine.enabled', self.new)
         self.assertIn('LiveShare.validCoordinates(lat,lon)', self.new)
-        self.assertIn('PgsLiveShareCapture.build(true,s.position&&p.position,true', self.new)
+        self.assertIn('PgsLiveShareCapture.build(s.encounters,s.position&&p.position,true', self.new)
         self.assertIn('PgsLiveShareCapture.verifiedEncounterCoordinates(', self.new)
         self.assertIn('PgsLiveShareCapture.activityOf(', self.new)
         self.assertIn('PgsLiveShareCapture.validAlias(value)', self.new)

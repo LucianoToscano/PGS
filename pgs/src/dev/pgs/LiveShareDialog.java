@@ -261,16 +261,20 @@ final class LiveShareDialog {
 
     /** The eid a catch reuses when it closes the encounter still on screen.
      * The pending encounter is consumed by every catch: a catch from the same
-     * spawn (recent, coordinates within the encounter radius, or no coordinates
-     * to compare) reuses the eid so the server promotes the encounter instead
-     * of storing two records; any other catch gets a fresh eid. The server
-     * also drops a late encounter whose eid is already a catch, so the order
-     * of the two queued sends cannot duplicate the record. */
+     * spawn (recent, coordinates within the encounter radius) reuses the eid
+     * so the server promotes the encounter instead of storing two records;
+     * any other catch gets a fresh eid. A catch without coordinates never
+     * reuses the pending eid: without coordinates there is no proof it is
+     * the same spawn, and reusing the eid would attach the encounter's
+     * coordinates to an unrelated catch. The server also drops a late
+     * encounter whose eid is already a catch, so the order of the two
+     * queued sends cannot duplicate the record. */
     private static String catchEid(double encLat,double encLon){
         String eid=pendingEncounterEid;
         boolean link=!eid.isEmpty()&&System.currentTimeMillis()/1000-pendingEncounterAt<=PgsLiveShareCapture.ENCOUNTER_TTL_S
-            &&(Double.isNaN(encLat)||Double.isNaN(pendingEncounterLat)
-                ||PgsLiveShareCapture.distanceMeters(encLat,encLon,pendingEncounterLat,pendingEncounterLon)<=PgsLiveShareCapture.MAX_ENCOUNTER_DISTANCE_M);
+            &&!Double.isNaN(encLat)&&!Double.isNaN(encLon)
+            &&!Double.isNaN(pendingEncounterLat)&&!Double.isNaN(pendingEncounterLon)
+            &&PgsLiveShareCapture.distanceMeters(encLat,encLon,pendingEncounterLat,pendingEncounterLon)<=PgsLiveShareCapture.MAX_ENCOUNTER_DISTANCE_M;
         clearPendingEncounter();
         return link?eid:eid();
     }
@@ -279,32 +283,36 @@ final class LiveShareDialog {
      * encounter on screen. Only the verified spawn coordinates and the kind
      * are shared, only while the encounters and position scopes are consented
      * and virtual mode is active; species is never guessed. The same game
-     * encounter is shared once per session. */
+     * encounter is shared once per session. Early returns clear the pending
+     * eid, so a stale eid is never attached to a later catch; only a repeated
+     * event for the same encounter leaves it in place. */
     static void noteEncounterPosition(String detail){
         Context c=Control.application();Choice s=choice;
-        if(c==null||s==null||!authorized()||!s.encounters||!ready())return;
+        if(c==null||s==null||!authorized()||!s.encounters||!ready()){clearPendingEncounter();return;}
         try{
             JSONObject o;
             try{o=new JSONObject(detail);}catch(Exception first){o=new JSONObject("{"+detail+"}");}
             double lat=o.optDouble("latitude",Double.NaN),lon=o.optDouble("longitude",Double.NaN);
             String gameId=o.optString("encounterId","");
-            if(gameId.isEmpty())return;
+            if(gameId.isEmpty()){clearPendingEncounter();return;}
             double[] vp=point();
             double[] verified=vp!=null?PgsLiveShareCapture.verifiedEncounterCoordinates(lat,lon,vp[0],vp[1]):null;
-            if(verified==null)return;
+            if(verified==null){clearPendingEncounter();return;}
             String eid="";
             synchronized(STATE){
+                // Same encounter seen again: its pending eid stays, so the catch
+                // that follows still promotes this encounter instead of duplicating it.
                 if(seenEncounterIds.contains(gameId))return;
                 if(seenEncounterIds.size()>=128)seenEncounterIds.clear();
                 seenEncounterIds.add(gameId);
                 eid=eid();pendingEncounterEid=eid;pendingEncounterGameId=gameId;pendingEncounterAt=System.currentTimeMillis()/1000;
                 pendingEncounterLat=verified[0];pendingEncounterLon=verified[1];
             }
-            Pair p=pair(c);if(p==null||p.deleting||!p.encounters||!p.position)return;
-            Map<String,Object> fields=PgsLiveShareCapture.buildEncounter(true,s.position&&p.position,true,eid,pendingEncounterAt,
+            Pair p=pair(c);if(p==null||p.deleting||!p.encounters||!p.position){clearPendingEncounter();return;}
+            Map<String,Object> fields=PgsLiveShareCapture.buildEncounter(s.encounters,s.position&&p.position,true,eid,pendingEncounterAt,
                 verified[0],verified[1],Control.encounterClass(),pendingEncounterAt+PgsLiveShareCapture.ENCOUNTER_TTL_S);
             if(fields!=null&&authorized()&&ready()){JSONObject e=new JSONObject(fields);submit(()->backgroundEncounter(c,p,e));}
-        }catch(Exception ignored){}
+        }catch(Exception ignored){clearPendingEncounter();}
     }
 
     private static void backgroundEncounter(Context c,Pair expected,JSONObject e){
@@ -586,8 +594,11 @@ final class LiveShareDialog {
         try{synchronized(STATE){
             Pair p=pair(c);if(!same(p,expected)||p.deleting)throw new IOException();
             Choice s=loadChoice(c);boolean ps=s.position&&!position,cs=s.catches&&position;
-            saveChoice(c,new Choice(s.enabled&&(ps||cs),s.noticed,ps,cs,s.encounters,s.name));
-            discardQueued();clearMarkerMemory();store(c,position?p.stopPosition():p.stopCatches());
+            // Revoking position also revokes encounters: encounters carry
+            // coordinates, so they must not stay shared after position is gone.
+            boolean encounters=s.encounters&&!position;
+            saveChoice(c,new Choice(s.enabled&&(ps||cs||encounters),s.noticed,ps,cs,encounters,s.name));
+            discardQueued();clearMarkerMemory();store(c,position?p.stopPosition().stopEncounters():p.stopCatches());
         }}catch(Exception e){tell(a,tr("Local revocation not saved; retry.","Revogação local não salva; tente novamente."));return;}
         run(a,c,()->{
             request("DELETE",position?"/v1/me/position":"/v1/me/catches",expected.secret,null,200);

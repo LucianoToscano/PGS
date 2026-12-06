@@ -1,4 +1,5 @@
 #include "vgp_controller.h"
+#include "pgs_pulse_perf.h"
 
 #include "vgp_policy.h"
 #include "vgp_actions.h"
@@ -1058,6 +1059,7 @@ int install(const PgsVgpControllerConfig *c) {
 }
 
 int tick(const PgsVgpControllerTick *in, PgsVgpControllerOut *out) {
+ PGS_SCOPE("vgp_controller");
   if (!out) return PGS_VGC_ERR_NULL_ARG;
   initOut(out);
   out->status = lastStatus.load();

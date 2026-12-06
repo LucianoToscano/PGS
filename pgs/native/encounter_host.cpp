@@ -1,4 +1,6 @@
 #include "game_bindings.h"
+#include "pgs_scene_cache.h"
+#include "pgs_pulse_perf.h"
 #include "encounter_host.h"
 
 #include <dlfcn.h>
@@ -80,6 +82,10 @@ void pgs_trainer_privacy_stop(uint64_t tid);
 #include "buddy_emotion.h"
 // Weak for the isolated host fixtures that intentionally omit optional artwork.
 void pgs_native_artwork_tick(uint64_t,const void*) __attribute__((weak));
+extern "C" void pgs_map_poi_shared_base(void *klass) __attribute__((weak));  // absent in the host fixture
+extern "C" void pgs_vgp_discovery_unsorted_method(void *method) __attribute__((weak));  // absent in the host fixture
+extern "C" void pgs_vgp_discovery_map_source(int (*source)(void *map_class, void *find_method, void **out)) __attribute__((weak));
+extern "C" void pgs_vgp_discovery_search_mark(void (*mark)()) __attribute__((weak));
 void pgs_native_artwork_stop(uint64_t) __attribute__((weak));
 
 namespace {
@@ -1294,6 +1300,7 @@ static void tick_map_poi(uint64_t tid, uint64_t now_ms, uint64_t lease_ms) {
   if (!g_map_poi || !(g_active_caps & PGS_EH_CAP_MAP_POI) || !g_map_poi_out) return;
   if (!g_opts.map_poi_allowed || lease_ms == 0) return;
   if (g_last_map_poi_ms != 0 && (now_ms - g_last_map_poi_ms) < 2000ULL) return;
+  if (!pgs_scene_claim()) return;  // another scene search already ran this frame: next frame
   g_last_map_poi_ms = now_ms;
 
   PGS_MapPoiRequest req = {};
@@ -1679,7 +1686,7 @@ static int install_map_poi_leaf(bool *out_has_extra) {
   mcfg.class_bool = md_c(6);
   mcfg.class_string = md_k(OC_STRING);
 
-  mcfg.m_find = md_h(H_VGP_M_FIND_ALL);
+  mcfg.m_find = pgs_scene_find_all_method() ? pgs_scene_find_all_method() : md_h(H_VGP_M_FIND_ALL);
   mcfg.m_alive = md_m(5);
   mcfg.m_fort = md_h(H_VGP_M_FORT);
 
@@ -1725,6 +1732,8 @@ static int install_map_poi_leaf(bool *out_has_extra) {
     }
   }
   map_poi_incident_fields(&mcfg);
+
+  if (pgs_map_poi_shared_base) pgs_map_poi_shared_base(pgs_scene_shared_base(mcfg.class_stop, mcfg.class_gym));
 
   int rc = api->install(&mcfg);
   if (rc != 0) return PGS_EH_ERR_LEAF;
@@ -2114,6 +2123,9 @@ static int install_vgp_leaves(bool *out_has_marker) {
   vgc_cfg.class_bool = md_c(6);
   vgc_cfg.rpc_id = g_md.opt_ints[I_VGP_RPC_ID];
   if (vgc->install(&vgc_cfg) != 0) return PGS_EH_ERR_LEAF;
+  if (pgs_vgp_discovery_unsorted_method) pgs_vgp_discovery_unsorted_method(pgs_scene_find_all_method());
+  if (pgs_vgp_discovery_map_source) pgs_vgp_discovery_map_source(pgs_scene_cache_map);  // null when the cache is not linked
+  if (pgs_vgp_discovery_search_mark) pgs_vgp_discovery_search_mark(pgs_scene_cache_mark);  // null when the cache is not linked
 
   g_vp = vp;
   g_va = va;
@@ -2570,8 +2582,11 @@ static int api_tick(uint64_t proven_tid) {
 
   if (g_ticking || g_hook_frames) return PGS_EH_RETRY;
   struct TickFrame {TickFrame(){g_ticking=true;} ~TickFrame(){g_ticking=false;}} tickframe;
+  pgs_scene_pulse();  // a new frame: one heavy scene search may run in it
+  pgs_perf::Lap lap;
   // Sync settings from Feature 52 transport if active.
   sync_from_transport(os_tid);
+  PGS_LAP(lap,"sync");
 
   uint64_t now = monotonic_ms();
   uint64_t rem_lease = (g_lease_deadline_ms > now) ? (g_lease_deadline_ms - now) : 0ULL;
@@ -2581,73 +2596,114 @@ static int api_tick(uint64_t proven_tid) {
 
   // Observe before automatic gameplay work; revoke before opening the manual encounter.
   pgs_profile_scroll_install();
+  PGS_LAP(lap,"profile_scroll_install");
   pgs_menu_visibility_tick(now);
+  PGS_LAP(lap,"menu_visibility");
   const bool map_block=pgs_map_auto_throw_active();
   const bool raid_block=map_block||pgs_auto_raid_tick(os_tid,&g_md);
+  PGS_LAP(lap,"auto_raid");
   // Auto Rocket owns the map between its battles; healing and boosts still run, and Auto throw
   // catches its shadow Pokemon.
   const bool rocket_block=!raid_block&&pgs_auto_rocket_tick(os_tid,&g_md);
+  PGS_LAP(lap,"auto_rocket");
   // Auto Max likewise owns the map between its battles; Auto throw catches its Max Battle Pokemon.
   const bool max_only=!raid_block&&!rocket_block&&pgs_auto_max_tick(os_tid,&g_md);
+  PGS_LAP(lap,"auto_max");
   // Stamp Rally owns the map only while it stamps a point; between points the map is free (Java keeps
   // VGP+ off for a teleporting rally).
   const bool stamp_block=!raid_block&&!rocket_block&&!max_only&&pgs_stamp_rally_tick(os_tid,&g_md);
+  PGS_LAP(lap,"stamp_rally");
   const bool max_block=max_only||stamp_block;
   const bool bird_block=!raid_block&&!rocket_block&&!max_block&&pgs_incense_guard_tick(os_tid,&g_md);
+  PGS_LAP(lap,"incense_guard");
   // A walking Auto Rocket or Auto Max session lets VGP+ catch and spin between stops (Java allows it only then).
   const bool rocket_vgp_block=(rocket_block&&!pgs_auto_rocket_vgp_window())||(max_block&&!pgs_auto_max_vgp_window());
   if(bird_block||rocket_vgp_block||(raid_block&&!map_block)){g_opts.vgp_enabled=0;if(g_vgc&&g_last_vgp_enabled){g_vgc->revoke();clear_active_vgp_transfer();g_last_vgp_enabled=false;++g_vgp_epoch;}}
   // Publish exclusive ownership before the bird guard can invoke OnTap.
   pgs_map_auto_throw_tick(os_tid,&g_md,(!map_block&&raid_block)||bird_block||rocket_block||max_block);
+  PGS_LAP(lap,"map_auto_throw");
   tick_map_catch_marker(os_tid, now, rem_lease);
+  PGS_LAP(lap,"map_catch_marker");
   if(!raid_block&&!rocket_block&&!max_block)pgs_incense_guard_open(os_tid);
+  PGS_LAP(lap,"incense_guard_open");
   // 1. Berries tick, resume & event drain
   pump_berry_events_and_resume(os_tid, 0);
+  PGS_LAP(lap,"pump_berry_events_and_resume");
 
   // 2. VGP controller tick & transfer handoff
   if(!map_block&&!pgs_map_auto_throw_active())tick_vgp_controller(os_tid, now, rem_lease);
+  PGS_LAP(lap,"vgp_controller");
 
   // 3. MapPOI snapshot scan
   tick_map_poi(os_tid, now, rem_lease);
+  PGS_LAP(lap,"map_poi");
   if(!raid_block&&!rocket_block&&!max_block){
     pgs_gift_batch_tick(os_tid, &g_md);
+  PGS_LAP(lap,"gift_batch");
     pgs_dailies_tick(os_tid, &g_md);
+  PGS_LAP(lap,"dailies");
     pgs_research_tick(os_tid, &g_md);
+  PGS_LAP(lap,"research");
     // Read-only and independent of the automation above: it only publishes what the quest list holds.
     pgs_quest_preview_tick(os_tid, &g_md);
+  PGS_LAP(lap,"quest_preview");
     pgs_session_stats_tick(os_tid, &g_md);
+  PGS_LAP(lap,"session_stats");
     pgs_route_gift_tick(os_tid, &g_md);
+  PGS_LAP(lap,"route_gift");
   }
   pgs_pokemon_dump_tick(os_tid, &g_md);
+  PGS_LAP(lap,"pokemon_dump");
   pgs_storage_iv_tick(os_tid, &g_md);
+  PGS_LAP(lap,"storage_iv");
   pgs_egg_preview_tick(os_tid, &g_md);
+  PGS_LAP(lap,"egg_preview");
   if(pgs_native_artwork_tick)pgs_native_artwork_tick(os_tid,&g_md);
+  PGS_LAP(lap,"native_artwork");
   // Labels the game's own research card. Reads only what the preview already published.
   pgs_quest_card_tick(os_tid, &g_md);
+  PGS_LAP(lap,"quest_card");
   pgs_cutscene_skip_tick(os_tid, &g_md);
+  PGS_LAP(lap,"cutscene_skip");
   pgs_rocket_swap_tick(os_tid);
+  PGS_LAP(lap,"rocket_swap");
   pgs_smart_battle_tick(os_tid, &g_md);
+  PGS_LAP(lap,"smart_battle");
   pgs_ar_values_tick(os_tid, &g_md);
+  PGS_LAP(lap,"ar_values");
   pgs_catch_chance_tick(os_tid, &g_md);
+  PGS_LAP(lap,"catch_chance");
   pgs_auto_throw_tick(os_tid, &g_md, raid_block);
+  PGS_LAP(lap,"auto_throw");
   if(!raid_block&&!rocket_block&&!max_block){
     pgs_remote_gym_tick(os_tid, &g_md);
+  PGS_LAP(lap,"remote_gym");
     pgs_gym_tick(os_tid, &g_md);
+  PGS_LAP(lap,"gym");
     pgs_evolution_tick(os_tid, &g_md);
+  PGS_LAP(lap,"evolution");
   }
   // Evolve-first catches queued by Auto Rocket are worked through between its battles.
   if(!raid_block&&(!rocket_block||pgs_auto_rocket_between_battles())&&(!max_block||pgs_auto_max_between_battles()))pgs_evolve_transfer_tick(os_tid, &g_md);
+  PGS_LAP(lap,"evolve_transfer");
   if(!raid_block){
     pgs_heal_tick(os_tid, &g_md);
+  PGS_LAP(lap,"heal");
     pgs_auto_boost_tick(os_tid, &g_md);
+  PGS_LAP(lap,"auto_boost");
   }
   if(!raid_block&&!rocket_block&&!max_block){
     pgs_shundo_tick(os_tid, &g_md);
+  PGS_LAP(lap,"shundo");
     pgs_shiny_scan_tick(os_tid, &g_md);
+  PGS_LAP(lap,"shiny_scan");
   }
   pgs_battery_tick(os_tid, &g_md);
+  PGS_LAP(lap,"battery");
   pgs_trainer_privacy_tick(os_tid,&g_md);
+  PGS_LAP(lap,"trainer_privacy");
   if(!raid_block)pgs_buddy_emotion_tick(os_tid, &g_md);
+  PGS_LAP(lap,"buddy_emotion");
 
 
   return PGS_EH_OK;

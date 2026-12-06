@@ -1,4 +1,6 @@
 #include "route_gift.h"
+#include "pgs_pulse_perf.h"
+#include "pgs_scene_cache.h"
 #include "vgp_results.h"
 #include "route_gift_policy.h"
 #include "game_bindings.h"
@@ -127,7 +129,7 @@ void *type_object(void *k){return fn<void*(*)(void*)>(exp("type_get_object"))(fn
 uintptr_t service(const char *ns,const char *name){
  using namespace pgs_shared_meta;
  if(!md||md->optional[OPT_ITEMS_LOOKUP]!=PGS_SHARED_OPT_AVAILABLE)return 0;
- Root type(type_object(handle_of(H_IL_MAP)));void *a[]={type.get()};Root map(invoke(handle_of(H_IL_FIND_M),nullptr,a));if(!map)return 0;
+ Root map(pgs_scene_map(handle_of(H_IL_MAP),handle_of(H_IL_FIND_M)));if(!map)return 0;
  Root container(invoke(handle_of(H_IL_CONTAINER_M),map.get()));if(!container)return 0;
  Root wanted(type_object(cls(ns,name)));void *b[]={wanted.get()};return root(invoke(handle_of(H_IL_RESOLVE_M),container.get(),b));
 }
@@ -317,8 +319,7 @@ bool route_recent(uint64_t now){
   if(!md||md->optional[OPT_ITEMS_LOOKUP]!=PGS_SHARED_OPT_AVAILABLE)return false;
   auto handle=[](unsigned i){require(md->opt_handles[i],"route dependency metadata");return const_cast<void*>(md->opt_handles[i]);};
   auto type_object=[](void *k){return fn<void*(*)(void*)>(exp("type_get_object"))(fn<void*(*)(void*)>(boot.meta.class_get_type)(k));};
-  Root map_type(type_object(handle(H_IL_MAP)));void *a[]={map_type.get()};
-  Root map(invoke(handle(H_IL_FIND_M),nullptr,a));if(!map)return false;
+  Root map(pgs_scene_map(handle(H_IL_MAP),handle(H_IL_FIND_M)));if(!map)return false;
   Root container(invoke(handle(H_IL_CONTAINER_M),map.get()));if(!container)return false;
   Root contract(type_object(cls("Niantic.Holoholo.Routes","IRouteConsumptionService")));void *b[]={contract.get()};
   Root svc(invoke(handle(H_IL_RESOLVE_M),container.get(),b));if(!svc)return false;
@@ -473,6 +474,7 @@ void step(uint64_t now){
 }  // namespace
 
 void pgs_route_gift_tick(uint64_t tid,const PgsSharedMetadataOutput *metadata){
+ PGS_SCOPE("route_gift");
  if(busy||!tid||tid!=uint64_t(gettid())||faulted.load(std::memory_order_acquire))return;
  if(owner&&owner!=tid)return;
  struct Guard{Guard(){busy=true;}~Guard(){busy=false;}}guard;

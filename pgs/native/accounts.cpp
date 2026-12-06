@@ -1,4 +1,5 @@
 #include "accounts.h"
+#include "pgs_scene_cache.h"
 #include "hook_engine.h"
 #include "runtime_transport.h"
 #include <cstdio>
@@ -375,20 +376,30 @@ bool resolve_service_owner(Il2CppClass* contract_class,
                            ScopedGcRoot* out_service_root) noexcept {
   if (!contract_class || !expected_impl_class || !out_service_root) return false;
 
-  const Il2CppType* map_type = g_state.cfg.class_get_type(g_state.cfg.map_scene_context_class);
-  if (!map_type) return false;
-  Il2CppObject* map_type_obj = g_state.cfg.type_get_object(map_type);
-  if (!map_type_obj) return false;
-  ScopedGcRoot map_type_root(map_type_obj);
-  if (!map_type_root.handle) return false;
-
-  Il2CppObject* map_type_target = map_type_root.target();
-  if (!map_type_target) return false;
-  void* find_args[1] = {map_type_target};
+  // Shared scene cache: the map context is found once per scene, not once per owner lookup.
+  // The cache answers (or reports it cannot); only then does this fall back to its own search.
+  void *cached_map = nullptr;
   Il2CppObject* map_ctx = nullptr;
-  if (!invoke_checked(g_state.cfg.find_object_of_type_method, nullptr, find_args, &map_ctx) ||
-      !map_ctx || !is_exact_class(map_ctx, g_state.cfg.map_scene_context_class)) {
-    return false;
+  if (pgs_scene_map_cached(g_state.cfg.map_scene_context_class,
+                           const_cast<void *>(static_cast<const void *>(g_state.cfg.find_object_of_type_method)),
+                           &cached_map)) {
+    map_ctx = static_cast<Il2CppObject*>(cached_map);
+    if (!map_ctx || !is_exact_class(map_ctx, g_state.cfg.map_scene_context_class)) return false;
+  } else {
+    const Il2CppType* map_type = g_state.cfg.class_get_type(g_state.cfg.map_scene_context_class);
+    if (!map_type) return false;
+    Il2CppObject* map_type_obj = g_state.cfg.type_get_object(map_type);
+    if (!map_type_obj) return false;
+    ScopedGcRoot map_type_root(map_type_obj);
+    if (!map_type_root.handle) return false;
+
+    Il2CppObject* map_type_target = map_type_root.target();
+    if (!map_type_target) return false;
+    void* find_args[1] = {map_type_target};
+    if (!invoke_checked(g_state.cfg.find_object_of_type_method, nullptr, find_args, &map_ctx) ||
+        !map_ctx || !is_exact_class(map_ctx, g_state.cfg.map_scene_context_class)) {
+      return false;
+    }
   }
   ScopedGcRoot map_root(map_ctx);
   if (!map_root.handle) return false;

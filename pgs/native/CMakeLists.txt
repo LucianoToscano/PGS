@@ -151,6 +151,7 @@ add_library(pgs_core SHARED
   auto_raid.cpp
   research.cpp
   session_stats.cpp
+  pgs_scene_cache.cpp
   route_gift.cpp
   storage_iv.cpp
   iv_panel.cpp

@@ -18,6 +18,7 @@
 //     no-op; the durable roots are freed by the owner, the uncertain pending kept by value.
 
 #include "buddy_feeding.h"
+#include "pgs_scene_cache.h"
 #include "hook_engine.h"
 
 #include <atomic>
@@ -377,13 +378,18 @@ void orchestrate(int32_t berry, uint64_t now, uint64_t deadline) {
     if (!g_st.service_handle || !service_alive) {
         if (g_st.service_handle) { gc_free(g_st.service_handle); g_st.service_handle = nullptr; refresh_root_count(); }
 
-        void *map_type = type_obj(cls_type(g_cfg.class_map));
-        if (map_type == nullptr) { err = true; goto fail; }
-        map_type_h.set(map_type, &err); if (err) goto fail;
-        void *mp[1] = { map_type_h.target() };
-        if (!mp[0]) { err = true; goto fail; }
-        void *map = invoke(g_cfg.m_find, nullptr, mp, &err);
-        if (err) goto fail;
+        // Shared scene cache when it answers; otherwise this file's own search (the host
+        // fixtures build without the cache, so the fallback must stay).
+        void *map = nullptr;
+        if (!pgs_scene_map_cached(g_cfg.class_map, g_cfg.m_find, &map)) {
+            void *map_type = type_obj(cls_type(g_cfg.class_map));
+            if (map_type == nullptr) { err = true; goto fail; }
+            map_type_h.set(map_type, &err); if (err) goto fail;
+            void *mp[1] = { map_type_h.target() };
+            if (!mp[0]) { err = true; goto fail; }
+            map = invoke(g_cfg.m_find, nullptr, mp, &err);
+            if (err) goto fail;
+        }
         if (map == nullptr) return;                       // no map yet (soft, not an error)
         map_h.set(map, &err); if (err) goto fail;
 

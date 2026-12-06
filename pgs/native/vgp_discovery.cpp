@@ -19,7 +19,11 @@ PgsVgpDiscoveryConfig cfg{};
 std::mutex installMutex;
 std::atomic<bool> installed{false};
 std::atomic<bool> busy{false};
-std::atomic<void*> find_loaded{nullptr};
+std::atomic<void*> find_loaded{nullptr},find_unsorted{nullptr};
+typedef int (*MapSource)(void *map_class, void *find_method, void **out);  // 0 = not available: search here
+std::atomic<MapSource> map_source{nullptr};
+typedef void (*SearchMark)();
+std::atomic<SearchMark> search_mark{nullptr};
 
 using New      = uintptr_t (*)(void *, int);
 using Get      = void *(*)(uintptr_t);
@@ -172,21 +176,29 @@ int snapshot(void *svc, uint64_t owner, uint64_t lease_ms, PgsVgpDiscoverySnapsh
 
   // FindObjectOfType(typeof MapSceneContext) -> map context (static call).
   out->reserved = 2;
-  Root mapType;
-  if (!typeObject(cfg.class_map, mapType, err)) return err;
   Root mapObj;
-  {
-    void *self = mapType.get();
-    if (!self) return PGS_VD_ERR_GCHANDLE;
-    void *args[] = {self};
-    switch (call(cfg.m_find, nullptr, args, mapObj, /*allowNull=*/true)) {
-      case CALL_THROW:    return PGS_VD_ERR_MANAGED;
-      case CALL_GCHANDLE: return PGS_VD_ERR_GCHANDLE;
-      case CALL_DEAD:     return PGS_VD_ERR_GCHANDLE;
-      case CALL_OK:       break;
-    }
-    if (!mapObj.get()) return PGS_VD_SKIP;  // no map yet: not ready
+  void *found = nullptr;
+  const MapSource source = map_source.load();
+  if (source && source(cfg.class_map, cfg.m_find, &found)) {
+    if (!found) return PGS_VD_SKIP;  // no map yet: not ready
+    if (!mapObj.set(found)) return PGS_VD_ERR_GCHANDLE;
     if (!compatible(mapObj.get(), cfg.class_map)) return PGS_VD_ERR_METADATA;
+  } else {
+    Root mapType;
+    if (!typeObject(cfg.class_map, mapType, err)) return err;
+    {
+      void *self = mapType.get();
+      if (!self) return PGS_VD_ERR_GCHANDLE;
+      void *args[] = {self};
+      switch (call(cfg.m_find, nullptr, args, mapObj, /*allowNull=*/true)) {
+        case CALL_THROW:    return PGS_VD_ERR_MANAGED;
+        case CALL_GCHANDLE: return PGS_VD_ERR_GCHANDLE;
+        case CALL_DEAD:     return PGS_VD_ERR_GCHANDLE;
+        case CALL_OK:       break;
+      }
+      if (!mapObj.get()) return PGS_VD_SKIP;  // no map yet: not ready
+      if (!compatible(mapObj.get(), cfg.class_map)) return PGS_VD_ERR_METADATA;
+    }
   }
 
   // get_Container() -> DiContainer.
@@ -311,6 +323,9 @@ int enumerate(uint32_t kind, uint64_t owner, uint64_t lease_ms, PgsVgpDiscoveryE
     uint8_t include_inactive=1;void *args[] = {t,&include_inactive};
     void *finder=kind==PGS_VD_KIND_CATCH_LOADED?find_loaded.load():cfg.m_find_all;
     if(!finder)return PGS_VD_ERR_METADATA;
+    int32_t unsorted=0;
+    if(kind!=PGS_VD_KIND_CATCH_LOADED){if(void *fast=find_unsorted.load()){finder=fast;args[1]=&unsorted;}}
+    if (SearchMark mark = search_mark.load(std::memory_order_relaxed)) mark();
     switch (call(finder, nullptr, args, arrayObj, /*allowNull=*/true)) {
       case CALL_THROW:    return PGS_VD_ERR_MANAGED;
       case CALL_GCHANDLE: return PGS_VD_ERR_GCHANDLE;
@@ -382,3 +397,6 @@ extern "C" const void *pgs_vgp_discovery_api(uint32_t version) {
 
 // Set only after exact static method signature validation on the Unity owner.
 extern "C" void pgs_vgp_discovery_loaded_method(void *method){find_loaded.store(method);}
+extern "C" void pgs_vgp_discovery_unsorted_method(void *method){find_unsorted.store(method);}
+extern "C" void pgs_vgp_discovery_map_source(int (*source)(void *map_class, void *find_method, void **out)){map_source.store(source);}
+extern "C" void pgs_vgp_discovery_search_mark(void (*mark)()){search_mark.store(mark);}

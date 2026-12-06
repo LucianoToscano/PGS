@@ -92,9 +92,6 @@ public class SettingsBackupRulesTest {
         JSONObject tapSetting=valid();tapSetting.getJSONObject("settings").put("mapTap","3");SettingsBackupRules.validate(tapSetting);
         for(String speed:new String[]{"0","1","2","3","4"}){JSONObject pacing=valid();pacing.getJSONObject("settings").put("smartCatchSpeed",speed);SettingsBackupRules.validate(pacing);}
         for(String speed:new String[]{"-1","5","3.5"}){JSONObject pacing=valid();pacing.getJSONObject("settings").put("smartCatchSpeed",speed);rejects(pacing);}
-        JSONObject rankedBerries=valid();
-        rankedBerries.getJSONObject("settings").put("smartCatchBerries","708,703,701");SettingsBackupRules.validate(rankedBerries);
-        rankedBerries.getJSONObject("settings").put("smartCatchBerries","701,701");rejects(rankedBerries);
         JSONObject quickMenu=valid();quickMenu.getJSONObject("settings").put("quickMenuHidden","65535");SettingsBackupRules.validate(quickMenu);
         quickMenu.getJSONObject("settings").put("quickMenuHidden","131071");SettingsBackupRules.validate(quickMenu);
         quickMenu.getJSONObject("settings").put("quickMenuHidden","131072");rejects(quickMenu);
@@ -132,6 +129,10 @@ public class SettingsBackupRulesTest {
         if(!berries.getJSONObject("settings").getString("berryPriority").equals("707,705,701"))throw new AssertionError("Backup validation must not mutate input");
         berries.getJSONObject("settings").put("berryPriority","");SettingsBackupRules.validate(berries);
         for(String bad:new String[]{"701,701","707,707","707,708","708,707","701,703,705,706","702","701,","701, 703","0"}){berries.getJSONObject("settings").put("berryPriority",bad);rejects(berries);}
+        JSONObject vgpBerries=valid();
+        for(String good:new String[]{"708,701,706","","706","0"}){vgpBerries.getJSONObject("settings").put("smartCatchBerry",good);SettingsBackupRules.validate(vgpBerries);}
+        for(String bad:new String[]{"707","701,701","701,703,705,706","701,"}){vgpBerries.getJSONObject("settings").put("smartCatchBerry",bad);rejects(vgpBerries);}
+        if(!BerryPriority.select("706,708",701,BerryPriority::validVgpId).equals("706,708,701"))throw new AssertionError("VGP+ berry order lost");
         for(String key:new String[]{"buddyBerry","autoBerry"}){
             for(String id:new String[]{"0","701","703","705","706","707","708"}){JSONObject oldBerry=valid();oldBerry.getJSONObject("settings").put(key,id);SettingsBackupRules.validate(oldBerry);}
             for(String id:new String[]{"702","704","709","-708","708.0"}){JSONObject badBerry=valid();badBerry.getJSONObject("settings").put(key,id);rejects(badBerry);}

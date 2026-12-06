@@ -13,9 +13,8 @@ public java.io.File getFilesDir(){return null;}
 public SharedPreferences getSharedPreferences(String n,int m){return null;}
 public Context getApplicationContext(){return this;}}''',
     'android/content/Intent.java': 'package android.content; public class Intent {}',
-    'dev/pgs/SavedPlaces.java': 'package dev.pgs; final class SavedPlaces {static final Object LOCK=new Object();}',
     'android/content/SharedPreferences.java': '''package android.content;
-public interface SharedPreferences {java.util.Map<String,?> getAll();Editor edit(); interface Editor {Editor putString(String key,String value);boolean commit();}}''',
+public interface SharedPreferences {Editor edit(); String getString(String k,String d); interface Editor {boolean commit(); Editor putString(String k,String v); Editor remove(String k);}}''',
     'android/app/Application.java': 'package android.app; public class Application extends android.content.Context {}',
     'android/app/Activity.java': '''package android.app; public class Activity extends android.content.Context {
 public boolean finishing,destroyed; public boolean isFinishing(){return finishing;}
@@ -35,6 +34,7 @@ static android.app.Activity accountActivity(){return activity;}
 static void event(String k,String d){events.add(k+":"+d);}
 static TrainerPrivacyPolicy.State trainerPrivacy(){return TrainerPrivacyPolicy.defaults();}
 static void retargetSettings(java.io.File f){}
+static void retargetState(java.io.File f){}
 static void flushAccountWrites() throws java.io.IOException{}
 static void quiesceAccounts() throws java.io.IOException{}}''',
     'dev/pgs/I18n.java': 'package dev.pgs; final class I18n {static String t(String value){return value;}}',
@@ -47,10 +47,9 @@ Profile get(String id){return new Profile();} Profile observeIdentity(String id,
 void rename(String id,String name){} void selectVerified(String id){} void activatePending(){}
 void prepareSwitch(String id){} Profile add(String name){return new Profile();}
 java.io.File dataFile(String id,String name) throws java.io.IOException{return null;}
-static final String FAVORITES_SCOPE="pgs-saved-places-v1";
-String activePreferenceName(String id,String scope){return scope;} String preferenceName(String id,String scope){return scope;}
-static final String DEFAULT_ID="default";boolean globalSettings(){return false;}String mainId(){return DEFAULT_ID;}
-String settingsOwner(String id){return id;}void setGlobalSettings(boolean on,String main){}}''',
+String preferenceName(String id,String scope){return scope;}
+static final String DEFAULT_ID="default";boolean globalSettings(){return false;}boolean globalLocation(){return false;}String mainId(){return DEFAULT_ID;}
+String settingsOwner(String id){return id;}String locationOwner(String id){return id;}void setGlobalSettings(boolean on,boolean loc,String main){}}''',
     'dev/pgs/AccountSessions.java': '''package dev.pgs; class AccountSessions {
 static void deleteProfile(android.content.Context c,AccountProfileStore s,String id){}}''',
     'dev/pgs/AccountRestartActivity.java': '''package dev.pgs; class AccountRestartActivity {

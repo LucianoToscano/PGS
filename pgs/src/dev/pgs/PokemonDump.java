@@ -102,12 +102,19 @@ public final class PokemonDump {
         return (int)n;
     }
 
-    // Form-to-PvPoke mapping is deliberately not guessed. JSON retains every form;
-    // CSV includes only base species with an identified name, valid level and safe move literals.
+    // Form-to-PvPoke mapping. JSON retains every form; CSV includes only forms whose
+    // PvPoke speciesId was verified against the PvPoke gamemaster pinned by
+    // pgs/native/schema/pvp/provenance.json (pvpoke/pvpoke e02bde78, 2026-11-03).
+    // Regional forms translate (_ALOLA -> _alolan, _PALDEA -> _paldean); a few game
+    // forms spell differently in PvPoke (see specialFormSpeciesId). Every other mapped
+    // form is the game form lowercased, with a suffix from the closed allowlist in
+    // formSuffix; anything else stays JSON-only. Mega, primal and GMAX forms, and
+    // forms PvPoke does not distinguish (Shellos/Gastrodon east/west, Basculin
+    // stripes, Florges/Floette colours, Furfrou trims, Eiscue faces, Zarude Dada,
+    // Ursaluna Bloodmoon, Ogerpon masks, Terapagos, Greninja Ash, Calyrex Shadow
+    // Rider) have no mapping here.
     static boolean csvEligible(Entry e){
-        Object form=e.details[DETAIL_FIELDS.indexOf("form")];
-        return e.levelHalf>=2&&e.levelHalf<=200&&!e.name.startsWith("#")&&!speciesId(e.name).isEmpty()
-            &&(form==null||form.equals("")||form.equals("NORMAL")||((String)form).endsWith("_NORMAL"))
+        return e.levelHalf>=2&&e.levelHalf<=200&&!pvpokeSpeciesId(e).isEmpty()
             &&safeMove(e.fast)&&safeMove(e.charged1)&&safeMove(e.charged2);
     }
     private static boolean safeMove(String move){return move.isEmpty()||move.matches("[A-Z][A-Z0-9_]*");}
@@ -120,12 +127,137 @@ public final class PokemonDump {
         return plain.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
     }
 
+    /** The PvPoke speciesId for an entry, or "" when its form has no verified mapping. */
+    static String pvpokeSpeciesId(Entry e) {
+        String base = speciesId(e.name);
+        if (base.isEmpty() || e.name.startsWith("#")) return "";
+        Object form = e.details[DETAIL_FIELDS.indexOf("form")];
+        if (form == null || form.equals("")) return base;
+        String f = (String) form;
+        if (f.equals("NORMAL") || f.endsWith("_NORMAL")) return base;
+        String special = specialFormSpeciesId(f);
+        if (special != null) return special;
+        // The form is "<SPECIES>_<SUFFIX>"; the species prefix must match the name,
+        // so a form can never leak into another species' row.
+        String normalized = f.replace("_", "").toLowerCase(Locale.ROOT);
+        String baseKey = base.replace("_", "");
+        if (!normalized.startsWith(baseKey)) return "";
+        String suffix = normalized.substring(baseKey.length());
+        if (suffix.isEmpty()) return "";
+        // Basculin stripes and Florges/Floette colours have no distinct PvPoke entry
+        // (the gamemaster has only "basculin", "florges" and "floette"), so a colour
+        // suffix that is valid for another species must not map them.
+        if ((base.equals("basculin") || base.equals("florges") || base.equals("floette"))
+                && (suffix.equals("white") || suffix.equals("black"))) return "";
+        String pvpokeSuffix = formSuffix(suffix);
+        if (pvpokeSuffix == null) return "";
+        return base + "_" + pvpokeSuffix;
+    }
+
+    /** Game forms whose PvPoke spelling differs from the lowercased game form. */
+    private static String specialFormSpeciesId(String form) {
+        switch (form) {
+            case "MEWTWO_A":
+            case "MEWTWO_ARMORED": return "mewtwo_armored";
+            case "ZYGARDE_FIFTY_PERCENT": return "zygarde";
+            case "ZYGARDE_TEN_PERCENT": return "zygarde_10";
+            case "TAUROS_PALDEA_AQUA": return "tauros_aqua";
+            case "TAUROS_PALDEA_BLAZE": return "tauros_blaze";
+            case "TAUROS_PALDEA_COMBAT": return "tauros_combat";
+            default: return null;
+        }
+    }
+
+    /** Closed allowlist of form suffixes (game form lowercased, underscores removed)
+     * with a verified PvPoke speciesId. Anything not listed stays JSON-only. */
+    private static String formSuffix(String suffix) {
+        switch (suffix) {
+            case "alola": return "alolan";
+            case "galarian": return "galarian";
+            case "hisuian": return "hisuian";
+            case "paldea": return "paldean";
+            case "origin": return "origin";
+            case "altered": return "altered";
+            case "land": return "land";
+            case "sky": return "sky";
+            case "attack": return "attack";
+            case "defense": return "defense";
+            case "speed": return "speed";
+            case "heat": return "heat";
+            case "wash": return "wash";
+            case "frost": return "frost";
+            case "fan": return "fan";
+            case "mow": return "mow";
+            case "sunny": return "sunny";
+            case "rainy": return "rainy";
+            case "snowy": return "snowy";
+            case "plant": return "plant";
+            case "sandy": return "sandy";
+            case "trash": return "trash";
+            case "overcast": return "overcast";
+            case "standard": return "standard";
+            case "zen": return "zen";
+            case "galarianstandard": return "galarian_standard";
+            case "galarianzen": return "galarian_zen";
+            case "incarnate": return "incarnate";
+            case "therian": return "therian";
+            case "black": return "black";
+            case "white": return "white";
+            case "ordinary": return "ordinary";
+            case "resolute": return "resolute";
+            case "aria": return "aria";
+            case "pirouette": return "pirouette";
+            case "burn": return "burn";
+            case "chill": return "chill";
+            case "douse": return "douse";
+            case "shock": return "shock";
+            case "average": return "average";
+            case "small": return "small";
+            case "large": return "large";
+            case "super": return "super";
+            case "confined": return "confined";
+            case "unbound": return "unbound";
+            case "baile": return "baile";
+            case "pompom": return "pom_pom";
+            case "pau": return "pau";
+            case "sensu": return "sensu";
+            case "midday": return "midday";
+            case "midnight": return "midnight";
+            case "dusk": return "dusk";
+            case "solo": return "solo";
+            case "school": return "school";
+            case "meteor": return "meteor";
+            case "core": return "core";
+            case "disguised": return "disguised";
+            case "busted": return "busted";
+            case "duskmane": return "dusk_mane";
+            case "dawnwings": return "dawn_wings";
+            case "ultra": return "ultra";
+            case "complete": return "complete";
+            case "gulping": return "gulping";
+            case "gorging": return "gorging";
+            case "amped": return "amped";
+            case "lowkey": return "low_key";
+            case "male": return "male";
+            case "female": return "female";
+            case "fullbelly": return "full_belly";
+            case "hangry": return "hangry";
+            case "singlestrike": return "single_strike";
+            case "rapidstrike": return "rapid_strike";
+            case "icerider": return "ice_rider";
+            case "hero": return "hero";
+            case "crownedsword": return "crowned_sword";
+            case "crownedshield": return "crowned_shield";
+            default: return null;
+        }
+    }
+
     static String levelText(int levelHalf) {
         return levelHalf % 2 == 1 ? (levelHalf / 2) + ".5" : String.valueOf(levelHalf / 2);
     }
 
     static String pvpokeRow(Entry e) {
-        return speciesId(e.name) + (e.shadow ? "-shadow" : "")
+        return pvpokeSpeciesId(e) + (e.shadow ? "-shadow" : "")
             + "," + orNone(e.fast) + "," + orNone(e.charged1) + "," + orNone(e.charged2)
             + "," + levelText(e.levelHalf) + "," + e.atk + "," + e.def + "," + e.hp;
     }

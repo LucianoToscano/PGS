@@ -105,14 +105,21 @@ public final class PokemonDump {
     // Form-to-PvPoke mapping. JSON retains every form; CSV includes only forms whose
     // PvPoke speciesId was verified against the PvPoke gamemaster pinned by
     // pgs/native/schema/pvp/provenance.json (pvpoke/pvpoke e02bde78, 2026-11-03).
-    // Regional forms translate (_ALOLA -> _alolan, _PALDEA -> _paldean); a few game
-    // forms spell differently in PvPoke (see specialFormSpeciesId). Every other mapped
-    // form is the game form lowercased, with a suffix from the closed allowlist in
-    // formSuffix; anything else stays JSON-only. Mega, primal and GMAX forms, and
-    // forms PvPoke does not distinguish (Shellos/Gastrodon east/west, Basculin
-    // stripes, Florges/Floette colours, Furfrou trims, Eiscue faces, Zarude Dada,
-    // Ursaluna Bloodmoon, Ogerpon masks, Terapagos, Greninja Ash, Calyrex Shadow
-    // Rider) have no mapping here.
+    // The species is validated first, by Pokedex number and by name, before any
+    // special form or _NORMAL handling: a form whose species does not match the
+    // entry maps to nothing, so it can never leak into another species' row.
+    // A mapped form is the game form lowercased, with a suffix from the closed
+    // allowlist in formSuffix, and the resulting full speciesId must be in
+    // VERIFIED_FORM_IDS; a suffix that is valid for one species does not prove
+    // the id exists for this one (for example PIKACHU_ORIGIN would give
+    // pikachu_origin, which is not in the gamemaster). A few game forms spell
+    // differently in PvPoke (see specialFormSpeciesId). Mega, primal and GMAX
+    // forms, and forms PvPoke does not distinguish (Shellos/Gastrodon east/west,
+    // Basculin stripes, Florges/Floette colours, Furfrou trims, Zarude Dada,
+    // Ursaluna Bloodmoon, Ogerpon masks, Terapagos forms, Greninja Ash, Calyrex
+    // Shadow Rider) have no mapping here. Ogerpon and Terapagos base are also
+    // JSON-only: they exist in the pinned gamemaster (dex 1017 and 1024) with
+    // released false (see unreleasedBase).
     static boolean csvEligible(Entry e){
         return e.levelHalf>=2&&e.levelHalf<=200&&!pvpokeSpeciesId(e).isEmpty()
             &&safeMove(e.fast)&&safeMove(e.charged1)&&safeMove(e.charged2);
@@ -120,22 +127,99 @@ public final class PokemonDump {
     private static boolean safeMove(String move){return move.isEmpty()||move.matches("[A-Z][A-Z0-9_]*");}
     static int csvOmitted(List<Entry> rows){int n=0;for(Entry e:rows)if(!csvEligible(e))n++;return n;}
 
-    // Base species normalization only; the caller must check csvEligible before exporting.
+    // Base species normalization, matching PvPoke speciesIds: word separators in
+    // a name become underscores ("Mr. Mime" -> mr_mime, "Tapu Koko" -> tapu_koko,
+    // "Ho-Oh" -> ho_oh), apostrophes are dropped ("Farfetch'd" -> farfetchd) and
+    // accents fold to base letters. The female/male symbols keep their previous
+    // spelling (nidoranfemale), which is not a PvPoke speciesId and stays a
+    // known gap, out of scope here. The caller must check csvEligible before exporting.
     static String speciesId(String name) {
         String plain = name.replace("\u2640", "female").replace("\u2642", "male");
         plain = Normalizer.normalize(plain, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
-        return plain.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        plain = plain.replace("'", "");
+        return plain.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
     }
+
+    /** Full PvPoke speciesIds verified in the pinned gamemaster (pvpoke/pvpoke
+     * e02bde78, 2026-11-03), grouped by family: regional forms were checked
+     * family by family in the gamemaster's pokemon list, as were the
+     * incarnate/therian, origin/altered and other form families below. A
+     * candidate form id must be in this set to reach the CSV; anything else
+     * stays JSON-only. Base species (no form) are not listed here: their id
+     * comes from the name looked up by Pokedex number in entries(), except
+     * Ogerpon and Terapagos (see unreleasedBase). Special forms handled in
+     * specialFormSpeciesId (mewtwo_armored, zygarde, zygarde_10, tauros_*,
+     * mimikyu, eiscue_ice, eiscue_noice) are verified there instead. */
+    private static final Set<String> VERIFIED_FORM_IDS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+        // Alolan forms.
+        "rattata_alolan", "raticate_alolan", "raichu_alolan", "sandshrew_alolan",
+        "sandslash_alolan", "vulpix_alolan", "ninetales_alolan", "diglett_alolan",
+        "dugtrio_alolan", "meowth_alolan", "persian_alolan", "geodude_alolan",
+        "graveler_alolan", "golem_alolan", "grimer_alolan", "muk_alolan",
+        "exeggutor_alolan", "marowak_alolan",
+        // Galarian forms.
+        "meowth_galarian", "ponyta_galarian", "rapidash_galarian", "slowpoke_galarian",
+        "slowbro_galarian", "farfetchd_galarian", "weezing_galarian", "mr_mime_galarian",
+        "articuno_galarian", "zapdos_galarian", "moltres_galarian", "slowking_galarian",
+        "corsola_galarian", "zigzagoon_galarian", "linoone_galarian", "darumaka_galarian",
+        "darmanitan_galarian_standard", "darmanitan_galarian_zen", "yamask_galarian",
+        "stunfisk_galarian",
+        // Hisuian forms.
+        "growlithe_hisuian", "arcanine_hisuian", "voltorb_hisuian", "electrode_hisuian",
+        "typhlosion_hisuian", "qwilfish_hisuian", "sneasel_hisuian", "samurott_hisuian",
+        "lilligant_hisuian", "zorua_hisuian", "zoroark_hisuian", "braviary_hisuian",
+        "sliggoo_hisuian", "goodra_hisuian", "avalugg_hisuian", "decidueye_hisuian",
+        // Paldean forms.
+        "wooper_paldean",
+        // Origin / altered forms.
+        "dialga_origin", "palkia_origin", "giratina_origin", "giratina_altered",
+        // Incarnate / therian forms.
+        "tornadus_incarnate", "tornadus_therian", "thundurus_incarnate", "thundurus_therian",
+        "landorus_incarnate", "landorus_therian", "enamorus_incarnate", "enamorus_therian",
+        // Deoxys, Rotom, Castform, Wormadam, Cherrim, Darmanitan, Shaymin.
+        "deoxys_attack", "deoxys_defense", "deoxys_speed",
+        "rotom_heat", "rotom_wash", "rotom_frost", "rotom_fan", "rotom_mow",
+        "castform_sunny", "castform_rainy", "castform_snowy",
+        "wormadam_plant", "wormadam_sandy", "wormadam_trash",
+        "cherrim_overcast", "cherrim_sunny",
+        "darmanitan_standard", "darmanitan_zen",
+        "shaymin_land", "shaymin_sky",
+        // Kyurem, Keldeo, Meloetta, Genesect.
+        "kyurem_black", "kyurem_white", "keldeo_ordinary", "keldeo_resolute",
+        "meloetta_aria", "meloetta_pirouette",
+        "genesect_burn", "genesect_chill", "genesect_douse", "genesect_shock",
+        // Pumpkaboo / Gourgeist, Hoopa, Oricorio, Lycanroc, Wishiwashi, Minior.
+        "pumpkaboo_average", "pumpkaboo_small", "pumpkaboo_large", "pumpkaboo_super",
+        "gourgeist_average", "gourgeist_small", "gourgeist_large", "gourgeist_super",
+        "hoopa_confined", "hoopa_unbound",
+        "oricorio_baile", "oricorio_pom_pom", "oricorio_pau", "oricorio_sensu",
+        "lycanroc_midday", "lycanroc_midnight", "lycanroc_dusk",
+        "wishiwashi_solo", "wishiwashi_school", "minior_meteor", "minior_core",
+        // Mimikyu (busted), Necrozma, Zygarde (complete), Cramorant, Toxtricity,
+        // Indeedee, Morpeko, Urshifu, Calyrex, Zacian, Zamazenta.
+        "mimikyu_busted",
+        "necrozma_dusk_mane", "necrozma_dawn_wings", "necrozma_ultra",
+        "zygarde_complete", "cramorant_gulping", "cramorant_gorging",
+        "toxtricity_amped", "toxtricity_low_key",
+        "indeedee_male", "indeedee_female", "morpeko_full_belly", "morpeko_hangry",
+        "urshifu_single_strike", "urshifu_rapid_strike", "calyrex_ice_rider",
+        "zacian_hero", "zacian_crowned_sword", "zamazenta_hero", "zamazenta_crowned_shield"
+    )));
 
     /** The PvPoke speciesId for an entry, or "" when its form has no verified mapping. */
     static String pvpokeSpeciesId(Entry e) {
         String base = speciesId(e.name);
         if (base.isEmpty() || e.name.startsWith("#")) return "";
         Object form = e.details[DETAIL_FIELDS.indexOf("form")];
-        if (form == null || form.equals("")) return base;
+        if (form == null || form.equals("")) return unreleasedBase(base);
         String f = (String) form;
-        if (f.equals("NORMAL") || f.endsWith("_NORMAL")) return base;
-        String special = specialFormSpeciesId(f);
+        if (f.equals("NORMAL")) return unreleasedBase(base);
+        if (f.endsWith("_NORMAL")) {
+            // The species named by the form must be this entry's species.
+            if (!speciesId(f.substring(0, f.length() - "_NORMAL".length())).equals(base)) return "";
+            return unreleasedBase(base);
+        }
+        String special = specialFormSpeciesId(f, e.dex, base);
         if (special != null) return special;
         // The form is "<SPECIES>_<SUFFIX>"; the species prefix must match the name,
         // so a form can never leak into another species' row.
@@ -151,19 +235,42 @@ public final class PokemonDump {
                 && (suffix.equals("white") || suffix.equals("black"))) return "";
         String pvpokeSuffix = formSuffix(suffix);
         if (pvpokeSuffix == null) return "";
-        return base + "_" + pvpokeSuffix;
+        String candidate = base + "_" + pvpokeSuffix;
+        // Full-id validation: the candidate must be a speciesId in the pinned
+        // gamemaster (see VERIFIED_FORM_IDS). A suffix that is valid for one
+        // species does not prove the id exists for this one.
+        return VERIFIED_FORM_IDS.contains(candidate) ? candidate : "";
     }
 
-    /** Game forms whose PvPoke spelling differs from the lowercased game form. */
-    private static String specialFormSpeciesId(String form) {
+    /** Base species that exist in the pinned gamemaster with released false and
+     * therefore stay JSON-only for now: Ogerpon (dex 1017) and Terapagos (dex
+     * 1024). Anything else returns the base id unchanged. */
+    private static String unreleasedBase(String base) {
+        return ("ogerpon".equals(base) || "terapagos".equals(base)) ? "" : base;
+    }
+
+    /** Game forms whose PvPoke spelling differs from the lowercased game form.
+     * Every special is gated on the entry's Pokedex number and base species id,
+     * so the same form value on another species maps to nothing. Mimikyu's
+     * disguised form is PvPoke's base "mimikyu" (there is no mimikyu_disguised
+     * in the gamemaster). Eiscue's native faces are EISCUE_ICE_FACE and
+     * EISCUE_NOICE_FACE, mapped to the gamemaster's eiscue_ice and eiscue_noice
+     * (dex 875). Note the pinned gamemaster lists eiscue_ice and eiscue_noice
+     * with released false; they are mapped here because the audit verified
+     * they exist in the gamemaster, and the flag is called out in the PR
+     * description for the auditor to confirm. */
+    private static String specialFormSpeciesId(String form, int dex, String base) {
         switch (form) {
             case "MEWTWO_A":
-            case "MEWTWO_ARMORED": return "mewtwo_armored";
-            case "ZYGARDE_FIFTY_PERCENT": return "zygarde";
-            case "ZYGARDE_TEN_PERCENT": return "zygarde_10";
-            case "TAUROS_PALDEA_AQUA": return "tauros_aqua";
-            case "TAUROS_PALDEA_BLAZE": return "tauros_blaze";
-            case "TAUROS_PALDEA_COMBAT": return "tauros_combat";
+            case "MEWTWO_ARMORED": return dex == 150 && "mewtwo".equals(base) ? "mewtwo_armored" : null;
+            case "ZYGARDE_FIFTY_PERCENT": return dex == 718 && "zygarde".equals(base) ? "zygarde" : null;
+            case "ZYGARDE_TEN_PERCENT": return dex == 718 && "zygarde".equals(base) ? "zygarde_10" : null;
+            case "TAUROS_PALDEA_AQUA": return dex == 128 && "tauros".equals(base) ? "tauros_aqua" : null;
+            case "TAUROS_PALDEA_BLAZE": return dex == 128 && "tauros".equals(base) ? "tauros_blaze" : null;
+            case "TAUROS_PALDEA_COMBAT": return dex == 128 && "tauros".equals(base) ? "tauros_combat" : null;
+            case "MIMIKYU_DISGUISED": return dex == 778 && "mimikyu".equals(base) ? "mimikyu" : null;
+            case "EISCUE_ICE_FACE": return dex == 875 && "eiscue".equals(base) ? "eiscue_ice" : null;
+            case "EISCUE_NOICE_FACE": return dex == 875 && "eiscue".equals(base) ? "eiscue_noice" : null;
             default: return null;
         }
     }

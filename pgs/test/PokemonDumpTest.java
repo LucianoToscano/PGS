@@ -45,14 +45,18 @@ public final class PokemonDumpTest {
     }
 
     private static void formats() {
-        expect("mrmime".equals(PokemonDump.speciesId("Mr. Mime")), "Mr. Mime becomes mrmime");
+        expect("mr_mime".equals(PokemonDump.speciesId("Mr. Mime")), "Mr. Mime becomes mr_mime");
+        expect("tapu_koko".equals(PokemonDump.speciesId("Tapu Koko")), "a space becomes an underscore");
+        expect("ho_oh".equals(PokemonDump.speciesId("Ho-Oh")), "a hyphen becomes an underscore");
+        expect("porygon_z".equals(PokemonDump.speciesId("Porygon-Z")), "Porygon-Z becomes porygon_z");
+        expect("mime_jr".equals(PokemonDump.speciesId("Mime Jr.")), "Mime Jr. becomes mime_jr");
         expect("flabebe".equals(PokemonDump.speciesId("Flab\u00e9b\u00e9")), "accents fold to base letters");
         expect("nidoranfemale".equals(PokemonDump.speciesId("Nidoran\u2640")), "female symbol becomes female");
         expect("farfetchd".equals(PokemonDump.speciesId("Farfetch'd")), "punctuation is dropped");
         expect("40.5".equals(PokemonDump.levelText(81)) && "40".equals(PokemonDump.levelText(80)), "half level renders as .5");
 
         PokemonDump.Entry shadow = entry(122, "Mr. Mime", true, 1500, 81, 15, 14, 13, "CONFUSION_FAST", "PSYSTRIKE", "");
-        expect("mrmime-shadow,CONFUSION_FAST,PSYSTRIKE,none,40.5,15,14,13".equals(PokemonDump.pvpokeRow(shadow)),
+        expect("mr_mime-shadow,CONFUSION_FAST,PSYSTRIKE,none,40.5,15,14,13".equals(PokemonDump.pvpokeRow(shadow)),
             "shadow suffix and a missing charged move becomes none");
 
         PokemonDump.Entry high = entry(6, "Charizard", false, 2000, 60, 10, 10, 10, "FIRE_SPIN", "BLAST_BURN", "FIRE_BLAST");
@@ -131,6 +135,11 @@ public final class PokemonDumpTest {
         expect("zygarde".equals(PokemonDump.pvpokeSpeciesId(formEntry(718, "Zygarde", "ZYGARDE_FIFTY_PERCENT"))), "50% Zygarde maps to zygarde");
         expect("zygarde_10".equals(PokemonDump.pvpokeSpeciesId(formEntry(718, "Zygarde", "ZYGARDE_TEN_PERCENT"))), "10% Zygarde maps to zygarde_10");
         expect("tauros_aqua".equals(PokemonDump.pvpokeSpeciesId(formEntry(128, "Tauros", "TAUROS_PALDEA_AQUA"))), "Paldean Aqua Tauros maps to tauros_aqua");
+        expect("mimikyu".equals(PokemonDump.pvpokeSpeciesId(formEntry(778, "Mimikyu", "MIMIKYU_DISGUISED"))), "Disguised Mimikyu is PvPoke's base mimikyu");
+        expect("mr_mime".equals(PokemonDump.pvpokeSpeciesId(formEntry(122, "Mr. Mime", null))), "Mr. Mime base maps to mr_mime");
+        expect("mr_mime_galarian".equals(PokemonDump.pvpokeSpeciesId(formEntry(122, "Mr. Mime", "MR_MIME_GALARIAN"))), "Galarian Mr. Mime maps to mr_mime_galarian");
+        expect("eiscue_ice".equals(PokemonDump.pvpokeSpeciesId(formEntry(875, "Eiscue", "EISCUE_ICE_FACE"))), "Eiscue Ice Face maps to eiscue_ice");
+        expect("eiscue_noice".equals(PokemonDump.pvpokeSpeciesId(formEntry(875, "Eiscue", "EISCUE_NOICE_FACE"))), "Eiscue Noice Face maps to eiscue_noice");
 
         // Base forms still map to the base species.
         expect("raichu".equals(PokemonDump.pvpokeSpeciesId(formEntry(26, "Raichu", "RAICHU_NORMAL"))), "a _NORMAL form is the base species");
@@ -143,10 +152,41 @@ public final class PokemonDumpTest {
         expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(550, "Basculin", "BASCULIN_WHITE"))), "Basculin White has no distinct PvPoke entry");
         expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(671, "Florges", "FLORGES_RED"))), "Florges colours have no distinct PvPoke entry");
         expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(676, "Furfrou", "FURFROU_DANDY"))), "Furfrou trims have no distinct PvPoke entry");
-        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(875, "Eiscue", "EISCUE_NOICE_FACE"))), "Eiscue faces have no distinct PvPoke entry");
         expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(893, "Zarude", "ZARUDE_DADA"))), "Zarude Dada has no distinct PvPoke entry");
         expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(898, "Calyrex", "CALYREX_SHADOW_RIDER"))), "Calyrex Shadow Rider was not found in the gamemaster");
         expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(899, "Ursaluna", "URSALUNA_BLOODMOON"))), "Ursaluna Bloodmoon was not found in the gamemaster");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(658, "Greninja", "GRENINJA_ASH"))), "Ash Greninja was not found in the gamemaster");
+
+        // Ogerpon and Terapagos base exist in the pinned gamemaster with released
+        // false, so they stay JSON-only for now (see unreleasedBase).
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(1017, "Ogerpon", null))), "Ogerpon base is not released in the gamemaster");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(1017, "Ogerpon", "OGERPON_NORMAL"))), "Ogerpon _NORMAL is not released in the gamemaster");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(1017, "Ogerpon", "OGERPON_WELLSPRING_MASK"))), "Ogerpon masks have no mapping");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(1024, "Terapagos", null))), "Terapagos base is not released in the gamemaster");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(1024, "Terapagos", "TERAPAGOS_STELLAR"))), "Terapagos Stellar has no mapping");
+
+        // Negative tests: a form must never leak into another species' row.
+        // Special forms are gated on Pokedex number and species id.
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "MEWTWO_A"))), "Pikachu with MEWTWO_A maps to nothing");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "MEWTWO_ARMORED"))), "Pikachu with MEWTWO_ARMORED maps to nothing");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(26, "Raichu", "MEWTWO_A"))), "Raichu with MEWTWO_A maps to nothing");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(26, "Raichu", "ZYGARDE_TEN_PERCENT"))), "Raichu with ZYGARDE_TEN_PERCENT maps to nothing");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(718, "Zygarde", "MEWTWO_A"))), "Zygarde with MEWTWO_A maps to nothing");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(128, "Tauros", "ZYGARDE_FIFTY_PERCENT"))), "Tauros with ZYGARDE_FIFTY_PERCENT maps to nothing");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "MIMIKYU_DISGUISED"))), "Pikachu with MIMIKYU_DISGUISED maps to nothing");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "EISCUE_ICE_FACE"))), "Pikachu with EISCUE_ICE_FACE maps to nothing");
+        // _NORMAL must name this entry's species.
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "RAICHU_NORMAL"))), "Pikachu with RAICHU_NORMAL maps to nothing");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(26, "Raichu", "PIKACHU_NORMAL"))), "Raichu with PIKACHU_NORMAL maps to nothing");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "MEWTWO_NORMAL"))), "Pikachu with MEWTWO_NORMAL maps to nothing");
+        // A suffix that is valid for one species does not prove the full id exists.
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "PIKACHU_ORIGIN"))), "pikachu_origin is not in the gamemaster");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(6, "Charizard", "CHARIZARD_ORIGIN"))), "charizard_origin is not in the gamemaster");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "PIKACHU_ALOLA"))), "pikachu_alolan is not in the gamemaster");
+        // GMAX forms have no mapping.
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(6, "Charizard", "CHARIZARD_GMAX"))), "a GMAX form has no mapping");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "PIKACHU_GMAX"))), "a GMAX form has no mapping");
+        expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "GMAX"))), "a bare GMAX form has no mapping");
 
         // A form that does not match the name never leaks into another species' row.
         expect("".equals(PokemonDump.pvpokeSpeciesId(formEntry(25, "Pikachu", "RAICHU_ALOLA"))), "a form that does not match the name maps to nothing");

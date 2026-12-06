@@ -8,7 +8,7 @@ public final class SmartCatchPreferences {
     private boolean enabled, premium=true, premiumIv=true, curve=true, spinGyms, autoBall, shinyOnly, backgroundOnly;
     private int ball=1, berry, highCp=1500, highLevel=30, grade=3, autoBallTarget=75, variety, speed;
     private String candySpecies="",catchSpecies="";
-    private static final int[] BERRIES={0,701,703,705,706,708};
+    private String standardBerries = "";
 
     private static int number(Properties p,String key,int fallback,int min,int max){
         try{int n=Integer.parseInt(p.getProperty("smartCatch"+key,""));return n>=min&&n<=max?n:fallback;}
@@ -17,7 +17,6 @@ public final class SmartCatchPreferences {
     private static boolean flag(Properties p,String key,boolean fallback){
         String s=p.getProperty("smartCatch"+key);return "true".equals(s)?true:"false".equals(s)?false:fallback;
     }
-    private static boolean validBerry(int id){for(int n:BERRIES)if(n==id)return true;return false;}
     public static String normalizeSpecies(String value){
         if(value==null||value.length()>10000)throw new IllegalArgumentException("Enter at most 200 species IDs.");
         if(value.trim().isEmpty())return "";
@@ -36,7 +35,13 @@ public final class SmartCatchPreferences {
     }
     public synchronized void read(Properties p){
         enabled=flag(p,"Enabled",false);ball=number(p,"Ball",1,1,3);
-        berry=number(p,"Berry",0,0,708);if(!validBerry(berry))berry=0;
+        berry=number(p,"Berry",0,0,708);if(!BerryPriority.validId(berry))berry=0;
+        standardBerries = berry == 0 ? "" : String.valueOf(berry);
+        String ordered = p.getProperty("smartCatchBerries");
+        if (ordered != null) {
+            try { setStandardBerries(ordered); }
+            catch (IllegalArgumentException invalid) { /* keep the legacy single choice */ }
+        }
         premium=flag(p,"Premium",true);highCp=number(p,"HighCp",1500,0,10000);
         // Before the split, Premium controlled both. Preserve enabled AND disabled legacy accounts.
         premiumIv=flag(p,"PremiumIv",premium);
@@ -51,6 +56,8 @@ public final class SmartCatchPreferences {
     public synchronized void write(Properties p){
         p.setProperty("smartCatchEnabled",String.valueOf(enabled));p.setProperty("smartCatchBall",String.valueOf(ball));
         p.setProperty("smartCatchBerry",String.valueOf(berry));p.setProperty("smartCatchPremium",String.valueOf(premium));
+        if (standardBerries.contains(",")) p.setProperty("smartCatchBerries", standardBerries);
+        else p.remove("smartCatchBerries");
         p.setProperty("smartCatchPremiumIv",String.valueOf(premiumIv));
         p.setProperty("smartCatchHighCp",String.valueOf(highCp));p.setProperty("smartCatchHighLevel",String.valueOf(highLevel));
         p.setProperty("smartCatchGrade",String.valueOf(grade));p.setProperty("smartCatchVariety",String.valueOf(variety));p.setProperty("smartCatchSpeed",String.valueOf(speed));p.setProperty("smartCatchCurve",String.valueOf(curve));
@@ -64,7 +71,8 @@ public final class SmartCatchPreferences {
     public synchronized String config(){
         // Version 2 adds auto ball and its target before the species list; version 3 appends the
         // catch-only species list (empty catches every species); version 4 appends throw variety.
-        return "4;"+(enabled?1:0)+";"+ball+";"+berry+";"+(premium?1:0)+";"+highCp+";"+highLevel+";"+grade+";"+(curve?1:0)+";"+(autoBall?1:0)+";"+autoBallTarget+";"+candySpecies+";"+catchSpecies+";"+variety;
+        boolean ordered = standardBerries.contains(",");
+        return (ordered ? "10;" : "4;")+(enabled?1:0)+";"+ball+";"+(ordered ? standardBerries : String.valueOf(berry))+";"+(premium?1:0)+";"+highCp+";"+highLevel+";"+grade+";"+(curve?1:0)+";"+(autoBall?1:0)+";"+autoBallTarget+";"+candySpecies+";"+catchSpecies+";"+variety;
     }
     public static boolean matchesSpecies(int id,String name,String query){
         String q=query==null?"":query.trim().toLowerCase(java.util.Locale.US);
@@ -80,6 +88,12 @@ public final class SmartCatchPreferences {
     public synchronized int autoBallTarget(){return autoBallTarget;}
     public synchronized int ball(){return ball;}
     public synchronized int berry(){return berry;}
+    public synchronized String standardBerries(){return standardBerries;}
+    private void setStandardBerries(String value) {
+        int[] ids = BerryPriority.parse(value);
+        standardBerries = value;
+        berry = ids.length == 0 ? 0 : ids[0];
+    }
     public synchronized int highCp(){return highCp;}
     public synchronized int highLevel(){return highLevel;}
     public synchronized int grade(){return grade;}
@@ -96,7 +110,10 @@ public final class SmartCatchPreferences {
     /** Validates a complete prospective snapshot before replacing any state. */
     public synchronized void set(String suffix,String value){
         if(suffix==null||value==null)throw new IllegalArgumentException("Setting key and value are required.");
-        Properties p=new Properties();write(p);p.setProperty("smartCatch"+suffix,value);
+        if ("Berries".equals(suffix)) { setStandardBerries(value); return; }
+        Properties p=new Properties();write(p);
+        if ("Berry".equals(suffix)) p.remove("smartCatchBerries");
+        p.setProperty("smartCatch"+suffix,value);
         SmartCatchPreferences candidate=new SmartCatchPreferences();candidate.read(p);
         Properties normalized=new Properties();candidate.write(normalized);
         boolean species="CandySpecies".equals(suffix)||"CatchSpecies".equals(suffix);

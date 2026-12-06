@@ -20,7 +20,7 @@ final class AccountsDialog {
         LinearLayout globalRow=new LinearLayout(ui);globalRow.setOrientation(0);globalRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView globalLabel=new TextView(ui);globalLabel.setText(I18n.t("Global settings"));globalLabel.setTextSize(16);globalRow.addView(globalLabel,new LinearLayout.LayoutParams(0,-2,1));
         Switch global=new Switch(ui);global.setContentDescription(I18n.t("Global settings"));global.setChecked(AccountProfiles.globalSettings());globalRow.addView(global);body.addView(globalRow);
-        TextView globalNote=new TextView(ui);globalNote.setText(I18n.t("Every account uses the main account's settings. Each account's own settings come back when this is off."));
+        TextView globalNote=new TextView(ui);globalNote.setText(I18n.t("Every account uses the main account’s settings and favorites. Turn this off to use each account’s own lists."));
         globalNote.setPadding(0,0,0,pad/2);body.addView(globalNote);
         CheckBox syncLocation=new CheckBox(ui);syncLocation.setText(I18n.t("Sync location across accounts"));
         syncLocation.setContentDescription(I18n.t("Sync location across accounts"));syncLocation.setChecked(AccountProfiles.globalLocation());
@@ -131,8 +131,8 @@ final class AccountsDialog {
     private static String deleteSharedNote(String id,String currentName){
         boolean settings=AccountProfiles.deleteTakesSettings(id),location=AccountProfiles.deleteTakesLocation(id);
         if(!settings&&!location)return "";
-        String what=settings&&location?I18n.t("global settings and synced location"):settings?I18n.t("global settings"):I18n.t("synced location");
-        String own=settings&&location?I18n.t("saved settings and location"):settings?I18n.t("saved settings"):I18n.t("saved location");
+        String what=settings&&location?I18n.t("global settings, favorites and synced location"):settings?I18n.t("global settings and favorites"):I18n.t("synced location");
+        String own=settings&&location?I18n.t("saved settings, favorites and location"):settings?I18n.t("saved settings and favorites"):I18n.t("saved location");
         return "\n\n"+I18n.format("%1$s becomes the main account and keeps the %2$s in use now, replacing its own %3$s.",currentName,what,own);
     }
     /** Saves the global-settings/location choice, asking first when it means restarting with other files. */

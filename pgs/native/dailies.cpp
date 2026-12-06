@@ -776,7 +776,7 @@ void leader_step(){
    check_permission();call(s.get(),"PressChallenge");session.last_tap=now;session.seen+="challenge ";return;
   }
   if(Root w=live(cls("Niantic.Holoholo.Combat.PokemonPartyState","CombatPokemonPartyWidget"))){
-   if(session.submits>=3){if(now-session.last_tap>15000)finish("error","The battle party could not start; heal or revive your Pokémon");return;}
+   if(session.submits>=3){if(training_party_timed_out(now-session.last_tap))finish("error","The battle party could not start; heal or revive your Pokémon");return;}
    check_permission();call(w.get(),"SubmitButtonPressed");++session.submits;session.last_tap=now;session.seen+="party ";return;
   }
   if((!session.league_ms||now-session.league_ms>6000)&&live(cls("Niantic.Holoholo.Combat.LeagueState","CombatLeagueWidget"))){

@@ -92,6 +92,20 @@ inline int pick_mega(const std::vector<Mega> &all){
 }
 
 // Prefer the highest offered training league; never retry an already pressed candidate.
+// During training the resolution screen only needs to be polled once per second.
+inline bool training_party_timed_out(uint64_t elapsed_ms) { return elapsed_ms > 45000; }
+
+struct TrainingResultPoll {
+    uint64_t last_ms = 0;
+    bool sampled = false;
+    bool due(uint64_t now) {
+        if (sampled && now >= last_ms && now - last_ms < 1000) return false;
+        last_ms = now;
+        sampled = true;
+        return true;
+    }
+};
+
 struct TrainingLeague {std::string name;bool locked=false,interactable=true,tried=false;};
 inline int training_league_rank(std::string label){
  for(char &c:label)if(c>='A'&&c<='Z')c=char(c+32);

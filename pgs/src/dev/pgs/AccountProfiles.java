@@ -137,8 +137,10 @@ final class AccountProfiles {
             }catch(Exception error){main.post(()->{switching=false;message="Could not save the global settings choice";diag("account-settings","save failed");});}
         });
     }
+    /** Favorites live under the main account's scope while global settings are on. */
+    static final String FAVORITES_SCOPE="pgs-saved-places-v1";
     static SharedPreferences preferences(Context context,String scope){
-        SharedPreferences prefs=context.getSharedPreferences(store==null?scope:store.preferenceName(startupId,scope),Context.MODE_PRIVATE);
+        SharedPreferences prefs=context.getSharedPreferences(store==null?scope:store.activePreferenceName(startupId,scope),Context.MODE_PRIVATE);
         openPreferences.add(prefs);return prefs;
     }
     private static void flush() throws IOException {
@@ -250,12 +252,21 @@ final class AccountProfiles {
         final boolean takeSettings=deleteTakesSettings(id),takeLocation=deleteTakesLocation(id);
         io.execute(()->{
             byte[] previousSettings=null,previousLocation=null;boolean movedSettings=false,movedLocation=false;
+            SharedPreferences favoritesDestination=null;
+            java.util.Map<String,?> previousPlaces=null;
             try{
                 // The current account becomes main (store.remove), so it keeps the shared settings/location in use now.
                 if(takeSettings){
                     File own=store.dataFile(startupId,SETTINGS_FILE);
                     previousSettings=own.isFile()?java.nio.file.Files.readAllBytes(own.toPath()):null;
                     Control.retargetSettings(own);movedSettings=true;
+                    // Favorites follow the shared settings: the deleted main account's list moves to the new main.
+                    synchronized (SavedPlaces.LOCK) {
+                        SharedPreferences source=context.getSharedPreferences(store.preferenceName(id,FAVORITES_SCOPE),Context.MODE_PRIVATE);
+                        favoritesDestination=context.getSharedPreferences(store.preferenceName(startupId,FAVORITES_SCOPE),Context.MODE_PRIVATE);
+                        previousPlaces=favoritesDestination.getAll();
+                        writePlaces(favoritesDestination,source.getAll());
+                    }
                 }
                 if(takeLocation){
                     File own=store.dataFile(startupId,LOCATION_FILE);
@@ -267,11 +278,24 @@ final class AccountProfiles {
                 main.post(()->{deleting=false;message=store.selected().label;diag("account-command","account removed"+(kept?"; current account is main with shared data in use":""));removed.run();});
             }
             catch(Exception error){
+                if(previousPlaces!=null){
+                    try{synchronized (SavedPlaces.LOCK) { writePlaces(favoritesDestination,previousPlaces); }}
+                    catch(Exception failed){diag("account-settings","could not restore favorites after a failed deletion");}
+                }
                 if(movedLocation)restoreLocation(id,previousLocation);
                 if(movedSettings)restoreSettings(id,previousSettings);
                 main.post(()->{deleting=false;message="Could not finish deleting the account. Please retry.";diag("account-command","account delete failed");});
             }
         });
+    }
+    private static void writePlaces(SharedPreferences destination, java.util.Map<String,?> source) throws IOException {
+        SharedPreferences.Editor edit=destination.edit();
+        for(String key:new String[]{"places","recovered-from"}){
+            Object value=source.get(key);
+            if(value!=null && !(value instanceof String))throw new IOException("Invalid saved places");
+            edit.putString(key,(String)value);  // null removes a previous list, including an empty source
+        }
+        if(!edit.commit())throw new IOException("Favorites save did not finish");
     }
     // A failed delete leaves the main account in place: point settings/location back at it and put back
     // this account's own files as they were.

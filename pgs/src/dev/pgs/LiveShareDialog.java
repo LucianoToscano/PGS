@@ -60,35 +60,42 @@ final class LiveShareDialog {
     static String summary(){return tr("PGS live map: virtual position and catches. Turn off at any time.","Mapa ao vivo PGS: posição virtual e capturas. Desative a qualquer momento.");}
 
     private static String disclosure(){
-        return tr("Virtual position, activity and confirmed captures go to the PGS server while virtual mode is active. The operator can view these data and your optional nickname associated with a random installation ID; infrastructure may see your IP. Verified encounter coordinates may accompany captures only with position permission. No physical GPS, game account or credentials. Position expires in 120 seconds and captures in 7 days. Stop sharing or delete data at any time. Recovery backups may retain deleted data for 7–30 days.",
-            "Posição virtual, atividade e capturas confirmadas vão ao servidor PGS enquanto o modo virtual estiver ativo. O operador pode ver esses dados e seu apelido opcional associado a um ID aleatório; a infraestrutura pode ver seu IP. Coordenadas verificadas do encontro podem acompanhar capturas somente com autorização de posição. Sem GPS físico, conta ou credenciais do jogo. Posição expira em 120 segundos e capturas em 7 dias. Desative ou exclua os dados a qualquer momento. Backups de recuperação podem mantê-los por 7–30 dias.");
+        return tr("Virtual position, activity and confirmed captures go to the PGS server while virtual mode is active. The operator can view these data and your optional nickname associated with a random installation ID; infrastructure may see your IP. Verified encounter coordinates may accompany captures only with position permission. Wild encounters are shared only if you turn them on below; they stay off unless you opt in, and a caught encounter is shown once, as the catch. No physical GPS, game account or credentials. Position expires in 120 seconds and captures and encounters in 7 days. Stop sharing or delete data at any time. Recovery backups may retain deleted data for 7–30 days.",
+            "Posição virtual, atividade e capturas confirmadas vão ao servidor PGS enquanto o modo virtual estiver ativo. O operador pode ver esses dados e seu apelido opcional associado a um ID aleatório; a infraestrutura pode ver seu IP. Coordenadas verificadas do encontro podem acompanhar capturas somente com autorização de posição. Encontros selvagens só são compartilhados se você ativar abaixo; ficam desligados salvo opção explícita, e um encontro capturado aparece uma vez, como captura. Sem GPS físico, conta ou credenciais do jogo. Posição expira em 120 segundos e capturas e encontros em 7 dias. Desative ou exclua os dados a qualquer momento. Backups de recuperação podem mantê-los por 7–30 dias.");
     }
 
     private static final class Choice {
-        final boolean enabled, noticed, position, catches;
+        final boolean enabled, noticed, position, catches, encounters;
         final String name;
-        Choice(boolean enabled,boolean noticed,boolean position,boolean catches,String name){
-            this.enabled=enabled;this.noticed=noticed;this.position=position;this.catches=catches;this.name=name;
+        Choice(boolean enabled,boolean noticed,boolean position,boolean catches,boolean encounters,String name){
+            this.enabled=enabled;this.noticed=noticed;this.position=position;this.catches=catches;this.encounters=encounters;this.name=name;
         }
         JSONObject json() throws Exception{return new JSONObject().put("enabled",enabled).put("noticed",noticed)
-            .put("position",position).put("catches",catches).put("name",name);}
+            .put("position",position).put("catches",catches).put("encounters",encounters).put("name",name);}
     }
 
     private static final class Pair {
         final String secret,alias;
-        final boolean position,catches,automatic,deleting;
+        final boolean position,catches,automatic,deleting,encounters;
+        final int consentVersion;
         Pair(String secret,boolean position,boolean catches,boolean automatic,boolean deleting){
-            this(secret,position,catches,automatic,deleting,"");
+            this(secret,position,catches,automatic,deleting,"",false,1);
         }
         Pair(String secret,boolean position,boolean catches,boolean automatic,boolean deleting,String alias){
+            this(secret,position,catches,automatic,deleting,alias,false,1);
+        }
+        Pair(String secret,boolean position,boolean catches,boolean automatic,boolean deleting,String alias,boolean encounters,int consentVersion){
             this.secret=secret;this.alias=alias;this.position=position&&!deleting;this.catches=catches&&!deleting;
             this.automatic=automatic&&this.position;this.deleting=deleting;
+            this.encounters=encounters&&!deleting;this.consentVersion=consentVersion;
         }
-        Pair stopPosition(){return new Pair(secret,false,catches,false,deleting,alias);}
-        Pair stopCatches(){return new Pair(secret,position,false,automatic,deleting,alias);}
-        Pair delete(){return new Pair(secret,false,false,false,true,alias);}
+        Pair stopPosition(){return new Pair(secret,false,catches,false,deleting,alias,encounters,consentVersion);}
+        Pair stopCatches(){return new Pair(secret,position,false,automatic,deleting,alias,encounters,consentVersion);}
+        Pair stopEncounters(){return new Pair(secret,position,catches,automatic,deleting,alias,false,consentVersion);}
+        Pair delete(){return new Pair(secret,false,false,false,true,alias,false,consentVersion);}
         JSONObject json() throws Exception{return new JSONObject().put("secret",secret).put("alias",alias).put("position",position)
-            .put("catches",catches).put("automatic",automatic).put("deleting",deleting);}
+            .put("catches",catches).put("automatic",automatic).put("deleting",deleting)
+            .put("encounters",encounters).put("consent_version",consentVersion);}
     }
     private static AtomicFile file(Context c,String name){return new AtomicFile(new File(c.getNoBackupFilesDir(),name));}
     private static AtomicFile credential(Context c){return file(c,"live-share-installation");}
@@ -108,7 +115,8 @@ final class LiveShareDialog {
                     JSONObject o=new JSONObject(raw);String secret=o.getString("secret");
                     if(!secret.matches("[a-f0-9]{64}"))throw new IOException();
                     cached=new Pair(secret,o.getBoolean("position"),o.getBoolean("catches"),
-                        o.optBoolean("automatic",false),o.optBoolean("deleting",false),o.optString("alias",""));
+                        o.optBoolean("automatic",false),o.optBoolean("deleting",false),o.optString("alias",""),
+                        o.optBoolean("encounters",false),o.optInt("consent_version",1));
                 }
             }catch(FileNotFoundException missing){cached=null;}
             loaded=true;if(cached!=null)displayName=cached.alias;return cached;
@@ -128,14 +136,15 @@ final class LiveShareDialog {
             try{
                 JSONObject o=new JSONObject(new String(preferences(c).readFully(),StandardCharsets.UTF_8));
                 next=new Choice(o.getBoolean("enabled"),o.getBoolean("noticed"),o.getBoolean("position"),
-                    o.getBoolean("catches"),o.optString("name",""));
+                    o.getBoolean("catches"),o.optBoolean("encounters",false),o.optString("name",""));
             }catch(FileNotFoundException missing){
                 Pair p=pair(c);
                 // Preserve previous opt-out. A previously manual or limited pairing is never broadened silently.
                 boolean priorAuto=p!=null&&p.position&&p.catches&&p.automatic&&!p.deleting;
                 // New capture-location disclosure requires acceptance even for existing private pairings.
+                // Encounters are a separate opt-in and stay off until explicitly enabled.
                 next=new Choice(p==null?LiveShare.previousEnabled():priorAuto,false,
-                    p==null||p.position,p==null||p.catches,LiveShare.previousName());
+                    p==null||p.position,p==null||p.catches,false,LiveShare.previousName());
                 write(preferences(c),next.json());
             }
             choice=next;return next;
@@ -203,10 +212,10 @@ final class LiveShareDialog {
         long now=SystemClock.elapsedRealtime();
         if(lastRegister!=0&&now-lastRegister<60000)return null;
         lastRegister=now;
-        JSONObject consent=new JSONObject().put("version",1).put("position",s.position).put("catches",s.catches);
+        JSONObject consent=new JSONObject().put("version",2).put("position",s.position).put("catches",s.catches).put("encounters",s.encounters);
         JSONObject body=new JSONObject().put("app_version",appVersion()).put("build",PgAssets.rooted()?"root":"nonroot").put("consent",consent);
         JSONObject result=request("POST","/v1/register",null,body,201);
-        Pair p=new Pair(result.getString("secret"),s.position,s.catches,true,false,result.optString("display_name",""));
+        Pair p=new Pair(result.getString("secret"),s.position,s.catches,true,false,result.optString("display_name",""),s.encounters,2);
         try{store(c,p);}catch(Exception failure){try{request("DELETE","/v1/me",p.secret,null,200);}catch(Exception ignored){}throw failure;}
         displayName=result.optString("display_name","");
         status("Registered with PGS.","Cadastrado no servidor PGS.");
@@ -223,20 +232,21 @@ final class LiveShareDialog {
         synchronized(STATE){
             Context c=Control.application();Pair current=c==null?null:pair(c);
             if(same(current,p)&&!current.deleting){
-                store(c,new Pair(current.secret,current.position,current.catches,current.automatic,current.deleting,alias));
+                store(c,new Pair(current.secret,current.position,current.catches,current.automatic,current.deleting,alias,current.encounters,current.consentVersion));
                 displayName=alias;
             }
         }
     }
-    private static void background(Context c,Pair expected,boolean capture,JSONObject e){
+    private static void background(Context c,Pair expected,String scope,JSONObject e){
         synchronized(NETWORK){
             try{
                 Pair current=pair(c);Choice s=choice;
+                boolean encounter="encounter".equals(scope),capture="catch".equals(scope);
                 if(!same(current,expected)||current.deleting||!authorized()||!ready()
-                    ||s==null||(capture?(!s.catches||!current.catches):(!s.position||!current.position)))return;
-                // Recheck local position scope even for captures queued before revocation.
-                if(capture&&(!s.position||!current.position)){e.remove("lat");e.remove("lon");}
-                if(send(current,e)){lastSentAt=System.currentTimeMillis();lastStatus="";if(!capture)autoMarker=true;}
+                    ||s==null||(capture?(!s.catches||!current.catches):encounter?(!s.encounters||!current.encounters):(!s.position||!current.position)))return;
+                // Recheck local position scope even for events queued before revocation.
+                if((capture||encounter)&&(!s.position||!current.position)){e.remove("lat");e.remove("lon");}
+                if(send(current,e)){lastSentAt=System.currentTimeMillis();lastStatus="";if(!capture&&!encounter)autoMarker=true;}
                 else status("Event rejected.","Evento recusado.");
             }catch(Exception failure){error(c,expected,failure);}
         }
@@ -255,8 +265,34 @@ final class LiveShareDialog {
             Map<String,Object> fields=PgsLiveShareCapture.build(true,s.position&&p.position,true,eid(),System.currentTimeMillis()/1000,
                 o.getInt("dex"),o.optInt("form",0),o.optInt("costume",0),o.optBoolean("shiny",false),
                 iv.getInt(0),iv.getInt(1),iv.getInt(2),o.getInt("cp"),o.optDouble("cpm",Double.NaN),
-                o.optString("kind","other"),encounterClass,encLat,encLon);
-            if(fields!=null&&authorized()&&ready()){JSONObject e=new JSONObject(fields);submit(()->background(c,p,true,e));}
+                o.optString("kind","other"),encounterClass,encLat,encLon,o.optString("encounter_id",""));
+            if(fields!=null&&authorized()&&ready()){JSONObject e=new JSONObject(fields);submit(()->background(c,p,"catch",e));}
+        }catch(Exception ignored){}
+    }
+
+    /** Wild/incense/lure encounters are sent only with the explicit encounters opt-in (off by default). */
+    static void recordEncounterJson(String raw){
+        Context c=Control.application();Choice s=choice;
+        if(c==null||s==null||!authorized()||!s.encounters||!ready())return;
+        try{
+            Pair p=pair(c);if(p==null||p.deleting||!p.encounters)return;
+            JSONObject o=new JSONObject(raw);
+            double[] vp=point();
+            double[] verified=s.position&&p.position&&vp!=null?PgsLiveShareCapture.verifiedEncounterCoordinates(
+                o.optDouble("lat",Double.NaN),o.optDouble("lon",Double.NaN),vp[0],vp[1]):null;
+            double encLat=verified==null?Double.NaN:verified[0],encLon=verified==null?Double.NaN:verified[1];
+            JSONArray iv=o.optJSONArray("iv");
+            Integer atk=iv!=null&&iv.length()==3?Integer.valueOf(iv.getInt(0)):null;
+            Integer def=iv!=null&&iv.length()==3?Integer.valueOf(iv.getInt(1)):null;
+            Integer sta=iv!=null&&iv.length()==3?Integer.valueOf(iv.getInt(2)):null;
+            Integer cp=o.has("cp")?Integer.valueOf(o.optInt("cp")):null;
+            Double cpm=o.has("cpm")?Double.valueOf(o.optDouble("cpm",Double.NaN)):null;
+            if(cpm!=null&&!Double.isFinite(cpm))cpm=null;
+            Map<String,Object> fields=PgsLiveShareCapture.buildEncounter(true,s.position&&p.position,true,eid(),System.currentTimeMillis()/1000,
+                o.getInt("dex"),o.optInt("form",0),o.optInt("costume",0),o.optBoolean("shiny",false),
+                atk,def,sta,cp,cpm,o.optString("kind","wild"),o.optString("source","wild"),
+                o.optString("encounter_id",""),encLat,encLon);
+            if(fields!=null&&authorized()&&ready()){JSONObject e=new JSONObject(fields);submit(()->background(c,p,"encounter",e));}
         }catch(Exception ignored){}
     }
 
@@ -286,7 +322,7 @@ final class LiveShareDialog {
                     Choice latest=choice;
                     if(current==null||current.deleting||latest==null)return;
                     double[] live=authorized()&&latest.position&&current.position?point():null;
-                    if(live!=null)background(c,current,false,marker(live));
+                    if(live!=null)background(c,current,"pos",marker(live));
                     else if(autoMarker&&send(current,event("bye")))autoMarker=false;
                 }}catch(Exception failure){error(c,current,failure);}
                 finally{autoPending.set(false);}
@@ -300,7 +336,7 @@ final class LiveShareDialog {
             Choice s=loadChoice(c);Pair p=pair(c);
             if(on&&(p!=null&&p.deleting||!s.position&&!s.catches))throw new IOException();
             if(on&&!accept&&!s.noticed)return false;
-            saveChoice(c,new Choice(on,accept||s.noticed,s.position,s.catches,s.name));
+            saveChoice(c,new Choice(on,accept||s.noticed,s.position,s.catches,s.encounters,s.name));
             lastAuto=0;lastRegister=0;lastStatus="";if(!on)lastSentAt=0;
         }
         if(!on){
@@ -308,6 +344,40 @@ final class LiveShareDialog {
         }
         return true;
         }catch(Exception e){tell(a,tr("Unable to change sharing; check privacy settings.","Não foi possível alterar o compartilhamento; confira as configurações de privacidade."));return false;}
+    }
+
+    /** Encounters are a separate explicit opt-in, off by default. Enabling them with an
+     * existing v1 registration needs a new v2 registration; scope grants are monotonic,
+     * so the old registration is deleted first and tick() re-registers with consent v2. */
+    private static void changeEncounters(Activity a,boolean on){
+        Context c=Control.application();if(c==null)return;
+        try{
+            Pair p;
+            synchronized(STATE){
+                Choice s=loadChoice(c);p=pair(c);
+                saveChoice(c,new Choice(s.enabled,s.noticed,s.position,s.catches,on,s.name));
+            }
+            if(!on){
+                if(p!=null&&!p.deleting&&p.encounters){
+                    synchronized(STATE){Pair current=pair(c);if(same(current,p))store(c,p.stopEncounters());}
+                    run(a,c,()->{
+                        request("DELETE","/v1/me/encounters",p.secret,null,200);
+                        return tr("Encounters revoked on server.","Encontros revogados no servidor.");
+                    });
+                }
+                return;
+            }
+            if(p!=null&&!p.deleting&&(p.consentVersion<2||!p.encounters)){
+                run(a,c,()->{
+                    Pair current=pair(c);
+                    if(current!=null&&same(current,p)){
+                        try{request("DELETE","/v1/me",p.secret,null,200);}catch(Status e){if(e.code!=401)throw e;}
+                        unknown(c,p);
+                    }
+                    return tr("Encounters will be shared after re-registration.","Encontros serão compartilhados após novo cadastro.");
+                });
+            }
+        }catch(Exception e){tell(a,tr("Could not change encounter sharing.","Não foi possível alterar o compartilhamento de encontros."));}
     }
 
     private static void notice(Activity a,Runnable refresh,boolean automatic){
@@ -340,6 +410,7 @@ final class LiveShareDialog {
                 result=tr("Sharing · last update ","Compartilhando · última atualização há ")+(ago<60?ago+" s":ago/60+" min")+tr(" ago","");
             }else result=tr("Connected; waiting for an event.","Conectado; aguardando evento.");
             if(!displayName.isEmpty())result+="\n"+tr("Shown as ","Exibido como ")+displayName;
+            if(s.encounters)result+="\n"+tr("Wild encounters shared.","Encontros selvagens compartilhados.");
             if(!s.position||!s.catches)result+="\n"+tr("Limited by previous privacy choices.","Limitado pelas escolhas de privacidade anteriores.");
             return result;
         }catch(Exception ignored){return tr("Private settings unavailable.","Configurações privadas indisponíveis.");}
@@ -354,6 +425,7 @@ final class LiveShareDialog {
         int pad=MapTheme.dp(ui,16);body.setPadding(pad,pad,pad,pad);
         TextView about=new TextView(ui);about.setText(summary());body.addView(about);
         CheckBox share=new CheckBox(ui);share.setText(I18n.t("Share on the live map"));share.setChecked(initial.enabled);body.addView(share);
+        CheckBox encounters=new CheckBox(ui);encounters.setText(tr("Share wild encounters on the live map (off by default)","Compartilhar encontros selvagens no mapa ao vivo (desligado por padrão)"));encounters.setChecked(initial.encounters);body.addView(encounters);
         TextView state=new TextView(ui);state.setText(statusLine(c));body.addView(state);
         EditText name=new EditText(ui);name.setHint(I18n.t("Nickname (optional)"));name.setSingleLine(true);name.setInputType(InputType.TYPE_CLASS_TEXT);
         name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});name.setText(initial.name);body.addView(name);
@@ -366,7 +438,7 @@ final class LiveShareDialog {
         ScrollView scroll=new ScrollView(ui);scroll.addView(body);
         AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(I18n.t("Live map sharing")).setView(scroll)
             .setPositiveButton(I18n.t("Close"),null).create();
-        Runnable refresh=()->{share.setChecked(enabled());state.setText(statusLine(c));};
+        Runnable refresh=()->{share.setChecked(enabled());Choice s=choice;encounters.setChecked(s!=null&&s.encounters);state.setText(statusLine(c));};
         Runnable[] periodic=new Runnable[1];
         periodic[0]=()->{if(dialog.isShowing()){refresh.run();state.postDelayed(periodic[0],1000);}};
         share.setOnClickListener(v->{
@@ -376,10 +448,16 @@ final class LiveShareDialog {
             if(!s.noticed){share.setChecked(false);if(noticePosted.compareAndSet(false,true))notice(a,refresh,false);}
             else{change(a,true,false);refresh.run();}
         });
+        encounters.setOnClickListener(v->{
+            Choice s=choice;
+            if(s==null)return;
+            if(!s.enabled||!s.noticed){encounters.setChecked(false);tell(a,tr("Turn on live map sharing first.","Ative o compartilhamento no mapa ao vivo primeiro."));return;}
+            changeEncounters(a,encounters.isChecked());refresh.run();
+        });
         saveName.setOnClickListener(v->{
             String value=name.getText().toString().trim();
             if(!PgsLiveShareCapture.validAlias(value)){tell(a,tr("Invalid nickname.","Apelido inválido."));return;}
-            try{synchronized(STATE){Choice s=loadChoice(c);saveChoice(c,new Choice(s.enabled,s.noticed,s.position,s.catches,value));}}
+            try{synchronized(STATE){Choice s=loadChoice(c);saveChoice(c,new Choice(s.enabled,s.noticed,s.position,s.catches,s.encounters,value));}}
             catch(Exception e){tell(a,tr("Could not save nickname.","Não foi possível salvar o apelido."));return;}
             run(a,c,()->{Pair p=pair(c);if(p!=null&&!p.deleting){rename(p,value);return tr("Nickname saved.","Apelido salvo.");}return tr("Saved; applied when sharing starts.","Salvo; será usado quando o compartilhamento iniciar.");});
         });
@@ -390,7 +468,7 @@ final class LiveShareDialog {
                 .setNegativeButton(I18n.t("Cancel"),null)
                 .setPositiveButton(I18n.t("Delete"),(d,w)->{
                     try{synchronized(STATE){
-                        Choice s=loadChoice(c);saveChoice(c,new Choice(false,false,true,true,s.name));
+                        Choice s=loadChoice(c);saveChoice(c,new Choice(false,false,true,true,false,s.name));
                         Pair p=pair(c);if(p!=null)store(c,p.delete());
                         discardQueued();lastSentAt=0;autoMarker=false;clearMarkerMemory();
                     }}catch(Exception e){tell(a,tr("Local stop not saved; retry.","Parada local não salva; tente novamente."));return;}
@@ -417,7 +495,8 @@ final class LiveShareDialog {
             Button history=new Button(ui);history.setText(tr("My private history","Meu histórico privado"));body.addView(history);
             Button position=new Button(ui);position.setText(tr("Revoke position / retry","Revogar posição / repetir"));body.addView(position);
             Button catches=new Button(ui);catches.setText(tr("Revoke catches / retry","Revogar capturas / repetir"));body.addView(catches);
-            position.setOnClickListener(v->revoke(a,c,p,true));catches.setOnClickListener(v->revoke(a,c,p,false));
+            Button encounters=new Button(ui);encounters.setText(tr("Revoke encounters / retry","Revogar encontros / repetir"));body.addView(encounters);
+            position.setOnClickListener(v->revoke(a,c,p,"position"));catches.setOnClickListener(v->revoke(a,c,p,"catches"));encounters.setOnClickListener(v->revoke(a,c,p,"encounters"));
             history.setOnClickListener(v->run(a,c,()->{
                 if(!same(pair(c),p))throw new IOException();
                 JSONObject data=request("GET","/v1/me",p.secret,null,200);
@@ -452,6 +531,28 @@ final class LiveShareDialog {
                     }
                     final String summary=String.format(Locale.US,tr("Recent catches: %d · 100%% IV: %d · Shiny: %d","Capturas recentes: %d · 100%% IV: %d · Shiny: %d"),total,hundos,shinies);
                     details.append(summary).append(rows);
+                    JSONArray encRecords=data.optJSONArray("encounters");
+                    int encTotal=encRecords==null?0:encRecords.length(), encCaught=0, encShinies=0;
+                    StringBuilder encRows=new StringBuilder();
+                    if(encRecords!=null)for(int i=0;i<encRecords.length();i++){
+                        JSONObject item=encRecords.optJSONObject(i);
+                        if(item==null)continue;
+                        int dex=item.optInt("dex");
+                        boolean shiny=item.optBoolean("shiny",false);
+                        if(shiny)encShinies++;
+                        if(item.optBoolean("caught",false))encCaught++;
+                        JSONArray iv=item.optJSONArray("iv");
+                        int attack=iv!=null&&iv.length()==3?iv.optInt(0,-1):-1;
+                        int defense=iv!=null&&iv.length()==3?iv.optInt(1,-1):-1;
+                        int stamina=iv!=null&&iv.length()==3?iv.optInt(2,-1):-1;
+                        String spName=names==null?null:names.optString(String.valueOf(dex),null);
+                        boolean hasLoc=item.has("lat")&&item.has("lon");
+                        encRows.append("\n").append(PgsLiveShareCapture.formatEncounterLine(
+                            dex,spName,shiny,attack,defense,stamina,item.optInt("cp",-1),item.optDouble("level",-1),
+                            item.optString("kind","other"),item.optString("source","other"),hasLoc,item.optBoolean("caught",false)));
+                    }
+                    final String encSummary=String.format(Locale.US,tr("Recent encounters: %d · caught: %d · Shiny: %d","Encontros recentes: %d · capturados: %d · Shiny: %d"),encTotal,encCaught,encShinies);
+                    details.append("\n").append(encSummary).append(encRows);
                     final String display=details.toString();
                     a.runOnUiThread(()->{if(!a.isFinishing()&&!a.isDestroyed()){
                         Context dlgUi=MapTheme.wrap(a);
@@ -474,16 +575,18 @@ final class LiveShareDialog {
             d.setOnShowListener(v->{MapTheme.style(body);MapTheme.styleButtons(d);});d.show();
         }catch(Exception e){tell(a,tr("Private settings unavailable.","Configurações privadas indisponíveis."));}
     }
-    private static void revoke(Activity a,Context c,Pair expected,boolean position){
+    private static void revoke(Activity a,Context c,Pair expected,String scope){
         try{synchronized(STATE){
             Pair p=pair(c);if(!same(p,expected)||p.deleting)throw new IOException();
-            Choice s=loadChoice(c);boolean ps=s.position&&!position,cs=s.catches&&position;
-            saveChoice(c,new Choice(s.enabled&&(ps||cs),s.noticed,ps,cs,s.name));
-            discardQueued();clearMarkerMemory();store(c,position?p.stopPosition():p.stopCatches());
+            Choice s=loadChoice(c);
+            boolean ps=s.position&&!"position".equals(scope),cs=s.catches&&!"catches".equals(scope),es=s.encounters&&!"encounters".equals(scope);
+            saveChoice(c,new Choice(s.enabled&&(ps||cs||es),s.noticed,ps,cs,es,s.name));
+            discardQueued();clearMarkerMemory();
+            store(c,"position".equals(scope)?p.stopPosition():"catches".equals(scope)?p.stopCatches():p.stopEncounters());
         }}catch(Exception e){tell(a,tr("Local revocation not saved; retry.","Revogação local não salva; tente novamente."));return;}
         run(a,c,()->{
-            request("DELETE",position?"/v1/me/position":"/v1/me/catches",expected.secret,null,200);
-            if(position)autoMarker=false;
+            request("DELETE","/v1/me/"+scope,expected.secret,null,200);
+            if("position".equals(scope))autoMarker=false;
             return tr("Scope revoked on server.","Escopo revogado no servidor.");
         });
     }

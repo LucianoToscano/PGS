@@ -25,8 +25,9 @@ void pgs_native_explorer_outcome_detail(void*,void*,void*,bool,bool,uint64_t) __
 #include <android/log.h>
 #include <vector>
 
-// Live map catch record (auto_raid.cpp); weak so harnesses without it still link.
+// Live map catch and encounter records (auto_raid.cpp); weak so harnesses without them still link.
 extern "C" void pgs_catch_record(void *response, void *target, const char *kind) __attribute__((weak));
+extern "C" void pgs_encounter_record_map(void *target, void *pokemon, const char *source) __attribute__((weak));
 #include <map>
 #include <algorithm>
 #include <time.h>
@@ -592,9 +593,11 @@ void tickPending(const PgsVgpControllerTick *in, PgsVgpControllerOut *o, uint64_
       if(value)rootFree(value);
       if(accepted<0){pauseError(o,accepted);return;}
       if(!accepted){retrySeen(owner,60000);dropPending(o);setStatus(o,PGS_VGC_ST_REJECTED);return;}
+      if(pgs_encounter_record_map)pgs_encounter_record_map(rootGet(pend.target),nullptr,"vgp");
       if(!smartMayAct(in,stale)){onRefused(o,owner,now);return;}
       smartWait(now);setStatus(o,PGS_VGC_ST_SMART_WAIT);return;
     }
+    if (pgs_encounter_record_map) pgs_encounter_record_map(rootGet(pend.target), nullptr, "vgp");
     uint64_t svcRoot = reinterpret_cast<uint64_t>(ITM->service_acquire());  // OWNED gc handle
     if (!svcRoot) {
       retrySeen(owner, 5000);

@@ -1,18 +1,18 @@
 {
   "scope": "Git-indexed regular UTF-8 text, excluding NUL-containing files and the snapshot itself",
-  "tracked_files": 2468,
-  "text_files": 1383,
-  "remaining_files": 1277,
-  "remaining_occurrences": 36738,
+  "tracked_files": 2470,
+  "text_files": 1385,
+  "remaining_files": 1278,
+  "remaining_occurrences": 36787,
   "remaining_by_category": {
-    "documentation": 3728,
+    "documentation": 3738,
     "java": 145,
     "javascript": 9,
     "legal": 6,
-    "native": 26627,
-    "other": 3826,
+    "native": 26648,
+    "other": 3842,
     "release_history": 61,
-    "tests": 1567,
+    "tests": 1569,
     "workflows": 769
   },
   "tracked_name_matches": [],
@@ -461,6 +461,11 @@
       "path": "docs/en/releases/v0.0.2.md",
       "category": "documentation",
       "occurrences": 13
+    },
+    {
+      "path": "docs/engineering/liveshare-encounter-v2.md",
+      "category": "documentation",
+      "occurrences": 10
     },
     {
       "path": "docs/engineering/map-fullscreen-vector-558.md",
@@ -1300,7 +1305,7 @@
     {
       "path": "pgs/native/auto_raid.cpp",
       "category": "native",
-      "occurrences": 103
+      "occurrences": 107
     },
     {
       "path": "pgs/native/auto_raid.h",
@@ -2075,7 +2080,7 @@
     {
       "path": "pgs/native/iv_display.cpp",
       "category": "native",
-      "occurrences": 161
+      "occurrences": 167
     },
     {
       "path": "pgs/native/iv_display.h",
@@ -2920,7 +2925,7 @@
     {
       "path": "pgs/native/shiny_scan.cpp",
       "category": "native",
-      "occurrences": 30
+      "occurrences": 33
     },
     {
       "path": "pgs/native/shiny_scan.h",
@@ -2940,7 +2945,7 @@
     {
       "path": "pgs/native/shundo.cpp",
       "category": "native",
-      "occurrences": 40
+      "occurrences": 43
     },
     {
       "path": "pgs/native/shundo.h",
@@ -3295,7 +3300,7 @@
     {
       "path": "pgs/native/vgp_controller.cpp",
       "category": "native",
-      "occurrences": 349
+      "occurrences": 354
     },
     {
       "path": "pgs/native/vgp_controller.h",
@@ -4060,7 +4065,7 @@
     {
       "path": "pgs/src/dev/pgs/LiveShareDialog.java",
       "category": "other",
-      "occurrences": 24
+      "occurrences": 27
     },
     {
       "path": "pgs/src/dev/pgs/LocalTimeClock.java",
@@ -5470,7 +5475,7 @@
     {
       "path": "pgs/test/test_liveshare_client_policy.py",
       "category": "tests",
-      "occurrences": 8
+      "occurrences": 10
     },
     {
       "path": "pgs/test/test_local_time_java.py",
@@ -5965,7 +5970,7 @@
     {
       "path": "tools/liveshare/android/PgsCaptureCheck.java",
       "category": "other",
-      "occurrences": 18
+      "occurrences": 25
     },
     {
       "path": "tools/liveshare/cloudflare/README.md",
@@ -5975,7 +5980,7 @@
     {
       "path": "tools/liveshare/cloudflare/admin-panel.mjs",
       "category": "other",
-      "occurrences": 12
+      "occurrences": 14
     },
     {
       "path": "tools/liveshare/cloudflare/homolog-smoke.mjs",
@@ -6000,7 +6005,7 @@
     {
       "path": "tools/liveshare/cloudflare/worker.test.mjs",
       "category": "other",
-      "occurrences": 8
+      "occurrences": 12
     },
     {
       "path": "tools/liveshare/cloudflare/wrangler.example.json",
@@ -6404,11 +6409,11 @@
     }
   ],
   "abbreviations": {
-    "remaining_files": 691,
-    "remaining_occurrences": 27459,
+    "remaining_files": 692,
+    "remaining_occurrences": 27498,
     "by_form": {
-      "camelcase": 6094,
-      "lowercase": 4470,
+      "camelcase": 6108,
+      "lowercase": 4495,
       "uppercase": 16895
     },
     "tracked_name_matches": [
@@ -6946,6 +6951,14 @@
         "occurrences": 3,
         "by_form": {
           "uppercase": 3
+        }
+      },
+      {
+        "path": "docs/engineering/liveshare-encounter-v2.md",
+        "occurrences": 6,
+        "by_form": {
+          "camelcase": 2,
+          "lowercase": 4
         }
       },
       {
@@ -7608,10 +7621,10 @@
       },
       {
         "path": "pgs/native/auto_raid.cpp",
-        "occurrences": 99,
+        "occurrences": 103,
         "by_form": {
           "camelcase": 15,
-          "lowercase": 77,
+          "lowercase": 81,
           "uppercase": 7
         }
       },
@@ -8906,10 +8919,10 @@
       },
       {
         "path": "pgs/native/iv_display.cpp",
-        "occurrences": 161,
+        "occurrences": 167,
         "by_form": {
           "camelcase": 34,
-          "lowercase": 9,
+          "lowercase": 15,
           "uppercase": 118
         }
       },
@@ -10312,10 +10325,10 @@
       },
       {
         "path": "pgs/native/shiny_scan.cpp",
-        "occurrences": 26,
+        "occurrences": 29,
         "by_form": {
           "camelcase": 12,
-          "lowercase": 9,
+          "lowercase": 12,
           "uppercase": 5
         }
       },
@@ -10343,10 +10356,10 @@
       },
       {
         "path": "pgs/native/shundo.cpp",
-        "occurrences": 33,
+        "occurrences": 36,
         "by_form": {
           "camelcase": 10,
-          "lowercase": 9,
+          "lowercase": 12,
           "uppercase": 14
         }
       },
@@ -10952,10 +10965,10 @@
       },
       {
         "path": "pgs/native/vgp_controller.cpp",
-        "occurrences": 347,
+        "occurrences": 352,
         "by_form": {
           "camelcase": 83,
-          "lowercase": 40,
+          "lowercase": 45,
           "uppercase": 224
         }
       },
@@ -11336,9 +11349,9 @@
       },
       {
         "path": "pgs/src/dev/pgs/LiveShareDialog.java",
-        "occurrences": 10,
+        "occurrences": 13,
         "by_form": {
-          "camelcase": 10
+          "camelcase": 13
         }
       },
       {
@@ -11499,9 +11512,9 @@
       },
       {
         "path": "pgs/test/test_liveshare_client_policy.py",
-        "occurrences": 5,
+        "occurrences": 7,
         "by_form": {
-          "camelcase": 5
+          "camelcase": 7
         }
       },
       {
@@ -11753,9 +11766,9 @@
       },
       {
         "path": "tools/liveshare/android/PgsCaptureCheck.java",
-        "occurrences": 16,
+        "occurrences": 23,
         "by_form": {
-          "camelcase": 16
+          "camelcase": 23
         }
       },
       {

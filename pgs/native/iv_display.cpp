@@ -53,6 +53,10 @@ using StringNew = void *(*)(const char *utf8);
 using StringLen = int (*)(void *str);
 using StringChars = uint16_t *(*)(void *str);
 
+// Live map encounter record (auto_raid.cpp); weak so standalone IV harnesses still link.
+extern "C" void pgs_encounter_record(uint64_t encounter_id, void *pokemon, const char *kind, int placed, double lat, double lon, const char *source) __attribute__((weak));
+extern "C" void pgs_encounter_record_map(void *target, void *pokemon, const char *source) __attribute__((weak));
+
 // EncounterNameplate.SetPokemonUI(self, IMapPokemon, WeatherCondition enum, MethodInfo*).
 using SetupFn = void (*)(void *self, void *map_pokemon, int32_t weather, const void *method);
 // PokemonInfoPanel.DoUpdate(self, PokemonProto, MethodInfo*).
@@ -1157,8 +1161,11 @@ void capture_catch(void *plate, void *map, uint64_t tid) {
   Ctx c;
   ScopedRoot response_root, wh_root, mh_root, th_root, pokemon_root;
   void *pokemon = nullptr;
+  uint64_t wild_eid = 0;
+  double wild_lat = 0.0, wild_lon = 0.0;
+  const bool exact_wild = is_exact(map, g_cfg.class_wildmap);
 
-  if (!is_exact(map, g_cfg.class_wildmap)) {
+  if (!exact_wild) {
     pokemon = interface_pokemon(map, c);
     if (!c.ok) {
       publish_catch_unavailable(c.reason, tid);
@@ -1192,8 +1199,10 @@ void capture_catch(void *plate, void *map, uint64_t tid) {
       return;
     }
     pokemon = field_ptr(wh, g_cfg.f_wild_pokemon);
-    publish_position(field_f64(wh, g_cfg.f_wild_lat), field_f64(wh, g_cfg.f_wild_lon),
-                     field_u64(wh, g_cfg.f_wild_id));
+    wild_eid = field_u64(wh, g_cfg.f_wild_id);
+    wild_lat = field_f64(wh, g_cfg.f_wild_lat);
+    wild_lon = field_f64(wh, g_cfg.f_wild_lon);
+    publish_position(wild_lat, wild_lon, wild_eid);
   } else {
     void *tappable = field_ptr(map, g_cfg.f_map_tappable);
     if (tappable != nullptr) {
@@ -1229,6 +1238,13 @@ void capture_catch(void *plate, void *map, uint64_t tid) {
   if (cp <= 0 || !(std::isfinite(cpmul) && cpmul > 0.0f)) {
     publish_catch_pending(PGS_IV_REASON_STATS_NOT_POPULATED, tid);
     return;
+  }
+  // The confirmed wild encounter on screen, once per encounter id. Java only forwards it
+  // with the explicit encounters opt-in; non-wild kinds are filtered by the record itself.
+  if (wild_eid != 0) {
+    if (pgs_encounter_record) pgs_encounter_record(wild_eid, pokemon_root.target(), "wild", 1, wild_lat, wild_lon, "wild");
+  } else if (!exact_wild) {
+    if (pgs_encounter_record_map) pgs_encounter_record_map(map, pokemon_root.target(), "wild");
   }
 
   void *text_obj = field_ptr(plate, g_cfg.f_plate_text);

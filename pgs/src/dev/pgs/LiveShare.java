@@ -76,6 +76,8 @@ final class LiveShare {
 
     static void recordCatchJson(String json) { LiveShareDialog.recordCatchJson(json, catchClass()); }
 
+    static void recordEncounterJson(String json) { LiveShareDialog.recordEncounterJson(json); }
+
     static double levelOf(double cpm) { return PgsLiveShareCapture.levelOf(cpm); }
     static String kindOfClass(String cls) { return PgsLiveShareCapture.kindOfClass(cls); }
     static boolean validCoordinates(double lat, double lon) {
